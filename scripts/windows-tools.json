@@ -101,5 +101,23 @@
         "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65"
       }
     ]
+  },
+  "nasm": {
+    "version": "3.02",
+    "archives": [
+      {
+        "url": "https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip",
+        "sha256": "161d0bfaff53c2f9e9f3e69fd0672323ebabafd1268976a5cec11be92a19aee7"
+      }
+    ]
+  },
+  "meson": {
+    "version": "1.13.1",
+    "archives": [
+      {
+        "url": "https://files.pythonhosted.org/packages/03/61/c3c6dffe016ccdbb39811912124207cbc184720c37db79fc16536c738038/meson-1.13.1-py3-none-any.whl",
+        "sha256": "a00d772ab99f1388b360f9641563927261b27856f61d0f34e3efee791967acf7"
+      }
+    ]
   }
 }
