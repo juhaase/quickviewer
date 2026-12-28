@@ -141,12 +141,13 @@ try {
         Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config + $extra) $buildPath 180
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }
-    foreach ($name in 'QuickViewer.exe', '7z.dll', 'QSVGNative0.dll') {
-        Add-RunInput $name "$bin/$name"
-    }
+    Add-RunInput 'QuickViewer.exe' "$bin/QuickViewer.exe"
     foreach ($inputFile in Get-ChildItem -LiteralPath $bin -File -Recurse -Filter '*.dll') {
         $relative = [IO.Path]::GetRelativePath($bin, $inputFile.FullName).Replace('\', '/')
         Add-RunInput $relative $inputFile.FullName
+    }
+    foreach ($name in '7z.dll', 'QSVGNative0.dll') {
+        if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
     }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
@@ -190,6 +191,7 @@ try {
         $project = "$root/QuickViewer/QuickViewer.pro"
         Invoke-VerifiedProcess configure-viewer $qmake (@($project, 'CONFIG+=qv_verify') + $config) $dir 120
         Invoke-VerifiedProcess build-viewer $nmake @('/NOLOGO') $dir 600
+        Add-RunInput 'tst_viewer.exe' "$buildPath/bin/tst_viewer.exe"
         $environment.QT_QPA_PLATFORM = 'offscreen'
         $environment.QT_QPA_FONTDIR = "$env:WINDIR\Fonts"
         $environment.QT_PLUGIN_PATH = "$bin;$qtBin/../plugins"
@@ -200,6 +202,12 @@ try {
             Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
             $environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
             Invoke-QtTest $name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @() $environment
+            if ($i -eq 1) {
+                foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
+                    $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
+                    Add-RunInput $relative $fixture.FullName
+                }
+            }
         }
     }
     $run.result = 'passed'
