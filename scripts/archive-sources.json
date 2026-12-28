@@ -1,0 +1,14 @@
+{
+  "libarchive-3.8.12": {
+    "url": "https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.xz",
+    "sha256": "eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
+  },
+  "xz-5.8.5": {
+    "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz",
+    "sha256": "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
+  },
+  "bzip2-1.0.8": {
+    "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
+    "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+  }
+}
