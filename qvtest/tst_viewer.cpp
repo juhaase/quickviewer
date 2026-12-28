@@ -279,6 +279,10 @@ private slots:
                 QVERIFY(qAbs(pixel.green() - 96) <= 1);
                 QVERIFY(qAbs(pixel.blue() - 48) <= 1);
                 QCOMPARE(pixel.alpha(), source.pixelColor(20, 20).alpha());
+                if (key == QString::number(QZimg::ResizeBicubic)) {
+                    // Overshoot at the edge distinguishes the historical bicubic kernel.
+                    QVERIFY(qAbs(image.pixelColor(29, 10).red() - 195) <= 1);
+                }
                 const auto bytes = image.convertToFormat(QImage::Format_RGBA8888);
                 const QByteArrayView data(reinterpret_cast<const char *>(bytes.constBits()), bytes.sizeInBytes());
                 hashes[QString::number(format) + "/" + key] =
@@ -294,6 +298,28 @@ private slots:
                 check(QString::number(filter), QZimg::scaled(source, half.size(), Qt::IgnoreAspectRatio, filter));
         }
         measurements["resizing"] = hashes;
+    }
+
+    void resizingAlpha()
+    {
+        // White must stay white even when the resampled alpha rounds down.
+        QImage source(73, 35, QImage::Format_ARGB32);
+        for (int y = 0; y < source.height(); ++y)
+            for (int x = 0; x < source.width(); ++x)
+                source.setPixel(x, y, qRgba(255, 255, 255, 64 + (x + 3 * y) % 32));
+
+        for (auto filter : {QZimg::ResizeBicubic, QZimg::ResizeSpline16, QZimg::ResizeSpline36,
+                            QZimg::ResizeLanczos3, QZimg::ResizeLanczos4}) {
+            const auto image = QZimg::scaled(source, {31, 19}, Qt::IgnoreAspectRatio, filter);
+            QCOMPARE(image.size(), QSize(31, 19));
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const auto pixel = image.pixel(x, y);
+                    QVERIFY(qAlpha(pixel) >= 48 && qAlpha(pixel) <= 112);
+                    QVERIFY(qRed(pixel) >= 245 && qGreen(pixel) >= 245 && qBlue(pixel) >= 245);
+                }
+            }
+        }
     }
 
     void svgOptions()
