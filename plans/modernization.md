@@ -1,0 +1,268 @@
+# QuickViewer modernization plan
+
+**Status** — Planned. No implementation phase has started.
+
+**Starting point** — `b69cb43` on `master`. This includes the Windows installer changes
+after the published 1.3.0 release (`d73c3b1`). Keep both available for comparison.
+Use the former for development benchmarks and the latter for real upgrade tests.
+Decide the next version at release time.
+
+The goal is a faster, easier-to-maintain viewer with a refreshed interface. Preserve
+the compact image-first layout, keyboard and mouse workflows, supported files,
+reading positions, catalogs and installation choices throughout the work.
+
+## Branch and commit workflow
+
+1. **Start each unit of work on a new branch from the current `master`.**
+   This applies to every phase, including documentation, tests, dependency
+   updates and fixes. Never work or commit directly on `master`. Split a large
+   phase into several independently reviewable branches.
+2. **Commit in reviewable increments.** Give each commit one coherent purpose
+   and include the relevant tests and documentation. Separate unrelated fixes,
+   formatting and refactoring. Use a specific, imperative subject that describes
+   the change. Explain the reason and any important trade-offs in the body
+   when they are not obvious from the diff.
+3. **Finish and verify the branch.** Review the complete diff against `master`,
+   run the checks for the affected behavior and resolve blocking findings.
+   Record the commits, affected paths, checks, remaining findings and next step.
+   Link to the underlying results instead of duplicating measurements.
+4. **Merge the completed branch into `master` before starting the next one.**
+   Verify the merged result, then create a fresh feature branch from the
+   updated `master` for the next unit of work. Never branch the next task from
+   the previous feature branch or reuse a merged branch.
+
+Preserve the last known-good build and unrelated working-tree changes. Start
+with the phase 0 build and test inventory when implementation is requested.
+
+## Order of work
+
+| Phase | Deliverable | Ready to advance when |
+| --- | --- | --- |
+| 0. Baseline | Repeatable build, tests, workload and measurements | A second run reproduces the results or explains the variance |
+| 1. Dependencies | Updated, pinned build and runtime components | Every dependency has a recorded disposition and the packaged viewer works on a clean machine |
+| 2. Review and repair | Coverage of the full codebase and tested fixes | Critical defects are resolved and remaining findings have an explicit disposition |
+| 3. Refactoring | Smaller, clearer components and verified removals | Behavior matches the corrected baseline and the build matrix still passes |
+| 4. Performance | Measured improvements to viewer responsiveness | Gains repeat on representative workloads without material regressions |
+| 5. Interface | Modernized Qt Widgets experience | Usability, accessibility, compatibility and performance checks pass |
+| 6. Release | Validated packages, migration results and release notes | A clean deployment and supported upgrade paths pass the release checklist |
+
+Keep the application usable between phases. Fix a confirmed crash, data-loss risk
+or build blocker as soon as it prevents safe progress. Preserve its reproducer
+and keep that fix separate from dependency, cleanup or design changes.
+
+## 0. Establish the baseline
+
+- [ ] Record the starting commit, working tree, submodule revisions, OS, CPU,
+  memory, GPU, display scaling, compiler, Windows SDK, Qt kit and packaging tools.
+  Keep the original release, local baseline package and benchmark outputs separate.
+- [ ] Follow [HowToBuild.md](../HowToBuild.md) in a clean shadow build. Use
+  Windows x64, Qt 6, MSVC, qmake and nmake as the primary release path. Build
+  Debug for diagnostics and Release for performance. Test a clean build with
+  optional codecs disabled separately from the fully featured release package.
+- [ ] Check the existing Unix and macOS project branches. Record which builds
+  can actually run, which are unverified and which already fail. Preserve working
+  configurations. Missing access to a platform is not evidence that its code is dead.
+- [ ] Add a PowerShell test entry point under `scripts/` that reuses the configured
+  build and runs each Qt Test project below. The root [qmake project](../QVproject.pro)
+  currently leaves these tests outside its default build. Resolve plugins and DLLs
+  from the build under test and check their loaded paths. Fail on missing expected
+  plugins, missing required samples or failed assertions. Report skips separately.
+
+| Existing suite | Initial checks and gaps |
+| --- | --- |
+| [File loader](../qvtest/qvtest.pro) | ZIP filename encodings, Deflate64 and out-of-order solid 7z reads. Convert test-only `Q_ASSERT` checks to Qt Test assertions that also run in Release. |
+| [JPEG XL](../qvtest/jpegxl.pro) | Plugin discovery, page reader, bare and container inputs, grayscale, high bit depth, animation, invalid input and allocation limits. |
+| [HEIF](../qvtest/heif.pro) | Use the verified samples from `install-libheif.ps1 -WithTestImages`. Cover HEIC, HEIF and AVIF stills, sequences, invalid input and allocation limits. |
+
+- [ ] Build a small, redistributable fixture set for remaining formats, archives,
+  EXIF orientation, alpha, color profiles, Unicode paths, large dimensions and
+  incomplete files. Record source, permitted use, hashes and expected output.
+  Use the local Legends JXL folder as an optional real workload. Keep private
+  images, user profiles and machine-specific paths out of Git and automated tests.
+- [ ] Add smoke tests for open, rapid navigation, zoom, rotation, double-page mode,
+  animation, fullscreen, catalog creation, progress persistence and shutdown.
+  Include repeated **Show EXIF information → Close → Reopen**, both with and
+  without metadata. Record screenshots and default shortcuts before changing the UI.
+- [ ] Capture the workloads in phase 4 before changing dependencies. Run the
+  installer scenarios in phase 6 with disposable profiles. Distinguish the existing
+  simulated all-users checks from a real elevated install.
+
+**Evidence.** Keep one run record per build under ignored `build/` output. Include
+the revision, configuration, dependency and fixture identities, commands, exit codes,
+test counts, raw timings, environment and links to logs. Retain the original results
+when rerunning. Use the same runner locally and in any later CI job. Record known
+failures before attributing them to new work.
+
+## 1. Update all dependencies
+
+Use the latest stable upstream releases available when this phase runs. Verify
+versions and compatibility against official release notes and distribution sources.
+Record each direct, transitive, vendored, optional and build-time dependency with
+its current version or revision, upstream source, candidate, use, license, checksum
+or commit, decision and test result. Include the binaries in the staged installer.
+
+| Batch | Components and work |
+| --- | --- |
+| Inventory | Reconcile [submodules](../.gitmodules), [shared flags](../QVproject.pri), project files, vendored trees, prebuilt libraries, scripts and actual loaded DLLs. Trace all 14 submodule entries. Check the uninitialized Exiv2, Expat, QuaZip and zlib paths against every supported configuration. |
+| Toolchain and Qt | Check compiler, SDK, runtime redistributables, Qt modules, image plugins, SQLite driver, translation tools, `windeployqt` and NSIS. Test the compiler and Qt transitions separately where compatible. Check use of Qt private headers and version-dependent qmake conditions. |
+| Image codecs | Update [libjxl](../scripts/install-libjxl.ps1) and [libheif](../scripts/install-libheif.ps1) independently, including their color, compression and decoder libraries. Check libde265, dav1d, libaom and libsharpyuv. Verify Qt format selection with and without each plugin. |
+| Archive readers | Treat Qt7z, lib7zip, bundled 7-Zip sources, deployed `7z.dll` and UnRAR as distinct inputs. Verify runtime compatibility, names, random access, solid archives and error handling. |
+| Rendering and metadata | Check easyexif, ResizeHalf, zimg, Luminor, Halide runtime, SVG Native Viewer, local patches and architecture-specific binaries. Compare image output and adjustment controls. |
+| UI and integration | Review qactionmanager, qfullscreenframe, qlanguageselector, qnamedpipe, file associations and any remaining platform helpers. Check shortcuts, language switching, fullscreen and second-instance file opening. |
+
+- [ ] For each batch, compare the pinned revision with upstream and preserve
+  required fork patches. If the latest release is incompatible, test the upgrade
+  path or a maintained replacement. Document any remaining pin, blocker and
+  condition for revisiting it. Never silently treat an old fork as current.
+- [ ] Prefer repo-local SDKs and dependencies in `build/`. Keep downloads verified.
+  Use fresh extraction and staging directories so retired DLLs cannot mask errors.
+  Check x64 architecture, runtime linkage and Debug/Release compatibility.
+- [ ] Update the owning scripts, qmake conditions, DLL lists, license notices and
+  build documentation together. Verify the [packaging script](../scripts/package-windows.ps1)
+  deploys all required components and no unintended duplicate handlers.
+- [ ] Rebuild and run affected tests after each small change. Run the full suite,
+  packaged smoke test without developer paths, and baseline performance comparison
+  after each batch. Isolate regressions before combining further updates.
+
+## 2. Review the codebase and fix defects
+
+Track coverage by directory and component using the tracked file list. Record
+what was reviewed, findings, reproduction steps, severity, affected builds,
+regression test and resolution. Include C++, headers, Qt forms, resources,
+SQL, scripts, installers and platform-specific code. Review third-party provenance,
+local modifications and integration separately from application-owned code.
+
+| Review area | Behaviors to investigate |
+| --- | --- |
+| Main window, dialogs and actions | QObject ownership, delete-on-close behavior, stale pointers, signal connections, queued callbacks, focus, repeated opening and shutdown. |
+| Page, volume and cache models | Work that outlives a volume, stale results after rapid navigation, cancellation, ordering, cache eviction and synchronization. |
+| Thumbnail and catalog work | Check reference captures in `thumbnailmanager.cpp`, worker lifetime, SQL connection ownership, transactions, locks, interrupted indexing and consistent counts. |
+| All image readers and rendering | Inventory registered extensions, content detection, picker filters and file associations. Check dimensions, allocation limits, stride, orientation, transparency, color, animation timing, truncated data and direct versus archived input. |
+| File and archive operations | Missing or locked files, non-ASCII names, duplicate entries, solid extraction order, errors during rename or removal, and cleanup of temporary files and handles. |
+| Settings and integration | Inspect `QVApplication`, progress storage, portable versus Roaming locations, custom catalog paths, single-instance routing, shortcuts, registry scope, upgrade and uninstall behavior. |
+
+- [ ] Prioritize data loss, crashes, hangs and incorrect image or progress data.
+  Follow with resource leaks, visual defects and usability issues. Treat the
+  table as review questions until a finding is demonstrated.
+- [ ] Reproduce each fixable defect on the affected revision. Add a failing
+  regression test when practical, apply the smallest fix, then rerun the test
+  and related suites. Capture a scripted manual case for GUI-only failures.
+- [ ] Use compiler diagnostics, supported memory diagnostics and repeated
+  open/navigate/close cycles to check lifetimes. Exercise slow I/O and shutdown
+  during indexing. Keep diagnostic timings separate from release benchmarks.
+- [ ] Recheck outstanding findings and rerun phase 0. Preserve this corrected
+  build as the behavior reference for refactoring.
+
+## 3. Refactor and remove obsolete code
+
+Make each change independently reviewable and reversible. Add characterization
+tests around the behavior being moved. Keep qmake and Qt Widgets working throughout.
+
+1. **Remove proven dead paths.** Trace references through qmake, generated UI
+   connections, plugins, Qt resources, translations, runtime loads and packaging.
+   Remove unused files, stale flags, dependencies and duplicate scripts only after
+   validating affected configurations. Keep portability decisions explicit.
+2. **Unify format handling.** Trace discovery from Qt plugins through file
+   filters, archive handling, metadata, thumbnails and associations. Give shared
+   format rules one owner and keep codec-specific work in the existing plugins.
+   Test the behavior with a missing optional plugin.
+3. **Clarify lifetimes and state.** Make ownership of images, pending work,
+   cache entries and catalog connections explicit. Use Qt parent ownership or
+   scoped C++ resources as appropriate. Define when navigation, resizing,
+   file changes and settings changes invalidate cached results.
+4. **Separate presentation from behavior.** Start with tested workflows in
+   `mainwindow.cpp`, `imageview.cpp`, `qvapplication.cpp` and the page, volume
+   and thumbnail managers. Keep widgets responsible for presenting state and
+   dispatching actions. Consolidate duplicated settings defaults and persistence
+   rules while retaining existing keys and user customizations.
+5. **Simplify the build and verification paths.** Remove duplicate configuration
+   where it can diverge. Keep the optional developer build and required release
+   feature set explicit. Update documentation with each supported change.
+
+Compare output, stored profiles, test results and representative timings with
+the pre-refactor build. Avoid introducing a framework or rewriting a subsystem
+unless a concrete maintenance or performance problem warrants it.
+
+## 4. Optimize for speed
+
+Use the same workloads in phases 0, 1, 3, 4, 5 and 6. Measure user-visible
+latency separately from time spent in the decoder. Compare the candidate with
+both its immediate predecessor and the original baseline.
+
+| Workload | Measurements |
+| --- | --- |
+| Launch and open | Process start to first correctly painted image, with cold and warm caches reported separately |
+| Decode and display | Read, decode, color conversion, scale and paint time by format, dimensions and source type |
+| Navigate | Input to correct frame for forward, reverse, random jumps and fast scrolling, including stale frames and stalls |
+| Browse and index | Time to first useful thumbnail, items per second, cache hits, cancellation delay and responsiveness during indexing |
+| Animate and resize | Frame pacing, missed frames, zoom and resize latency, output quality |
+| Long session | Peak and steady memory, handles, CPU use, thread counts and retained resources after closing volumes |
+
+- [ ] Use matched Release builds, identical files and ordering, display settings,
+  storage and power mode. Warm up separately. Alternate old and new builds in
+  paired runs. Start with five paired runs and collect enough navigation events
+  to report median and p95. Report sample counts, spread and background load.
+  Label noisy or inconclusive comparisons and repeat them on a quieter machine
+  before claiming a gain. Keep cold-start results separate from warmed runs.
+- [ ] Profile before optimizing. Inspect image copies, full-resolution work for
+  thumbnails, blocking waits, archive reads and contention between QtConcurrent,
+  the JXL decode pool and HEIF grid or codec threads.
+- [ ] Test one hypothesis per change. Prioritize visible pages, cancel obsolete
+  work, tune prefetch and memory budgets, and evaluate scaling or GPU paths only
+  where measurements justify them. Retain a working fallback for optional acceleration.
+- [ ] Set workload-specific regression limits from baseline variance before
+  tuning. Keep changes that reliably improve the target metric while preserving
+  output quality, memory bounds, startup, tail latency and correctness elsewhere.
+  Record rejected experiments to avoid repeating them.
+
+## 5. Modernize the interface
+
+- [ ] Review baseline screenshots and frequently used workflows. Sketch the
+  main viewer and one secondary panel first. Compare image area, control
+  discoverability and interaction count before applying the design widely.
+- [ ] Use Qt Widgets, system palette and font metrics, scalable icons, consistent
+  spacing and visible focus. Cover light, dark and high-contrast modes. Avoid
+  changing how the image itself is rendered when changing the application theme.
+- [ ] Update the main window, menus, toolbars, status bar and fullscreen controls.
+  Preserve action identifiers, custom shortcuts, mouse bindings, reading direction,
+  double-page behavior and saved layouts.
+- [ ] Apply the same conventions to folder and catalog views, thumbnails,
+  EXIF information, adjustment controls, options and shortcut dialogs.
+  Keep settings discoverable and ensure Cancel leaves stored values unchanged.
+- [ ] Verify keyboard-only operation, accessible names, tab order, contrast,
+  long translations, right-to-left layouts, 100–200% scaling and moving windows
+  between monitors. Exercise fullscreen transitions, reopening panels and
+  restoring windows after a display is disconnected.
+- [ ] Compare screenshots and repeat the navigation, startup and frame-pacing
+  tests after each group of UI changes. Keep translation catalogs and deployment
+  resources synchronized.
+
+## 6. Validate and prepare a release
+
+Build from a clean checkout and documented inputs. Test the actual staged files
+and installer on disposable systems without Qt, codec SDKs or developer paths.
+Use dedicated test accounts and synthetic data for [installer](../QuickViewer/Install.nsi)
+and file-association checks.
+
+| Scenario | Required result |
+| --- | --- |
+| No prior installation | Defaults to Just for me. No settings question without a profile. No elevation for a local install. |
+| Original 1.2.x all-users installation | Detect the legacy registration, default to All users, update in place and preserve each account's profile. |
+| Published 1.3.0 per-user installation | Reuse the registered directory, preserve settings, reading history and catalog, and avoid a second copy. |
+| Both installations or explicit scope change | Show the choice, default to the local copy when both exist, keep registrations independent and offer import only into an empty profile. |
+| Keep, reset and recovery | Default to keep. Verify a dated backup and clean state after reset, no later re-import, rollback on locked files, and no changes to custom catalogs or other users. Verify restoration on a copy. |
+| Elevation and silent setup | Exercise actual UAC consent, cancellation and different administrator credentials. Check `/S`, `/CurrentUser`, `/AllUsers`, exit codes, shell context and the original caller's profile. |
+| Uninstall and reinstall | Remove only owned files, shortcuts and registration. Retain unrelated files, settings, catalog, backups and any other installation. |
+
+- [ ] Run all automated and manual regressions, representative performance
+  comparisons and extended browsing, indexing and shutdown tests. Verify
+  associations, translation loading, SQL driver, archive DLLs and image plugins.
+- [ ] Reconcile the package contents with the dependency inventory and notices.
+  Confirm version consistency, record artifact hashes and signing status, and
+  document any platform or compatibility limitations.
+- [ ] Update the build guide, README, changelog and migration instructions.
+  Include backup restoration steps, measured results and known limitations.
+  Keep the previous installer and tested recovery procedure available.
+- [ ] Review the release candidate against the phase criteria. Resolve blocking
+  failures or revert the offending change and retest. Choose the release version,
+  tag and publish only when release work is authorized.
