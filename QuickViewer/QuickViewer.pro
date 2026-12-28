@@ -78,13 +78,19 @@ LIBS += -L$${LIBDIR}  -leasyexif -lresizehalf -lfileloader -lQt7z -lunrar -lzimg
 contains(DEFINES, QV_WITH_LUMINOR) {
     INCLUDEPATH += $$PWD/../luminor
     win32 {
-        LIBS += -L$$PWD/../luminor/$${LUMINOR_BIN_PATH} -lluminor -lluminor_rgba -lhalide_runtime -lqluminor
+        LIBS += -L$${LUMINOR_BIN_PATH} -lluminor -lluminor_rgba -lhalide_runtime -lqluminor
+        win32-msvc* {
+            PRE_TARGETDEPS += $$LUMINOR_BIN_PATH/luminor.lib $$LUMINOR_BIN_PATH/luminor_rgba.lib $$LUMINOR_BIN_PATH/halide_runtime.lib
+            exists($$LUMINOR_BIN_PATH/Halide.txt) {
+                QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($$LUMINOR_BIN_PATH/Halide.txt)) $$shell_path($$LIBDIR) $$escape_expand(\n\t)
+            }
+        }
     }
     unix {
-        LIBS += -L$$PWD/../luminor/$${LUMINOR_BIN_PATH} \
-                $$PWD/../luminor/$${LUMINOR_BIN_PATH}/luminor.o \
-                $$PWD/../luminor/$${LUMINOR_BIN_PATH}/luminor_rgba.o \
-                $$PWD/../luminor/$${LUMINOR_BIN_PATH}/halide_runtime.a \
+        LIBS += -L$${LUMINOR_BIN_PATH} \
+                $${LUMINOR_BIN_PATH}/luminor.o \
+                $${LUMINOR_BIN_PATH}/luminor_rgba.o \
+                $${LUMINOR_BIN_PATH}/halide_runtime.a \
                 -lqluminor -ldl
     }
 }

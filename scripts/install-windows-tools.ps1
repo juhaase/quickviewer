@@ -2,8 +2,8 @@
 # Install an isolated Windows x64 kit. Existing versions stay available.
 [CmdletBinding()]
 param(
-    [ValidateSet('qt','msvc','winsdk','nsis')]
-    [string[]]$Component = @('qt','msvc','winsdk','nsis'),
+    [ValidateSet('qt','msvc','winsdk','nsis','halide')]
+    [string[]]$Component = @('qt','msvc','winsdk','nsis','halide'),
     [string]$SevenZip = "$env:ProgramFiles\7-Zip\7z.exe",
     [string]$Cache = "$PSScriptRoot/../build/downloads"
 )
@@ -50,6 +50,14 @@ foreach ($name in $Component) {
             $lib = New-Item -ItemType Directory "$stage/c/Lib/$version"
             foreach ($part in 'um','ucrt') {
                 Move-Item -LiteralPath "$stage/c/$part" -Destination $lib.FullName
+            }
+        }
+        'halide' {
+            # The wheel also distributes the standalone Windows C++ SDK.
+            $stage = "$stage/halide"
+            foreach ($path in 'bin/Halide.dll','include/Halide.h','lib/Halide.lib',
+                              'lib/Halide_GenGen.lib','share/doc/Halide/LICENSE.txt') {
+                if (!(Test-Path -LiteralPath "$stage/$path")) { throw "Missing $path" }
             }
         }
         'nsis' {
