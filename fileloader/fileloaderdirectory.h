@@ -1,87 +1,42 @@
 #ifndef FILEVOLUMEDIRECTORY_H
 #define FILEVOLUMEDIRECTORY_H
 
-#include <QObject>
-#include <QDir>
 #include "fileloader.h"
-
 
 class FileLoaderDirectory : public IFileLoader
 {
 public:
-    FileLoaderDirectory(QObject* parent, QString path);
+    using Version = QPair<qint64, qint64>; // byte count and modification time
+    struct Listing {
+        QStringList images;
+        QStringList directories;
+        QStringList subArchives;
+        QHash<QString, Version> versions;
+    };
 
-    virtual ~FileLoaderDirectory() {}
-    /**
-     * @brief isArchive
-     * @return return true, if the instance treates an archive file
-     */
-    bool isArchive() { return false; }
-    /**
-     * @brief isValid
-     * @return return true, if the instance can load images
-     */
-    bool isValid() { return m_valid; }
-    virtual bool hasSubDirectories() override { return false; }
-    /**
-     * @brief volumePath
-     * @return the path of the instance
-     */
-    QString volumePath() { return m_volumepath; }
-    QString realVolumePath() { return m_directory.path(); }
-    /**
-     * @brief contents
-     * @return all image files without parent path(filename only)
-     */
-    QStringList contents();
-    /**
-     * @brief subArchives
-     * @return all archive files with in the instance
-     */
-    QStringList subArchives() { return m_subArchiveList; }
-    /**
-     * @brief getFile get a file specified by filename
-     * @param filename
-     * @param mutex if the method needs to lock resource, must be use the mutex
-     * @return file binary data
-     */
-    QByteArray getFile(QString filename, QMutex& mutex);
+    FileLoaderDirectory(QObject *parent, QString path, bool recursive = false);
+    bool isArchive() override { return false; }
+    bool isValid() override { return m_valid; }
+    bool hasSubDirectories() override { return m_recursive; }
+    QString volumePath() override { return m_volumepath; }
+    QString realVolumePath() override { return m_directory.path(); }
+    QStringList contents() override { return m_listing.images; }
+    QStringList subArchives() override { return m_listing.subArchives; }
+    QByteArray getFile(QString filename, QMutex &mutex) override;
+    static QByteArray readFile(const QString &path);
+    InflateCacheMode getCacheMode() override { return InflateNoCached; }
 
-    /**
-     * @brief getCacheMode
-     *
-     * Indicates the state when Volume created or has already been decompressed.
-     */
-    InflateCacheMode getCacheMode() { return InflateNoCached; }
+    static Version version(const QFileInfo &info);
+    static Listing scan(const QString &path, bool recursive);
+    const Listing &listing() const { return m_listing; }
+    void setListing(Listing listing) { m_listing = std::move(listing); }
 
-protected:
-    FileLoaderDirectory(QObject* parent, QString path, int forsubclass);
+private:
     QString m_volumepath;
     QDir m_directory;
-    QStringList m_imageFileList;
-    QStringList m_subArchiveList;
     bool m_valid;
-
-
-    virtual void initialize();
+    bool m_recursive;
+    Listing m_listing;
 };
-
-//class FileLoaderDirectoryPlugin : public QObject, public FileLoaderPluginInterface
-//{
-//    Q_OBJECT
-////    Q_PLUGIN_METADATA(IID "com.quickviewer.FileLoaderDirectoryPlugin" FILE "fileloaderdirectoryplugin.json")
-////    Q_INTERFACES(FileLoaderPluginInterface)
-//public:
-//    ~FileLoaderDirectoryPlugin() {}
-//    IFileLoader* getFileLoader(QString path) { return new FileLoaderDirectory(this, path); }
-//    /**
-//     * @brief isSupported
-//     * @return true, if the file is supported as the archive
-//     */
-//    bool isSupported(QString path) {
-//        QDir dir(path);
-//        return dir.exists() && dir.entryList(QDir::Files, QDir::Name).size() > 0;
-//    }
-//};
 
 #endif // FILEVOLUMEDIRECTORY_H

@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QImageReader>
 #include "fileloader7zarchive.h"
+#include "fileloaderdirectory.h"
 #include "fileloaderrararchive.h"
 #include "../unrar/rarextractor.h"
 #include "testruntime.h"
@@ -41,6 +42,40 @@ private Q_SLOTS:
         QVERIFY(IFileLoader::isImageFile("preview.jfi"));
         QVERIFY(!IFileLoader::isImageFile("preview.txt"));
     }
+    void folderSnapshots()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir(dir.path()).mkpath("sub/empty"));
+        auto save = [&](const QString &file, int length) {
+            QFile output(dir.filePath(file));
+            return output.open(QIODevice::WriteOnly) && output.write(QByteArray(length, 'A')) == length;
+        };
+        QVERIFY(save("1.png", 13));
+        QVERIFY(save("notes.txt", 5));
+        QVERIFY(save("set.cbz", 10));
+        QVERIFY(save("sub/2.png", 17));
+        FileLoaderDirectory folder(nullptr, dir.path());
+        QCOMPARE(folder.contents(), QStringList{"1.png"});
+        QVERIFY(folder.subArchives().contains("set.cbz"));
+        QVERIFY(folder.subArchives().contains("sub"));
+        QCOMPARE(folder.listing().directories.size(), 1);
+        QCOMPARE(folder.listing().versions.value("1.png").first, 13);
+        const auto snapshot = FileLoaderDirectory::scan(dir.path(), true);
+        QCOMPARE(snapshot.images, (QStringList{"1.png", QDir::toNativeSeparators("sub/2.png")}));
+        QCOMPARE(snapshot.directories.size(), 3);
+        QVERIFY(snapshot.directories.contains(dir.filePath("sub/empty")));
+        QVERIFY(QFile::remove(dir.filePath("1.png")));
+        QMutex mutex;
+        QVERIFY(folder.getFile("1.png", mutex).isEmpty());
+        QVERIFY(FileLoaderDirectory::scan(dir.path(), false).images.isEmpty());
+        QVERIFY(QFile::remove(dir.filePath("notes.txt")));
+        QVERIFY(QFile::remove(dir.filePath("set.cbz")));
+        FileLoaderDirectory wrapper(nullptr, dir.path());
+        QCOMPARE(wrapper.realVolumePath(), dir.filePath("sub"));
+        QCOMPARE(wrapper.contents(), QStringList{"2.png"});
+    }
+
     void optionalFormats()
     {
         const auto supported = QImageReader::supportedImageFormats();
