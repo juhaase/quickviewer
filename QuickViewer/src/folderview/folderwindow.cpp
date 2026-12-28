@@ -27,6 +27,14 @@ FolderWindow::FolderWindow(QWidget *parent, Ui::MainWindow *)
     ui->folderView->setModel(&m_itemModel);
     ui->folderView->setItemDelegate(&m_itemDelegate);
 
+    // This pane can browse a different directory from the open book.
+    m_reloadTimer.setSingleShot(true);
+    connect(&m_folderWatcher, &QFileSystemWatcher::directoryChanged, this, [this](const QString &path) {
+        if (path == m_currentPath)
+            m_reloadTimer.start(100);
+    });
+    connect(&m_reloadTimer, &QTimer::timeout, this, &FolderWindow::onReloadButton_clicked);
+
     resetSortMode();
 
     // menus
@@ -62,7 +70,6 @@ void FolderWindow::setAsInnerWidget()
     m_itemModel.setColumns(1);
 }
 
-static QModelIndex selectedIdx;
 
 bool FolderWindow::eventFilter(QObject *obj, QEvent *event)
 {
@@ -75,7 +82,7 @@ bool FolderWindow::eventFilter(QObject *obj, QEvent *event)
     case QEvent::ContextMenu:
         contextEvent = dynamic_cast<QContextMenuEvent*>(event);
         QPoint inner = ui->folderView->mapFromGlobal(QCursor::pos());
-        selectedIdx = ui->folderView->indexAt(inner);
+        m_contextIndex = ui->folderView->indexAt(inner);
         m_itemContextMenu->exec(QCursor::pos());
         return true;
     }
@@ -85,12 +92,9 @@ bool FolderWindow::eventFilter(QObject *obj, QEvent *event)
 
 void FolderWindow::onActionSetAsHomeFolder_triggered()
 {
-    int row = selectedIdx.row();
-    if(row < 0 || row >= m_volumes.size())
-        return;
-    const QvFolderItem& item = m_volumes[row];
-    QDir dir(m_currentPath);
-    qApp->setHomeFolderPath(dir.filePath(item.name));
+    const auto path = itemPath(m_contextIndex);
+    if (!path.isEmpty())
+        qApp->setHomeFolderPath(path);
 }
 
 
@@ -143,16 +147,15 @@ static bool updatedAtLessThan(const QvFolderItem& lhs, const QvFolderItem& rhs)
 
 void FolderWindow::setFolderPath(QString path, bool showParent)
 {
+    const auto previous = m_currentPath;
+    const auto selected = itemPath(ui->folderView->currentIndex());
+    const int scroll = ui->folderView->verticalScrollBar()->value();
+    QList<QvFolderItem> volumes;
 #ifdef Q_OS_WIN
     if(path.isEmpty()) {
-        m_volumes.clear();
-        {
-            m_currentPath = "";
-            QList<QFileInfo> drives = QDir::drives();
-            foreach(QFileInfo drive , drives){
-                m_volumes << QvFolderItem(drive.absoluteFilePath(), QvFolderItem::Dir, drive.lastModified());
-            }
-        }
+        m_currentPath.clear();
+        for (const auto &drive : QDir::drives())
+            volumes << QvFolderItem(drive.absoluteFilePath(), QvFolderItem::Dir, drive.lastModified());
     } else
 #else
     if(path.isEmpty()) {
@@ -174,12 +177,11 @@ void FolderWindow::setFolderPath(QString path, bool showParent)
         m_currentPath = dir.path();
         resetPathLabel(width());
 
-        m_volumes.clear();
         {
             QStringList subfolders = dir.entryList(QDir::NoDotAndDotDot | QDir::Dirs, QDir::Unsorted);
             foreach(const QString& sf, subfolders) {
                 QFileInfo fi(dir.absoluteFilePath(sf));
-                m_volumes << QvFolderItem(sf, QvFolderItem::Dir, fi.lastModified());
+                volumes << QvFolderItem(sf, QvFolderItem::Dir, fi.lastModified());
             }
         }
 
@@ -192,31 +194,43 @@ void FolderWindow::setFolderPath(QString path, bool showParent)
             }
             foreach(const QString& ar, archives) {
                 QFileInfo fi(dir.absoluteFilePath(ar));
-                m_volumes << QvFolderItem(ar, QvFolderItem::Archive, fi.lastModified());
+                volumes << QvFolderItem(ar, QvFolderItem::Archive, fi.lastModified());
             }
         }
         qvEnums::FolderViewSort sortmode = qApp->FolderSortMode();
         if(sortmode == qvEnums::OrderByName) {
-            std::sort(m_volumes.begin(), m_volumes.end(), filenameLessThan);
+            std::sort(volumes.begin(), volumes.end(), filenameLessThan);
         } else {
             typedef std::reverse_iterator<QList<QvFolderItem>::iterator> reverse_iterator;
-//            qSort(m_volumes.rbegin(), m_volumes.rend(), updatedAtLessThan);
-            std::sort(reverse_iterator(m_volumes.end()), reverse_iterator(m_volumes.begin()), updatedAtLessThan);
+            std::sort(reverse_iterator(volumes.end()), reverse_iterator(volumes.begin()), updatedAtLessThan);
         }
     }
 
-    if(m_volumes.empty()) {
-        m_volumes << QvFolderItem(tr("Not found any Folders or Archives", "Display when there is no display item in Folder Window"), QvFolderItem::NoItems, QDateTime());
+    if(volumes.empty()) {
+        volumes << QvFolderItem(tr("Not found any Folders or Archives", "Display when there is no display item in Folder Window"), QvFolderItem::NoItems, QDateTime());
     }
-    m_itemModel.setVolumes(&m_volumes);
-
-    if(showParent)
+    m_reloadTimer.stop();
+    const auto watched = m_folderWatcher.directories();
+    if (!watched.contains(m_currentPath)) {
+        if (!watched.isEmpty())
+            m_folderWatcher.removePaths(watched);
+        if (!m_currentPath.isEmpty())
+            m_folderWatcher.addPath(m_currentPath);
+    }
+    const QSignalBlocker blocker(ui->folderView);
+    m_itemModel.setVolumes(std::move(volumes));
+    if (showParent) {
         onPageManager_volumeChanged(path);
+    } else if (previous == m_currentPath) {
+        if (!selected.isEmpty())
+            onPageManager_volumeChanged(selected);
+        ui->folderView->verticalScrollBar()->setValue(scroll);
+    }
 }
 
 void FolderWindow::reset()
 {
-    m_itemModel.setVolumes(&m_volumes);
+    ui->folderView->viewport()->update();
 }
 
 void FolderWindow::resetSortMode()
@@ -240,9 +254,11 @@ void FolderWindow::resetPathLabel(int )
 
 QString FolderWindow::itemPath(const QModelIndex &index)
 {
-    QDir dir(m_currentPath);
-    QString filename = m_volumes[index.row()].name;
-    return dir.absoluteFilePath(filename);
+    const auto &items = m_itemModel.volumes();
+    if (index.model() != &m_itemModel || index.row() < 0 || index.row() >= items.size())
+        return {};
+    const auto &item = items.at(index.row());
+    return item.type == QvFolderItem::NoItems ? QString() : QDir(m_currentPath).absoluteFilePath(item.name);
 }
 
 const static QKeySequence seqReturn("Return");
@@ -327,7 +343,10 @@ void FolderWindow::onReloadButton_clicked()
 {
     if(m_currentPath.isEmpty())
         return;
-    setFolderPath(m_currentPath, false);
+    if (QDir(m_currentPath).exists())
+        setFolderPath(m_currentPath, false);
+    else
+        setFolderPath(QFileInfo(m_currentPath).absolutePath(), false);
 }
 
 void FolderWindow::onPageManager_volumeChanged(QString path)
@@ -337,11 +356,12 @@ void FolderWindow::onPageManager_volumeChanged(QString path)
         return;
     QString name = info.fileName();
     int row = -1;
-    foreach(const QvFolderItem& item, m_volumes) {
+    for (const auto &item : m_itemModel.volumes()) {
         row++;
         if(name != item.name)
             continue;
         QModelIndex midx = m_itemModel.index(row, 0, QModelIndex());
+        const QSignalBlocker blocker(ui->folderView);
         ui->folderView->setCurrentIndex(midx);
 
         break;
@@ -350,27 +370,17 @@ void FolderWindow::onPageManager_volumeChanged(QString path)
 
 void FolderWindow::on_itemSingleClicked(const QModelIndex &index)
 {
-    int row = index.row();
-    if(row >= m_volumes.size())
+    const auto subpath = itemPath(index);
+    if (subpath.isEmpty())
         return;
-    QvFolderItem& item = m_volumes[row];
-    if(item.type == QvFolderItem::NoItems)
-        return;
-    QDir dir(m_currentPath);
-    QString subpath = dir.absoluteFilePath(item.name);
     emit openVolume(subpath);
 }
 
 void FolderWindow::on_itemDoubleClicked(const QModelIndex &index)
 {
-    int row = index.row();
-    if(row >= m_volumes.size())
+    const auto subpath = itemPath(index);
+    if (subpath.isEmpty())
         return;
-    QvFolderItem& item = m_volumes[row];
-    if(item.type == QvFolderItem::NoItems)
-        return;
-    QDir dir(m_currentPath);
-    QString subpath = dir.absoluteFilePath(item.name);
     emit openVolume(subpath);
 
     if(m_historyPrev.contains(m_currentPath))

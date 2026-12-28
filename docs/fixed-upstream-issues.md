@@ -49,7 +49,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#127](https://github.com/kanryu/quickviewer/issues/127) | Check | Check saved geometry before first show, including maximized startup. |
 | [#128](https://github.com/kanryu/quickviewer/issues/128) | Available | AVIF support ships through libheif and dav1d. The HEIF suite and the [packaged runtime test](../scripts/test-package-windows.ps1) read AVIF. |
 | [#130](https://github.com/kanryu/quickviewer/issues/130) | Platform | AppImage release availability on Linux. |
-| [#132](https://github.com/kanryu/quickviewer/issues/132) | Check | Delete the last image via the UI, including the only image in the folder. |
+| [#132](https://github.com/kanryu/quickviewer/issues/132) | Not reproduced | `deleteLastPage` canceled the Delete prompt, then confirmed Shift+Delete on the last and only generated images. The preceding image and then the empty view appeared. The real Recycle Bin was left alone. |
 | [#133](https://github.com/kanryu/quickviewer/issues/133) | Check | Try mislabeled WebP and unsupported WebM content and check that navigation still works. |
 | [#134](https://github.com/kanryu/quickviewer/issues/134) | Design | With pointer following off, ordinary wheel events pan a scrollable image. Changing the priority of custom bindings is a request. |
 | [#135](https://github.com/kanryu/quickviewer/issues/135) | Request | Add an all-drives tree and address bar. |
@@ -58,7 +58,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#139](https://github.com/kanryu/quickviewer/issues/139) | Request | Hide the folder pane automatically on entering full screen. |
 | [#140](https://github.com/kanryu/quickviewer/issues/140) | Check | Use a generated 3000 × 4484 image to test the center and scroll range above the decode limit. |
 | [#142](https://github.com/kanryu/quickviewer/issues/142) | Request | Toolbar customization, loop and slideshow options, subtitles or document readers and additional filters. |
-| [#144](https://github.com/kanryu/quickviewer/issues/144) | Check | Choose modified-time sort with no open volume, with a folder and in the folder tree. |
+| [#144](https://github.com/kanryu/quickviewer/issues/144) | Not reproduced | `cachedSortOrder` chose modified time without a volume and in a CBZ. `folderPaneChanges` used the folder pane’s date sort. `liveSizeOrder` exercises reordering after a file changes. |
 | [#146](https://github.com/kanryu/quickviewer/issues/146) | Check | Show a JPEG tagged for 180° rotation. Verify the displayed pixels. |
 | [#147](https://github.com/kanryu/quickviewer/issues/147) | Check | Fit a generated 7360 × 4700 image with a smaller decode limit and multiple interpolation options. |
 | [#148](https://github.com/kanryu/quickviewer/issues/148) | Design | When the image is scrollable and pointer following is off, arrow keys scroll it. Configurable scrolling bindings would change that policy. |
@@ -66,7 +66,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#152](https://github.com/kanryu/quickviewer/issues/152) | Check | Use descending names in folders, archives and catalogs. |
 | [#153](https://github.com/kanryu/quickviewer/issues/153) | Check | Verify an installer can be built from an empty output directory without manually copying the executable. |
 | [#154](https://github.com/kanryu/quickviewer/issues/154) | Check | Compare source-built and packaged codec availability. The reported Qt 5 build lacked external RAW plugins. |
-| [#155](https://github.com/kanryu/quickviewer/issues/155) | Check | Revisit deleted files after internal and external deletion, including slideshow and folder pane counts. |
+| [#155](https://github.com/kanryu/quickviewer/issues/155) | Fixed | The folder pane now refreshes after a deletion, preserving a surviving selection without reopening it. `folderPaneChanges` checks removal, insertion and random slideshow navigation. `deleteLastPage` and `removedBeforeNotification` check UI and external deletions. |
 | [#156](https://github.com/kanryu/quickviewer/issues/156) | Request | Add a BPG decoder. |
 | [#157](https://github.com/kanryu/quickviewer/issues/157) | Platform | Distribute macOS binaries. |
 | [#160](https://github.com/kanryu/quickviewer/issues/160) | Check | Reload the persisted time and size orders, then check actual navigation as well as the menu. |

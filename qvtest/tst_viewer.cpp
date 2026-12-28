@@ -1412,6 +1412,106 @@ private slots:
         QVERIFY(view->scene()->items().isEmpty());
     }
 
+    void deleteLastPage()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const auto first = dir.filePath("first.png");
+        const auto last = dir.filePath("last.png");
+        QVERIFY(QFile::copy(page(1), first));
+        QVERIFY(QFile::copy(page(2), last));
+        QVERIFY(pages->loadVolume(dir.path()));
+        pages->lastPage();
+        QTRY_COMPARE(center(), pageColor(2));
+        const auto confirm = qApp->ConfirmDeletePage();
+        const auto restore = qScopeGuard([&] { qApp->setConfirmDeletePage(confirm); });
+        qApp->setConfirmDeletePage(true);
+        view->setFocus();
+        // Exercise the real Delete prompt without touching the user's recycle bin.
+        auto answer = [this](QMessageBox::StandardButton response) {
+            QTimer::singleShot(0, window, [response] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                    box->button(response)->click();
+            });
+        };
+        QSignalSpy asked(action("actionRecyclePage"), &QAction::triggered);
+        answer(QMessageBox::Cancel);
+        QTest::keyClick(view, Qt::Key_Delete);
+        QCOMPARE(asked.count(), 1);
+        QVERIFY(QFileInfo::exists(last));
+        for (const auto &name : {last, first}) {
+            QCOMPARE(QDir::fromNativeSeparators(pages->currentPagePath()), name);
+            answer(QMessageBox::Ok);
+            QTest::keyClick(view, Qt::Key_Delete, Qt::ShiftModifier);
+            QVERIFY(!QFileInfo::exists(name));
+            QTRY_COMPARE(pages->size(), name == last ? 1 : 0);
+            if (name == last)
+                QTRY_COMPARE(center(), pageColor(1));
+        }
+        QCOMPARE(pages->currentPageCount(), 0);
+        QVERIFY(view->scene()->items().isEmpty());
+    }
+
+    void folderPaneChanges()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        for (int i = 1; i <= 3; ++i)
+            QVERIFY(QFile::copy(page(i), dir.filePath(QString::number(i) + ".png")));
+        QVERIFY(pages->loadVolume(dir.path()));
+        window->createFolderWindow(true, dir.path());
+        const auto close = qScopeGuard([&] { window->closeAllDockedWindow(); });
+        auto *folder = window->findChild<FolderWindow *>();
+        QVERIFY(folder);
+        auto *tree = folder->findChild<QTreeView *>("folderView");
+        QVERIFY(tree);
+        auto *model = tree->model();
+        QCOMPARE(model->rowCount(), 3);
+        tree->setCurrentIndex(model->index(2, 0));
+        QTRY_COMPARE(center(), pageColor(3));
+        QVERIFY(QFile::remove(dir.filePath("1.png")));
+        QTRY_COMPARE(pages->size(), 2);
+        QTRY_COMPARE(center(), pageColor(3));
+        QTRY_COMPARE(model->rowCount(), 2);
+        QCOMPARE(tree->currentIndex().data().toString(), QString("3.png"));
+        QVERIFY(QFile::copy(page(4), dir.filePath("4.png")));
+        QTRY_COMPARE(model->rowCount(), 3);
+        QCOMPARE(model->index(2, 0).data().toString(), QString("4.png"));
+        auto *byDate = folder->findChild<QAction *>("actionOrderByUpdatedAt");
+        QVERIFY(byDate);
+        const auto restoreOrder = qScopeGuard([&] { qApp->setFolderSortMode(qvEnums::OrderByName); });
+        byDate->trigger();
+        QCOMPARE(qApp->FolderSortMode(), qvEnums::OrderByUpdatedAt);
+        QCOMPARE(model->rowCount(), 3);
+        QVERIFY(!model->index(-1, 0).isValid());
+        QVERIFY(!model->index(3, 0).isValid());
+        QVERIFY(!model->index(0, 0, model->index(0, 0)).isValid());
+        QSignalSpy opens(folder, &FolderWindow::openVolume);
+        tree->setCurrentIndex({});
+        folder->on_currentItem_triggered();
+        QCOMPARE(opens.size(), 0);
+
+        const bool random = qApp->SlideShowRandomly();
+        qApp->setSlideShowRandomly(true);
+        pages->onSlideShowStarted();
+        const auto stop = qScopeGuard([&] {
+            pages->onSlideShowStopped();
+            qApp->setSlideShowRandomly(random);
+        });
+        const auto removed = pages->currentPageName();
+        QVERIFY(QFile::remove(dir.filePath(removed)));
+        QTRY_COMPARE(pages->size(), 2);
+        QTRY_COMPARE(model->rowCount(), 2);
+        pages->firstPage();
+        QVERIFY(pages->currentPageName() != removed);
+        QVERIFY(pages->nextPage());
+        QVERIFY(pages->currentPageName() != removed);
+    }
+
     void archiveNavigation_data()
     {
         QTest::addColumn<QString>("archive");
