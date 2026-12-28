@@ -68,6 +68,51 @@ checks each thumbnail against its own directory. Do not copy personal images
 into the fixture tree. The HEIF downloads stay in the local build and retain
 the upstream terms listed by their source projects.
 
+## Measurement protocol
+
+Use the same Release kit, power settings, storage, display settings and
+workload for both builds unless one of these is the change under test.
+For example, run a first launch followed by five repetitions in new processes.
+
+```powershell
+& ./scripts/test-windows.ps1 -BuildDir build/verify-release -ViewerRuns 6 -NavigationCycles 10
+$runDir = (Get-ChildItem build/verify-release/runs -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
+& ./scripts/measure-viewer.ps1 -RunDir $runDir | Format-Table
+```
+
+An optional `-WorkloadDir` adds a **local folder of images only** for decoding.
+Every top-level file is read and hashed. The tool records its name but does
+not copy it into the project or modify it. Use a separate ignored folder for
+private workloads. To compare lossless JXL with PNG, put matched pairs in
+that folder and check the normalized pixel hashes in each `viewer.json`.
+
+- Each launch starts with a unique portable profile and a fixed 600×900 image.
+  `startup.elapsedMs` runs from process creation to the first verified display.
+  The first launch is reported separately from repeats. Windows may cache
+  files between processes. Label a cold OS-cache test only after a controlled
+  cold start. The runner does not flush the system cache.
+- A cycle turns 19 pages forward and 19 back. Timing ends at a processed
+  viewport paint with the expected color. The viewer also tests nonsequential
+  slider jumps and an eight-page burst. Cache readiness counts already
+  completed page requests before scheduling. Intermediate paints can include
+  the preceding frame. Offscreen times exclude display scanout.
+- The decode table separates reads (including extraction for the ZIP member),
+  Qt decoding with orientation, conversion to 8-bit sRGB/ARGB and a reference
+  smooth scale. Conversion may be a no-op. Each row has a normalized pixel
+  digest. The GIF alternates at 100 ms per frame. Raw frame intervals expose
+  stalls and repeats. The driver also times zoom and window resizing.
+- Catalog measurements cover the first available cover, twelve indexed books,
+  event-loop gaps and cancellation of a second request. The runner samples
+  thread counts at 100 ms intervals. CPU time, working set and handle counts
+  are process snapshots, including one after closing the windows. Use
+  `-NavigationCycles 100` for a longer session.
+- The reader reports per-run sample counts, median, nearest-rank p95 and range.
+  It rejects failed runs and inconsistent decoded pixels within a run. Compare
+  matching input hashes and check cross-build pixel changes explicitly.
+  Alternate the order of baseline and candidate for at least five pairs.
+  Check host CPU load and the spread before drawing conclusions. Repeat
+  ambiguous results on a quieter system. Never use Debug timings for speed claims.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build
