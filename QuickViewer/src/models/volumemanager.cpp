@@ -15,7 +15,6 @@
 #include "svgnative/ports/qt/QSVGRenderer.h"
 
 using namespace SVGNative;
-static ImageContent pathThrough(ImageContent ic) { return ic; }
 
 VolumeManager::VolumeManager(QObject *parent, IFileLoader* loader, PageManager* pageManager)
     : QObject(parent)
@@ -27,16 +26,14 @@ VolumeManager::VolumeManager(QObject *parent, IFileLoader* loader, PageManager* 
     , m_enumerated(false)
     , m_openedWithSpecifiedImageFile(false)
 {
+    m_loader->setParent(this);
     m_volumePath = m_loader->volumePath();
-    connect(&m_watcher, SIGNAL(finished()), this, SLOT(on_enmumerated()));
 }
 
-VolumeManager::~VolumeManager() {
+VolumeManager::~VolumeManager()
+{
+    // Archive reads borrow the loader until their futures have completed.
     m_imageCache.clear();
-    if(m_loader) {
-        m_loader->deleteLater();
-        m_loader = nullptr;
-    }
 }
 
 void VolumeManager::enumerate()
@@ -44,26 +41,6 @@ void VolumeManager::enumerate()
     m_filelist = m_loader->contents();
     m_enumerated = true;
     sortForReady(qApp->ImageSortBy());
-}
-
-ImageContent VolumeManager::getImageBeforeEnmumerate(QString subfilename)
-{
-    m_subfilename = subfilename;
-    m_currentCacheSync = VolumeManager::futureLoadImageFromFileVolume(this, subfilename, QSize());
-    enumerate();
-    return m_currentCacheSync;
-}
-
-void VolumeManager::on_enmumerated()
-{
-    // foreach(const QString& fl, m_filelist) {
-    //     m_imageMetadataList << QvImageMetadata(this, fl);
-    // }
-    m_imageCache.insert(m_subfilename, QtConcurrent::run(pathThrough, m_currentCacheSync));
-    findImageByName(m_subfilename);
-    setCacheMode(VolumeManager::Normal);
-    on_ready();
-    m_pageManager->on_pageEnumerated();
 }
 
 static void sortImages(QStringList &files, const QHash<QString, FileLoaderDirectory::Version> &versions,
@@ -238,7 +215,7 @@ void VolumeManager::on_ready(QSize viewport)
                 continue;
             const auto name = getIndexedFileName(cnt);
             ImageContent ic = futureLoadImageFromFileVolume(this, name, QSize());
-            m_imageCache.insert(name, QtConcurrent::run(pathThrough, ic));
+            m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(ic)));
         }
         return;
     default:
@@ -298,12 +275,6 @@ const ImageContent VolumeManager::getIndexedImageContent(int idx)
     if (!m_imageCache.contains(name))
         m_imageCache.insert(name, loadImage(name, {}));
     return m_imageCache.object(name).result();
-}
-
-void VolumeManager::moveToThread(QThread *targetThread)
-{
-    QObject::moveToThread(targetThread);
-    m_loader->moveToThread(targetThread);
 }
 
 bool VolumeManager::nextPage()

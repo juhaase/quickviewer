@@ -35,6 +35,7 @@
 #include "optionsdialog.h"
 #include "renamedialog.h"
 #include "volumemanager.h"
+#include "volumemanagerbuilder.h"
 #include "fileloader7zarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
@@ -2222,6 +2223,104 @@ private slots:
         search->clearEditText();
         catalog->onLineEdit_editingFinished();
         QVERIFY(model->rowCount() >= 13);
+    }
+
+    void readerLifetime()
+    {
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
+        QPointer<IFileLoader> owned;
+        {
+            VolumeManagerBuilder builder(src, nullptr);
+            std::unique_ptr<VolumeManager> volume(builder.build(true));
+            QVERIFY(volume);
+            owned = volume->FileLoader();
+            QVERIFY(owned);
+            QCOMPARE(volume->size(), 12);
+        }
+        QVERIFY(!owned);
+    }
+
+    void prefetchedBookOwnership()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
+        QThreadPool pool;
+        auto future = QtConcurrent::run(&pool, &VolumeManagerBuilder::buildAsync, src, pages, true);
+        QTRY_VERIFY(future.isFinished());
+        std::unique_ptr<VolumeManager> volume(future.result());
+        QVERIFY(volume);
+        QCOMPARE(volume->thread(), pages->thread());
+        QCOMPARE(volume->FileLoader()->thread(), pages->thread());
+        QCOMPARE(volume->getIndexedImageContent(0).Image.pixelColor(0, 0), pageColor(1));
+    }
+
+    void cacheReplacement()
+    {
+        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        QPointer<QObject> old = new QObject(this);
+        QPointer<QObject> current = new QObject(this);
+        cache.insert("book", QtFuture::makeReadyValueFuture(old.data()));
+        cache.insert("book", QtFuture::makeReadyValueFuture(current.data()));
+        QVERIFY(!old);
+        QVERIFY(current);
+        cache.clear();
+        QVERIFY(!current);
+    }
+
+    void cacheEviction()
+    {
+        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        QPromise<QObject *> pending;
+        pending.start();
+        QPointer<QObject> first = new QObject;
+        QPointer<QObject> second = new QObject;
+        std::atomic_bool onOwner{false};
+        connect(first, &QObject::destroyed, this, [&] {
+            onOwner = QThread::currentThread() == thread();
+        }, Qt::DirectConnection);
+        cache.insert("A", pending.future());
+        cache.insert("B", QtFuture::makeReadyValueFuture(second.data()));
+        pending.addResult(first.data());
+        pending.finish();
+        cache.clear();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QVERIFY(onOwner);
+        QVERIFY(!first);
+        QVERIFY(!second);
+    }
+
+    void recursiveSwitch()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto recursive = qApp->ShowSubfolders();
+        const auto restore = qScopeGuard([&] { qApp->setShowSubfolders(recursive); });
+        qApp->setShowSubfolders(true);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QString nested;
+        for (int i = 0; i < 32; ++i) {
+            nested += "x/";
+            QVERIFY(dir.mkpath(nested));
+            QVERIFY(QFile::copy(page(i % 20), dir.filePath(nested + "cover.png")));
+        }
+        const auto other = liveFolders.filePath("other-root");
+        QVERIFY(QDir().mkpath(other));
+        QVERIFY(QFile::copy(page(18), other + "/end.png"));
+        QVERIFY(pages->loadVolume(dir.path()));
+        QCOMPARE(pages->size(), 32);
+        for (int i = 0; i < 31; ++i)
+            QVERIFY(pages->nextPage());
+        QTRY_COMPARE(center(), pageColor(11));
+        for (int i = 0; i < 6; ++i) {
+            QVERIFY(pages->loadVolumeWithFile(dir.filePath(nested + "cover.png"), false));
+            QVERIFY(pages->loadVolume(other));
+        }
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QCoreApplication::processEvents();
+        QCOMPARE(pages->size(), 1);
+        QCOMPARE(pages->currentPageName(), QString("end.png"));
+        QTRY_COMPARE(center(), pageColor(18));
     }
 
     void cleanupTestCase()

@@ -8,7 +8,7 @@ template <typename Key, typename T>
 class TimeOrderdCache
 {
 public:
-    TimeOrderdCache(int maxsize=30) {m_maxSize = maxsize;}
+    TimeOrderdCache(int maxsize=30) : m_maxSize(qMax(1, maxsize)) {}
 
     void insert(const Key &key, T object) {
 //        qDebug("add cached: %d", key);
@@ -16,6 +16,8 @@ public:
         insertNoChecked(key, object);
     }
     void insertNoChecked(const Key &key, T object) {
+        if (m_cache.contains(key))
+            trash(m_cache.take(key));
         m_cache.insert(key, object);
         while(size() > m_maxSize) {
             Key last = m_newerOrders.takeLast();
@@ -102,11 +104,37 @@ class TimeOrderdCacheFuturePtr : public TimeOrderdCache<Key, QFuture<T*> >
 public:
      TimeOrderdCacheFuturePtr(int maxsize=30)
          : TimeOrderdCache<Key, QFuture<T*> >(maxsize){}
-    void trash(QFuture<T*> oldest) {
-        QtConcurrent::run([=]{
+    ~TimeOrderdCacheFuturePtr() { clear(); }
+
+    void trash(QFuture<T*> oldest) override {
+        if (oldest.isFinished()) {
             delete oldest.result();
+            return;
+        }
+        // Keep navigation responsive while the cover is still loading. Both
+        // normal completion and shutdown release the result on the owner thread.
+        auto *watcher = new QFutureWatcher<T*>;
+        m_pending.insert(watcher);
+        QObject::connect(watcher, &QFutureWatcherBase::finished, watcher, [this, watcher] {
+            m_pending.remove(watcher);
+            delete watcher->result();
+            watcher->deleteLater();
         });
+        watcher->setFuture(oldest);
     }
+
+    void clear() {
+        TimeOrderdCache<Key, QFuture<T*>>::clear();
+        for (auto *watcher : std::as_const(m_pending)) {
+            watcher->waitForFinished();
+            delete watcher->result();
+            delete watcher;
+        }
+        m_pending.clear();
+    }
+
+private:
+    QSet<QFutureWatcher<T*>*> m_pending;
 };
 
 #endif // TIMEORDERDCACHE_H

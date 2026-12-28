@@ -123,13 +123,6 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
 }
 
 
-void PageManager::on_pageEnumerated()
-{
-    m_currentPage = m_fileVolume->pageCount();
-    emit volumeChanged(m_fileVolume->volumePath());
-    emit pageChanged();
-}
-
 void PageManager::onSlideShowStarted()
 {
     if (!size()) return;
@@ -399,7 +392,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
         VolumeManagerBuilder builder(path, this);
         VolumeManager* imm = builder.build(onlyCover);
         qDebug() << "addVolumeCache:imm" << imm;
-        m_volumes.insert(pathbase, QtConcurrent::run([imm] { return imm; }));
+        m_volumes.insert(pathbase, QtFuture::makeReadyValueFuture(imm));
     }
     QFuture<VolumeManager*> future = m_volumes.object(pathbase);
     if(!immediate && !future.isFinished())

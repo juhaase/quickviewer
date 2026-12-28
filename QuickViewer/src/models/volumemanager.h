@@ -42,7 +42,6 @@ public:
     ~VolumeManager();
     void enumerate();
     bool enumerated() { return m_enumerated; }
-    ImageContent getImageBeforeEnmumerate(QString subfilename);
     IFileLoader* FileLoader() { return m_loader; }
 
     static ImageContent futureLoadImageFromFileVolume(VolumeManager* volume, QString path, QSize pageSize);
@@ -128,10 +127,6 @@ public:
     const ImageContent getIndexedImageContent(int idx);
     bool openedWithSpecifiedImageFile() { return m_openedWithSpecifiedImageFile; }
     void setOpenedWithSpecifiedImageFile(bool openedWithSpecifiedImageFile) { m_openedWithSpecifiedImageFile = openedWithSpecifiedImageFile; }
-    void moveToThread(QThread *targetThread);
-
-public slots:
-    void on_enmumerated();
 
 private:
     /**
@@ -155,10 +150,6 @@ private:
     bool m_enumerated;
     bool m_openedWithSpecifiedImageFile;
     QString m_volumePath;
-
-    // fast image loading
-    QString m_subfilename;
-    QFutureWatcher<void> m_watcher;
 
     friend class VolumeManagerBuilder;
 };

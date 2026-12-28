@@ -83,7 +83,6 @@ VolumeManager *VolumeManagerBuilder::build(bool onlyCover)
     const auto pathbase = QDir::toNativeSeparators(VolumeManager::FullPathToVolumePath(Path));
     if(!(m_volumeManager = CreateVolume(nullptr, pathbase, m_pageManager)))
         return m_volumeManager;
-    m_volumeManager->moveToThread(QThread::currentThread());
     m_volumeManager->enumerate();
     if(m_volumeManager->size() == 0 && (onlyCover || m_volumeManager->isArchive())) {
         delete m_volumeManager;
@@ -99,7 +98,10 @@ VolumeManager *VolumeManagerBuilder::build(bool onlyCover)
 VolumeManager* VolumeManagerBuilder::buildAsync(QString path, PageManager* manager, bool onlyCover)
 {
     VolumeManagerBuilder builder(path, manager);
-    return builder.build(onlyCover);
+    auto *volume = builder.build(onlyCover);
+    if (volume && manager)
+        volume->moveToThread(manager->thread());
+    return volume;
 }
 
 VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport)
@@ -120,6 +122,8 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport)
         return m_volumeManager = nullptr;
     }
     Ic = m_volumeManager->currentImage();
+    if (m_pageManager)
+        m_volumeManager->moveToThread(m_pageManager->thread());
 
     return m_volumeManager;
 }

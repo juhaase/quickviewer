@@ -117,7 +117,6 @@ signals:
     void pageAdded(ImageContent ic, bool pageNext);
 
 public slots:
-    void on_pageEnumerated();
     void onSlideShowStarted();
     void onSlideShowStopped();
 
