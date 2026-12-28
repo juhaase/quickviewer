@@ -60,7 +60,7 @@ unix {
 #    SOURCES += $$PWD/fileloaderziparchive.cpp
 #    HEADERS += $$PWD/fileloaderziparchive.h
 #    DEFINES += QUAZIP_STATIC
-#    INCLUDEPATH += $$PWD/../quazip/quazip/quazip $$PWD/../zlib/zlib
+#    INCLUDEPATH += $$PWD/../quazip $$PWD/../quazip/quazip/quazip $$PWD/../zlib/zlib
 #    LIBS += -lquazip -lzlib
 }
 

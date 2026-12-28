@@ -9,7 +9,7 @@
 	url = https://github.com/madler/zlib
 [submodule "quazip/quazip"]
 	path = quazip/quazip
-	url = https://github.com/kanryu/quazip
+	url = https://github.com/stachenov/quazip
 [submodule "QuickViewer/src/qfullscreenframe"]
 	path = QuickViewer/src/qfullscreenframe
 	url = https://github.com/kanryu/qfullscreenframe

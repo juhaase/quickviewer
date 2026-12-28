@@ -408,3 +408,61 @@ compatible AppImage tooling on a native Linux builder before distributing
 a bundle. macOS uses the [macdeployqt tool](https://doc.qt.io/qt-6/macos-deployment.html)
 from the selected Qt kit. Verify it and the matching macOS SDK on that host.
 None of these tools is installed or bundled by the Windows scripts.
+
+## Optional source trees
+
+Four of the fourteen [submodules](../.gitmodules) were uninitialized at the
+start. All four have updated pins. No active Windows, Unix or macOS build of
+the viewer needs their contents. The root [project](../QVproject.pro) and
+[file loader](../fileloader/fileloader.pro) disable the old ZIP target. Its
+header only forward-declares `QuaZip`. The two similarly named 7-Zip
+compression units are part of 7-Zip.
+
+| Source | Old → selected | Use and disposition |
+| --- | --- | --- |
+| [Exiv2 v0.28.9](https://github.com/Exiv2/exiv2/tree/b0859fc61fea5dedfc898aece6b15893ddf4314e) | `fa449a4` → `b0859fc` | GPL-2.0-or-later. No build reference. The viewer reads metadata through easyexif and the image plugins. |
+| [Expat 2.11.0](https://github.com/libexpat/libexpat/tree/bbdb35e85b68284cb20ad8876c56e9b80175babb) | `56b64ca` → `bbdb35e` | MIT. XML parser with no active build reference. Keep both of these source-only pins out of the package. |
+| [zlib 1.4](https://github.com/madler/zlib/tree/99623ef7097352da7993ba614161fd6a311e046e) | 1.2.11 `cacf7f1` → `99623ef` | zlib license. Build the [standalone library](../zlib/zlib.pro) from the 15 portable C units. The old assembler files are gone. |
+| [QuaZip v1.7.2](https://github.com/stachenov/quazip/tree/3108956647d02547615d4b9aca71b0c517f6dda1) | [fork](https://github.com/kanryu/quazip/commit/6cc7516f65f20e59739c629fe95a0eac7953260e) → `3108956` | LGPL-2.1 with the static linking exception, MiniZip under zlib terms. The [qmake target](../quazip/quazip.pro) uses native Qt 6 conversion. Upstream now handles the UTF-8 ZIP flag that motivated the fork. |
+
+The Release probe `check-optional-20261228T1824391388125Z` built both
+standalone libraries and compiled the disabled loader translation unit.
+With Latin-1 forced as the fallback encoding, the test opened
+[deflate-utf8.zip](../qvtest/data/deflate-utf8.zip), located
+`サンプルフォルダ/test.bmp`, decoded 600×600 pixels from 1,080,054 bytes
+and checked the status on close. Active archive tests exercise Qt7z.
+
+A clean clone at `9f7bba6` fetched all 14 pinned commits from the listed
+upstreams and built the SDKs from a fresh extraction of verified archives.
+Under `p1/src/build/`, see `rel/runs/20261228T1828441006124Z` and
+`package-checks/20261228T1834352930687Z`. The six pairs against the
+previous desktop build in `rel/runs/20261228T1834446075075Z` and
+the six against phase 0 in `rel/runs/20261228T1836242057967Z`
+matched all 18 decode hashes and the default shortcut map. The original
+Windows checkout still has four uninitialized source trees.
+
+### Separate maintenance tools
+
+The [database recreation batch file](../QuickViewer/database/recreatedb.bat)
+uses an unpinned `sqlite3` shell. The build ships the existing empty database
+and Qt's SQLite driver. The [3.55.0 shell](https://www.sqlite.org/download.html)
+is a public-domain candidate for a future schema rebuild. The batch file deletes
+its target first. Only test it on a copy when regenerating that database.
+
+The [legacy site](jekyll-theme-merlot.gemspec) has a separate Ruby build.
+Neither qmake nor the installer invokes it. No Ruby lockfile, browser asset
+checksums or deployment environment are supplied. Leave this site out of
+the viewer build and verify it independently before publishing it.
+
+- The customized Merlot 0.0.3 theme (CC0) requests Jekyll `~> 3.3` (MIT).
+  The old Travis recipe uses Ruby 2.2 and unpinned Bundler. Compare with
+  [GitHub Pages](https://pages.github.com/versions/) (Merlot 0.2.0, Jekyll
+  3.10.0, Ruby 3.3.4) for a hosted build. [Jekyll 4.4.1](https://rubygems.org/gems/jekyll)
+  falls outside the declared range.
+- Both HTML entry points use jQuery 1.7.1, a custom Modernizr 2.5.2
+  (MIT/BSD, Git blob `434b0af`) and a bundled Headsmart plugin (no separate
+  pin or license in the file, blob `16da97a`). [jQuery 4.1.0](https://jquery.com/download/)
+  and [Modernizr 3.13.1](https://github.com/Modernizr/Modernizr/releases/tag/v3.13.1)
+  are MIT-licensed upgrade candidates. Verify the Headsmart dependency,
+  custom feature detection and version-check page in that project before
+  adopting a different major version.
