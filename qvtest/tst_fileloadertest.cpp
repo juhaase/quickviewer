@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QImageReader>
 #include "fileloader7zarchive.h"
+#include "fileloaderrararchive.h"
+#include "../unrar/rarextractor.h"
 #include "testruntime.h"
 
 #define DATAPATH SRCDIR "data/"
@@ -51,10 +53,88 @@ private Q_SLOTS:
             QCOMPARE(IFileLoader::isImageFile("preview." + QString::fromLatin1(ext)), enabled);
         }
     }
+    void rarEntries();
+    void closeRar();
+    void rejectInvalidRar();
+    void rejectInvalid7z();
     void solidArchive();
     void zip_data();
     void zip();
 };
+
+static QString rarSample(const QString &name)
+{
+    return QStringLiteral(SRCDIR "../Qt7z/Qt7z/p7zip/check/test/") + name + ".rar";
+}
+
+void FileLoaderTest::rarEntries()
+{
+    for (const QString &base : {QString("7za433_rar"), QString("7za433_rar4")}) {
+        RarExtractor rar(rarSample(base));
+        QVERIFY(rar.open(RarExtractor::OpenModeList, {}));
+        const auto files = rar.fileNameList();
+        const auto readme = QDir::toNativeSeparators(base + "/readme.txt");
+        const auto license = QDir::toNativeSeparators(base + "/doc/copying.txt");
+        QVERIFY(files.contains(readme));
+        QVERIFY(files.contains(license));
+        // Read backwards and repeat. Only the two text files are requested.
+        const QByteArray text = rar.fileData(readme);
+        QCOMPARE(QCryptographicHash::hash(text, QCryptographicHash::Sha256).toHex(),
+                 "2a58488a3410536b69fb93634f05c9be8133b9afbdbd646e07fc55dd1289d4b7");
+        QCOMPARE(QCryptographicHash::hash(rar.fileData(license), QCryptographicHash::Sha256).toHex(),
+                 "2c3c3ef532828bcd42bb3127349625a25291ff5ae7e6f8d42e0fe9b5be836a99");
+        QCOMPARE(rar.fileData(readme), text);
+        QVERIFY(rar.fileData("missing.jpg").isEmpty());
+    }
+}
+
+void FileLoaderTest::closeRar()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath(QStringLiteral("アーカイブ.cbr"));
+    QVERIFY(QFile::copy(rarSample("7za433_rar4"), path));
+    {
+        FileLoaderRarArchive reader(nullptr, path);
+        QVERIFY(reader.isValid());
+        QVERIFY(reader.contents().isEmpty());
+    }
+#ifdef Q_OS_WIN
+    // An exclusive open must succeed even if readers allowed FILE_SHARE_DELETE.
+    HANDLE handle = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, 0,
+                                nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    QVERIFY(handle != INVALID_HANDLE_VALUE);
+    CloseHandle(handle);
+#endif
+    QVERIFY(QFile::remove(path));
+}
+
+void FileLoaderTest::rejectInvalidRar()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("invalid.rar"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(file.write("invalid archive") > 0);
+    file.close();
+
+    FileLoaderRarArchive rar(nullptr, file.fileName());
+    QVERIFY(!rar.isValid());
+    QVERIFY(rar.contents().isEmpty());
+    QVERIFY(!rar.isValid());
+}
+
+void FileLoaderTest::rejectInvalid7z()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("invalid.7z"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(file.write("invalid archive") > 0);
+    file.close();
+
+    FileLoader7zArchive seven(nullptr, file.fileName(), "7z", true);
+    QVERIFY(!seven.isValid());
+    QVERIFY(seven.contents().isEmpty());
+    QVERIFY(!seven.isValid());
+}
 
 void FileLoaderTest::solidArchive()
 {

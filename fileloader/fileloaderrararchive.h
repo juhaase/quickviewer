@@ -3,7 +3,7 @@
 
 
 #include <QObject>
-#include <QMap>
+#include <memory>
 #include "fileloader.h"
 
 class RarExtractor;
@@ -13,7 +13,7 @@ class FileLoaderRarArchive : public IFileLoader
 public:
     FileLoaderRarArchive(QObject* parent, QString rarpath);
 
-    ~FileLoaderRarArchive() {}
+    ~FileLoaderRarArchive() override;
     /**
      * @brief isArchive
      * @return return true, if the instance treates an archive file
@@ -62,7 +62,7 @@ protected:
     QStringList m_imageFileList;
     QStringList m_subArchiveList;
     bool m_valid;
-    RarExtractor *d;
+    std::unique_ptr<RarExtractor> d;
 
     void initialize();
 };

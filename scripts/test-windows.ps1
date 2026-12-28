@@ -246,6 +246,9 @@ try {
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
     }
+    foreach ($rar in '7za433_rar.rar', '7za433_rar4.rar') {
+        Add-RunInput $rar "$root/Qt7z/Qt7z/p7zip/check/test/$rar"
+    }
     $suites = [ordered]@{ fileloadertest = 'qvtest' }
     $optional = [ordered]@{ jpegxl = 'jxl'; heif = 'heif' }
     foreach ($suite in $optional.Keys) {

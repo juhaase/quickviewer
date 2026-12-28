@@ -56,8 +56,16 @@ RarExtractor::RarExtractor(const QString &arcName)
     , m_curIndex(0)
 {
 }
+RarExtractor::~RarExtractor()
+{
+    if (m_hArc)
+        RARCloseArchive(m_hArc);
+}
+
 bool RarExtractor::open(OpenMode mode, const QString &password)
 {
+    if (m_hArc)
+        reset();
     RAROpenArchiveDataEx arcData = {0};
     wchar_t arcNameW[RarExtractor::MAX_ARC_NAME_SIZE] = {0};
     int arcNameLen = m_arcName
@@ -66,7 +74,8 @@ bool RarExtractor::open(OpenMode mode, const QString &password)
 //    arcNameW[arcNameLen] = '\0';
     arcData.ArcNameW = arcNameW;
     arcData.ArcName = 0;
-    arcData.CmtBuf = new char[RarExtractor::MAX_COMMENT_SIZE];
+    QByteArray comment(MAX_COMMENT_SIZE, Qt::Uninitialized);
+    arcData.CmtBuf = comment.data();
     arcData.CmtBufSize = RarExtractor::MAX_COMMENT_SIZE;
     arcData.Callback = 0;
     arcData.UserData = 0;
@@ -93,13 +102,16 @@ bool RarExtractor::open(OpenMode mode, const QString &password)
         m_mode = RarExtractor::OpenModeNotOpen;
     }
 
-    delete arcData.CmtBuf;
     return isSuccess;
 }
 
 void RarExtractor::reset()
 {
+    if (m_hArc)
+        RARCloseArchive(m_hArc);
     m_fileInfoList.clear();
+    m_fileNameToIndexSensitive.clear();
+    m_fileNameToIndexInsensitive.clear();
     m_comment.clear();
     m_isHeadersEncrypted = false;
     m_isFilesEncrypted = false;
@@ -130,7 +142,7 @@ void RarExtractor::scanFileInfo()
 
     m_fileInfoList.clear();
 
-    RARHeaderDataEx hData;
+    RARHeaderDataEx hData{};
     int i = 0;
     while (RARReadHeaderEx(m_hArc, &hData) == ERAR_SUCCESS) {
         RARFileInfo info;
@@ -218,7 +230,7 @@ QByteArray RarExtractor::fileData(QString fileName)
     m_curIndex = it.value();
 
     for (int i = 0; i < m_curIndex; ++i) {
-        RARHeaderDataEx hData;
+        RARHeaderDataEx hData{};
         if (RARReadHeaderEx(m_hArc, &hData) == ERAR_SUCCESS) {
             if (RARProcessFile(m_hArc, RAR_SKIP, 0, 0) == ERAR_SUCCESS) {
                 continue;
@@ -233,7 +245,7 @@ QByteArray RarExtractor::fileData(QString fileName)
         }
     }
 
-    RARHeaderDataEx hData;
+    RARHeaderDataEx hData{};
     int i = 0;
     if (RARReadHeaderEx(m_hArc, &hData) != ERAR_SUCCESS) {
         qWarning() << "QtRARFile::open: cannot read file meta info";

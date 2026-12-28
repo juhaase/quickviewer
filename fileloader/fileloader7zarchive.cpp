@@ -508,7 +508,6 @@ void FileLoader7zArchive::initialize()
     IFileLoader::sortFiles(m_subArchiveList);
     if (m_extractSolidArchiveToTemporaryDir && d->isSolid())
         d->cacheSolidArchive();
-    m_valid = true;
 }
 
 QByteArray FileLoader7zArchive::getFile(QString name, QMutex& mutex)
