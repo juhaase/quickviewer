@@ -396,6 +396,33 @@ private slots:
         measurements["adjustments"] = hashes;
     }
 
+    void adjustmentLayout_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<QImage::Format>("format");
+        QTest::newRow("padded-rgb") << 19 << QImage::Format_RGB888;
+        QTest::newRow("padded-gray") << 17 << QImage::Format_Grayscale8;
+        QTest::newRow("rgb32") << 19 << QImage::Format_RGB32;
+        QTest::newRow("narrow-rgba") << 2 << QImage::Format_ARGB32;
+    }
+
+    void adjustmentLayout()
+    {
+        QFETCH(int, width);
+        QFETCH(QImage::Format, format);
+        QImage source(width, 17, format);
+        source.fill(QColor(48, 48, 48));
+        source.setColorSpace(QColorSpace::SRgb);
+        const auto result = QLuminor::toLuminor(source, 20, 1, 1);
+        QCOMPARE(result.size(), source.size());
+        for (int y = 0; y < result.height(); ++y) {
+            const auto color = result.pixelColor(width - 1, y);
+            QVERIFY(qAbs(color.red() - 68) <= 1);
+            QCOMPARE(color.alpha(), 255);
+        }
+        QCOMPARE(result.colorSpace(), source.colorSpace());
+    }
+
     void adjustmentControls()
     {
         auto *toggle = action("actionShowRetouchWindow");

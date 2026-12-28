@@ -1,4 +1,3 @@
-#include <vector>
 #include "qluminor.h"
 #include "luminor.h"
 #include "luminor_rgba.h"
@@ -8,36 +7,53 @@ using namespace Halide::Runtime;
 
 QLuminor::QLuminor(QObject *parent) : QObject(parent)
 {
-
 }
 
 QImage QLuminor::toLuminor(const QImage &src, float brightness, float contrast, float gamma)
 {
-    if(src.format() == QImage::Format_ARGB32 || src.format() == QImage::Format_RGBA8888)
-        return toLuminorRGBA(src, brightness, contrast, gamma);
+    if (src.isNull())
+        return {};
 
-    std::vector<int> sizes(3);
-    sizes[0] = src.width();
-    sizes[1] = src.height();
-    sizes[2] = src.depth()/8;
-    Buffer<uint8_t> input(const_cast<uint8_t*>(src.bits()), sizes);
-    QImage dest(src.size(),src.format());
-    Buffer<uint8_t> output(const_cast<uint8_t*>(dest.bits()), sizes);
+    QImage input = src;
+    switch (input.format()) {
+    case QImage::Format_Grayscale8:
+    case QImage::Format_RGB888:
+    case QImage::Format_RGB32:
+    case QImage::Format_RGBX8888:
+    case QImage::Format_ARGB32:
+    case QImage::Format_RGBA8888:
+        break;
+    default:
+        // Luminor expects straight 8-bit components, never palette indices.
+        input = src.convertToFormat(QImage::Format_RGBA8888);
+    }
 
-    int result = 0;
-        result = luminor(input, brightness, contrast, gamma, output);
+    // Both generators vectorize x by 16 and abort on a narrower buffer.
+    constexpr int minWidth = 16;
+    if (input.width() < minWidth)
+        input = input.copy(0, 0, minWidth, input.height());
+    QImage result(input.size(), input.format());
+    if (result.isNull())
+        return src;
 
-    return dest;
-}
+    const bool fourChannels = input.depth() == 32;
+    const auto wrap = [fourChannels](const QImage &image, uchar *data) {
+        // The non-alpha kernel applies the same lookup to each byte. Flatten
+        // only the visible row, retaining Qt's stride between adjacent rows.
+        auto buffer = fourChannels
+            ? Buffer<uint8_t>::make_interleaved(data, image.width(), image.height(), 4)
+            : Buffer<uint8_t>(data, image.width() * (image.depth() / 8), image.height(), 1);
+        buffer.raw_buffer()->dim[1].stride = int(image.bytesPerLine());
+        return buffer;
+    };
+    auto in = wrap(input, const_cast<uchar *>(input.constBits()));
+    auto out = wrap(result, result.bits());
+    const auto filter = fourChannels ? luminor_rgba : luminor;
+    if (filter(in, brightness, contrast, gamma, out) != 0)
+        return src;
 
-QImage QLuminor::toLuminorRGBA(const QImage &src, float brightness, float contrast, float gamma)
-{
-    QImage dest(src.size(),src.format());
-    auto input = Buffer<uint8_t>::make_interleaved(const_cast<uint8_t*>(src.bits()), src.width(), src.height(), src.depth()/8);
-    auto output = Buffer<uint8_t>::make_interleaved(const_cast<uint8_t*>(dest.bits()), dest.width(), dest.height(), dest.depth()/8);
-
-    int result = 0;
-        result = luminor_rgba(input, brightness, contrast, gamma, output);
-    return dest;
+    result.setColorSpace(src.colorSpace());
+    result.setDevicePixelRatio(src.devicePixelRatio());
+    return src.width() < minWidth ? result.copy(src.rect()) : result;
 }
 
