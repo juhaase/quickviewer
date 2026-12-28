@@ -279,6 +279,10 @@ private slots:
                 QVERIFY(qAbs(pixel.green() - 96) <= 1);
                 QVERIFY(qAbs(pixel.blue() - 48) <= 1);
                 QCOMPARE(pixel.alpha(), source.pixelColor(20, 20).alpha());
+                if (key == QString::number(QZimg::ResizeBicubic)) {
+                    // Overshoot at the edge distinguishes the historical bicubic kernel.
+                    QVERIFY(qAbs(image.pixelColor(29, 10).red() - 195) <= 1);
+                }
                 const auto bytes = image.convertToFormat(QImage::Format_RGBA8888);
                 const QByteArrayView data(reinterpret_cast<const char *>(bytes.constBits()), bytes.sizeInBytes());
                 hashes[QString::number(format) + "/" + key] =

@@ -307,6 +307,27 @@ QImage QZimg::toPackedImage(const QImage &src, int stridePack)
     return converted;
 }
 
+static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
+{
+    zimg_graph_builder_params params;
+    zimg_graph_builder_params_default(&params, ZIMG_API_VERSION);
+    switch (mode) {
+    case QZimg::ResizeSpline16: params.resample_filter = ZIMG_RESIZE_SPLINE16; break;
+    case QZimg::ResizeSpline36: params.resample_filter = ZIMG_RESIZE_SPLINE36; break;
+    case QZimg::ResizeLanczos3:
+    case QZimg::ResizeLanczos4:
+        params.resample_filter = ZIMG_RESIZE_LANCZOS;
+        params.filter_param_a = mode == QZimg::ResizeLanczos4 ? 4.0 : 3.0;
+        break;
+    default:
+        // Keep QuickViewer's Mitchell-Netravali bicubic when zimg defaults to Catmull-Rom.
+        params.resample_filter = ZIMG_RESIZE_BICUBIC;
+        params.filter_param_a = params.filter_param_b = 1.0 / 3.0;
+        break;
+    }
+    return params;
+}
+
 static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format, QZimg::FilterMode mode)
 {
     QImage oimg;
@@ -322,19 +343,7 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
 #endif
     }
     try {
-        const unsigned API_2_1 = ZIMG_MAKE_API_VERSION(2, 1);
-        zimg_graph_builder_params params;
-        zimg_graph_builder_params_default(&params, API_2_1);
-        switch(mode) {
-        case QZimg::ResizeBicubic: params.resample_filter = ZIMG_RESIZE_BICUBIC; break;
-        case QZimg::ResizeSpline16: params.resample_filter = ZIMG_RESIZE_SPLINE16; break;
-        case QZimg::ResizeSpline36: params.resample_filter = ZIMG_RESIZE_SPLINE36; break;
-        case QZimg::ResizeLanczos3: params.resample_filter = ZIMG_RESIZE_LANCZOS; break;
-        case QZimg::ResizeLanczos4:
-            params.resample_filter = ZIMG_RESIZE_LANCZOS;
-            params.filter_param_a = 4.0;
-            break;
-        }
+        const auto params = resizeParameters(mode);
 
         zimgxx::FilterGraph graph{ zimgxx::FilterGraph::build(in_format, out_format, &params) };
         unsigned input_buffering = graph.get_input_buffering();
@@ -387,19 +396,7 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
 #endif
     }
     try {
-        const unsigned API_2_1 = ZIMG_MAKE_API_VERSION(2, 1);
-        zimg_graph_builder_params params;
-        zimg_graph_builder_params_default(&params, API_2_1);
-        switch(mode) {
-        case QZimg::ResizeBicubic: params.resample_filter = ZIMG_RESIZE_BICUBIC; break;
-        case QZimg::ResizeSpline16: params.resample_filter = ZIMG_RESIZE_SPLINE16; break;
-        case QZimg::ResizeSpline36: params.resample_filter = ZIMG_RESIZE_SPLINE36; break;
-        case QZimg::ResizeLanczos3: params.resample_filter = ZIMG_RESIZE_LANCZOS; break;
-        case QZimg::ResizeLanczos4:
-            params.resample_filter = ZIMG_RESIZE_LANCZOS;
-            params.filter_param_a = 4.0;
-            break;
-        }
+        const auto params = resizeParameters(mode);
 
         zimgxx::FilterGraph graph{ zimgxx::FilterGraph::build(in_format, out_format, &params) };
         zimgxx::FilterGraph graph_alpha{ zimgxx::FilterGraph::build(in_format_alpha, out_format_alpha, &params) };

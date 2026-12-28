@@ -187,6 +187,7 @@ with unchanged image hashes and shortcuts. Both sides had high host load.
 | Component | Baseline → selection | Decision and verification |
 | --- | --- | --- |
 | [easyexif](https://github.com/mayanklahiri/easyexif/commit/cd994a3b6009bc3c1f84062e96bd7f5ad16e85f6) | `19d1515` → `cd994a3` | BSD-2-Clause. Both revisions postdate v1.0. The current head fixes shadowed locals. Its separate flash, mode and return fields are recombined by the viewer. The old [single-field patch](../easyexif/exif.cpp.patch) no longer applies. Check orientation and all three flash fields in addition to the live EXIF dialog. |
+| [zimg](https://github.com/sekrit-twc/zimg/releases/tag/release-3.0.6) | 2.5.0 `5e603b6` → 3.0.6 `f819b14` | WTFPL v2. CPU resizing. Build the portable code and dispatch for the target architecture. Match upstream's per-file instruction sets. Keep the existing bicubic coefficients explicitly. |
 | [ResizeHalf](https://github.com/chikuzen/ResizeHalf/commit/f1eb302317b2de5f8c1768db989c167c6f785822) | `f1eb302` → same | WTFPL v2. The current upstream tip performs half-size reduction. Compare RGB and alpha samples separately. |
 | [SVG Native Viewer](https://github.com/kanryu/svg-native-viewer/commit/3c8ad78f4a2147f70a96bdfe1f6cdd8066285a5a) | `2af8b45` → `3c8ad78` | Apache-2.0. Only README changed on the Qt 6 branch. [Adobe's tree](https://github.com/adobe/svg-native-viewer/tree/a19070fcb784c4f63199e0da492f041baba10a9f/svgnative/src/ports) lacks the Qt painter and XML parser. Keep the port until upstream supports them or a deliberate compatibility decision retires this selectable renderer. The default uses Qt's own image plugin. |
 | [Luminor](https://github.com/kanryu/luminor/commit/5873ec37f3e877631ec07a58fe4e4eac200aa213) | v0.2.1 `c2d113b` → `5873ec3` | MIT. The only upstream changes since the release are a Linux Makefile and documentation. Use the same filter generators on the new SDK. |
@@ -263,3 +264,32 @@ corrected bridge gave a minimum channel of 253 with both versions in
 every output pixel of the same odd-sized gradient. It reproduced the failure
 in `zimg/runs/20261228T1729332420730Z` and passed after the clamp in
 `zimg/runs/20261228T1730179375063Z`.
+
+### Resampling compatibility
+
+All 54 Windows x64 translation units in zimg's upstream Makefile matched the
+objects in `zim-test`. The compiler generated separate Debug and Release paths.
+A clean build using the new defaults in `zimg/runs/20261228T1722313518555Z`
+changed three of twelve resize hashes. The [upstream changelog](https://github.com/sekrit-twc/zimg/blob/release-3.0.6/ChangeLog)
+explains the bicubic switch to Catmull-Rom. Set B and C to 1/3 for the previous
+Mitchell-Netravali filter on both RGB and translucent images.
+`check-cubic-20261228T1726533644749Z` reproduces the edge response before the
+adjustment. `check-spline-20261228T1728131891100Z` isolates the remaining RGB
+Spline16 difference to a green sample rising from 11 to 12 at x = 31.
+
+The larger synthetic comparison in `check-zcandidate-20261228T1726428427543Z`
+covered 50 combinations of odd and even sizes, upscaling, downscaling, color,
+alpha and kernel. With the corrected bridge on both sides, 48 outputs differed.
+The largest difference after premultiplying for display was 10 levels out of
+255. Before premultiplication, the maximum difference was 219. Disabling SIMD
+in `check-zcandidate-20261228T1727357049088Z` reproduced the differences.
+Do not require the two upstream resamplers to produce identical bytes.
+
+The viewer failure in `zimg/runs/20261228T1729332420730Z` included both
+bicubic edge checks. The corrected bridge passed
+`zimg/runs/20261228T1731098747546Z` and the clean
+`zimg-fixed/runs/20261228T1731367510596Z` build. Package verification is in
+`package-checks/20261228T1737173430631Z`. The six pairs in
+`zimg-fixed/runs/20261228T1737240614179Z` retained both bicubic hashes,
+the three adjustment hashes, the 18 decoded images and the shortcut map.
+Only the RGB Spline16 check differed in this fixture set.
