@@ -76,7 +76,7 @@ and keep that fix separate from dependency, cleanup or design changes.
 | [JPEG XL](../qvtest/jpegxl.pro) | Plugin discovery, page reader, bare and container inputs, grayscale, high bit depth, animation, invalid input and allocation limits. |
 | [HEIF](../qvtest/heif.pro) | Use the verified samples from `install-libheif.ps1 -WithTestImages`. Cover HEIC, HEIF and AVIF stills, sequences, invalid input and allocation limits. |
 
-- [ ] Build a small, redistributable fixture set for remaining formats, archives,
+- [x] Build a small, redistributable fixture set for remaining formats, archives,
   EXIF orientation, alpha, color profiles, Unicode paths, large dimensions and
   incomplete files. Record source, permitted use, hashes and expected output.
   Use the local Legends JXL folder as an optional real workload. Keep private

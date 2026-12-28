@@ -214,6 +214,62 @@ private slots:
         QCOMPARE(QImage("fixtures/formats/vector.svg").size(), QSize(64, 32));
     }
 
+    void bitmapAndIconFormats()
+    {
+        QImage tile(16, 16, QImage::Format_RGB32);
+        tile.fill(Qt::white);
+        tile.setPixelColor(2, 2, Qt::black);
+        const QString base = "fixtures/tile.";
+        for (const auto &ext : {"pbm", "pgm", "ppm", "wbmp", "xbm", "xpm", "ico"}) {
+            const auto path = base + ext;
+            QVERIFY2(tile.save(path), qPrintable(path));
+            const QImage read(path);
+            QCOMPARE(read.size(), tile.size());
+            QCOMPARE(read.pixelColor(2, 2), QColor(Qt::black));
+            QCOMPARE(read.pixelColor(10, 10), QColor(Qt::white));
+        }
+
+        // A cursor has the same bitmap as an icon, with hotspot coordinates.
+        QFile icon(base + "ico");
+        QVERIFY(icon.open(QIODevice::ReadOnly));
+        auto cursor = icon.readAll();
+        QVERIFY(cursor.size() >= 22);
+        cursor[2] = 2;
+        cursor.replace(10, 4, QByteArray(4, 0));
+        QVERIFY(writeBytes(base + "cur", cursor));
+        QCOMPARE(QImage(base + "cur").size(), tile.size());
+
+        // A single 16px PNG representation in an Apple icon container.
+        QBuffer png;
+        QVERIFY(png.open(QIODevice::WriteOnly));
+        QVERIFY(tile.save(&png, "png"));
+        QByteArray icns;
+        QDataStream out(&icns, QIODevice::WriteOnly);
+        out.writeRawData("icns", 4);
+        out << quint32(png.size() + 16);
+        out.writeRawData("icp4", 4);
+        out << quint32(png.size() + 8);
+        QVERIFY(writeBytes(base + "icns", icns + png.data()));
+        QCOMPARE(QImage(base + "icns").size(), tile.size());
+
+        // Two uncompressed BGRA pixels and a TGA 2.0 footer.
+        const auto tga = QByteArray::fromHex("000002000000000000000000020001002028"
+                                             "0000ffff00ff00ff0000000000000000")
+                         + "TRUEVISION-XFILE." + char(0);
+        QVERIFY(writeBytes(base + "tga", tga));
+        const QImage pixels(base + "tga");
+        QCOMPARE(pixels.size(), QSize(2, 1));
+        QCOMPARE(pixels.pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(pixels.pixelColor(1, 0), QColor(Qt::green));
+
+        // Gzip of an SVG with one white 8x8 rectangle.
+        const auto svgz = QByteArray::fromBase64(
+            "H4sIAAAAAAAACm3MTQqAIBBA4avIHMCR2kSolymbEewHHZyOH+7bPfjg+dbJvGe5WgAWeVZEVbU6"
+            "27sSTs45bJ3AaN6FAyxgOGViGRl9TZv8kjlyKQGUsyTA6MckftKAb4xsAAAA");
+        QVERIFY(writeBytes(base + "svgz", svgz));
+        QCOMPARE(QImage(base + "svgz").size(), QSize(8, 8));
+    }
+
     void navigation()
     {
         int before = paints;
