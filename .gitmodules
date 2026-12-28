@@ -44,3 +44,6 @@
 [submodule "qjxl/libjxl"]
 	path = qjxl/libjxl
 	url = https://github.com/libjxl/libjxl.git
+[submodule "qheif/libheif"]
+	path = qheif/libheif
+	url = https://github.com/strukturag/libheif.git

@@ -1,57 +1,70 @@
-# Unpack the Windows x64 libraries directly, without installing Conda.
-param([switch]$WithTestImages)
+#Requires -Version 7.4
+param(
+    [switch]$WithTestImages,
+    [ValidateRange(1,64)][int]$Jobs = [Math]::Min(12, [Environment]::ProcessorCount)
+)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$build = Join-Path $PSScriptRoot '../build'
 . "$PSScriptRoot/dependency-sdk.ps1"
-$sdk = (New-Item -ItemType Directory "$build/deps/libheif-stage-$([guid]::NewGuid())").FullName
-$cache = Join-Path $build 'downloads/heif'
-New-Item -ItemType Directory -Force $cache, "$sdk/bin", "$sdk/licenses" | Out-Null
+$root = (Resolve-Path "$PSScriptRoot/..").Path
+if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Enter the MSVC x64 environment first.' }
+$src = "$root/qheif/libheif"
+if (!(Test-Path "$src/CMakeLists.txt")) { throw 'Run git submodule update --init -- qheif/libheif' }
+$meson = (Get-Command meson.exe).Source
+$build = "$root/build"
+$id = [guid]::NewGuid()
+$work = (New-Item -ItemType Directory "$build/heif-$id").FullName
+$prefix = "$work/sdk"
+$cache = (New-Item -ItemType Directory -Force "$build/downloads/heif").FullName
 
-# Each .conda file contains two Zstandard-compressed tar archives.
-function Install-HeifLibrary($package, $dll, $sha256) {
-    $file = "$cache/$package.conda"
-    Get-VerifiedFile "https://conda.anaconda.org/conda-forge/win-64/$package.conda" $file $sha256
-    $work = New-Item -ItemType Directory "$cache/$package-$([guid]::NewGuid())"
+function Expand-DecoderSource($Url, $Sha256) {
+    $file = Join-Path $cache ([IO.Path]::GetFileName($Url))
+    Get-VerifiedFile $Url $file $Sha256
     tar.exe -xf $file -C $work
-    $rc = $LASTEXITCODE
-    if ($rc) { throw "Cannot unpack $file" }
-    tar.exe -xf "$work/pkg-$package.tar.zst" -C $work
-    $rc = $LASTEXITCODE
-    if ($rc) { throw "Cannot unpack $package. Use tar.exe with Zstandard support." }
-    tar.exe -xf "$work/info-$package.tar.zst" -C $work info/licenses
-    $rc = $LASTEXITCODE
-    if ($rc) { throw "Cannot extract licenses for $package" }
-    Copy-Item -LiteralPath "$work/Library/bin/$dll.dll" -Destination "$sdk/bin" -Force
-    foreach ($notice in Get-ChildItem "$work/info/licenses" -File) {
-        Copy-Item -LiteralPath $notice.FullName -Destination "$sdk/licenses/$dll-$($notice.Name)" -Force
-    }
-    if ($dll -eq 'heif') {
-        Copy-Item -LiteralPath "$work/Library/include" -Destination $sdk -Recurse -Force
-        Copy-Item -LiteralPath "$work/Library/lib/heif.lib" -Destination $sdk -Force
-    }
+    if ($LASTEXITCODE) { throw "Cannot unpack $file" }
 }
 
-Install-HeifLibrary libheif-1.23.7-lgpl_h10b2816_4 heif ac7e9599038216ffe7faf7a5ab77a83ddcc9cbba11c139565577f6266a0da3e9
-Install-HeifLibrary libde265-1.1.3-h18f690b_2 libde265 d6b1d6cfda7f14a3f3a29616a7f72630cd80ec3ebc72d6fd776089a5780d1ceb
-Install-HeifLibrary libdav1d7-1.5.5-h7a3f0e1_0 dav1d 51e0bb208b7a2209b74e3169eb28fd3c2ccc7748f9c8e636769f0e509180f23f
-Install-HeifLibrary aom-3.15.3-pl5321h06fc181_0 aom 302f726d93ad4c113a8f7b8d72b5d1bcf1ad3ff10950ee6161b99787025458da
-Install-HeifLibrary libwebp-base-1.6.0-h4d5522a_1 libsharpyuv 4470d98d3178b0d45492eed4808afe421d2e7808352b8d06c2dc29166b75d94d
+$de265 = 'libde265-1.1.3'
+$dav1d = 'dav1d-1.5.5'
+Expand-DecoderSource "https://github.com/strukturag/libde265/releases/download/v1.1.3/$de265.tar.gz" `
+    '554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905'
+Expand-DecoderSource "https://download.videolan.org/pub/videolan/dav1d/1.5.5/$dav1d.tar.xz" `
+    'ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e'
+
+# ENABLE_DECODER controls the dec265 command-line program.
+Install-CodecLibrary "$work/$de265" "$work/de265" $prefix $Jobs @('-DENABLE_SDL=OFF','-DENABLE_DECODER=OFF')
+uv run --no-project --no-python-downloads --offline $meson setup "$work/av1" "$work/$dav1d" `
+    --buildtype=release --default-library=shared "--prefix=$prefix" --libdir=lib --wrap-mode=nodownload `
+    -Db_vscrt=md -Dc_link_args=/Brepro -Denable_asm=true -Denable_tests=false -Denable_tools=false -Denable_docs=false
+if ($LASTEXITCODE) { throw 'dav1d configuration failed. Check Meson and NASM.' }
+& ninja -C "$work/av1" -j $Jobs install
+if ($LASTEXITCODE) { throw 'dav1d build failed' }
+
+# Bind libheif to the two decoders from this build even if other SDKs are installed.
+Install-CodecLibrary $src "$work/heif" $prefix $Jobs @(
+    '-C', "$root/qheif/libheif.cmake", '-DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=ON',
+    "-DLIBDE265_INCLUDE_DIR=$prefix/include", "-DLIBDE265_LIBRARY=$prefix/lib/de265.lib",
+    "-DDAV1D_INCLUDE_DIR=$prefix/include", "-DDAV1D_LIBRARY=$prefix/lib/dav1d.lib",
+    '-DPLUGIN_DIRECTORY=libheif'
+)
+$sdk = (New-Item -ItemType Directory "$build/deps/libheif-stage-$id").FullName
+Copy-CodecSdk heif $prefix $sdk libheif @('heif')
+Copy-Item -LiteralPath "$src/COPYING" -Destination "$sdk/licenses/heif-COPYING"
+Copy-Item -LiteralPath "$work/$de265/COPYING" -Destination "$sdk/licenses/libde265-COPYING"
+Copy-Item -LiteralPath "$work/$dav1d/COPYING" -Destination "$sdk/licenses/dav1d-COPYING"
 Publish-DependencySdk libheif $sdk
 
 if ($WithTestImages) {
     $samples = New-Item -ItemType Directory -Force "$build/heif-samples"
     $raw = 'https://raw.githubusercontent.com'
-    $heif = "$raw/strukturag/libheif/v1.23.7"
     $avif = "$raw/AOMediaCodec/libavif/v1.4.2"
     $pillow = "$raw/bigcat88/pillow_heif/40f34d4f14516c958334044321c1472c33b4e817/tests/images/heif"
     function Get-HeifSample($source, $name, $sha256) {
         Get-VerifiedFile "$source/$name" "$samples/$name" $sha256
     }
-    Get-HeifSample "$heif/examples" example.heic 7f8b363e4936c0666a25f64f3a92fda10bd8e5453be4592530b65a55dd98f3f2
-    Get-HeifSample "$heif/examples" example.avif 54a0dc31d02b6f5d9d4b66027d4787861b7af15ffd8fab8eab963d10c5411469
-    Get-HeifSample "$heif/tests/data" clap_cropped.heic 54c62d0cb9e3ee09537788f9af59fff245791a681a80a16b27da1c23488a8e29
+    Copy-Item -LiteralPath "$src/examples/example.heic","$src/examples/example.avif",
+                           "$src/tests/data/clap_cropped.heic" -Destination $samples
     Get-HeifSample $pillow RGBA_12__128x128.heif 7baf5a4e786fa381ac3e7675fd8245c886dadd4ef5c006bccfc6ac7f901a39f5
     Get-HeifSample "$avif/tests/data" abc_color_irot_alpha_irot.avif b371cc88244a873131e4d10ff9363d71ce4f41cf333bd4a491b38d970d9abd3b
     Get-HeifSample "$avif/tests/data" colors-animated-8bpc-alpha-exif-xmp.avif c2e38681057c15009c4b76ea08cea68cdde80806abd41d42a646f697bf5aabb2

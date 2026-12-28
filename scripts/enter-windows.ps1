@@ -18,6 +18,7 @@ foreach ($file in "$($paths[0])\cl.exe", "$($paths[0])\nmake.exe", "$($paths[1])
     if (!(Test-Path -LiteralPath $file)) { throw "Missing $file. Run install-windows-tools.ps1 first." }
 }
 $paths += "$base\cmake-$($tools.cmake.version)\bin", "$base\ninja-$($tools.ninja.version)"
+$paths += "$base\nasm-$($tools.nasm.version)", "$base\meson-$($tools.meson.version)\Scripts"
 $env:PATH = (($paths + ($env:PATH -split ';') | Select-Object -Unique) -join ';')
 $env:INCLUDE = "$vc\include;$sdk\Include\$ver\ucrt;$sdk\Include\$ver\shared;$sdk\Include\$ver\um;$sdk\Include\$ver\winrt"
 $env:LIB = "$vc\lib\x64;$sdk\Lib\$ver\ucrt\x64;$sdk\Lib\$ver\um\x64"

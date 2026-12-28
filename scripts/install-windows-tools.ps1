@@ -2,8 +2,8 @@
 # Install an isolated Windows x64 kit. Existing versions stay available.
 [CmdletBinding()]
 param(
-    [ValidateSet('qt','msvc','winsdk','nsis','halide','cmake','ninja')]
-    [string[]]$Component = @('qt','msvc','winsdk','nsis','halide','cmake','ninja'),
+    [ValidateSet('qt','msvc','winsdk','nsis','halide','cmake','ninja','nasm','meson')]
+    [string[]]$Component = @('qt','msvc','winsdk','nsis','halide','cmake','ninja','nasm','meson'),
     [string]$SevenZip = "$env:ProgramFiles\7-Zip\7z.exe",
     [string]$Cache = "$PSScriptRoot/../build/downloads"
 )
@@ -30,6 +30,15 @@ foreach ($name in $Component) {
     $stage = (New-Item -ItemType Directory "$base/$name-$([guid]::NewGuid())").FullName
     foreach ($archive in $spec.archives) {
         $file = Get-ToolArchive $archive
+        if ($name -eq 'meson') {
+            # Ninja retains the path to Meson for resource and version generation.
+            # A temporary 'uv run --with' environment disappears after setup.
+            uv venv --no-project --no-python-downloads --relocatable $stage
+            if ($LASTEXITCODE) { throw 'Meson requires uv and an installed Python 3.' }
+            uv pip install --offline --no-deps --python "$stage/Scripts/python.exe" $file
+            if ($LASTEXITCODE) { throw 'Could not install the verified Meson wheel' }
+            continue
+        }
         $options = @()
         if ($name -eq 'msvc') { $options += 'Contents/VC/*' }
         & $SevenZip x -y -bd -bso0 "-o$stage" $file @options
@@ -79,6 +88,13 @@ foreach ($name in $Component) {
         }
         'ninja' {
             if (!(Test-Path "$stage/ninja.exe")) { throw 'Missing Ninja' }
+        }
+        'nasm' {
+            $stage = "$stage/nasm-$($spec.version)"
+            if (!(Test-Path "$stage/nasm.exe")) { throw 'Missing NASM' }
+        }
+        'meson' {
+            if (!(Test-Path "$stage/Scripts/meson.exe")) { throw 'Missing Meson' }
         }
         'nsis' {
             $stage = "$stage/nsis-$($spec.version)"
