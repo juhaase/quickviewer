@@ -89,112 +89,51 @@ bool ThumbnailManager::caseInsensitiveLessThanWString(const std::wstring &s1, co
 
 ThumbnailManager::ThumbnailManager(QObject* parent, QString dbpath)
     : QObject(parent)
-    , m_db(QSqlDatabase::addDatabase("QSQLITE"))
-    , m_transaction(false)
+    , m_db(QSqlDatabase::addDatabase("QSQLITE", QUuid::createUuid().toString()))
     , m_catalogWatcher(this)
-    , m_volumesDurty(true)
 {
-
     m_db.setDatabaseName(dbpath);
     if (!m_db.open())
-    {
-       qDebug() << "Error: connection with database fail" << dbpath;
-    }
-    else
-    {
-       qDebug() << "Database: connection ok";
-       QtConcurrent::run([&]{return volumes();});
-    }
+        qWarning() << "Cannot open catalog:" << m_db.lastError();
 }
 
-#define DEFAULT_FILES_COUNT 30
-
-int ThumbnailManager::createSubVolumes(QString dirpath, int catalog_id, int parent_id)
+ThumbnailManager::~ThumbnailManager()
 {
-    QDir dir(dirpath);
-    if(!dir.exists())
-        return -1;
-    int volume_id = createVolumeInternal(dirpath, catalog_id, parent_id);
-    if(volume_id < 0) return -1;
-
-    QSqlQuery t_volumeorders(m_db);
-    t_volumeorders.prepare("INSERT INTO t_volumeorders (id,parent_id,volumename_asc)"
-                      " VALUES (:id,:parent_id,:volumename_asc)");
-    QStringList subdirs = dir.entryList(QDir::Dirs|QDir::NoDotAndDotDot, QDir::Unsorted);
-    sortFiles(subdirs);
-    if(m_catalogWatcher.isStarted() && subdirs.size()>0) {
-        m_catalogWorkMax += subdirs.size()*DEFAULT_FILES_COUNT;
-        emit m_catalogWatcher.progressRangeChanged(0, m_catalogWorkMax);
-    }
-    int volumeame_asc = 0;
-    foreach(QString sub, subdirs) {
-        QString subpath = dir.filePath(sub);
-        if(m_catalogWatcher.isCanceled())
-            break;
-        int sub_id = createSubVolumes(subpath, catalog_id, volume_id);
-        if(sub_id < 0)
-            continue;
-        t_volumeorders.bindValue(":id", sub_id);
-        t_volumeorders.bindValue(":parent_id", volume_id);
-        t_volumeorders.bindValue(":volumename_asc", volumeame_asc++);
-        if(!execInsertQuery(t_volumeorders, "t_volumeorders")) return -1;
-
-    }
-    QStringList files = dir.entryList(QDir::Files, QDir::Unsorted);
-    int filecount = 0;
-    if(files.size() > 0) {
-        filecount = createVolumeContent(dirpath, volume_id);
-    }
-    m_catalogWorkMax = m_catalogWorkMax + filecount - DEFAULT_FILES_COUNT;
-    emit m_catalogWatcher.progressRangeChanged(0, m_catalogWorkMax);
-
-    return volume_id;
+    cancelCreateCatalogAsync();
+    m_catalogWatcher.waitForFinished();
+    const auto connection = m_db.connectionName();
+    m_db = {};
+    QSqlDatabase::removeDatabase(connection);
 }
 
-VolumeWorker ThumbnailManager::createSubVolumesConcurrent(QString dirpath, int volume_id, int parent_id)
+VolumeWorker ThumbnailManager::createSubVolumesConcurrent(QString dirpath, int volume_id)
 {
-    VolumeWorker vw = {0};
-    vw.frontPage.asc = -1;
-    vw.dirpath = dirpath;
-    vw.volume_id = volume_id;
-    vw.parent_id = parent_id;
-
-    if(IFileLoader::isArchiveFile(dirpath)) {
-//        VolumeManager* fv = VolumeManager::CreateVolumeWithOnlyCover(nullptr, dirpath, nullptr, VolumeManager::CreateThumbnail);
-//        if(fv) {
-//            ImageContent ic = fv->currentImage();
-//            vw.frontPage = createFileRecordFromArchive(dirpath, ic, 0);
-//            delete fv;
-//        }
+    VolumeWorker volume{};
+    volume.dirpath = dirpath;
+    volume.volume_id = volume_id;
+    if (QFileInfo(dirpath).isFile()) {
         VolumeManagerBuilder builder(dirpath);
-        ImageContent ic = builder.thumbnail();
-        if(!ic.Image.isNull())
-            vw.frontPage = createFileRecordFromArchive(dirpath, ic, 0);
-
-        return vw;
+        auto cover = builder.thumbnail();
+        if (!cover.Image.isNull())
+            volume.frontPage = createFileRecordFromArchive(dirpath, cover, 0);
+        return volume;
     }
 
     QDir dir(dirpath);
-    QStringList subdirs = dir.entryList(QDir::Dirs|QDir::NoDotAndDotDot, QDir::Unsorted);
-    sortFiles(subdirs);
-    vw.subpaths = subdirs;
-
-    QStringList files = dir.entryList(QDir::Files, QDir::Unsorted);
+    volume.subpaths = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Unsorted);
+    sortFiles(volume.subpaths);
+    auto files = dir.entryList(QDir::Files, QDir::Unsorted);
     sortFiles(files);
-    for(int i = 0; i < files.size(); i++) {
-        if(m_catalogWatcher.isCanceled())
-            break;
-        QString filename = files[i];
-        if(!isImageFile(filename))
-            continue;
-        QString filepath = dir.filePath(filename);
-        vw.frontPage = createFileRecord(filename, filepath, 0);
-        break; // ONLY FRONT PAGE
+    for (const auto &name : std::as_const(files)) {
+        if (IFileLoader::isArchiveFile(name))
+            volume.subpaths.append(name);
+        else if (volume.frontPage.asc < 0 && isImageFile(name))
+            volume.frontPage = createFileRecord(name, dir.filePath(name), 0);
     }
-    return vw;
+    return volume;
 }
 
-int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id)
+int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress)
 {
     int volume_id = createVolumeInternal(dirpath, catalog_id, -1);
     if(volume_id < 0) return -1;
@@ -211,92 +150,70 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
     QSqlQuery t_volumes(m_db);
     t_volumes.prepare("UPDATE t_volumes SET frontpage_id=:frontpage_id, thumb_id=:thumb_id WHERE id=:id");
 
-    QList<VolumeWorker> parentworkers;
-    {
-        QDir dir(dirpath);
-        VolumeWorker root = {0};
-        root.dirpath = dirpath;
-        root.volume_id = volume_id;
-        root.catalog_id = catalog_id;
-        root.parent_id = -1;
-        root.subpaths = dir.entryList(QDir::Dirs|QDir::NoDotAndDotDot, QDir::Unsorted);
-        sortFiles(root.subpaths);
-        QStringList files = dir.entryList(QDir::Files, QDir::Unsorted);
-        foreach(const QString& f, files) {
-            if(IFileLoader::isArchiveFile(f))
-                root.subpaths << f;
-        }
-        parentworkers << root;
-    }
     QList<QFuture<VolumeWorker>> workers;
-    do {
-        foreach(const VolumeWorker& p, parentworkers) {
-            QDir dir(p.dirpath);
-            QStringList subdirs = p.subpaths;
-            if(m_catalogWatcher.isStarted() && subdirs.size()>0) {
-                m_catalogWorkMax += subdirs.size();
-                emit m_catalogWatcher.progressRangeChanged(0, m_catalogWorkMax);
-            }
-            foreach(QString sub, subdirs) {
-                QString subpath = dir.filePath(sub);
-                if(m_catalogWatcher.isCanceled())
-                    return -1;
-                int sub_id = createVolumeInternal(subpath, catalog_id, p.parent_id);
-                if(sub_id < 0) return -1;
-                // Each queued job must own its arguments beyond this iteration.
-                workers.append(QtConcurrent::run(&ThumbnailManager::createSubVolumesConcurrent,
-                                                 this, subpath, sub_id, p.volume_id));
-            }
-        }
-        parentworkers.clear();
+    const auto drain = qScopeGuard([&] {
+        for (auto &job : workers)
+            job.cancel();
+        for (auto &job : workers)
+            job.waitForFinished();
+    });
+    QSet<QString> visited{QFileInfo(dirpath).canonicalFilePath()};
+    int completed = progress.future().progressValue();
+    int scheduled = completed;
+    auto schedule = [&](const QString &path, int id) {
+        workers.append(QtConcurrent::run(&ThumbnailManager::createSubVolumesConcurrent, path, id));
+        progress.setProgressRange(0, ++scheduled);
+    };
+    schedule(dirpath, volume_id);
+    while (!workers.isEmpty()) {
+        if (progress.isCanceled())
+            return -1;
+        const auto v = workers.takeFirst().result();
+        if (progress.isCanceled())
+            return -1;
+        if (v.frontPage.asc >= 0) {
+            t_thumbs.bindValue(":width", v.frontPage.thumb.width());
+            t_thumbs.bindValue(":height", v.frontPage.thumb.height());
+            t_thumbs.bindValue(":thumbnail", v.frontPage.thumbbytes);
+            t_thumbs.bindValue(":created_at", QDateTime::currentDateTime());
+            if(!execInsertQuery(t_thumbs, "t_thumbs")) return -1;
 
-        foreach(const QFuture<VolumeWorker>& w, workers) {
-            const VolumeWorker& v = w.result();
-            if(m_catalogWatcher.isCanceled())
+            t_files.bindValue(":volume_id", v.volume_id);
+            t_files.bindValue(":name", v.frontPage.filename);
+            t_files.bindValue(":size", v.frontPage.info.size());
+            t_files.bindValue(":width", v.frontPage.imagesize.width());
+            t_files.bindValue(":height", v.frontPage.imagesize.height());
+            t_files.bindValue(":thumb_id", t_thumbs.lastInsertId());
+            t_files.bindValue(":created_at", v.frontPage.created_at);
+            t_files.bindValue(":updated_at", v.frontPage.info.lastModified());
+            if(!execInsertQuery(t_files, "t_files")) return -1;
+
+            t_fileorders.bindValue(":volume_id", v.volume_id);
+            t_fileorders.bindValue(":id", t_files.lastInsertId());
+            t_fileorders.bindValue(":filename_asc", v.frontPage.asc);
+            if(!execInsertQuery(t_fileorders, "t_fileorders")) return -1;
+
+            t_volumes.bindValue(":frontpage_id", t_files.lastInsertId());
+            t_volumes.bindValue(":thumb_id", t_thumbs.lastInsertId());
+            t_volumes.bindValue(":id", v.volume_id);
+            if(!execInsertQuery(t_volumes, "t_volumes")) return -1;
+        }
+        const QDir dir(v.dirpath);
+        for (const QString &name : v.subpaths) {
+            if (progress.isCanceled())
                 return -1;
-            // Only the collecting thread updates progress. Subdirectories
-            // are counted when their own jobs are scheduled.
-            emit m_catalogWatcher.progressValueChanged(++m_catalogWorkProgress);
-            if(v.volume_id < 0)
+            const QString path = dir.filePath(name);
+            const auto canonical = QFileInfo(path).canonicalFilePath();
+            if (canonical.isEmpty() || visited.contains(canonical))
                 continue;
-            if(v.frontPage.asc >= 0) {
-                QFileInfo info(v.dirpath);
-                emit m_catalogWatcher.progressTextChanged(info.fileName());
-
-                t_thumbs.bindValue(":width", v.frontPage.thumb.width());
-                t_thumbs.bindValue(":height", v.frontPage.thumb.height());
-                t_thumbs.bindValue(":thumbnail", v.frontPage.thumbbytes);
-                t_thumbs.bindValue(":created_at", QDateTime::currentDateTime());
-                if(!execInsertQuery(t_thumbs, "t_thumbs")) return -1;
-
-                t_files.bindValue(":volume_id", volume_id);
-                t_files.bindValue(":name", v.frontPage.filename);
-                t_files.bindValue(":size", v.frontPage.info.size());
-                t_files.bindValue(":width", v.frontPage.imagesize.width());
-                t_files.bindValue(":height", v.frontPage.imagesize.height());
-                t_files.bindValue(":thumb_id", t_thumbs.lastInsertId());
-                //t_files.bindValue(":created_at", v.frontPage.info.created());
-                t_files.bindValue(":updated_at", v.frontPage.info.lastModified());
-                if(!execInsertQuery(t_files, "t_files")) return -1;
-
-                t_fileorders.bindValue(":volume_id", volume_id);
-                t_fileorders.bindValue(":id", t_files.lastInsertId());
-                t_fileorders.bindValue(":filename_asc", v.frontPage.asc);
-                if(!execInsertQuery(t_fileorders, "t_fileorders")) return -1;
-
-                t_volumes.bindValue(":frontpage_id", t_files.lastInsertId());
-                t_volumes.bindValue(":thumb_id", t_thumbs.lastInsertId());
-                t_volumes.bindValue(":id", v.volume_id);
-                if(!execInsertQuery(t_volumes, "t_volumes")) return -1;
-            }
-
-            if(v.subpaths.size() > 0)
-                parentworkers << v;
+            visited.insert(canonical);
+            const int id = createVolumeInternal(path, catalog_id, v.volume_id);
+            if (id < 0)
+                return -1;
+            schedule(path, id);
         }
-        workers.clear();
-    } while(parentworkers.size() > 0);
-
-
+        progress.setProgressValueAndText(++completed, dir.dirName());
+    }
     return volume_id;
 
 }
@@ -430,9 +347,6 @@ int ThumbnailManager::createVolumeInternal(QString dirpath, int catalog_id, int 
 {
     QFileInfo info(dirpath);
     QString realname = info.fileName();
-    qDebug() << "volume: " << realname;
-    emit m_catalogWatcher.progressTextChanged(realname);
-
     TaggedName tagged = realname2BookTitle(realname);
 
     QSqlQuery t_volumes(m_db);
@@ -451,19 +365,14 @@ int ThumbnailManager::createVolumeInternal(QString dirpath, int catalog_id, int 
     t_tagentries.prepare("INSERT INTO t_volumetags (volume_id, tag_id, catalog_id) VALUES (:volume_id, :tag_id, :catalog_id)");
     foreach(const TagRecord& t, tagged.tags) {
         QString tagkey = QString("%1:%2").arg(t.type_id).arg(t.name.toLower());
-        if(!m_tags.contains(tagkey)) {
+        if (!m_tagIds.contains(tagkey)) {
             t_tags.bindValue(":name", t.name);
             t_tags.bindValue(":type_id", t.type_id);
             if(!execInsertQuery(t_tags, "t_tags")) return -1;
-            TagRecord newtag(t.name, t.type_id);
-            newtag.id = t_tags.lastInsertId().toInt();
-            newtag.nameNoCase = t.name.toLower();
-            m_tags[tagkey] = newtag;
-            m_tags2[newtag.id] = &m_tags[tagkey];
+            m_tagIds.insert(tagkey, t_tags.lastInsertId().toInt());
         }
-        TagRecord& tag = m_tags[tagkey];
         t_tagentries.bindValue(":volume_id", volume_id);
-        t_tagentries.bindValue(":tag_id", tag.id);
+        t_tagentries.bindValue(":tag_id", m_tagIds.value(tagkey));
         t_tagentries.bindValue(":catalog_id", catalog_id);
         if(!execInsertQuery(t_tagentries, "t_volumetags")) return -1;
     }
@@ -477,15 +386,15 @@ static bool caseInsensitiveLessThanVolumeOrder(const VolumeOrder* s1, const Volu
 }
 
 
-void ThumbnailManager::updateVolumeOrders()
+bool ThumbnailManager::updateVolumeOrders()
 {
     QSqlQuery t_volumeorders(m_db);
     t_volumeorders.prepare("DELETE FROM t_volumeorders");
-    if(!execInsertQuery(t_volumeorders, "t_volumeorders")) return;
+    if (!execInsertQuery(t_volumeorders, "t_volumeorders")) return false;
 
     QSqlQuery t_volumes(m_db);
     t_volumes.prepare("SELECT id, parent_id, realname FROM t_volumes");
-    if(!execInsertQuery(t_volumes, "t_volumes")) return;
+    if (!execInsertQuery(t_volumes, "t_volumes")) return false;
 
     QVector<VolumeOrder> volumes;
     {
@@ -513,8 +422,9 @@ void ThumbnailManager::updateVolumeOrders()
         t_volumeorders.bindValue(":id", volumes_pt[i]->id);
         t_volumeorders.bindValue(":parent_id", volumes_pt[i]->parent_id);
         t_volumeorders.bindValue(":volumename_asc", i);
-        if(!execInsertQuery(t_volumeorders, "t_volumeorders")) return;
+        if (!execInsertQuery(t_volumeorders, "t_volumeorders")) return false;
     }
+    return true;
 }
 
 FileWorker ThumbnailManager::createFileRecord(QString filename, QString filepath, int filename_asc)
@@ -524,7 +434,9 @@ FileWorker ThumbnailManager::createFileRecord(QString filename, QString filepath
     result.filepath = filepath;
     result.info.setFile(filepath);
     result.asc = filename_asc;
-    QImage img(filepath);
+    QImageReader reader(filepath);
+    reader.setAutoTransform(true);
+    QImage img = reader.read();
     if(!img.width()) {
         result.asc = -1;
         return result;
@@ -586,156 +498,67 @@ FileWorker ThumbnailManager::createFileRecordFromArchive(QString archivePath, Im
     return result;
 }
 
-int ThumbnailManager::createVolumeContent(QString dirpath, int volume_id)
+CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progress &progress)
 {
-    QDir dir(dirpath);
-    if(!dir.exists())
-        return -1;
-    forceTransaction();
-
-    QSqlQuery t_files(m_db);
-    t_files.prepare("INSERT INTO t_files (volume_id,name,size,width,height,thumb_id,created_at,updated_at,alternated)"
-                      " VALUES (:volume_id,:name,:size,:width,:height,:thumb_id,:created_at,:updated_at,:alternated)");
-    QSqlQuery t_fileorders(m_db);
-    t_fileorders.prepare("INSERT INTO t_fileorders (id,volume_id,filename_asc)"
-                      " VALUES (:id,:volume_id,:filename_asc)");
-    QSqlQuery t_thumbs(m_db);
-    t_thumbs.prepare("INSERT INTO t_thumbnails (width,height,thumbnail,created_at)"
-                       " VALUES (:width,:height,:thumbnail,:created_at)");
-    QStringList files = dir.entryList(QDir::Files, QDir::Unsorted);
-    sortFiles(files);
-    bool bFrontPage = true;
-    int filename_asc = 0;
-    QList<QFuture<FileWorker>> workers;
-    for(int i = 0; i < files.size(); i++) {
-//    foreach(QString filename, files) {
-        if(m_catalogWatcher.isStarted()) {
-//            int progressValue = m_catalogWatcher.progressValue();
-            emit m_catalogWatcher.progressValueChanged(m_catalogWorkProgress++);
-        }
-        if(m_catalogWatcher.isCanceled())
-            break;
-        QString filename = files[i];
-//        qDebug() << "  file: " << filename;
-        if(!isImageFile(filename))
-            continue;
-        QString filepath = dir.filePath(filename);
-        workers.append(QtConcurrent::run(&ThumbnailManager::createFileRecord,
-                                         this, filename, filepath, filename_asc++));
-    }
-    foreach(auto worker, workers) {
-        const FileWorker& w = worker.result();
-        if(w.asc<0) {
-            filename_asc--;
-            continue;
-        }
-        if(m_catalogWatcher.isCanceled())
-            break;
-        t_thumbs.bindValue(":width", w.thumb.width());
-        t_thumbs.bindValue(":height", w.thumb.height());
-        t_thumbs.bindValue(":thumbnail", w.thumbbytes);
-        t_thumbs.bindValue(":created_at", currentDateTimeAsString());
-        if(!execInsertQuery(t_thumbs, "t_thumbs")) return -1;
-
-        t_files.bindValue(":volume_id", volume_id);
-        t_files.bindValue(":name", w.filename);
-        t_files.bindValue(":size", w.info.size());
-        t_files.bindValue(":width", w.imagesize.width());
-        t_files.bindValue(":height", w.imagesize.height());
-        t_files.bindValue(":thumb_id", t_thumbs.lastInsertId());
-        //t_files.bindValue(":created_at", DateTimeToIsoString(w.info.created()));
-        t_files.bindValue(":updated_at", DateTimeToIsoString(w.info.lastModified()));
-        t_files.bindValue(":alternated", w.alternated.size()==0 ? nullptr : w.alternated);
-        if(!execInsertQuery(t_files, "t_files")) return -1;
-
-        t_fileorders.bindValue(":volume_id", volume_id);
-        t_fileorders.bindValue(":id", t_files.lastInsertId());
-        t_fileorders.bindValue(":filename_asc", w.asc);
-        if(!execInsertQuery(t_fileorders, "t_fileorders")) return -1;
-
-        if(bFrontPage) {
-            QSqlQuery t_volumes(m_db);
-            t_volumes.prepare("UPDATE t_volumes SET frontpage_id=:frontpage_id, thumb_id=:thumb_id WHERE id=:id");
-            t_volumes.bindValue(":frontpage_id", t_files.lastInsertId());
-            t_volumes.bindValue(":thumb_id", t_thumbs.lastInsertId());
-            t_volumes.bindValue(":id", volume_id);
-            if(!t_volumes.exec()) {
-                qDebug() << "t_volumes update failed: " << t_volumes.lastError();
-                return -1;
-            }
-            bFrontPage = false;
-        }
-    }
-
-    return filename_asc;
-}
-
-
-CatalogRecord ThumbnailManager::createCatalog(QString name, QString path)
-{
-    CatalogRecord catalog = {0};
+    CatalogRecord catalog{};
     catalog.name = name;
     catalog.path = path;
-    catalog.created_at = QDateTime::currentDateTime();
-
-    transaction();
-
-    QSqlQuery t_catalogs(m_db);
-    t_catalogs.prepare("INSERT INTO t_catalogs (name,path,created_at,updated_at)"
-                       " VALUES (:name,:path,:created_at,:updated_at)");
-    t_catalogs.bindValue(":name", name);
-    t_catalogs.bindValue(":path", QDir::toNativeSeparators(path));
-    t_catalogs.bindValue(":created_at", catalog.created_at);
-    t_catalogs.bindValue(":updated_at", catalog.created_at);
-    if(!execInsertQuery(t_catalogs, "t_catalogs")) return catalog;
-
-    m_catalogWorkProgress = 0;
-    m_catalogWorkMax = 0;
-    int catalog_id = catalog.id = t_catalogs.lastInsertId().toInt();
-//    int basevolume_id = createSubVolumes(path, catalog_id);
-    int basevolume_id = createVolumesFrontPageOnly(path, catalog_id);
-    if(basevolume_id > 0) {
-        t_catalogs.prepare("UPDATE t_catalogs SET basevolume_id=:basevolume_id WHERE id=:id");
-        t_catalogs.bindValue(":basevolume_id", basevolume_id);
-        t_catalogs.bindValue(":id", catalog_id);
-        if(!execInsertQuery(t_catalogs, "t_catalogs")) return catalog;
-    }
-
-
-    if(m_catalogWatcher.isCanceled()) {
-        rollback();
+    const QFileInfo root(path);
+    if (path.isEmpty() || !root.isDir() || !root.isReadable() || !m_db.transaction())
         return catalog;
-    }
-    commit();
-    catalog.created = true;
-    m_volumesDurty = true;
-    emit catalogCreated(catalog);
+    auto rollback = qScopeGuard([&] { m_db.rollback(); });
+    if (!loadTagIds())
+        return catalog;
 
+    catalog.created_at = catalog.updated_at = QDateTime::currentDateTime();
+    QSqlQuery query(m_db);
+    query.prepare("INSERT INTO t_catalogs (name,path,created_at,updated_at) VALUES (?,?,?,?)");
+    query.addBindValue(name);
+    query.addBindValue(QDir::toNativeSeparators(path));
+    query.addBindValue(catalog.created_at);
+    query.addBindValue(catalog.updated_at);
+    if (!execInsertQuery(query, "t_catalogs"))
+        return catalog;
+
+    const int id = query.lastInsertId().toInt();
+    const int base = createVolumesFrontPageOnly(path, id, progress);
+    if (base <= 0 || progress.isCanceled())
+        return catalog;
+    query.prepare("UPDATE t_catalogs SET basevolume_id=? WHERE id=?");
+    query.addBindValue(base);
+    query.addBindValue(id);
+    if (!execInsertQuery(query, "t_catalogs") || !updateVolumeOrders()
+        || progress.isCanceled() || !m_db.commit())
+        return catalog;
+
+    rollback.dismiss();
+    catalog.id = id;
+    catalog.basevolume_id = base;
+    catalog.created = true;
+    emit catalogCreated(catalog);
     return catalog;
 }
 
-QList<CatalogRecord> ThumbnailManager::callCreateCatalog(const QList<CatalogRecord>& newers)
+QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers)
 {
-    QList<CatalogRecord> result;
-    foreach(const CatalogRecord& r, newers) {
-        result << createCatalog(r.name, r.path);
-        if(m_catalogWatcher.isCanceled())
-            break;
-    }
-    if(result.size() > 1 || result[0].created) {
-        transaction();
-        updateVolumeOrders();
-        commit();
-    }
-
-    return result;
-}
-
-
-QFutureWatcher<QList<CatalogRecord> > *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers)
-{
-    auto future = QtConcurrent::run(&ThumbnailManager::callCreateCatalog, this, std::move(newers));
-    m_catalogWatcher.setFuture(future);
+    if (m_catalogWatcher.isRunning())
+        return nullptr;
+    m_volumesDirty = true;
+    // Keep SQL, tag IDs and cover collection on the thread that owns the writer.
+    // The GUI watcher receives progress through the promise. Destruction joins the job.
+    m_catalogWatcher.setFuture(QtConcurrent::run(
+        [this, path = m_db.databaseName(), requests = std::move(newers)](Progress &progress) {
+            ThumbnailManager writer(nullptr, path);
+            connect(&writer, &ThumbnailManager::catalogCreated, this, &ThumbnailManager::catalogCreated,
+                    Qt::QueuedConnection);
+            QList<CatalogRecord> results;
+            for (const auto &request : requests) {
+                if (progress.isCanceled())
+                    break;
+                results.append(writer.createCatalog(request.name, request.path, progress));
+            }
+            progress.addResult(results);
+        }));
     return &m_catalogWatcher;
 }
 
@@ -751,9 +574,9 @@ QMap<int, CatalogRecord> ThumbnailManager::catalogs()
     QMap<int, CatalogRecord> result;
     QSqlQuery t_catalogs(m_db);
     t_catalogs.prepare("SELECT * FROM t_catalogs");
-    if(!execInsertQuery(t_catalogs, "t_catalogs")) result;
+    if (!execInsertQuery(t_catalogs, "t_catalogs")) return result;
     while(t_catalogs.next()) {
-        CatalogRecord cr;
+        CatalogRecord cr{};
         cr.id = t_catalogs.value("id").toInt();
         cr.basevolume_id = t_catalogs.value("basevolume_id").toInt();
         cr.name = t_catalogs.value("name").toString();
@@ -767,116 +590,60 @@ QMap<int, CatalogRecord> ThumbnailManager::catalogs()
 
 QList<VolumeThumbRecord> ThumbnailManager::volumes()
 {
-    if(!m_volumesDurty) {
-        return m_volumesCacne;
-    }
+    if (!m_volumesDirty)
+        return m_volumesCache;
+
+    // A snapshot read during a write must be refreshed after the job finishes.
+    const bool indexing = m_catalogWatcher.isRunning();
+    QSqlQuery query(m_db);
+    if (!query.exec("SELECT v.*, t.thumb_id, t.catalog_id FROM v_volumethm v "
+                    "JOIN t_volumes t ON t.id=v.id ORDER BY v.realname_asc"))
+        return m_volumesCache;
+
     QList<VolumeThumbRecord> result;
-    QSqlQuery v_volumethm(m_db);
-    v_volumethm.prepare("SELECT * FROM v_volumethm");
-    if(!execInsertQuery(v_volumethm, "v_volumethm")) result;
-    while(v_volumethm.next()) {
-        VolumeThumbRecord vtr;
-        vtr.id = v_volumethm.value("id").toInt();
-        vtr.name = v_volumethm.value("name").toString();
-        vtr.nameNoCase = vtr.name.toLower();
-        vtr.realname = v_volumethm.value("realname").toString();
-        vtr.realnameNoCase = vtr.realname.toLower();
-        vtr.path = v_volumethm.value("path").toString();
-        vtr.frontpage_id = v_volumethm.value("frontpage_id").toInt();
-        vtr.parent_id = v_volumethm.value("parent_id").toInt();
-        vtr.thumbnail = v_volumethm.value("thumbnail").toByteArray();
-        result.append(vtr);
+    while (query.next()) {
+        VolumeThumbRecord volume{};
+        volume.id = query.value("id").toInt();
+        volume.name = query.value("name").toString();
+        volume.nameNoCase = volume.name.toLower();
+        volume.realname = query.value("realname").toString();
+        volume.realnameNoCase = volume.realname.toLower();
+        volume.path = query.value("path").toString();
+        volume.frontpage_id = query.value("frontpage_id").toInt();
+        volume.parent_id = query.value("parent_id").toInt();
+        volume.thumb_id = query.value("thumb_id").toInt();
+        volume.catalog_id = query.value("catalog_id").toInt();
+        volume.thumbnail = query.value("thumbnail").toByteArray();
+        result.append(volume);
     }
-    m_volumesDurty = false;
-    loadTags();
-    return m_volumesCacne = result;
+    m_volumesDirty = indexing;
+    return m_volumesCache = result;
 }
 
-static VolumeThumbRecord thumbnail2Icon(VolumeThumbRecord vtr)
+bool ThumbnailManager::loadTagIds()
 {
-    QString aformat = IFileLoader::isImageFile("turbojpeg") ? TURBO_JPEG_FMT : "jpg";
-    QPixmap pixmap = QPixmap::fromImage(QImage::fromData(vtr.thumbnail, aformat.toUtf8()));
-//    QPixmap pixmap = QPixmap::fromImage(QImage::fromData(vtr.thumbnail));
-    vtr.icon = QIcon(pixmap);
-//    vtr.thumbnail.clear();
-    return vtr;
+    m_tagIds.clear();
+    QSqlQuery query(m_db);
+    if (!query.exec("SELECT id, name, type_id FROM t_tags"))
+        return false;
+    while (query.next()) {
+        const auto key = QString("%1:%2").arg(query.value(2).toInt()).arg(query.value(1).toString().toLower());
+        m_tagIds.insert(key, query.value(0).toInt());
+    }
+    return true;
 }
 
-QList<VolumeThumbRecord> ThumbnailManager::volumes2()
+QList<TagRecord> ThumbnailManager::tagsByCount()
 {
-    if(!m_volumesDurty) {
-        return m_volumesCacne;
-    }
-    QList<VolumeThumbRecord> result;
-    QList<QFuture<VolumeThumbRecord> > resultasync;
-    QSqlQuery v_volumethm(m_db);
-    v_volumethm.prepare("SELECT * FROM v_volumethm");
-    if(!execInsertQuery(v_volumethm, "v_volumethm")) result;
-    while(v_volumethm.next()) {
-        VolumeThumbRecord vtr;
-        vtr.id = v_volumethm.value("id").toInt();
-        vtr.name = v_volumethm.value("name").toString();
-        vtr.nameNoCase = vtr.name.toLower();
-        vtr.realname = v_volumethm.value("realname").toString();
-        vtr.realnameNoCase = vtr.realname.toLower();
-        vtr.path = v_volumethm.value("path").toString();
-        vtr.frontpage_id = v_volumethm.value("frontpage_id").toInt();
-        vtr.parent_id = v_volumethm.value("parent_id").toInt();
-        vtr.thumbnail = v_volumethm.value("thumbnail").toByteArray();
-        resultasync.append(QtConcurrent::run(thumbnail2Icon, vtr));
-    }
-    foreach(auto a, resultasync) {
-        result.append(a.result());
-    }
-    m_volumesDurty = false;
-    return m_volumesCacne = result;
-}
-
-void ThumbnailManager::loadTags()
-{
-    QSqlQuery t_tags(m_db);
-    t_tags.exec("SELECT * FROM t_tags ORDER BY id");
-    m_tags.clear();
-    m_tags2.clear();
-    while(t_tags.next()) {
-        TagRecord tag;
-        tag.id = t_tags.value("id").toInt();
-        tag.name = t_tags.value("name").toString();
-        tag.type_id = t_tags.value("type_id").toInt();
-        QString tagkey = QString("%1:%2").arg(tag.type_id).arg(tag.name.toLower());
-        m_tags[tagkey] = tag;
-        m_tags2[tag.id] = &m_tags[tagkey];
-    }
-    QSqlQuery t_volumetags(m_db);
-    t_volumetags.exec("SELECT * FROM t_volumetags");
-    m_volumetags.clear();
-    while(t_volumetags.next()) {
-        VolumeTag vt;
-        vt.volume_id = t_volumetags.value("volume_id").toInt();
-        vt.tag_id = t_volumetags.value("tag_id").toInt();
-        vt.catalog_id = t_volumetags.value("catalog_id").toInt();
-        TagRecord* tag = m_tags2[vt.tag_id];
-        QString tagkey = QString("%1:%2").arg(tag->type_id).arg(tag->name.toLower());
-        m_volumetags.insert(vt.volume_id, vt.tag_id);
-    }
-}
-
-QMap<int, TagRecord*> ThumbnailManager::tagsByCount()
-{
-    QSqlQuery t_tags(m_db);
-    t_tags.exec("SELECT t.id, t.name, t.type_id, v2.cnt FROM t_tags t INNER JOIN "
-                "(SELECT COUNT(*) as cnt, v.tag_id FROM t_volumetags v GROUP BY v.tag_id) v2 "
-                "ON v2.tag_id = t.id "
-                "ORDER BY v2.cnt DESC");
-    QMap<int, TagRecord*> result;
-    int cnt = 0;
-    while(t_tags.next()) {
-        TagRecord tag;
-        tag.id = t_tags.value("id").toInt();
-        tag.name = t_tags.value("name").toString();
-        tag.type_id = t_tags.value("type_id").toInt();
-        tag.count = t_tags.value("cnt").toInt();
-        result[cnt++] = m_tags2[tag.id];
+    QList<TagRecord> result;
+    QSqlQuery query(m_db);
+    if (!query.exec("SELECT id, name, type_id, cnt FROM v_tags_by_count ORDER BY cnt DESC, id"))
+        return result;
+    while (query.next()) {
+        TagRecord tag(query.value(1).toString(), query.value(2).toInt());
+        tag.id = query.value(0).toInt();
+        tag.count = query.value(3).toInt();
+        result.append(tag);
     }
     return result;
 }
@@ -901,136 +668,71 @@ QList<TagRecord> ThumbnailManager::getTagsFromVolumeId(int volume_id)
 }
 
 
-void ThumbnailManager::deleteCatalog(int id)
+bool ThumbnailManager::deleteCatalog(int id)
 {
-    QSqlQuery t_thumbs(m_db);
-    t_thumbs.prepare("DELETE FROM t_thumbnails WHERE id IN (SELECT thumb_id FROM t_files WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=:catalog_id))");
-    t_thumbs.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_thumbs, "t_thumbnails")) return;
-
-    m_volumesDurty = true;
-
-    QSqlQuery t_files(m_db);
-    t_files.prepare("DELETE FROM t_files WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=:catalog_id)");
-    t_files.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_files, "t_files")) return;
-
-    QSqlQuery t_fileorders(m_db);
-    t_fileorders.prepare("DELETE FROM t_fileorders WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=:catalog_id)");
-    t_fileorders.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_fileorders, "t_fileorders")) return;
-
-    QSqlQuery t_volumeorders(m_db);
-    t_volumeorders.prepare("DELETE FROM t_volumeorders WHERE id IN (SELECT id FROM t_volumes WHERE catalog_id=:catalog_id)");
-    t_volumeorders.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_volumeorders, "t_volumeorders")) return;
-
-
-    QSqlQuery t_volumetags(m_db);
-    t_volumetags.prepare("DELETE FROM t_volumetags WHERE catalog_id=:catalog_id");
-    t_volumetags.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_volumetags, "t_volumetags")) return;
-
-    QSqlQuery t_volumes(m_db);
-    t_volumes.prepare("DELETE FROM t_volumes WHERE catalog_id=:catalog_id");
-    t_volumes.bindValue(":catalog_id", id);
-    if(!execInsertQuery(t_volumes, "t_volumes")) return;
-
-    QSqlQuery t_catalogs(m_db);
-    t_catalogs.prepare("DELETE FROM t_catalogs WHERE id=:id");
-    t_catalogs.bindValue(":id", id);
-    if(!execInsertQuery(t_catalogs, "t_catalogs")) return;
-}
-
-void ThumbnailManager::updateCatalogName(int id, QString name)
-{
-    QSqlQuery t_catalogs(m_db);
-    t_catalogs.prepare("UPDATE t_catalogs SET name=:name WHERE id=:id");
-    t_catalogs.bindValue(":id", id);
-    t_catalogs.bindValue(":name", name);
-    if(!execInsertQuery(t_catalogs, "t_catalogs")) return;
-}
-
-void ThumbnailManager::deleteAllCatalogs()
-{
-    transaction();
-    QSqlQuery t_thumbs(m_db);
-    do {
-        if(!t_thumbs.exec("DELETE FROM t_thumbnails")) break;
-        if(!t_thumbs.exec("DELETE FROM t_fileorders")) break;
-        if(!t_thumbs.exec("DELETE FROM t_volumeorders")) break;
-        if(!t_thumbs.exec("DELETE FROM t_files")) break;
-        if(!t_thumbs.exec("DELETE FROM t_volumes")) break;
-        if(!t_thumbs.exec("DELETE FROM t_tags")) break;
-        if(!t_thumbs.exec("DELETE FROM t_volumetags")) break;
-        if(!t_thumbs.exec("DELETE FROM t_catalogs")) break;
-        commit();
-        vacuum();
-        m_volumesDurty = true;
-        return;
-    } while(0);
-    qDebug() << " query failed: " << t_thumbs.lastError();
-    rollback();
-}
-
-void ThumbnailManager::transaction()
-{
-    if(m_transaction)
-        return;
-    if(!m_db.transaction()) {
-        qDebug() << "m_db transaction failed: " << m_db.lastError();
-        return;
+    if (m_catalogWatcher.isRunning() || !m_db.transaction())
+        return false;
+    auto rollback = qScopeGuard([&] { m_db.rollback(); });
+    const QStringList commands = {
+        "DELETE FROM t_thumbnails WHERE id IN (SELECT thumb_id FROM t_files "
+        "WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=?))",
+        "DELETE FROM t_files WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=?)",
+        "DELETE FROM t_fileorders WHERE volume_id IN (SELECT id FROM t_volumes WHERE catalog_id=?)",
+        "DELETE FROM t_volumeorders WHERE id IN (SELECT id FROM t_volumes WHERE catalog_id=?)",
+        "DELETE FROM t_volumetags WHERE catalog_id=?",
+        "DELETE FROM t_volumes WHERE catalog_id=?",
+        "DELETE FROM t_catalogs WHERE id=?",
+    };
+    for (const auto &command : commands) {
+        QSqlQuery query(m_db);
+        query.prepare(command);
+        query.addBindValue(id);
+        if (!query.exec())
+            return false;
     }
-    m_transaction = true;
+    if (!m_db.commit())
+        return false;
+    rollback.dismiss();
+    m_volumesDirty = true;
+    return true;
 }
 
-void ThumbnailManager::forceTransaction()
+bool ThumbnailManager::updateCatalogName(int id, QString name)
 {
-    if(m_transaction)
-        return;
-    qDebug() << "force transaction!";
-    transaction();
+    if (m_catalogWatcher.isRunning())
+        return false;
+    QSqlQuery query(m_db);
+    query.prepare("UPDATE t_catalogs SET name=? WHERE id=?");
+    query.addBindValue(name);
+    query.addBindValue(id);
+    return query.exec() && query.numRowsAffected() == 1;
 }
 
-void ThumbnailManager::commit()
+bool ThumbnailManager::deleteAllCatalogs()
 {
-    if(!m_transaction)
-        return;
-    if(!m_db.commit()) {
-        qDebug() << "m_db commit failed: " << m_db.lastError();
-        return;
+    if (m_catalogWatcher.isRunning() || !m_db.transaction())
+        return false;
+    auto rollback = qScopeGuard([&] { m_db.rollback(); });
+    QSqlQuery query(m_db);
+    for (const auto table : {"t_thumbnails", "t_fileorders", "t_volumeorders", "t_files",
+                             "t_volumetags", "t_tags", "t_volumes", "t_catalogs"}) {
+        if (!query.exec(QString("DELETE FROM ") + table))
+            return false;
     }
-    m_transaction = false;
-}
-
-void ThumbnailManager::rollback()
-{
-    if(!m_transaction)
-        return;
-    if(!m_db.rollback()) {
-        qDebug() << "m_db rollback failed: " << m_db.lastError();
-        return;
-    }
-    m_transaction = false;
+    if (!m_db.commit())
+        return false;
+    rollback.dismiss();
+    m_volumesDirty = true;
+    vacuum();
+    return true;
 }
 
 void ThumbnailManager::vacuum()
 {
-    QSqlQuery t_thumbs(m_db);
-    do {
-        if(!t_thumbs.exec("VACUUM")) break;
-        return;
-    } while(0);
-    qDebug() << " query failed: " << t_thumbs.lastError();
-
+    QSqlQuery query(m_db);
+    if (!query.exec("VACUUM"))
+        qDebug() << "Cannot compact catalog:" << query.lastError();
 }
-
-void ThumbnailManager::dispose()
-{
-    m_db.close();
-}
-
-
 
 bool ThumbnailManager::execInsertQuery(QSqlQuery &query, const QString& tablename)
 {

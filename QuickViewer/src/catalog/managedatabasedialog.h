@@ -22,10 +22,7 @@ public:
     void dragEnterEvent(QDragEnterEvent *e);
     void dropEvent(QDropEvent *e);
     bool databaseSettingDialog(CatalogRecord& catalog, bool editing);
-    void createCatalog();
-
-protected:
-    void closeEvent(QCloseEvent *e);
+    void reject() override;
 
 public slots:
     void onAddButton_clicked();
@@ -44,7 +41,7 @@ private:
     Ui::ManageDatabaseDialog *ui;
     QMap<int, CatalogRecord> m_catalogs;
     QList<CatalogRecord> m_makeCatalogs;
-    ThumbnailManager* m_thumbManager;
+    ThumbnailManager* m_thumbManager = nullptr;
 
     QFutureWatcher<QList<CatalogRecord>>* m_catalogWatcher;
 };

@@ -5,21 +5,18 @@
 #include "models/thumbnailmanager.h"
 #include "qv_init.h"
 
-class VolumeItemModel : public QAbstractItemModel
+class VolumeItemModel : public QAbstractListModel
 {
 public:
     VolumeItemModel(QObject* parent);
     QVariant data(const QModelIndex &index, int role) const override;
-    int rowCount(const QModelIndex &parent) const override;
-    int columnCount(const QModelIndex &) const override {return 1;}
-    QModelIndex	index(int row, int column, const QModelIndex &parent = QModelIndex()) const override;
-    QModelIndex	parent(const QModelIndex &) const override {return QModelIndex();}
-
-    void setVolumes(QList<VolumeThumbRecord*>* volumes);
+    int rowCount(const QModelIndex &parent = {}) const override;
+    const VolumeThumbRecord *volume(const QModelIndex &index) const;
+    void setVolumes(QList<VolumeThumbRecord> volumes);
     void setViewMode(qvEnums::CatalogViewMode viewMode);
 
 private:
-    QList<VolumeThumbRecord*>* m_volumeSearch;
+    QList<VolumeThumbRecord> m_volumes;
     qvEnums::CatalogViewMode m_catalogViewMode;
 };
 

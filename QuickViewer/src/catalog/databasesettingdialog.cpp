@@ -42,21 +42,20 @@ void DatabaseSettingDialog::dragEnterEvent(QDragEnterEvent *e)
 }
 void DatabaseSettingDialog::dropEvent(QDropEvent *e)
 {
-    if(e->mimeData()->hasUrls())
+    if (m_editing || !e->mimeData()->hasUrls())
         return;
-    QList<QUrl> urlList = e->mimeData()->urls();
-    for (int i = 0; i < 1; i++) {
-        QUrl url = urlList[i];
-        QFileInfo info(url.toLocalFile());
-        if(info.isDir()) {
-            ui->pathEdit->setText(QDir::toNativeSeparators(info.absoluteFilePath()));
-            if(ui->nameEdit->text().isEmpty())
-                ui->nameEdit->setText(info.fileName());
-        } else if(info.isFile()) {
-            ui->pathEdit->setText(QDir::toNativeSeparators(info.path()));
-            if(ui->nameEdit->text().isEmpty())
-                ui->nameEdit->setText(info.baseName());
-        }
+    const auto urls = e->mimeData()->urls();
+    for (const auto &url : urls) {
+        if (!url.isLocalFile())
+            continue;
+        const QFileInfo info(url.toLocalFile());
+        if (!info.isDir() && !info.isFile())
+            continue;
+        ui->pathEdit->setText(QDir::toNativeSeparators(info.isDir() ? info.absoluteFilePath() : info.absolutePath()));
+        if (ui->nameEdit->text().isEmpty())
+            ui->nameEdit->setText(info.isDir() ? info.fileName() : info.baseName());
+        e->acceptProposedAction();
+        return;
     }
 }
 
@@ -66,7 +65,7 @@ void DatabaseSettingDialog::checkAcceptable()
     do {
         if(m_name.isEmpty())
             break;
-        if(m_path.isEmpty() || !QFileInfo(m_path).exists())
+        if(m_path.isEmpty() || !QFileInfo(m_path).isDir())
             break;
         enabled = true;
     } while(false);

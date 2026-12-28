@@ -2,8 +2,7 @@
 #include "qvapplication.h"
 
 VolumeItemModel::VolumeItemModel(QObject* parent)
-    : QAbstractItemModel(parent)
-    , m_volumeSearch(nullptr)
+    : QAbstractListModel(parent)
     , m_catalogViewMode(qvEnums::Icon)
 {
 
@@ -11,10 +10,9 @@ VolumeItemModel::VolumeItemModel(QObject* parent)
 
 QVariant VolumeItemModel::data(const QModelIndex &index, int role) const
 {
-    int row = index.row();
-    if(!m_volumeSearch)
-        return QVariant();
-    const VolumeThumbRecord* vtr = m_volumeSearch->at(row);
+    const auto *vtr = volume(index);
+    if (!vtr)
+        return {};
     switch(role) {
     case Qt::DisplayRole:
         if(m_catalogViewMode == qvEnums::IconNoText)
@@ -33,27 +31,28 @@ QVariant VolumeItemModel::data(const QModelIndex &index, int role) const
     return QVariant();
 }
 
-int VolumeItemModel::rowCount(const QModelIndex &) const
+int VolumeItemModel::rowCount(const QModelIndex &parent) const
 {
-    return !m_volumeSearch ? 0 : m_volumeSearch->size();
+    return parent.isValid() ? 0 : m_volumes.size();
 }
 
-QModelIndex VolumeItemModel::index(int row, int column, const QModelIndex &) const
+const VolumeThumbRecord *VolumeItemModel::volume(const QModelIndex &index) const
 {
-    if(column > 1 || !m_volumeSearch)
-        return QModelIndex();
-    return row < m_volumeSearch->size() ? createIndex(row, column, m_volumeSearch->at(row)) : QModelIndex();
+    if (index.model() != this || index.column() != 0 || index.row() < 0 || index.row() >= m_volumes.size())
+        return nullptr;
+    return &m_volumes.at(index.row());
 }
 
-void VolumeItemModel::setVolumes(QList<VolumeThumbRecord *> *volumes)
+void VolumeItemModel::setVolumes(QList<VolumeThumbRecord> volumes)
 {
-    emit beginResetModel();
-    m_volumeSearch = volumes;
-    emit endResetModel();
+    beginResetModel();
+    m_volumes = std::move(volumes);
+    endResetModel();
 }
 
 void VolumeItemModel::setViewMode(qvEnums::CatalogViewMode viewMode)
 {
     m_catalogViewMode = viewMode;
-    emit submit();
+    if (!m_volumes.isEmpty())
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0));
 }

@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSqlQuery>
 #include <QSlider>
 #include <cmath>
 #include <QTest>
@@ -26,6 +27,9 @@
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include "fileassocdialog.h"
+#include "catalog/managedatabasedialog.h"
+#include "catalog/catalogwindow.h"
+#include "catalog/databasesettingdialog.h"
 #include "folderwindow.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
@@ -1911,6 +1915,313 @@ private slots:
         pages->nextPage();
         open->trigger();
         QVERIFY(!open->isChecked());
+    }
+
+    void catalogHierarchy()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto initial = manager->volumes().size();
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("series/book (travel)"));
+        QVERIFY(dir.mkpath("series/book2 (travel)"));
+        QVERIFY(writeBytes(dir.filePath("series/book (travel)/00.jpg"), "incomplete"));
+        QVERIFY(writeBytes(dir.filePath("series/book (travel)/01.jpg"), taggedJpeg(6)));
+        QVERIFY(QFile::copy(page(1), dir.filePath("series/book2 (travel)/02.png")));
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
+        QVERIFY(QFile::copy(src, dir.filePath("series/nested.7z")));
+        CatalogRecord request{};
+        request.name = "Hierarchy";
+        request.path = dir.path();
+        auto *job = manager->createCatalogAsync({request});
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QVERIFY(job->isFinished() || finished.wait(15000));
+        const auto record = job->result().value(0);
+        QVERIFY(record.created);
+        const auto cleanup = qScopeGuard([&] { manager->deleteCatalog(record.id); });
+
+        const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("catalog-check"); });
+        auto db = QSqlDatabase::addDatabase("QSQLITE", "catalog-check");
+        db.setDatabaseName(qApp->CatalogDatabasePath());
+        QVERIFY(db.open());
+        QSqlQuery check(db);
+        QVERIFY(check.exec(QString("SELECT count(*) FROM t_volumes v "
+            "JOIN t_volumes p ON v.parent_id=p.id AND p.realname='series' "
+            "JOIN t_files f ON f.id=v.frontpage_id AND f.volume_id=v.id AND f.created_at IS NOT NULL "
+            "JOIN t_fileorders o ON o.id=f.id AND o.volume_id=v.id "
+            "JOIN t_thumbnails t ON t.id=f.thumb_id AND t.id=v.thumb_id "
+            "WHERE v.catalog_id=%1").arg(record.id)));
+        QVERIFY(check.next());
+        QCOMPARE(check.value(0).toInt(), 3);
+        check.finish();
+        QCOMPARE(manager->volumes().size(), initial + 5);
+        const auto base = manager->catalogs().value(record.id).basevolume_id;
+        QVERIFY(base > 0);
+        QCOMPARE(record.basevolume_id, base);
+        int oriented = 0;
+        for (const auto &volume : manager->volumes()) {
+            if (volume.realname == "series")
+                QCOMPARE(volume.parent_id, base);
+            if (volume.realname == "book (travel)") {
+                QCOMPARE(volume.catalog_id, record.id);
+                QVERIFY(volume.thumb_id > 0);
+                const auto thumb = QImage::fromData(volume.thumbnail);
+                QVERIFY(thumb.height() > thumb.width());
+                ++oriented;
+            }
+        }
+        QCOMPARE(oriented, 1);
+        const auto tags = manager->tagsByCount();
+        QVERIFY(!tags.isEmpty());
+        QCOMPARE(tags.first().name, QString("travel"));
+        QCOMPARE(tags.first().count, 2);
+    }
+
+    void missingCatalogRoot()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto initial = manager->catalogs().size();
+        CatalogRecord missing{};
+        missing.name = "Unavailable";
+        missing.path = liveFolders.filePath("absent");
+        QSignalSpy created(manager, &ThumbnailManager::catalogCreated);
+        auto *job = manager->createCatalogAsync({missing});
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QVERIFY(job->isFinished() || finished.wait(15000));
+        const auto records = job->result();
+        QCOMPARE(records.size(), 1);
+        QVERIFY(!records.first().created);
+        QCOMPARE(created.size(), 0);
+        QCOMPARE(manager->catalogs().size(), initial);
+    }
+
+    void catalogOrderFailure()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto initial = manager->catalogs().size();
+        const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("order-check"); });
+        auto db = QSqlDatabase::addDatabase("QSQLITE", "order-check");
+        db.setDatabaseName(qApp->CatalogDatabasePath());
+        QVERIFY(db.open());
+        QSqlQuery query(db);
+        // Interrupt the final step of an otherwise valid catalog in the disposable profile.
+        QVERIFY(query.exec("CREATE TRIGGER stop_order BEFORE INSERT ON t_volumeorders "
+                           "BEGIN SELECT RAISE(ABORT, 'ordering interrupted'); END"));
+        const auto undo = qScopeGuard([&] { query.exec("DROP TRIGGER stop_order"); });
+        CatalogRecord request{};
+        request.name = "Interrupted";
+        request.path = root() + "/fixtures/books";
+        auto *job = manager->createCatalogAsync({request});
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QVERIFY(job->isFinished() || finished.wait(15000));
+        const auto records = job->result();
+        QCOMPARE(records.size(), 1);
+        QVERIFY(!records.first().created);
+        QCOMPARE(manager->catalogs().size(), initial);
+        QVERIFY(query.exec("SELECT (SELECT COUNT(*) FROM t_volumes) - COUNT(*) FROM t_volumeorders"));
+        QVERIFY(query.next());
+        QCOMPARE(query.value(0).toInt(), 0);
+    }
+
+    void catalogShutdown()
+    {
+        QFile seed(":/databases/thumbnail_database");
+        QVERIFY(seed.open(QIODevice::ReadOnly));
+        const auto path = liveFolders.filePath("local-catalog.db");
+        QVERIFY(writeBytes(path, seed.readAll()));
+        const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("catalog-lock"); });
+        auto db = QSqlDatabase::addDatabase("QSQLITE", "catalog-lock");
+        db.setDatabaseName(path);
+        QVERIFY(db.open());
+        const auto connections = QSqlDatabase::connectionNames().size();
+        QSqlQuery lock(db);
+        CatalogRecord request{};
+        request.name = "Books";
+        request.path = root() + "/fixtures/books";
+        {
+            ThumbnailManager manager(nullptr, path);
+            auto *empty = manager.createCatalogAsync({});
+            QTRY_VERIFY(empty->isFinished());
+            QVERIFY(empty->result().isEmpty());
+            QVERIFY(manager.volumes().isEmpty());
+            QVERIFY(lock.exec("BEGIN EXCLUSIVE"));
+            auto *job = manager.createCatalogAsync({request});
+            QVERIFY(job);
+            QVERIFY(!manager.createCatalogAsync({request}));
+            bool released = false;
+            QTimer::singleShot(150, &manager, [&] { released = lock.exec("COMMIT"); });
+            QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 10000);
+            QVERIFY(released);
+            QVERIFY(job->result().value(0).created);
+            QCOMPARE(manager.volumes().size(), 13);
+            QVERIFY(lock.exec("CREATE TRIGGER stop_delete BEFORE DELETE ON t_volumes "
+                              "BEGIN SELECT RAISE(ABORT, 'delete interrupted'); END"));
+            QVERIFY(!manager.deleteCatalog(job->result().first().id));
+            QVERIFY(lock.exec("DROP TRIGGER stop_delete"));
+            QVERIFY(lock.exec("SELECT COUNT(*) FROM t_thumbnails"));
+            QVERIFY(lock.next());
+            QCOMPARE(lock.value(0).toInt(), 12);
+            lock.finish();
+            QVERIFY(manager.deleteAllCatalogs());
+            QVERIFY(manager.volumes().isEmpty());
+        }
+        QCOMPARE(QSqlDatabase::connectionNames().size(), connections);
+
+        QFuture<QList<CatalogRecord>> active;
+        {
+            ThumbnailManager manager(nullptr, path);
+            QList<CatalogRecord> batch;
+            for (int i = 0; i < 10; ++i)
+                batch.append(request);
+            auto *job = manager.createCatalogAsync(batch);
+            QVERIFY(job);
+            active = job->future();
+            QSignalSpy started(job, &QFutureWatcherBase::progressRangeChanged);
+            QVERIFY(started.wait(15000));
+            QVERIFY(job->isRunning());
+            manager.volumes();
+        }
+        QVERIFY(active.isFinished());
+        QVERIFY(active.isCanceled());
+        QCOMPARE(QSqlDatabase::connectionNames().size(), connections);
+        QVERIFY(lock.exec("SELECT (SELECT COUNT(*) FROM t_volumes) - COUNT(*) FROM t_volumeorders"));
+        QVERIFY(lock.next());
+        QCOMPARE(lock.value(0).toInt(), 0);
+    }
+
+    void catalogDrop()
+    {
+        DatabaseSettingDialog settings;
+        settings.setForEditing(false);
+        QMimeData data;
+        const QString path = root() + "/fixtures/books";
+        data.setUrls({QUrl::fromLocalFile(path)});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        settings.dropEvent(&event);
+        QCOMPARE(QDir::fromNativeSeparators(settings.path()), path);
+        QCOMPARE(settings.name(), QString("books"));
+    }
+
+    void pendingCatalogEdit()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto saved = manager->catalogs();
+        QVERIFY(saved.contains(1));
+        ManageDatabaseDialog dialog;
+        dialog.setThumbnailManager(manager);
+        QMimeData data;
+        data.setUrls({QUrl::fromLocalFile(root() + "/fixtures"),
+                      QUrl::fromLocalFile(root() + "/fixtures/books")});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        dialog.dropEvent(&event);
+        auto *tree = dialog.findChild<QTreeWidget *>("treeWidget");
+        QVERIFY(tree);
+        auto pending = tree->findItems("* books", Qt::MatchExactly);
+        QCOMPARE(pending.size(), 1);
+        tree->setCurrentItem(pending.first());
+        QTimer::singleShot(0, &dialog, [&] {
+            auto *editor = dialog.findChild<DatabaseSettingDialog *>();
+            if (editor) {
+                editor->findChild<QLineEdit *>("nameEdit")->setText("New queue entry");
+                editor->accept();
+            }
+        });
+        dialog.onEditButton_clicked();
+        QCOMPARE(manager->catalogs().value(1).name, saved.value(1).name);
+        QCOMPARE(tree->findItems("* New queue entry", Qt::MatchExactly).size(), 1);
+    }
+
+    void catalogRetry()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto saved = manager->catalogs().size();
+        ManageDatabaseDialog dialog;
+        dialog.setThumbnailManager(manager);
+        QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(folder.mkpath("."));
+        QMimeData data;
+        data.setUrls({QUrl::fromLocalFile(folder.path())});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        dialog.dropEvent(&event);
+        dialog.show();
+        auto *button = dialog.findChild<QPushButton *>("cancelButton");
+        QVERIFY(button && button->isVisible());
+        QList<QMessageBox::Icon> messages;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, &dialog, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                messages.append(box->icon());
+                box->accept();
+            }
+        });
+        answer.start(5);
+        QVERIFY(QDir().rmdir(folder.path()));
+        button->click();
+        QTRY_COMPARE(messages.size(), 1);
+        QCOMPARE(messages.first(), QMessageBox::Warning);
+        QVERIFY(button->isEnabled() && button->isVisible());
+        QCOMPARE(manager->catalogs().size(), saved);
+        QVERIFY(folder.mkpath("."));
+        QVERIFY(QFile::copy(page(0), folder.filePath("cover.png")));
+        button->click();
+        dialog.reject();
+        QVERIFY(!button->isEnabled());
+        QTRY_COMPARE(messages.size(), 2);
+        QCOMPARE(manager->catalogs().size(), saved);
+        QVERIFY(button->isEnabled() && button->isVisible());
+        button->click();
+        QTRY_COMPARE(messages.size(), 3);
+        QCOMPARE(messages.last(), QMessageBox::Information);
+        QCOMPARE(manager->catalogs().size(), saved + 1);
+        QVERIFY(!button->isVisible());
+        dialog.reject();
+    }
+
+
+    void catalogNavigation()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto mode = qApp->CatalogViewModeSetting();
+        const auto restore = qScopeGuard([&] {
+            window->closeAllDockedWindow();
+            action("actionSortByFileName")->trigger();
+            qApp->setCatalogViewModeSetting(mode);
+        });
+        action("actionSortByFileNameDescending")->trigger();
+        window->createCatalogWindow(true);
+        auto *catalog = window->findChild<CatalogWindow *>();
+        QVERIFY(catalog);
+        catalog->onActionFolderViewList_triggered();
+        auto *search = catalog->findChild<QComboBox *>("searchCombo");
+        auto *list = catalog->findChild<QListView *>("volumeList");
+        QVERIFY(search && list);
+        auto *model = list->model();
+        QVERIFY(model->rowCount() >= 13);
+        search->setEditText("book.7z");
+        catalog->onLineEdit_editingFinished();
+        QCOMPARE(model->rowCount(), 1);
+        QPersistentModelIndex book(model->index(0, 0));
+        QVERIFY(book.isValid());
+        catalog->on_itemDoubleClicked(book);
+        QTRY_COMPARE(center(), pageColor(12));
+        action("actionNextPage")->trigger();
+        QTRY_COMPARE(center(), pageColor(11));
+        QCOMPARE(model->rowCount(book), 0);
+        QVERIFY(!model->index(0, 1).isValid());
+        QVERIFY(!model->index(-1, 0).isValid());
+        search->setEditText("no such title");
+        catalog->onLineEdit_editingFinished();
+        QVERIFY(!book.isValid());
+        QCOMPARE(model->rowCount(), 0);
+        catalog->on_itemDoubleClicked({});
+        search->clearEditText();
+        catalog->onLineEdit_editingFinished();
+        QVERIFY(model->rowCount() >= 13);
     }
 
     void cleanupTestCase()

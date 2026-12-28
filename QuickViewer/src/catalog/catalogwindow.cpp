@@ -139,14 +139,10 @@ void CatalogWindow::initTagButtons()
 {
     QStringList buttons;
     if(qApp->ShowTagBar()) {
-        QMap<int, TagRecord*> tags = m_thumbManager->tagsByCount();
-        if(tags.size() <= 1)
-            return;
-
-        int cnt = 0;
-        foreach(int i, tags.keys()) {
-            buttons << tags[i]->name;
-            if(cnt++ >= 7)
+        const auto tags = m_thumbManager->tagsByCount();
+        for (const auto &tag : tags) {
+            buttons << tag.name;
+            if (buttons.size() == 8)
                 break;
         }
     }
@@ -171,11 +167,12 @@ QStringList CatalogWindow::getTagWords()
 
 void CatalogWindow::resetVolumes()
 {
-    m_itemModel.setVolumes(&m_volumeSearch);
-    if(!m_volumes.size())
+    if (m_volumes.isEmpty()) {
+        ui->statusLabel->setText(tr("Drop picture folder here and create a catalog.", "Status bar text briefly explaining how to use CatalogWindow"));
         return;
+    }
     QString volumestxt = QString(tr("(%1/%2) volume display.", "Text of the status bar showing [the number of hits]/[total number] of Volume"))
-            .arg(m_volumeSearch.size()).arg(m_volumes.size());
+            .arg(m_itemModel.rowCount()).arg(m_volumes.size());
     ui->statusLabel->setText(volumestxt);
 
 
@@ -194,19 +191,16 @@ void CatalogWindow::searchByWord(bool doForce)
         return;
     m_lastSearchWord = search;
 
-//    int cnt = 0;
-    m_volumeSearch.clear();
+    QList<VolumeThumbRecord> visible;
     SearchWords searchwords(search.toLower());
-    foreach(const VolumeThumbRecord& vtr , m_volumes) {
-        if(vtr.thumbnail.isEmpty())
+    for (const auto &volume : std::as_const(m_volumes)) {
+        if (volume.thumbnail.isEmpty())
             continue;
-        QString title = qApp->SearchTitleWithOptions() ? vtr.nameNoCase : vtr.realnameNoCase;
-        if(!searchwords.match(title))
-            continue;
-//        if(qApp->MaxShowFrontpage() < ++cnt)
-//            break;
-        m_volumeSearch.append(const_cast<VolumeThumbRecord*>(&vtr));
+        const auto &title = qApp->SearchTitleWithOptions() ? volume.nameNoCase : volume.realnameNoCase;
+        if (searchwords.match(title))
+            visible.append(volume);
     }
+    m_itemModel.setVolumes(std::move(visible));
     resetVolumes();
 }
 
@@ -342,19 +336,18 @@ void CatalogWindow::onLineEdit_editingFinished()
 
 void CatalogWindow::on_itemDoubleClicked(const QModelIndex &index)
 {
-    int row = index.row();
-    if(row >= m_volumeSearch.size())
+    const auto *volume = m_itemModel.volume(index);
+    if (!volume)
         return;
-    emit openVolume(m_volumeSearch[row]->path);
-
-    // reset tag buttons as current book
-    QList<TagRecord> tags = m_thumbManager->getTagsFromVolumeId(m_volumeSearch[row]->id);
+    const auto path = volume->path;
+    const auto tags = m_thumbManager->getTagsFromVolumeId(volume->id);
     QStringList tagtxt;
     foreach(const TagRecord& t, tags) {
         tagtxt << t.name;
     }
 
     resetTagButtons(tagtxt, getTagWords());
+    emit openVolume(path);
 }
 
 void CatalogWindow::onActionSearchTitleWithOptions_triggered(bool enable)
