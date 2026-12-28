@@ -311,9 +311,21 @@ win32 : !CONFIG(debug, debug|release) {
             install_nsis.depends += install_install_qjxl install_install_jxl_licenses
         }
 
-        install_qvavif.path = $${MY_DEFAULT_INSTALL}/imageformats
-        install_qvavif.files = \
-            ../../../qt-avif-image-plugin/imageformats-$${TARGET_ARCH}/qavif6.dll \
+        include(../qheif/libheif.pri)
+        qv_heif {
+            install_target.files += $$HEIF_RUNTIME
+            install_qheif.path = $$MY_DEFAULT_INSTALL/imageformats
+            install_qheif.files = $$OUT_PWD/$$DESTDIR/imageformats/qheif.dll
+            install_qheif.CONFIG += no_check_exist
+            install_heif_licenses.path = $$MY_DEFAULT_INSTALL/licenses/libheif
+            install_heif_licenses.files = $$HEIF_LICENSES
+            INSTALLS += install_qheif install_heif_licenses
+            install_nsis.depends += install_install_qheif install_install_heif_licenses
+        } else {
+            install_qvavif.path = $${MY_DEFAULT_INSTALL}/imageformats
+            install_qvavif.files = ../../../qt-avif-image-plugin/imageformats-$${TARGET_ARCH}/qavif6.dll
+            INSTALLS += install_qvavif
+        }
 
         # dlls instead of vcredist_xxx.exe
         install_msvcrt.PATH = C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Redist/MSVC/14.38.33130/x64/Microsoft.VC143.CRT
@@ -327,7 +339,7 @@ win32 : !CONFIG(debug, debug|release) {
             "$${install_msvcrt.PATH}/vccorlib140.dll" \
             "$${install_msvcrt.PATH}/vcruntime140.dll"
 
-        INSTALLS += install_target install_deploy_files install_translations install_translations2 install_qrawspeed install_qvavif install_msvcrt install_assoc_icons
+        INSTALLS += install_target install_deploy_files install_translations install_translations2 install_qrawspeed install_msvcrt install_assoc_icons
     }
     install_deploy_files.path = $${MY_DEFAULT_INSTALL}
     install_deploy_files.files = \

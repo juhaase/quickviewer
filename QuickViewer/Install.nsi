@@ -49,6 +49,17 @@ Section
   File "${SrcDir}\vccorlib140.dll"
   File "${SrcDir}\vcruntime140.dll"
 
+  !if /FileExists "${SrcDir}\imageformats\qheif.dll"
+    File "${SrcDir}\heif.dll"
+    File "${SrcDir}\libde265.dll"
+    File "${SrcDir}\dav1d.dll"
+    File "${SrcDir}\aom.dll"
+    File "${SrcDir}\libsharpyuv.dll"
+    SetOutPath "$INSTDIR\licenses\libheif"
+    File "${SrcDir}\licenses\libheif\*"
+    SetOutPath "$INSTDIR"
+  !endif
+
   !if /FileExists "${SrcDir}\imageformats\qjxl.dll"
     File "${SrcDir}\jxl*.dll"
     File "${SrcDir}\brotli*.dll"
@@ -81,7 +92,11 @@ Section
 
   SetOutPath "$INSTDIR\imageformats"
   File "${SrcDir}\imageformats\qapng.dll"
-  File "${SrcDir}\imageformats\qavif6.dll"
+  !if /FileExists "${SrcDir}\imageformats\qheif.dll"
+    File "${SrcDir}\imageformats\qheif.dll"
+  !else
+    File /nonfatal "${SrcDir}\imageformats\qavif6.dll"
+  !endif
   File "${SrcDir}\imageformats\qdds.dll"
   File "${SrcDir}\imageformats\qgif.dll"
   File "${SrcDir}\imageformats\qicns.dll"

@@ -24,6 +24,12 @@ qv_jxl {
     QuickViewer.depends += qjxl
 }
 
+include(qheif/libheif.pri)
+qv_heif {
+    SUBDIRS += qheif
+    QuickViewer.depends += qheif
+}
+
 contains(DEFINES, QV_WITH_LUMINOR) {
     SUBDIRS += luminor
     QuickViewer.depends += luminor
