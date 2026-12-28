@@ -2,8 +2,8 @@
 # Install an isolated Windows x64 kit. Existing versions stay available.
 [CmdletBinding()]
 param(
-    [ValidateSet('qt','msvc','winsdk','nsis','halide')]
-    [string[]]$Component = @('qt','msvc','winsdk','nsis','halide'),
+    [ValidateSet('qt','msvc','winsdk','nsis','halide','cmake','ninja')]
+    [string[]]$Component = @('qt','msvc','winsdk','nsis','halide','cmake','ninja'),
     [string]$SevenZip = "$env:ProgramFiles\7-Zip\7z.exe",
     [string]$Cache = "$PSScriptRoot/../build/downloads"
 )
@@ -72,6 +72,13 @@ foreach ($name in $Component) {
                               'lib/Halide_GenGen.lib','share/doc/Halide/LICENSE.txt') {
                 if (!(Test-Path -LiteralPath "$stage/$path")) { throw "Missing $path" }
             }
+        }
+        'cmake' {
+            $stage = "$stage/cmake-$($spec.version)-windows-x86_64"
+            if (!(Test-Path "$stage/bin/cmake.exe")) { throw 'Missing CMake' }
+        }
+        'ninja' {
+            if (!(Test-Path "$stage/ninja.exe")) { throw 'Missing Ninja' }
         }
         'nsis' {
             $stage = "$stage/nsis-$($spec.version)"
