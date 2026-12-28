@@ -3,6 +3,7 @@
 #include <QMovie>
 #include <QTemporaryFile>
 #include <QTest>
+#include "testruntime.h"
 
 class JpegXLTest : public QObject
 {
@@ -20,6 +21,9 @@ private slots:
         QVERIFY(QImageReader::supportedImageFormats().contains("jxl"));
         QCOMPARE(QImage::fromData(rgb).pixel(0, 0), qRgb(250, 80, 30));
         QCOMPARE(QImage::fromData(rgba).pixel(1, 0), qRgba(1, 50, 203, 66));
+        checkLoadedModule("imageformats/qjxl.dll");
+        checkLoadedModule("jxl.dll");
+        checkLoadedModule("jxl_cms.dll");
     }
 
     void pageReader()

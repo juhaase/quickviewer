@@ -2,6 +2,7 @@
 #include <QtTest>
 #include <QCoreApplication>
 #include "fileloader7zarchive.h"
+#include "testruntime.h"
 
 #define DATAPATH SRCDIR "data/"
 
@@ -22,22 +23,17 @@ class FileLoaderTest : public QObject
 {
     Q_OBJECT
 
-public:
-    FileLoaderTest();
-
 private Q_SLOTS:
-    void initTestCase() { QVERIFY(FileLoader7zArchive::initializeLib()); }
+    void initTestCase()
+    {
+        QVERIFY(FileLoader7zArchive::initializeLib());
+        checkLoadedModule("7z.dll");
+    }
     void cleanupTestCase() { FileLoader7zArchive::uninitializeLib(); }
     void solidArchive();
-    void testCase1_deflate_mbcs();
-    void testCase2_deflate_utf8();
-    void testCase3_deflate64_mbcs();
-    void testCase4_deflate64_utf8();
+    void zip_data();
+    void zip();
 };
-
-FileLoaderTest::FileLoaderTest()
-{
-}
 
 void FileLoaderTest::solidArchive()
 {
@@ -60,74 +56,44 @@ void FileLoaderTest::solidArchive()
     QCOMPARE(seven.getFile("a.bmp", mutex), QByteArray("first image"));
 }
 
-void FileLoaderTest::testCase1_deflate_mbcs()
+void FileLoaderTest::zip_data()
 {
-    FileLoader7zArchive seven(nullptr, DATAPATH "deflate-mbcs.zip", "zip");
-    Q_ASSERT(seven.volumePath() == DATAPATH "deflate-mbcs.zip");
-
-    // check filelist
-    QStringList files = seven.contents();
-    QCOMPARE(files.size(), 1);
-    Q_ASSERT(QDir::fromNativeSeparators(files[0]) == "サンプルフォルダ/test.bmp");
-
-    QMutex mutex;
-    QByteArray bytes = seven.getFile(files[0], mutex);
-    QCOMPARE(bytes.size(), 1080054);
-    QImage image = QImage::fromData(bytes, "bmp");
-    QCOMPARE(image.width(), 600);
+    QTest::addColumn<QString>("archive");
+    for (const char *name : {"deflate-mbcs", "deflate-utf8", "deflate64-mbcs", "deflate64-utf8"})
+        QTest::newRow(name) << QString::fromLatin1(name) + ".zip";
 }
 
-void FileLoaderTest::testCase2_deflate_utf8()
+void FileLoaderTest::zip()
 {
-    FileLoader7zArchive seven(nullptr, DATAPATH "deflate-utf8.zip", "zip");
-    Q_ASSERT(seven.volumePath() == DATAPATH "deflate-utf8.zip");
+    QFETCH(QString, archive);
+    const QString path = DATAPATH + archive;
+    QVERIFY2(QFile::exists(path), qPrintable(path));
+    FileLoader7zArchive seven(nullptr, path, "zip");
+    QCOMPARE(seven.volumePath(), path);
 
-    // check filelist
-    QStringList files = seven.contents();
+    const QStringList files = seven.contents();
     QCOMPARE(files.size(), 1);
-    Q_ASSERT(QDir::fromNativeSeparators(files[0]) == "サンプルフォルダ/test.bmp");
+    QString folder = QStringLiteral("サンプルフォルダ");
+#ifdef Q_OS_WIN
+    // The unmarked entries contain CP932 bytes. 7-Zip decodes these with
+    // the host OEM code page. UTF-8 entries must be identical on every host.
+    if (archive.endsWith("-mbcs.zip")) {
+        const auto bytes = QByteArray::fromHex("835483938376838b83748348838b835f");
+        wchar_t decoded[16];
+        const int length = MultiByteToWideChar(CP_OEMCP, 0, bytes.constData(),
+                                                int(bytes.size()), decoded, 16);
+        QVERIFY(length > 0);
+        folder = QString::fromWCharArray(decoded, length);
+    }
+#endif
+    QCOMPARE(QDir::fromNativeSeparators(files[0]), folder + "/test.bmp");
 
     QMutex mutex;
-    QByteArray bytes = seven.getFile(files[0], mutex);
+    const QByteArray bytes = seven.getFile(files[0], mutex);
     QCOMPARE(bytes.size(), 1080054);
-    QImage image = QImage::fromData(bytes, "bmp");
-    QCOMPARE(image.width(), 600);
+    QCOMPARE(QImage::fromData(bytes, "bmp").width(), 600);
 }
 
-void FileLoaderTest::testCase3_deflate64_mbcs()
-{
-    FileLoader7zArchive seven(nullptr, DATAPATH "deflate64-mbcs.zip", "zip");
-    Q_ASSERT(seven.volumePath() == DATAPATH "deflate64-mbcs.zip");
-
-    // check filelist
-    QStringList files = seven.contents();
-    QCOMPARE(files.size(), 1);
-    Q_ASSERT(QDir::fromNativeSeparators(files[0]) == "サンプルフォルダ/test.bmp");
-
-    QMutex mutex;
-    QByteArray bytes = seven.getFile(files[0], mutex);
-    QCOMPARE(bytes.size(), 1080054);
-    QImage image = QImage::fromData(bytes, "bmp");
-    QCOMPARE(image.width(), 600);
-}
-
-void FileLoaderTest::testCase4_deflate64_utf8()
-{
-    FileLoader7zArchive seven(nullptr, DATAPATH "deflate64-utf8.zip", "zip");
-    Q_ASSERT(seven.volumePath() == DATAPATH "deflate64-utf8.zip");
-
-    // check filelist
-    QStringList files = seven.contents();
-    QCOMPARE(files.size(), 1);
-    Q_ASSERT(QDir::fromNativeSeparators(files[0]) == "サンプルフォルダ/test.bmp");
-
-    QMutex mutex;
-    QByteArray bytes = seven.getFile(files[0], mutex);
-    QCOMPARE(bytes.size(), 1080054);
-    QImage image = QImage::fromData(bytes, "bmp");
-    QCOMPARE(image.width(), 600);
-}
-
-QTEST_MAIN(FileLoaderTest)
+QTEST_GUILESS_MAIN(FileLoaderTest)
 
 #include "tst_fileloadertest.moc"

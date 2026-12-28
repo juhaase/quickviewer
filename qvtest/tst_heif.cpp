@@ -3,6 +3,7 @@
 #include <QImageReader>
 #include <QMovie>
 #include <QTest>
+#include "testruntime.h"
 
 class HeifTest : public QObject
 {
@@ -45,6 +46,8 @@ private slots:
         QCOMPARE(reader.size(), size);
         QVERIFY(!reader.supportsAnimation());
         QImage image = reader.read();
+        checkLoadedModule("imageformats/qheif.dll");
+        checkLoadedModule("heif.dll");
         QCOMPARE(image.size(), size);
         QCOMPARE(image.format(), alpha ? QImage::Format_ARGB32 : QImage::Format_RGB32);
         QVERIFY(!reader.canRead());
