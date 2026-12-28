@@ -7,6 +7,7 @@ param(
     [switch]$Build,
     [switch]$WithoutCodecs,
     [string]$RuntimeDir,
+    [ValidateRange(0,100)][int]$ViewerRuns = 0,
     [ValidateRange(1,64)][int]$Jobs = 8
 )
 
@@ -108,6 +109,29 @@ function Add-RunInput([string]$Key, [string]$File) {
     $run.inputs[$Key] = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
 }
 
+function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]$Report,
+                       [string[]]$Arguments, [hashtable]$Environment) {
+    try {
+        Invoke-VerifiedProcess $Name $Exe $Arguments $Directory 120 $Environment
+    } finally {
+        if (Test-Path -LiteralPath $Report) {
+            $xml = [xml]::new()
+            try { $xml.Load($Report) } catch {
+                # Preserve the process error when a crash truncates the XML.
+                if (!$run.commands[-1].exitCode) { throw }
+                Write-Warning "Incomplete report: $Report"
+            }
+            $counts = [ordered]@{}
+            foreach ($outcome in 'pass', 'fail', 'skip', 'xfail', 'xpass') {
+                $counts[$outcome] = $xml.SelectNodes("//Incident[@type='$outcome']").Count
+            }
+            $run.suites[$Name] = $counts
+            Write-Host "$Name passed $($counts.pass), failed $($counts.fail), skipped $($counts.skip)"
+        }
+    }
+    if (!$run.suites[$Name].pass -or $counts.fail -or $counts.xpass) { throw "Check $Report" }
+}
+
 try {
     if ($Build) {
         $extra = @()
@@ -117,12 +141,13 @@ try {
         Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config + $extra) $buildPath 180
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }
-    foreach ($name in 'QuickViewer.exe', '7z.dll', 'QSVGNative0.dll') {
-        Add-RunInput $name "$bin/$name"
-    }
+    Add-RunInput 'QuickViewer.exe' "$bin/QuickViewer.exe"
     foreach ($inputFile in Get-ChildItem -LiteralPath $bin -File -Recurse -Filter '*.dll') {
         $relative = [IO.Path]::GetRelativePath($bin, $inputFile.FullName).Replace('\', '/')
         Add-RunInput $relative $inputFile.FullName
+    }
+    foreach ($name in '7z.dll', 'QSVGNative0.dll') {
+        if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
     }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
@@ -159,20 +184,31 @@ try {
         Invoke-VerifiedProcess "configure-$suite" $qmake (@($project) + $config + @('-after','DESTDIR=.')) $dir 90
         Invoke-VerifiedProcess "build-$suite" $nmake @('/NOLOGO') $dir 300
         $report = "$runDir/$suite.xml"
-        try {
-            Invoke-VerifiedProcess $suite "$dir/tst_$suite.exe" @('-o', "$report,xml", '-o', '-,txt') $dir 120 $environment
-        } finally {
-            if (Test-Path -LiteralPath $report) {
-                [xml]$xml = Get-Content -LiteralPath $report -Raw -Encoding utf8
-                $counts = [ordered]@{}
-                foreach ($outcome in 'pass', 'fail', 'skip', 'xfail', 'xpass') {
-                    $counts[$outcome] = $xml.SelectNodes("//Incident[@type='$outcome']").Count
+        Invoke-QtTest $suite "$dir/tst_$suite.exe" $dir $report @('-o', "$report,xml", '-o', '-,txt') $environment
+    }
+    if ($ViewerRuns) {
+        $dir = (New-Item -ItemType Directory -Force "$buildPath/test-viewer").FullName
+        $project = "$root/QuickViewer/QuickViewer.pro"
+        Invoke-VerifiedProcess configure-viewer $qmake (@($project, 'CONFIG+=qv_verify') + $config) $dir 120
+        Invoke-VerifiedProcess build-viewer $nmake @('/NOLOGO') $dir 600
+        Add-RunInput 'tst_viewer.exe' "$buildPath/bin/tst_viewer.exe"
+        $environment.QT_QPA_PLATFORM = 'offscreen'
+        $environment.QT_QPA_FONTDIR = "$env:WINDIR\Fonts"
+        $environment.QT_PLUGIN_PATH = "$bin;$qtBin/../plugins"
+        for ($i = 1; $i -le $ViewerRuns; $i++) {
+            $name = "viewer-$i"
+            $profile = (New-Item -ItemType Directory "$runDir/$name").FullName
+            Copy-Item "$buildPath/bin/tst_viewer.exe" $profile
+            Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
+            $environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
+            Invoke-QtTest $name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @() $environment
+            if ($i -eq 1) {
+                foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
+                    $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
+                    Add-RunInput $relative $fixture.FullName
                 }
-                $run.suites[$suite] = $counts
-                Write-Host "$suite passed $($counts.pass), failed $($counts.fail), skipped $($counts.skip)"
             }
         }
-        if (!$run.suites[$suite].pass -or $counts.fail -or $counts.xpass) { throw "Check $report" }
     }
     $run.result = 'passed'
 } catch {

@@ -176,19 +176,12 @@ VolumeWorker ThumbnailManager::createSubVolumesConcurrent(QString dirpath, int v
         if(!ic.Image.isNull())
             vw.frontPage = createFileRecordFromArchive(dirpath, ic, 0);
 
-        if(m_catalogWatcher.isStarted()) {
-            emit m_catalogWatcher.progressValueChanged(m_catalogWorkProgress++);
-        }
         return vw;
     }
 
     QDir dir(dirpath);
     QStringList subdirs = dir.entryList(QDir::Dirs|QDir::NoDotAndDotDot, QDir::Unsorted);
     sortFiles(subdirs);
-    if(m_catalogWatcher.isStarted() && subdirs.size()>0) {
-        m_catalogWorkMax += subdirs.size();
-        emit m_catalogWatcher.progressRangeChanged(0, m_catalogWorkMax);
-    }
     vw.subpaths = subdirs;
 
     QStringList files = dir.entryList(QDir::Files, QDir::Unsorted);
@@ -202,9 +195,6 @@ VolumeWorker ThumbnailManager::createSubVolumesConcurrent(QString dirpath, int v
         QString filepath = dir.filePath(filename);
         vw.frontPage = createFileRecord(filename, filepath, 0);
         break; // ONLY FRONT PAGE
-    }
-    if(m_catalogWatcher.isStarted()) {
-        emit m_catalogWatcher.progressValueChanged(m_catalogWorkProgress++);
     }
     return vw;
 }
@@ -258,8 +248,9 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
                     return -1;
                 int sub_id = createVolumeInternal(subpath, catalog_id, p.parent_id);
                 if(sub_id < 0) return -1;
-                workers.append(QtConcurrent::run([&]{ return createSubVolumesConcurrent(subpath, sub_id, p.volume_id);}));
-
+                // Each queued job must own its arguments beyond this iteration.
+                workers.append(QtConcurrent::run(&ThumbnailManager::createSubVolumesConcurrent,
+                                                 this, subpath, sub_id, p.volume_id));
             }
         }
         parentworkers.clear();
@@ -268,6 +259,9 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
             const VolumeWorker& v = w.result();
             if(m_catalogWatcher.isCanceled())
                 return -1;
+            // Only the collecting thread updates progress. Subdirectories
+            // are counted when their own jobs are scheduled.
+            emit m_catalogWatcher.progressValueChanged(++m_catalogWorkProgress);
             if(v.volume_id < 0)
                 continue;
             if(v.frontPage.asc >= 0) {
@@ -631,7 +625,8 @@ int ThumbnailManager::createVolumeContent(QString dirpath, int volume_id)
         if(!isImageFile(filename))
             continue;
         QString filepath = dir.filePath(filename);
-        workers.append(QtConcurrent::run([&]{return createFileRecord(filename, filepath, filename_asc++);}));
+        workers.append(QtConcurrent::run(&ThumbnailManager::createFileRecord,
+                                         this, filename, filepath, filename_asc++));
     }
     foreach(auto worker, workers) {
         const FileWorker& w = worker.result();
@@ -744,7 +739,7 @@ QList<CatalogRecord> ThumbnailManager::callCreateCatalog(const QList<CatalogReco
 
 QFutureWatcher<QList<CatalogRecord> > *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers)
 {
-    QFuture<QList<CatalogRecord>> future = QtConcurrent::run([&]{return callCreateCatalog(newers);});
+    auto future = QtConcurrent::run(&ThumbnailManager::callCreateCatalog, this, std::move(newers));
     m_catalogWatcher.setFuture(future);
     return &m_catalogWatcher;
 }

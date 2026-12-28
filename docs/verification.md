@@ -42,6 +42,32 @@ paths of 7-Zip, the viewer's image plugins and their primary codec DLLs.
 The test executables still use Qt Test from the SDK. Separately test the
 viewer on a machine without developer tools before releasing.
 
+## Viewer smoke tests
+
+Pass `-ViewerRuns 1` for one run or use a larger count to stress navigation
+and catalog creation. For example, after the Release build above, run
+
+```powershell
+& ./scripts/test-windows.ps1 -BuildDir build/verify-release -ViewerRuns 5
+```
+
+The runner compiles `QuickViewer.pro` with `CONFIG+=qv_verify` as a separate
+`tst_viewer.exe`. The shipped binary has no test driver. Each run gets an
+empty portable profile, a copy of the stock catalog and a Qt offscreen window.
+It saves screenshots, action shortcuts, an XML report and raw measurements in
+`viewer-<n>/`. The screenshots characterize the Qt widgets on the offscreen
+platform. Native title bars and monitor changes need a separate Windows check.
+
+The driver generates its own images from geometric shapes, solid colors,
+EXIF fields and a two-frame GIF. The fixtures can be recreated and shared
+with the tests. Checks include dimensions, color, rotation, transparency,
+animation, Unicode filenames, malformed input, rapid page changes, zoom,
+dual view, fullscreen, repeated EXIF closure and persisted reading positions.
+The catalog regression queues twelve distinct covers on three threads and
+checks each thumbnail against its own directory. Do not copy personal images
+into the fixture tree. The HEIF downloads stay in the local build and retain
+the upstream terms listed by their source projects.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build
