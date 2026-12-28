@@ -9,6 +9,20 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ## 1. Setup
 
+### Set up the source
+
+```shell
+git clone https://github.com/juhaase/quickviewer
+cd quickviewer
+git submodule update --init
+```
+
+For an existing checkout that initialized the old QuaZip fork, run
+`git submodule sync -- quazip/quazip` before updating submodules.
+This switches the registered URL to the maintained upstream. The
+[optional sources](docs/dependencies.md#optional-source-trees) are
+outside the viewer build.
+
 ### Set up the Windows x64 toolchain
 
 The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6 and NSIS.
@@ -37,19 +51,6 @@ Translations. To get just the pinned Qt kit, run
 `./scripts/install-windows-tools.ps1 -Component qt` and prepend
 `build\tools\qt-6.12.1\bin` to PATH. Keep tools and DLLs from the same kit.
 
-
-### Set up the source
-
-Clone the repo and submodules
-
-```shell
-$ git clone https://github.com/juhaase/quickviewer
-
-$ cd quickviewer
-$ git submodule init
-
-$ git submodule update
-```
 
 ### Image adjustment filters
 
