@@ -27,6 +27,9 @@
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include "fileassocdialog.h"
+#include "catalog/managedatabasedialog.h"
+#include "catalog/catalogwindow.h"
+#include "catalog/databasesettingdialog.h"
 #include "folderwindow.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
@@ -2086,6 +2089,139 @@ private slots:
         QVERIFY(lock.exec("SELECT (SELECT COUNT(*) FROM t_volumes) - COUNT(*) FROM t_volumeorders"));
         QVERIFY(lock.next());
         QCOMPARE(lock.value(0).toInt(), 0);
+    }
+
+    void catalogDrop()
+    {
+        DatabaseSettingDialog settings;
+        settings.setForEditing(false);
+        QMimeData data;
+        const QString path = root() + "/fixtures/books";
+        data.setUrls({QUrl::fromLocalFile(path)});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        settings.dropEvent(&event);
+        QCOMPARE(QDir::fromNativeSeparators(settings.path()), path);
+        QCOMPARE(settings.name(), QString("books"));
+    }
+
+    void pendingCatalogEdit()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto saved = manager->catalogs();
+        QVERIFY(saved.contains(1));
+        ManageDatabaseDialog dialog;
+        dialog.setThumbnailManager(manager);
+        QMimeData data;
+        data.setUrls({QUrl::fromLocalFile(root() + "/fixtures"),
+                      QUrl::fromLocalFile(root() + "/fixtures/books")});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        dialog.dropEvent(&event);
+        auto *tree = dialog.findChild<QTreeWidget *>("treeWidget");
+        QVERIFY(tree);
+        auto pending = tree->findItems("* books", Qt::MatchExactly);
+        QCOMPARE(pending.size(), 1);
+        tree->setCurrentItem(pending.first());
+        QTimer::singleShot(0, &dialog, [&] {
+            auto *editor = dialog.findChild<DatabaseSettingDialog *>();
+            if (editor) {
+                editor->findChild<QLineEdit *>("nameEdit")->setText("New queue entry");
+                editor->accept();
+            }
+        });
+        dialog.onEditButton_clicked();
+        QCOMPARE(manager->catalogs().value(1).name, saved.value(1).name);
+        QCOMPARE(tree->findItems("* New queue entry", Qt::MatchExactly).size(), 1);
+    }
+
+    void catalogRetry()
+    {
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto saved = manager->catalogs().size();
+        ManageDatabaseDialog dialog;
+        dialog.setThumbnailManager(manager);
+        QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(folder.mkpath("."));
+        QMimeData data;
+        data.setUrls({QUrl::fromLocalFile(folder.path())});
+        QDropEvent event(QPoint(), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        dialog.dropEvent(&event);
+        dialog.show();
+        auto *button = dialog.findChild<QPushButton *>("cancelButton");
+        QVERIFY(button && button->isVisible());
+        QList<QMessageBox::Icon> messages;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, &dialog, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                messages.append(box->icon());
+                box->accept();
+            }
+        });
+        answer.start(5);
+        QVERIFY(QDir().rmdir(folder.path()));
+        button->click();
+        QTRY_COMPARE(messages.size(), 1);
+        QCOMPARE(messages.first(), QMessageBox::Warning);
+        QVERIFY(button->isEnabled() && button->isVisible());
+        QCOMPARE(manager->catalogs().size(), saved);
+        QVERIFY(folder.mkpath("."));
+        QVERIFY(QFile::copy(page(0), folder.filePath("cover.png")));
+        button->click();
+        dialog.reject();
+        QVERIFY(!button->isEnabled());
+        QTRY_COMPARE(messages.size(), 2);
+        QCOMPARE(manager->catalogs().size(), saved);
+        QVERIFY(button->isEnabled() && button->isVisible());
+        button->click();
+        QTRY_COMPARE(messages.size(), 3);
+        QCOMPARE(messages.last(), QMessageBox::Information);
+        QCOMPARE(manager->catalogs().size(), saved + 1);
+        QVERIFY(!button->isVisible());
+        dialog.reject();
+    }
+
+
+    void catalogNavigation()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto mode = qApp->CatalogViewModeSetting();
+        const auto restore = qScopeGuard([&] {
+            window->closeAllDockedWindow();
+            action("actionSortByFileName")->trigger();
+            qApp->setCatalogViewModeSetting(mode);
+        });
+        action("actionSortByFileNameDescending")->trigger();
+        window->createCatalogWindow(true);
+        auto *catalog = window->findChild<CatalogWindow *>();
+        QVERIFY(catalog);
+        catalog->onActionFolderViewList_triggered();
+        auto *search = catalog->findChild<QComboBox *>("searchCombo");
+        auto *list = catalog->findChild<QListView *>("volumeList");
+        QVERIFY(search && list);
+        auto *model = list->model();
+        QVERIFY(model->rowCount() >= 13);
+        search->setEditText("book.7z");
+        catalog->onLineEdit_editingFinished();
+        QCOMPARE(model->rowCount(), 1);
+        QPersistentModelIndex book(model->index(0, 0));
+        QVERIFY(book.isValid());
+        catalog->on_itemDoubleClicked(book);
+        QTRY_COMPARE(center(), pageColor(12));
+        action("actionNextPage")->trigger();
+        QTRY_COMPARE(center(), pageColor(11));
+        QCOMPARE(model->rowCount(book), 0);
+        QVERIFY(!model->index(0, 1).isValid());
+        QVERIFY(!model->index(-1, 0).isValid());
+        search->setEditText("no such title");
+        catalog->onLineEdit_editingFinished();
+        QVERIFY(!book.isValid());
+        QCOMPARE(model->rowCount(), 0);
+        catalog->on_itemDoubleClicked({});
+        search->clearEditText();
+        catalog->onLineEdit_editingFinished();
+        QVERIFY(model->rowCount() >= 13);
     }
 
     void cleanupTestCase()

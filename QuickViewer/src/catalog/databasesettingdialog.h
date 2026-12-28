@@ -36,7 +36,7 @@ private:
     Ui::DatabaseSettingDialog *ui;
     QString m_name;
     QString m_path;
-    bool m_editing;
+    bool m_editing = false;
 };
 
 #endif // DATABASESETTING_H

@@ -45,6 +45,7 @@ void ManageDatabaseDialog::setThumbnailManager(ThumbnailManager* manager)
 
 void ManageDatabaseDialog::normalButtonStates()
 {
+    ui->cancelButton->setEnabled(true);
     ui->addButton->setEnabled(true);
     if(m_catalogs.isEmpty() && m_makeCatalogs.isEmpty()) {
         ui->editButton->setEnabled(false);
@@ -141,12 +142,14 @@ void ManageDatabaseDialog::onAddButton_clicked()
 
 void ManageDatabaseDialog::dropEvent(QDropEvent *e)
 {
-    if(!e->mimeData()->hasUrls())
+    if (m_catalogWatcher || !e->mimeData()->hasUrls())
         return;
     QList<QUrl> urlList = e->mimeData()->urls();
     for (int i = 0; i < urlList.size(); i++) {
         QUrl url = urlList[i];
         QFileInfo info(url.toLocalFile());
+        if (!url.isLocalFile() || !info.exists())
+            continue;
         CatalogRecord catalog = {0};
         if(info.isDir()) {
 //            createCatalog(info.fileName(), QDir::toNativeSeparators(info.absoluteFilePath()));
@@ -182,12 +185,6 @@ bool ManageDatabaseDialog::databaseSettingDialog(CatalogRecord& catalog, bool ed
     return true;
 }
 
-void ManageDatabaseDialog::createCatalog()
-{
-    if(!m_thumbManager)
-        return;
-}
-
 void ManageDatabaseDialog::on_catalogCreated(const CatalogRecord cr)
 {
     if(!cr.created)
@@ -208,64 +205,57 @@ void ManageDatabaseDialog::on_catalogCreated(const CatalogRecord cr)
 
 void ManageDatabaseDialog::on_catalogCreateFinished()
 {
-    if(!m_catalogWatcher)
+    if (!m_catalogWatcher)
         return;
-    disconnect(m_thumbManager, SIGNAL(catalogCreated(CatalogRecord)), this, SLOT(on_catalogCreated(CatalogRecord)));
-    disconnect(m_catalogWatcher, SIGNAL(finished()), this, SLOT(on_catalogCreateFinished()));
-    disconnect(m_catalogWatcher, SIGNAL(progressRangeChanged(int,int)), ui->progressBar, SLOT(setRange(int,int)));
-    disconnect(m_catalogWatcher, SIGNAL(progressValueChanged(int)), ui->progressBar, SLOT(setValue(int)));
-  //  disconnect(m_catalogWatcher, SIGNAL(progressTextChanged(QString)), ui->progressBar, SLOT(setWindowTitle(QString)));
-    disconnect(m_catalogWatcher, SIGNAL(progressTextChanged(QString)), ui->volumeNameLabel, SLOT(setText(QString)));
-
+    const bool canceled = m_catalogWatcher->isCanceled();
+    disconnect(m_thumbManager, &ThumbnailManager::catalogCreated, this, &ManageDatabaseDialog::on_catalogCreated);
+    m_catalogWatcher->disconnect(this);
+    m_catalogWatcher->disconnect(ui->progressBar);
+    m_catalogWatcher->disconnect(ui->volumeNameLabel);
     m_catalogWatcher = nullptr;
-
+    m_catalogs = m_thumbManager->catalogs();
     resetCatalogList();
     normalButtonStates();
-
-    QMessageBox msgBox(this);
-    msgBox.setWindowTitle(tr("Successed!", "Title of message box when catalog generation finished successfully"));
-    QString message = QString(tr("Creating Catalog is Completed", "Body of message box when catalog generation finished successfully"));
-
-    msgBox.setText(message);
-    msgBox.exec();
+    if (canceled) {
+        QMessageBox::information(this, tr("Cancelled!", "Title of message box when catalog generation was canceled"),
+                                 tr("Creationing Catalog is Cancelled", "Body of message box when catalog generation is canceled"));
+    } else if (!m_makeCatalogs.isEmpty()) {
+        QMessageBox::warning(this, windowTitle(), tr("Could not create all catalogs. Check the folders and database, then retry."));
+    } else {
+        QMessageBox::information(this, tr("Successed!", "Title of message box when catalog generation finished successfully"),
+                                 tr("Creating Catalog is Completed", "Body of message box when catalog generation finished successfully"));
+    }
 }
 
 void ManageDatabaseDialog::onCancelButton_clicked()
 {
-    if(!m_thumbManager)
+    if (!m_thumbManager)
         return;
-    if(!m_catalogWatcher) {
-        connect(m_thumbManager, SIGNAL(catalogCreated(CatalogRecord)), this, SLOT(on_catalogCreated(CatalogRecord)));
-        m_catalogWatcher = m_thumbManager->createCatalogAsync(m_makeCatalogs);
-        connect(m_catalogWatcher, SIGNAL(finished()), this, SLOT(on_catalogCreateFinished()));
-        connect(m_catalogWatcher, SIGNAL(progressRangeChanged(int,int)), ui->progressBar, SLOT(setRange(int,int)));
-        connect(m_catalogWatcher, SIGNAL(progressValueChanged(int)), ui->progressBar, SLOT(setValue(int)));
-        connect(m_catalogWatcher, SIGNAL(progressTextChanged(QString)), ui->volumeNameLabel, SLOT(setText(QString)));
-
-        progressButtonStates();
-    } else {
-        disconnect(m_thumbManager, SIGNAL(catalogCreated(CatalogRecord)), this, SLOT(on_catalogCreated(CatalogRecord)));
-        disconnect(m_catalogWatcher, SIGNAL(finished()), this, SLOT(on_catalogCreateFinished()));
-        disconnect(m_catalogWatcher, SIGNAL(progressRangeChanged(int,int)), ui->progressBar, SLOT(setRange(int,int)));
-        disconnect(m_catalogWatcher, SIGNAL(progressValueChanged(int)), ui->progressBar, SLOT(setValue(int)));
+    if (m_catalogWatcher) {
+        ui->cancelButton->setEnabled(false);
         m_thumbManager->cancelCreateCatalogAsync();
-        m_catalogWatcher = nullptr;
-
-        resetCatalogList();
-        normalButtonStates();
-
-        QMessageBox msgBox(this);
-        msgBox.setWindowTitle(tr("Cancelled!", "Title of message box when catalog generation was canceled"));
-        QString message = QString(tr("Creationing Catalog is Cancelled", "Body of message box when catalog generation is canceled"));
-        msgBox.setText(message);
-        msgBox.exec();
+        return;
     }
+    if (m_makeCatalogs.isEmpty())
+        return;
+    m_catalogWatcher = m_thumbManager->createCatalogAsync(m_makeCatalogs);
+    if (!m_catalogWatcher)
+        return;
+    connect(m_thumbManager, &ThumbnailManager::catalogCreated, this, &ManageDatabaseDialog::on_catalogCreated);
+    connect(m_catalogWatcher, &QFutureWatcherBase::finished, this, &ManageDatabaseDialog::on_catalogCreateFinished);
+    connect(m_catalogWatcher, &QFutureWatcherBase::progressRangeChanged, ui->progressBar, &QProgressBar::setRange);
+    connect(m_catalogWatcher, &QFutureWatcherBase::progressValueChanged, ui->progressBar, &QProgressBar::setValue);
+    connect(m_catalogWatcher, &QFutureWatcherBase::progressTextChanged, ui->volumeNameLabel, &QLabel::setText);
+    progressButtonStates();
 }
 
-
-void ManageDatabaseDialog::closeEvent(QCloseEvent *)
+void ManageDatabaseDialog::reject()
 {
-    m_thumbManager->vacuum();
+    if (m_catalogWatcher) {
+        onCancelButton_clicked();
+        return;
+    }
+    QDialog::reject();
 }
 
 void ManageDatabaseDialog::onEditButton_clicked()
@@ -288,8 +278,13 @@ void ManageDatabaseDialog::onEditButton_clicked()
     }
     if(!databaseSettingDialog(catalog, editing))
         return;
-    m_thumbManager->updateCatalogName(id, catalog.name);
-    m_catalogs[id] = catalog;
+    if (!editing) {
+        m_makeCatalogs[id] = catalog;
+    } else if (m_thumbManager->updateCatalogName(id, catalog.name)) {
+        m_catalogs[id] = catalog;
+    } else {
+        QMessageBox::warning(this, windowTitle(), tr("Could not rename the catalog."));
+    }
 
     resetCatalogList();
 }
@@ -303,7 +298,10 @@ void ManageDatabaseDialog::onDeleteButton_clicked()
         return;
     int id = current->data(0, Qt::UserRole).toInt();
     if(id >= 0) {
-        m_thumbManager->deleteCatalog(id);
+        if (!m_thumbManager->deleteCatalog(id)) {
+            QMessageBox::warning(this, windowTitle(), tr("Could not delete the catalog."));
+            return;
+        }
         m_catalogs.remove(id);
     } else {
         id = -100 - id;
@@ -324,7 +322,10 @@ void ManageDatabaseDialog::onDeleteAllButton_clicked()
 {
     if(!m_thumbManager)
         return;
-    m_thumbManager->deleteAllCatalogs();
+    if (!m_thumbManager->deleteAllCatalogs()) {
+        QMessageBox::warning(this, windowTitle(), tr("Could not delete the catalogs."));
+        return;
+    }
     m_catalogs.clear();
     m_makeCatalogs.clear();
 

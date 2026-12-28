@@ -157,7 +157,6 @@ class ThumbnailManager : public QObject
 public:
     ThumbnailManager(QObject* parent, QString dbpath);
     ~ThumbnailManager() override;
-    void vacuum();
 
     /* Catalogs */
     QMap<int, CatalogRecord> catalogs();
@@ -213,6 +212,7 @@ private:
 
     bool execInsertQuery(QSqlQuery& query, const QString& tablename);
     bool loadTagIds();
+    void vacuum();
     int createVolumeInternal(QString dirpath, int catalog_id, int parent_id=-1);
     bool updateVolumeOrders();
 

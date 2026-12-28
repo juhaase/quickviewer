@@ -74,7 +74,6 @@ private:
     QMap<int, CatalogRecord> m_catalogs;
     QList<int> m_enabledCatalogs;
     QList<VolumeThumbRecord> m_volumes;
-    QList<VolumeThumbRecord*> m_volumeSearch;
     QMenu m_folderViewMenu;
     QString m_lastSearchWord;
     VolumeItemModel m_itemModel;
