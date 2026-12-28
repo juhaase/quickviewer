@@ -61,6 +61,7 @@ public:
 
     void sort(qvEnums::ImageSortBy sortBy);
     void sortForReady(qvEnums::ImageSortBy sortBy);
+    qvEnums::ImageSortBy sortOrder() const { return m_sortOrder; }
     void startSlideShow();
     void stopSlideShow();
 
@@ -137,6 +138,7 @@ private:
      * @brief m_cnt File counter in the volume
      */
     int m_cnt;
+    qvEnums::ImageSortBy m_sortOrder = qvEnums::SortByFileName;
     QList<QString> m_filelist;
     QList<QString> m_randomfilelist;
     future_image m_currentCache;

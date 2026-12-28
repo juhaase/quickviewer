@@ -127,6 +127,7 @@ void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
 
 void VolumeManager::sortForReady(qvEnums::ImageSortBy sortBy)
 {
+    m_sortOrder = sortBy;
     if (auto *folder = directory()) {
         sortImages(m_filelist, folder->listing().versions, sortBy);
     } else {

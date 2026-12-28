@@ -1004,6 +1004,47 @@ private slots:
         QTRY_COMPARE(center(), pageColor(2));
     }
 
+    void saveAfterIncompleteProgress()
+    {
+        QSettings settings(qApp->getFilePathOfApplicationSetting(PROGRESS_INI), QSettings::IniFormat);
+        const auto key = QFileInfo(page(0)).absolutePath();
+        settings.setValue("Volume_9999/Path", key);
+        settings.setValue("Volume_9999/Pages", 20);
+        settings.setValue("Volume_9999/Current", 1);
+        settings.sync();
+        const auto restore = qScopeGuard([&] { settings.remove("Volume_9999"); });
+        BookProgressManager reopened(qApp);
+        auto book = reopened.at(key);
+        QCOMPARE(book.Current, 1);
+        book.Current = 3;
+        reopened.insert(key, book);
+        reopened.save();
+        QCOMPARE(BookProgressManager::initializeAsync().value(key).Current, 3);
+    }
+
+    void cachedSortOrder()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto restore = qScopeGuard([&] { action("actionSortByFileName")->trigger(); });
+        QVERIFY(!pages->loadVolume(liveFolders.filePath("missing")));
+        action("actionSortByModifiedTime")->trigger();
+        QCOMPARE(qApp->ImageSortBy(), qvEnums::SortByModifiedTime);
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
+        const auto book = liveFolders.filePath("sorted.cbz");
+        QVERIFY(QFile::copy(src, book));
+        QVERIFY(pages->loadVolume(book));
+        QTRY_COMPARE(center(), pageColor(12));
+        QVERIFY(pages->loadVolume(QFileInfo(page(0)).absolutePath()));
+        action("actionSortByFileNameDescending")->trigger();
+        QTRY_COMPARE(center(), pageColor(19));
+        action("actionSortByFileSize")->trigger();
+        QVERIFY(pages->loadVolume(book));
+        QCOMPARE(pages->currentPageName(), QString("chapter 1/page1.bmp"));
+        action("actionNextPage")->trigger();
+        QTRY_COMPARE(center(), pageColor(2));
+    }
+
     void progressAfterJump()
     {
         auto *pages = window->findChild<PageManager *>();

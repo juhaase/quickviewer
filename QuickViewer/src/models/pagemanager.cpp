@@ -98,6 +98,10 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
             loadVolume(QString("%1::%2").arg(pathbase, QFileInfo(qpath).fileName()));
             return;
         }
+        if (newer->sortOrder() != qApp->ImageSortBy()) {
+            newer->sortForReady(qApp->ImageSortBy());
+            newer->findImageByName(QFileInfo(qpath).fileName());
+        }
         clearPages();
         m_volumes.insert(pathbase, opening->future());
         m_fileVolume = newer;
@@ -418,6 +422,10 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
     }
     m_volumes.retain(pathbase);
     qDebug() << "addVolumeCache:retain";
+
+    // An inactive or prefetched book may still have the previous menu order.
+    if (immediate && newer->sortOrder() != qApp->ImageSortBy())
+        newer->sortForReady(qApp->ImageSortBy());
 
     // Resolve progress on the GUI thread. Background cover and thumbnail
     // jobs must never read the live progress map or change the selection.

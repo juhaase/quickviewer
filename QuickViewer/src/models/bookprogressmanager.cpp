@@ -19,8 +19,9 @@ void BookProgressManager::save()
     QSettings settings(getProgressIniPath(), QSettings::IniFormat, this);
     //settings.setIniCodec(QTextCodec::codecForName("UTF-8"));
 
-    QStringList titles;
-    for (const BookProgress &book : std::as_const(books())) {
+    const auto &current = books();
+    QSet<QString> titles;
+    for (const BookProgress &book : current) {
         QString group = QString("Volume_%1").arg(titles.size()+1,4,10,QChar('0'));
         settings.beginGroup(group);
         settings.setValue("Title", book.Title);
@@ -31,6 +32,13 @@ void BookProgressManager::save()
         settings.setValue("Completed", book.Completed);
         settings.endGroup();
         titles << group;
+    }
+    // After skipping incomplete or duplicate records, a later old copy can
+    // shadow the freshly saved position. Leave unrelated settings untouched.
+    for (const auto &group : settings.childGroups()) {
+        if (group.startsWith("Volume_") && !titles.contains(group)
+                && current.contains(QDir::fromNativeSeparators(settings.value(group + "/Path").toString())))
+            settings.remove(group);
     }
     settings.sync();
 }
