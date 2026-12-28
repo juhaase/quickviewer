@@ -27,7 +27,9 @@ outside the viewer build.
 ### Set up the Windows x64 toolchain
 
 The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6, NSIS, CMake and Ninja.
-Use PowerShell 7.4 or newer and 7-Zip. Review the
+Use PowerShell 7.4 or newer, 7-Zip and Windows tar. The AV1 build uses
+NASM and Meson. Have [uv](https://docs.astral.sh/uv/) and Python 3.12
+or newer available for the local Meson environment. Review the
 [tool versions and license links](docs/dependencies.md) before installing.
 From the repository root, run the installer once, then enter the environment
 in each new PowerShell session.
@@ -35,7 +37,7 @@ in each new PowerShell session.
 ```powershell
 & ./scripts/install-windows-tools.ps1
 & ./scripts/enter-windows.ps1
-Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe, cmake.exe, ninja.exe
+Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe, cmake.exe, ninja.exe, meson.exe, nasm.exe
 qmake.exe -query QT_VERSION
 ```
 
@@ -157,17 +159,25 @@ Omit `-WithTestImages` to skip downloading the test images.
 & .\scripts\install-libheif.ps1 -WithTestImages
 ```
 
-The script uses `tar.exe` with Zstandard support to extract SHA-256-verified
-conda-forge packages into `build/deps/libheif`. It includes libde265 for HEVC
-and dav1d and libaom for AV1. No Conda installation or Windows codec extensions
-are required. Rerun qmake on `QVproject.pro` and rebuild. Keep
-`bin/imageformats/qheif.dll`, the codec DLLs beside `QuickViewer.exe`, and
-`bin/licenses/libheif` together when deploying. The Windows packaging script
-requires both optional plugins. Only the legacy qmake install target looks
-for an external AVIF plugin when building without `qheif`.
+For an existing kit, add `-Component meson,nasm` to the Windows tool
+installer command and re-enter the environment. The script downloads the
+[libde265 and dav1d sources](docs/dependencies.md#image-plugins), checks
+SHA-256 before extraction and builds them with the [libheif submodule](qheif/libheif).
+The SDK lives in `build/deps/libheif`. Use a new shadow build when moving
+from the older prebuilt SDK. Keep `bin/imageformats/qheif.dll`, the three
+codec DLLs beside `QuickViewer.exe` and `bin/licenses/libheif` together.
 
-On Unix, qmake uses pkg-config to detect libheif 1.23.7 or later. Install its
-HEVC and AV1 decoders as well. Without the SDK, the build skips `qheif`.
+On Linux and macOS, use libheif 1.23.7 or later with HEVC and AV1 decoders.
+To build the pinned sources, install the libde265 and dav1d development
+packages and make them visible to CMake. The [CMake options](qheif/libheif.cmake)
+require both and link them directly. Use CMake 3.24 or newer.
+
+```sh
+cmake -S qheif/libheif -B build/heif -G Ninja -C qheif/libheif.cmake \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_PREFIX="$PWD/build/codecs"
+cmake --build build/heif --target install
+export PKG_CONFIG_PATH="$PWD/build/codecs/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+```
 
 To run the tests, download the samples with the script above. In a Qt/MSVC
 developer shell, start in the release build directory (here `build/x64`).
