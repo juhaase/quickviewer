@@ -9,10 +9,24 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ## 1. Setup
 
-### Set Up Qt SDK
-You should install Qt SDK on your PC.
+### Set up Qt
 
-https://www.qt.io/download-open-source/
+The Windows x64 build uses the MSVC edition of Qt 6. The pinned Windows
+kit includes Qt Base (qmake, Qt Test, SQLite and windeployqt), SVG, Image
+Formats, Tools and Translations. From the repository root in PowerShell
+7.4 or newer, use 7-Zip to install the verified archives locally.
+
+```powershell
+& ./scripts/install-windows-tools.ps1 -Component qt
+$env:PATH = "$PWD\build\tools\qt-6.12.1\bin;$env:PATH"
+qmake.exe -query QT_VERSION
+```
+
+The [kit manifest](scripts/windows-tools.json) pins the archives by SHA-256.
+The installer refuses to overwrite an existing kit. Use a matching x64 MSVC
+developer shell and a separate shadow build when changing Qt versions.
+An existing [Qt SDK](https://www.qt.io/download-open-source/) with these
+modules can also be used. Keep the Qt tools and DLLs from the same kit.
 
 
 ### Set up the source
@@ -112,7 +126,10 @@ codecs-disabled and packaged test runs with per-run logs and results.
 ### Windows x64 installer
 
 Build both image plugins as described above. Use a Qt 6 MSVC x64 developer
-shell with `windeployqt` and NSIS 3 on PATH. The packaging script uses the
+shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
+the binary SPDX files under `sbom/`. The packaging script compiles the
+application translations into the stage and includes the Qt notices for
+Base, SVG, Image Formats and Translations. It uses the
 MSVC redistributable DLLs from `VCToolsRedistDir` and the x64 7-Zip library
 and license from `Program Files\7-Zip`. The 1.3.0 release uses Qt 6.9.0,
 MSVC 2022, NSIS 3.12 and 7-Zip 26.06.

@@ -99,6 +99,9 @@ failures before attributing them to new work.
 
 ## 1. Update all dependencies
 
+The [dependency inventory](../docs/dependencies.md) records the candidates,
+decisions, validation runs and known limitations.
+
 Use the latest stable upstream releases available when this phase runs. Verify
 versions and compatibility against official release notes and distribution sources.
 Record each direct, transitive, vendored, optional and build-time dependency with

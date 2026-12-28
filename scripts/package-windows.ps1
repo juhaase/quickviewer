@@ -30,12 +30,29 @@ Copy-Item "$RuntimeDir/*.dll" $stage
 Copy-Item "$root/QuickViewer/database/schema.sql", "$root/QuickViewer/database/thumbnail.sqlite3.db" "$stage/database"
 Copy-Item "$root/QuickViewer/shaders/*.frag" "$stage/shaders"
 Copy-Item "$root/AssociateFilesWithQuickViewer/icons/*.ico" "$stage/iconengines"
-Copy-Item "$root/QuickViewer/translations/*.qm", "$root/QuickViewer/translations/languages.ini" "$stage/translations"
+$translations = "$root/QuickViewer/translations"
+# Qt doesn't ship a Greek catalog in the Windows kit. Keep the project's
+# fallback and build the application translations with this kit's lrelease.
+Copy-Item "$translations/qt_el.qm", "$translations/languages.ini" "$stage/translations"
+$qt = Split-Path -Parent (Split-Path -Parent (Get-Command windeployqt.exe).Source)
+foreach ($ts in Get-ChildItem "$translations/quickviewer_*.ts") {
+    & "$qt/bin/lrelease.exe" $ts.FullName -qm "$stage/translations/$($ts.BaseName).qm"
+    $rc = $LASTEXITCODE
+    if ($rc) { throw "Translation failed ($rc): $($ts.Name)" }
+}
 
 & windeployqt.exe --release --no-compiler-runtime --no-opengl-sw --include-plugins qdirect2d `
     --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql --translations ar,es,fr,ja,ru,zh_CN "$stage/QuickViewer.exe"
 $rc = $LASTEXITCODE
 if ($rc) { throw "windeployqt failed ($rc)" }
+
+# The Qt binary kit includes SPDX notices and versions for its bundled
+# libraries (SQLite, compression, font and image codecs).
+foreach ($module in 'qtbase','qtsvg','qtimageformats','qttranslations') {
+    $notices = @(Get-ChildItem "$qt/sbom/$module-*.spdx" -Exclude '*.source.spdx' -ErrorAction SilentlyContinue)
+    if ($notices.Count -ne 1) { throw "Expected one binary SPDX document for $module in $qt/sbom" }
+    Copy-Item -LiteralPath $notices[0].FullName -Destination "$stage/licenses"
+}
 
 foreach ($plugin in 'jxl','heif') {
     Copy-Item "$bin/imageformats/q$plugin.dll" "$stage/imageformats"
