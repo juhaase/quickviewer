@@ -49,12 +49,20 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     m_assocOfActions["Jpeg"] = ui->checkBoxJpeg;
     m_assocs["Jpeg"] = AssocInfo{"Jpeg", tr("JPEG Image", "description of File format on Explorer(.jpeg)"), "qv_jpeg.ico", {".jpg",".jpeg"}};
 
-    if (QImageReader::supportedImageFormats().contains("jxl")) {
-        m_assocOfActions["Jxl"] = ui->checkBoxJxl;
-        m_assocs["Jxl"] = AssocInfo{"Jxl", tr("JPEG XL Image"), "qv_jpeg.ico", {".jxl"}};
-    } else {
-        ui->checkBoxJxl->hide();
-    }
+    const auto formats = QImageReader::supportedImageFormats();
+    auto addOptionalImage = [&](const QString &name, const QString &description, QCheckBox *box) {
+        const auto extension = name.toLower();
+        if (!formats.contains(extension.toLatin1())) {
+            box->hide();
+            return;
+        }
+        m_assocOfActions[name] = box;
+        m_assocs[name] = AssocInfo{name, description, "qv_jpeg.ico", {"." + extension}};
+    };
+    addOptionalImage("Jxl", tr("JPEG XL Image"), ui->checkBoxJxl);
+    addOptionalImage("Avif", tr("AVIF Image"), ui->checkBoxAvif);
+    addOptionalImage("Heic", tr("HEIC Image"), ui->checkBoxHeic);
+    addOptionalImage("Heif", tr("HEIF Image"), ui->checkBoxHeif);
 
     m_assocOfActions["Png"] = ui->checkBoxPng;
     m_assocs["Png"] = AssocInfo{"Png", tr("PNG File", "description of File format on Explorer(.png)"), "qv_png.ico", {".png"}};

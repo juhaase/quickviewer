@@ -488,8 +488,10 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
                 tmp = reader.read();
                 if(!tmp.isNull()) break;
                 qDebug() << "[0]" << path << tmp << count;
-                // A failed JPEG XL decode cannot recover by rereading the same buffer.
-                if(count >= 100 || aformat.startsWith("tif") || aformat == "jxl") return ic;
+                // These decoders cannot recover by rereading the same buffer.
+                if(count >= 100 || aformat.startsWith("tif") || aformat == "jxl"
+                   || aformat == "heic" || aformat == "heif" || aformat == "avif")
+                    return ic;
 //                if(count >= 100) return ImageContent(path);
                 QThread::currentThread()->usleep(40000);
             }
