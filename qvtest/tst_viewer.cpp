@@ -21,6 +21,7 @@
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
 #include <QProcess>
+#include <QSaveFile>
 #include <QScopeGuard>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
@@ -94,6 +95,7 @@ class ViewerTest : public QObject
     int paints = 0;
     int interimFrames = 0;
     QJsonObject measurements;
+    QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
 
     QAction *action(const char *id) const
     {
@@ -961,6 +963,332 @@ private slots:
         QCOMPARE(manager->currentPage(), 4);
         QCOMPARE(center(), pageColor(4));
         QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
+    }
+
+    void liveFolderEdits()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        const auto first = dir.filePath("b.png");
+        const auto second = dir.filePath("c.png");
+        QVERIFY(QFile::copy(page(1), first));
+        QVERIFY(QFile::copy(page(2), second));
+        window->loadVolume(first);
+        QTRY_COMPARE(center(), pageColor(1));
+
+        // Overwrite the displayed file in place, then replace a prefetched
+        // neighbor using the temporary-file-and-rename pattern editors use.
+        QFile changed(page(3));
+        QVERIFY(changed.open(QIODevice::ReadOnly));
+        QVERIFY(writeBytes(first, changed.readAll()));
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(3), 2500);
+        QSaveFile replacement(second);
+        QVERIFY(replacement.open(QIODevice::WriteOnly));
+        QVERIFY(QImage(page(4)).save(&replacement, "PNG"));
+        QVERIFY(replacement.commit());
+        QVERIFY(manager->nextPage());
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(4), 2500);
+        QCOMPARE(manager->currentPageName(), QString("c.png"));
+    }
+
+    void liveFolderMembership()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        auto *slider = window->findChild<QSlider *>("pageSlider");
+        QVERIFY(manager && slider);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        const auto first = dir.filePath("1.png");
+        const auto middle = dir.filePath("2.png");
+        const auto last = dir.filePath("10.png");
+        QVERIFY(QFile::copy(page(2), middle));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(2));
+        QSignalSpy cleared(manager, &PageManager::pagesNolongerNeeded);
+        QVERIFY(QFile::copy(page(1), first));
+        QVERIFY(QFile::copy(page(10), last));
+        QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 3, 2500);
+        QCOMPARE(manager->currentPage(), 1);
+        QCOMPARE(manager->currentPageName(), QString("2.png"));
+        QCOMPARE(slider->value(), 2);
+        QCOMPARE(slider->maximum(), 3);
+        QCOMPARE(cleared.size(), 0); // Keep the frame and pan position.
+        QCOMPARE(center(), pageColor(2));
+
+        // Moving the current file away selects the next surviving file.
+        QVERIFY(QDir(dir.path()).mkdir("out"));
+        QVERIFY(QFile::rename(middle, dir.filePath("out/2.png")));
+        QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 2, 2500);
+        QTRY_COMPARE(center(), pageColor(10));
+        QVERIFY(QFile::remove(last));
+        QTRY_COMPARE(center(), pageColor(1));
+        QVERIFY(QFile::remove(first));
+        QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 0, 2500);
+        QCOMPARE(manager->currentPageCount(), 0);
+        QVERIFY(manager->currentPagePath().isEmpty());
+        QVERIFY(!manager->nextPage());
+        QVERIFY(!manager->prevPage());
+        QVERIFY(view->scene()->items().isEmpty());
+        QVERIFY(QFile::copy(page(6), first));
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(6), 2500);
+        QCOMPARE(manager->size(), 1);
+        QCOMPARE(manager->currentPage(), 0);
+    }
+
+    void removedBeforeNotification()
+    {
+        const auto effect = qApp->Effect();
+        auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
+        qApp->setEffect(qvEnums::CpuLanczos4);
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        for (int i = 0; i < 20; ++i)
+            QVERIFY(QFile::copy(page(i), dir.filePath(QFileInfo(page(i)).fileName())));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(0));
+
+        // Jump beyond prefetch before any directory notification can run.
+        QVERIFY(QFile::remove(dir.filePath("14.png")));
+        QElapsedTimer timer;
+        timer.start();
+        manager->selectPage(14);
+        QVERIFY2(timer.elapsed() < 1500, "Missing file blocked navigation");
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(15), 2500);
+        QTRY_COMPARE(manager->size(), 19);
+        QCOMPARE(manager->currentPageName(), QString("15.png"));
+        QVERIFY(QFile::remove(dir.filePath("16.png")));
+        QVERIFY(manager->nextPage());
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(17), 2500);
+        QCOMPARE(manager->currentPageName(), QString("17.png"));
+    }
+
+    void refreshedSpread()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        const auto dual = qApp->DualView();
+        const auto firstAlone = qApp->FirstImageAsOnePageInDualView();
+        const auto split = qApp->SeparatePagesWhenWideImage();
+        auto restore = qScopeGuard([&] {
+            qApp->setDualView(dual);
+            qApp->setFirstImageAsOnePageInDualView(firstAlone);
+            qApp->setSeparatePagesWhenWideImage(split);
+        });
+        qApp->setDualView(true);
+        qApp->setFirstImageAsOnePageInDualView(false);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        const auto first = dir.filePath("first.png");
+        const auto second = dir.filePath("second.png");
+        QVERIFY(QFile::copy(page(1), first));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QCOMPARE(manager->currentPageCount(), 1);
+        QVERIFY(QFile::copy(page(2), second));
+        QTRY_COMPARE(manager->currentPageCount(), 2);
+        QCOMPARE(manager->currentPageContent().last().Path, QString("second.png"));
+        QFile changed(page(3));
+        QVERIFY(changed.open(QIODevice::ReadOnly));
+        QVERIFY(writeBytes(second, changed.readAll()));
+        QTRY_COMPARE(manager->currentPageContent().last().Image.pixelColor(300, 450), pageColor(3));
+        QVERIFY(QFile::remove(first));
+        QVERIFY(QFile::remove(second));
+        QTRY_COMPARE(manager->currentPageCount(), 0);
+        qApp->setSeparatePagesWhenWideImage(true);
+        action("actionNextPage")->trigger();
+        action("actionPrevPage")->trigger();
+        QCOMPARE(manager->currentPage(), 0);
+        QVERIFY(QFile::copy(page(2), second));
+        QTRY_COMPARE(manager->currentPageCount(), 1);
+        QCOMPARE(manager->currentPage(), 0);
+    }
+
+    void liveNestedFolder()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        const auto recursive = qApp->ShowSubfolders();
+        const auto order = qApp->ImageSortBy();
+        auto restore = qScopeGuard([&] {
+            qApp->setShowSubfolders(recursive);
+            qApp->setImageSortBy(order);
+        });
+        qApp->setShowSubfolders(true);
+        qApp->setImageSortBy(qvEnums::SortByFileNameDescending);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        QVERIFY(QDir(dir.path()).mkpath("sub/empty"));
+        QVERIFY(QFile::copy(page(0), dir.filePath("0.png")));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QCOMPARE(manager->size(), 1);
+        QVERIFY(QFile::copy(page(1), dir.filePath("sub/empty/1.png")));
+        QTRY_COMPARE(manager->size(), 2);
+        QCOMPARE(manager->currentPage(), 1);
+        manager->firstPage();
+        QTRY_COMPARE(center(), pageColor(1));
+        QVERIFY(QDir(dir.path()).mkdir("new"));
+        QVERIFY(QFile::copy(page(2), dir.filePath("new/2.png")));
+        QTRY_COMPARE(manager->size(), 3);
+        QVERIFY(QFile::remove(dir.filePath("sub/empty/1.png")));
+        QTRY_COMPARE(manager->size(), 2);
+        QTRY_COMPARE(center(), pageColor(2));
+    }
+
+    void openNewFileWithoutWaiting()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        QVERIFY(QFile::copy(page(0), dir.filePath("0.png")));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(0));
+        const auto added = dir.filePath("new.png");
+        QVERIFY(QFile::copy(page(9), added));
+        window->loadVolume(added);
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(9), 1500);
+        QCOMPARE(manager->currentPageName(), QString("new.png"));
+        QCOMPARE(manager->size(), 2);
+    }
+
+    void partialAndRepeatedWrites()
+    {
+        const auto effect = qApp->Effect();
+        auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
+        qApp->setEffect(qvEnums::CpuLanczos4);
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        const auto target = dir.filePath("one.png");
+        QVERIFY(QFile::copy(page(0), target));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(0));
+        QTest::qWait(250); // Let the initial catch-up scan finish.
+        QVERIFY(writeBytes(target, {}));
+        QTest::qWait(350);
+        QCOMPARE(center(), pageColor(0)); // Keep the last good frame during a save.
+        for (int i = 1; i <= 3; ++i) {
+            QSaveFile save(target);
+            QVERIFY(save.open(QIODevice::WriteOnly));
+            QVERIFY(QImage(page(i)).save(&save, "PNG"));
+            QVERIFY(save.commit());
+            QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(i), 2500);
+        }
+        QFile changed(page(4));
+        QVERIFY(changed.open(QIODevice::ReadOnly));
+        QVERIFY(writeBytes(target, changed.readAll()));
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(4), 2500);
+
+        // Permanently broken data must stop retrying and still recover on a later save.
+        QVERIFY(writeBytes(target, {}));
+        QTRY_VERIFY_WITH_TIMEOUT(manager->currentPageCount() == 1
+                                 && manager->currentPageContent().first().Image.isNull(), 3500);
+        QSignalSpy reloaded(manager, &PageManager::readyForPaint);
+        QTest::qWait(350);
+        QCOMPARE(reloaded.size(), 0);
+        QVERIFY(changed.seek(0));
+        QVERIFY(writeBytes(target, changed.readAll()));
+        QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(4), 2500);
+    }
+
+    void liveSizeOrder()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        const auto order = qApp->ImageSortBy();
+        auto restore = qScopeGuard([&] { qApp->setImageSortBy(order); });
+        qApp->setImageSortBy(qvEnums::SortByFileSize);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        QFile source(page(1));
+        QVERIFY(source.open(QIODevice::ReadOnly));
+        const auto bytes = source.readAll();
+        const auto other = dir.filePath("other.png");
+        QVERIFY(writeBytes(other, bytes + QByteArray(100, ' ')));
+        QVERIFY(writeBytes(dir.filePath("selected.png"), bytes + QByteArray(50, ' ')));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QCOMPARE(manager->currentPageName(), QString("selected.png"));
+        QCOMPARE(manager->currentPage(), 0);
+        QTest::qWait(250);
+        // An in-place save of a non-visible neighbor can change the order.
+        QVERIFY(writeBytes(other, bytes));
+        QTRY_COMPARE_WITH_TIMEOUT(manager->currentPage(), 1, 3500);
+        QCOMPARE(manager->currentPageName(), QString("selected.png"));
+    }
+
+    void bulkMoveAndSwitch()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        QDir root(dir.path());
+        QVERIFY(root.mkdir("out"));
+        for (int i = 0; i < 80; ++i)
+            QVERIFY(QFile::copy(page(i % 20), root.filePath(QString::number(i) + ".png")));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QCOMPARE(manager->size(), 80);
+        manager->lastPage();
+        for (int i = 5; i < 79; ++i) {
+            const auto name = QString::number(i) + ".png";
+            QVERIFY(root.rename(name, "out/" + name));
+        }
+        QVERIFY(manager->prevPage());
+        QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 6, 2500);
+        QTRY_COMPARE(center(), pageColor(4));
+        QVERIFY(root.remove("4.png"));
+        QTRY_COMPARE(center(), pageColor(19));
+        QCOMPARE(manager->currentPageName(), QString("79.png"));
+        QVERIFY(manager->loadVolume(root.filePath("out")));
+        QCOMPARE(manager->size(), 74);
+        QVERIFY(root.remove("out/5.png"));
+        QVERIFY(manager->loadVolume(dir.path()));
+        QTest::qWait(300);
+        QCOMPARE(manager->size(), 5);
+        QCOMPARE(manager->currentPageName(), QString("79.png"));
+        QTRY_COMPARE(center(), pageColor(19));
+    }
+
+    void fillEmptyFolder()
+    {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && dir.mkpath("."));
+        QVERIFY(!manager->loadVolume(dir.path()));
+        QCOMPARE(manager->currentPageCount(), 0);
+
+        // Use copies only. A supplied JPEG XL workload can exercise the
+        // same transitions with full-size photos instead of test patterns.
+        QStringList files{page(1), page(2)};
+        const auto extra = qEnvironmentVariable("QV_WORKLOAD");
+        if (!extra.isEmpty()) {
+            const auto samples = QDir(extra).entryInfoList({"*.jxl"}, QDir::Files, QDir::Name);
+            if (samples.size() >= 2)
+                files = {samples[0].absoluteFilePath(), samples[1].absoluteFilePath()};
+        }
+        const auto target = dir.filePath("first." + QFileInfo(files.first()).suffix());
+        qint64 oldKey = 0;
+        for (const auto &name : files) {
+            QFile source(name);
+            QVERIFY(source.open(QIODevice::ReadOnly));
+            QSaveFile save(target);
+            QVERIFY(save.open(QIODevice::WriteOnly));
+            QCOMPARE(save.write(source.readAll()), source.size());
+            QVERIFY(save.commit());
+            QTRY_VERIFY_WITH_TIMEOUT(manager->currentPageCount() == 1
+                                     && !manager->currentPageContent().first().Image.isNull()
+                                     && manager->currentPageContent().first().Image.cacheKey() != oldKey
+                                     && manager->currentPageContent().first().FileLength == size_t(source.size()), 8000);
+            oldKey = manager->currentPageContent().first().Image.cacheKey();
+        }
+        QVERIFY(QFile::remove(target));
+        QTRY_COMPARE(manager->size(), 0);
+        QVERIFY(view->scene()->items().isEmpty());
     }
 
     void cleanupTestCase()
