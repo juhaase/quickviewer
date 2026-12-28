@@ -144,8 +144,10 @@ shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
 the binary SPDX files under `sbom/`. The packaging script compiles the
 application translations into the stage and includes the Qt notices for
 Base, SVG, Image Formats and Translations. It uses the
-MSVC redistributable DLLs from `VCToolsRedistDir` and the x64 7-Zip library
-and license from `Program Files\7-Zip`. The 1.3.0 release uses Qt 6.9.0,
+MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
+`7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
+The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
+The 1.3.0 release uses Qt 6.9.0,
 MSVC 2022, NSIS 3.12 and 7-Zip 26.06.
 
 Start at the repository root and use a clean shadow build for releases.
@@ -159,9 +161,10 @@ Pop-Location
 & .\scripts\package-windows.ps1 -BuildDir build/release-x64
 ```
 
-For local tool installations, pass `-MakeNSIS` with the full path to
-`makensis.exe`, `-RuntimeDir` with the matching x64 `Microsoft.VC*.CRT` folder, and
-`-SevenZipDir` with the folder containing `7z.dll` and `License.txt`.
+Optional overrides include `-MakeNSIS` for the path to `makensis.exe`,
+`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder and
+`-SevenZipDir` for a different `7z.dll` and its `License.txt`. Retest the
+staged archive reader if you supply a different runtime.
 The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.

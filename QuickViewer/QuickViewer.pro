@@ -104,6 +104,7 @@ win32 {
     LIBS += -luser32 -ladvapi32 -lShlwapi -loleaut32 -lole32 -luuid -lQSVGNative0
 
     # copy official 7z.dll to build/bin/
+    PRE_TARGETDEPS += $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll
     QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll)) $$shell_path($${DESTDIR}) $$escape_expand(\n\t)
     # copy QSVGNative.dll to build/bin/
     QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($${DESTDIR}/../lib/QSVGNative0.dll)) $$shell_path($${DESTDIR})
