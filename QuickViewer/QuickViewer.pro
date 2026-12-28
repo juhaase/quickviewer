@@ -24,7 +24,10 @@ win32:contains(CONFIG, qv_verify) {
     TARGET = tst_viewer
     QT += testlib
     CONFIG += console
-    LIBS += -lshell32
+    LIBS += -lshell32 -lpsapi
+    DEFINES += QV_VERIFY
+    INCLUDEPATH += ../qvtest
+    HEADERS += ../qvtest/viewermetrics.h
     SOURCES += ../qvtest/tst_viewer.cpp
 }
 TEMPLATE = app

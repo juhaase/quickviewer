@@ -3,6 +3,9 @@
 #include <QSvgRenderer>
 
 #include "volumemanager.h"
+#ifdef QV_VERIFY
+#include "viewermetrics.h"
+#endif
 #include "ResizeHalf.h"
 #include "qvapplication.h"
 #include "qzimg.h"
@@ -253,6 +256,10 @@ void VolumeManager::on_ready()
         int cnt = m_cnt+of;
         if(cnt < 0 || cnt >= m_filelist.size())
             continue;
+#ifdef QV_VERIFY
+        if (of == 0)
+            ViewerMetrics::recordPage(m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished());
+#endif
         if(qApp->Effect() < qvEnums::UsingFixedShader && m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished() ) {
             ImageContent ic = m_imageCache.object(cnt).result();
             if(ic.ImportSize.isValid()) {

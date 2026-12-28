@@ -10,10 +10,14 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTest>
+#include <qt_windows.h>
+#include <psapi.h>
 
+#include "fileloader7zarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
+#include "viewermetrics.h"
 
 namespace {
 QString root()
@@ -28,6 +32,8 @@ QString page(int index)
 
 QColor pageColor(int index)
 {
+    if (index == -1)
+        return Qt::magenta;  // Launcher image, distinct from every navigation page.
     return QColor(32 + index * 9, 176 - index * 5, 64 + (index * 17) % 147);
 }
 
@@ -35,6 +41,29 @@ bool writeBytes(const QString &name, const QByteArray &data)
 {
     QFile file(name);
     return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+}
+
+quint64 ticks(FILETIME value)
+{
+    return (quint64(value.dwHighDateTime) << 32) | value.dwLowDateTime;
+}
+
+QJsonObject processSample()
+{
+    const HANDLE process = GetCurrentProcess();
+    FILETIME creation, exit, kernel, user, now;
+    PROCESS_MEMORY_COUNTERS memory{};
+    DWORD handles;
+    if (!GetProcessTimes(process, &creation, &exit, &kernel, &user)
+        || !GetProcessMemoryInfo(process, &memory, sizeof(memory))
+        || !GetProcessHandleCount(process, &handles))
+        qFatal("Unable to sample viewer process");
+    GetSystemTimePreciseAsFileTime(&now);
+    return {{"elapsedMs", (ticks(now) - ticks(creation)) / 10000.0},
+            {"cpuMs", (ticks(kernel) + ticks(user)) / 10000.0},
+            {"workingSetBytes", qint64(memory.WorkingSetSize)},
+            {"peakBytes", qint64(memory.PeakWorkingSetSize)},
+            {"handles", int(handles)}};
 }
 }
 
@@ -45,6 +74,7 @@ class ViewerTest : public QObject
     MainWindow *window = nullptr;
     ImageView *view = nullptr;
     int paints = 0;
+    int interimFrames = 0;
     QJsonObject measurements;
 
     QAction *action(const char *id) const
@@ -80,6 +110,7 @@ class ViewerTest : public QObject
                 const double ms = clock.nsecsElapsed() / 1e6;
                 if (center() == pageColor(index))
                     return ms;
+                ++interimFrames;
                 before = paints;
             }
             QThread::usleep(250);
@@ -102,6 +133,12 @@ private slots:
         QVERIFY(QFileInfo::exists(root() + "/database/thumbnail.sqlite3.db"));
         QCOMPARE(QFileInfo(qApp->CatalogDatabasePath()).absolutePath(), root() + "/database");
         view->viewport()->installEventFilter(this);
+        if (qApp->arguments().size() > 1) {
+            QElapsedTimer clock;
+            clock.start();
+            QVERIFY(waitForPage(-1, -1, clock) >= 0);
+            measurements["startup"] = processSample();
+        }
         window->resize(1024, 740);
         QTRY_VERIFY(window->isVisible());
         if (action("actionShowFolder")->isChecked())
@@ -188,18 +225,41 @@ private slots:
         measurements["openMs"] = open;
         QVERIFY(window->grab().save("viewer.png"));
 
-        QJsonArray forward, reverse;
-        for (int i = 1; i <= 38; ++i) {
-            const int pageNumber = i <= 19 ? i : 38 - i;
-            before = paints;
-            clock.restart();
-            action(i <= 19 ? "actionNextPage" : "actionPrevPage")->trigger();
-            const double ms = waitForPage(pageNumber, before, clock);
-            QVERIFY2(ms >= 0, qPrintable(QString::number(pageNumber)));
-            (i <= 19 ? forward : reverse).append(ms);
+        ViewerMetrics::requests = ViewerMetrics::ready = 0;
+        interimFrames = 0;
+        QJsonArray forward, reverse, resources;
+        const int cycles = qMax(1, qEnvironmentVariableIntValue("QV_NAVIGATION_CYCLES"));
+        for (int round = 0; round < cycles; ++round) {
+            for (int i = 1; i <= 38; ++i) {
+                const int pageNumber = i <= 19 ? i : 38 - i;
+                before = paints;
+                clock.restart();
+                action(i <= 19 ? "actionNextPage" : "actionPrevPage")->trigger();
+                const double ms = waitForPage(pageNumber, before, clock);
+                QVERIFY2(ms >= 0, qPrintable(QString::number(pageNumber)));
+                (i <= 19 ? forward : reverse).append(ms);
+            }
+            resources.append(processSample());
         }
         measurements["forwardMs"] = forward;
         measurements["reverseMs"] = reverse;
+        measurements["resources"] = resources;
+        measurements["readyPages"] = ViewerMetrics::ready.load();
+        measurements["pageRequests"] = ViewerMetrics::requests.load();
+        measurements["interimFrames"] = interimFrames;
+
+        auto *slider = window->findChild<QSlider *>("pageSlider");
+        QVERIFY(slider);
+        QJsonArray jumps;
+        for (int index : {14, 6, 18, 3, 10, 0}) {
+            before = paints;
+            clock.restart();
+            slider->setValue(index + 1);
+            const double ms = waitForPage(index, before, clock);
+            QVERIFY(ms >= 0);
+            jumps.append(ms);
+        }
+        measurements["jumpMs"] = jumps;
 
         before = paints;
         clock.restart();
@@ -213,8 +273,11 @@ private slots:
     void viewActions()
     {
         const QImage upright = view->viewport()->grab().toImage();
+        QElapsedTimer clock;
+        clock.start();
         action("actionZoomIn")->trigger();
         QTRY_VERIFY(view->viewport()->grab().toImage() != upright);
+        measurements["zoomMs"] = clock.nsecsElapsed() / 1e6;
         const QImage enlarged = view->viewport()->grab().toImage();
         action("actionZoomOut")->trigger();
         QTRY_VERIFY(view->viewport()->grab().toImage() != enlarged);
@@ -236,6 +299,11 @@ private slots:
         QTRY_VERIFY(window->isFullScreen());
         action("actionFullscreen")->trigger();
         QTRY_VERIFY(!window->isFullScreen());
+        const int before = paints;
+        clock.restart();
+        window->resize(1160, 780);
+        QVERIFY(waitForPage(8, before, clock) >= 0);
+        measurements["resizeMs"] = clock.nsecsElapsed() / 1e6;
     }
 
     void exif()
@@ -303,6 +371,68 @@ private slots:
         measurements["frameIntervalsMs"] = deltas;
     }
 
+    void decode()
+    {
+        QJsonArray rows;
+        const auto measure = [&](const QString &source, const QByteArray &bytes, double readMs) {
+            QBuffer buffer;
+            buffer.setData(bytes);
+            QVERIFY(buffer.open(QIODevice::ReadOnly));
+            QElapsedTimer clock;
+            clock.start();
+            QImageReader reader(&buffer);
+            reader.setAutoTransform(true);
+            QImage image = reader.read();
+            const double decode = clock.nsecsElapsed() / 1e6;
+            QVERIFY2(!image.isNull(), qPrintable(source + ": " + reader.errorString()));
+            clock.restart();
+            if (image.colorSpace().isValid())
+                image.convertToColorSpace(QColorSpace::SRgb);
+            image.convertTo(QImage::Format_ARGB32);
+            const double convert = clock.nsecsElapsed() / 1e6;
+            clock.restart();
+            const auto scaled = image.scaled(1024, 740, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            const double scale = clock.nsecsElapsed() / 1e6;
+            QVERIFY(!scaled.isNull());
+            const QByteArrayView pixels(reinterpret_cast<const char *>(image.constBits()), image.sizeInBytes());
+            const auto hash = QCryptographicHash::hash(pixels, QCryptographicHash::Sha256);
+            rows.append(QJsonObject{{"source", source}, {"bytes", bytes.size()},
+                                    {"width", image.width()}, {"height", image.height()},
+                                    {"readMs", readMs}, {"decodeMs", decode},
+                                    {"convertMs", convert}, {"scaleMs", scale},
+                                    {"pixelSha256", QString::fromLatin1(hash.toHex())}});
+        };
+        const auto measureFiles = [&](const QString &prefix, const QString &path, QStringList names) {
+            for (const auto &name : names) {
+                QFile file(QDir(path).filePath(name));
+                QElapsedTimer clock;
+                clock.start();
+                QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.fileName()));
+                const auto bytes = file.readAll();
+                measure(prefix + name, bytes, clock.nsecsElapsed() / 1e6);
+            }
+        };
+        const QDir formats("fixtures/formats");
+        measureFiles("generated/", formats.path(), formats.entryList(QDir::Files, QDir::Name));
+        const auto heif = qEnvironmentVariable("QV_TEST_HEIF");
+        if (!heif.isEmpty())
+            measureFiles("sample/", heif, {"example.heic", "example.avif", "RGBA_12__128x128.heif"});
+        const auto extra = qEnvironmentVariable("QV_WORKLOAD");
+        if (!extra.isEmpty()) {
+            const auto files = QDir(extra).entryList(QDir::Files, QDir::Name);
+            QVERIFY(!files.isEmpty());
+            measureFiles("extra/", extra, files);
+        }
+        QElapsedTimer clock;
+        clock.start();
+        FileLoader7zArchive archive(nullptr, qEnvironmentVariable("QV_TEST_ZIP"), "zip");
+        QCOMPARE(archive.contents().size(), 1);
+        QMutex mutex;
+        const auto member = archive.getFile(archive.contents().first(), mutex);
+        measure("archive/test.bmp", member, clock.nsecsElapsed() / 1e6);
+        measurements["decode"] = rows;
+    }
+
     void catalog()
     {
         auto *manager = window->findChild<ThumbnailManager *>();
@@ -325,8 +455,23 @@ private slots:
         QElapsedTimer clock;
         clock.start();
         auto *watcher = manager->createCatalogAsync({request});
+        // The manager reports progress from the collector once a cover is ready.
+        QTimer poll;
+        poll.setInterval(1);
+        double last = 0, longest = 0;
+        connect(&poll, &QTimer::timeout, &poll, [&] {
+            const double elapsed = clock.nsecsElapsed() / 1e6;
+            longest = qMax(longest, elapsed - last);
+            last = elapsed;
+        });
+        connect(watcher, &QFutureWatcherBase::progressTextChanged, &poll, [&] {
+            if (!measurements.contains("firstCoverMs"))
+                measurements["firstCoverMs"] = clock.nsecsElapsed() / 1e6;
+        });
+        poll.start();
         QSignalSpy finished(watcher, &QFutureWatcherBase::finished);
         QVERIFY(watcher->isFinished() || finished.wait(15000));
+        poll.stop();
         const auto results = watcher->result();
         QCOMPARE(results.size(), 1);
         const auto catalog = results.first();
@@ -349,7 +494,23 @@ private slots:
         }
         QCOMPARE(seen.size(), books);
         measurements["catalogMs"] = elapsed;
+        measurements["catalogEventGapMs"] = qMax(longest, elapsed - last);
+        measurements["covers"] = seen.size();
         measurements["volumes"] = volumes.size();
+
+        // Request cancellation while covers are still queued. Wait for the
+        // future to finish and for child jobs to drain before checking state.
+        request.name = "Cancel";
+        const auto count = manager->catalogs().size();
+        watcher = manager->createCatalogAsync({request});
+        QSignalSpy stopped(watcher, &QFutureWatcherBase::finished);
+        clock.restart();
+        manager->cancelCreateCatalogAsync();
+        QVERIFY(watcher->isFinished() || stopped.wait(15000));
+        QVERIFY(watcher->isCanceled());
+        QVERIFY(pool->waitForDone(15000));
+        measurements["cancelMs"] = clock.nsecsElapsed() / 1e6;
+        QCOMPARE(manager->catalogs().size(), count);
     }
 
     void readingProgress()
@@ -371,6 +532,7 @@ private slots:
 
     void cleanupTestCase()
     {
+        measurements["endSession"] = processSample();
         QVERIFY(writeBytes("viewer.json", QJsonDocument(measurements).toJson()));
     }
 };
@@ -384,6 +546,7 @@ static void startVerification()
         const int status = QTest::qExec(&test, QStringList{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"});
         QApplication::setQuitOnLastWindowClosed(false);
         QApplication::closeAllWindows();
+        writeBytes("closed.json", QJsonDocument(processSample()).toJson());
         QCoreApplication::exit(status);
     });
 }

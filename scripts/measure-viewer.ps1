@@ -1,0 +1,75 @@
+#Requires -Version 7.2
+# Project raw viewer samples into a table or pipe to Export-Csv. Treat the first
+# launch separately. A new process does not imply a cold OS filesystem cache.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string[]]$RunDir)
+
+$ErrorActionPreference = 'Stop'
+foreach ($dir in $RunDir) {
+    $dir = (Resolve-Path -LiteralPath $dir).Path
+    $run = Get-Content -LiteralPath "$dir/run.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+    if ($run.schema -ne 1 -or $run.result -ne 'passed') { throw "Invalid or failed run: $dir" }
+    $viewers = @($run.commands | Where-Object log -Match '^viewer-\d+\.log$')
+    if (!$viewers.Count) { throw "No viewer results: $dir" }
+    $samples = [ordered]@{}
+    $pixels = @{}
+    function Add-Measurement([string]$Metric, $Values) {
+        if ($null -eq $Values) { return }
+        if (!$samples.Contains($Metric)) { $samples[$Metric] = [Collections.Generic.List[double]]::new() }
+        foreach ($value in $Values) { $samples[$Metric].Add($value) }
+    }
+    foreach ($viewer in $viewers) {
+        $name = [IO.Path]::GetFileNameWithoutExtension($viewer.log)
+        $index = $name.Split('-')[1]
+        $path = "$dir/$name"
+        $data = Get-Content -LiteralPath "$path/viewer.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+        $closed = Get-Content -LiteralPath "$path/closed.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+        $prefix = if ($index -eq '1') { 'first' } else { 'repeat' }
+        Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
+        Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
+        foreach ($key in 'openMs','forwardMs','reverseMs','jumpMs','burstMs','zoomMs','resizeMs',
+                          'frameIntervalsMs','firstCoverMs','catalogMs','catalogEventGapMs','cancelMs','interimFrames') {
+            Add-Measurement "$prefix.$key" $data[$key]
+        }
+        Add-Measurement "$prefix.coversPerSecond" (1000 * $data.covers / $data.catalogMs)
+        if ($data.pageRequests) {
+            Add-Measurement "$prefix.readyPercent" (100 * $data.readyPages / $data.pageRequests)
+        }
+        Add-Measurement "$prefix.peakThreads" $viewer.peakThreads
+        Add-Measurement "$prefix.cpuMs" $closed.cpuMs
+        Add-Measurement "$prefix.peakMiB" ($closed.peakBytes / 1MB)
+        Add-Measurement "$prefix.closedMiB" ($closed.workingSetBytes / 1MB)
+        Add-Measurement "$prefix.closedHandles" $closed.handles
+        foreach ($point in $data.resources) {
+            Add-Measurement "$prefix.browsingMiB" ($point.workingSetBytes / 1MB)
+            Add-Measurement "$prefix.browsingHandles" $point.handles
+        }
+        foreach ($image in $data.decode) {
+            if ($pixels.ContainsKey($image.source) -and $pixels[$image.source] -ne $image.pixelSha256) {
+                throw "Decoded image changed between repetitions: $($image.source)"
+            }
+            $pixels[$image.source] = $image.pixelSha256
+            $type = [IO.Path]::GetExtension($image.source).TrimStart('.').ToLowerInvariant()
+            $group = "$prefix.$($image.source.Split('/')[0]).$type"
+            foreach ($key in 'readMs','decodeMs','convertMs','scaleMs') {
+                Add-Measurement "$group.$key" $image[$key]
+            }
+        }
+    }
+    foreach ($metric in $samples.Keys) {
+        $values = $samples[$metric]
+        $values.Sort()
+        $count = $values.Count
+        $middle = [math]::Floor($count / 2)
+        $median = ($values[$middle] + $values[$count - 1 - $middle]) / 2
+        [pscustomobject]@{
+            Run = Split-Path -Leaf $dir
+            Metric = $metric
+            N = $count
+            Min = [math]::Round($values[0], 3)
+            Median = [math]::Round($median, 3)
+            P95 = [math]::Round($values[[math]::Ceiling($count * 0.95) - 1], 3)
+            Max = [math]::Round($values[-1], 3)
+        }
+    }
+}
