@@ -1,36 +1,20 @@
 #include "fileloader.h"
 #include <algorithm>
 #include <QImageReader>
-#include <QDebug>
 
 #ifdef Q_OS_WIN
 #include <Shlwapi.h>
 #endif
 
-QList<QByteArray> IFileLoader::st_supportedImageFormats;
-QStringList IFileLoader::st_exifJpegImageFormats;
-QStringList IFileLoader::st_exifRawImageFormats;
-QStringList IFileLoader::st_animatedImageFormats;
-
 bool IFileLoader::isImageFile(QString path)
 {
-    if(st_supportedImageFormats.size() == 0) {
-        st_exifJpegImageFormats << "jpg" << "jpeg"; // standard
-        st_exifRawImageFormats << "crw" << "cr2" << "arw" << "nef" << "raf" << "dng" << "tif" << "tiff"; // raw images
-        st_animatedImageFormats << "gif" << "apng";
-        st_supportedImageFormats = QImageReader::supportedImageFormats();
-        st_supportedImageFormats << "jif" << "jfif" << "jfi";
-//#ifdef QT_DEBUG
-        qDebug() << st_supportedImageFormats;
-//#endif
-    }
-//    QStringList exts = {".jpg", ".jpeg", ".bmp", ".gif", ".png", ".dds", ".ico", ".tga", ".tif", ".tiff", ".webp", ".wbp"};
-    QString lower = path.toLower().mid(path.lastIndexOf(".")+1);
-    foreach(const QString& e, st_supportedImageFormats) {
-        if(lower == e)
-            return true;
-    }
-    return false;
+    // Several page and catalog workers may query the plugins on first use.
+    static const auto formats = [] {
+        auto supported = QImageReader::supportedImageFormats();
+        supported << "jif" << "jfif" << "jfi";
+        return supported;
+    }();
+    return formats.contains(path.mid(path.lastIndexOf('.') + 1).toLower().toLatin1());
 }
 
 bool IFileLoader::isArchiveFile(QString path)
@@ -47,7 +31,8 @@ bool IFileLoader::isArchiveFile(QString path)
 bool IFileLoader::isExifJpegImageFile(QString path)
 {
     QString lower = path.toLower();
-    foreach(const QString& e, st_exifJpegImageFormats) {
+    static const QStringList formats = {"jpg", "jpeg"};
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }
@@ -57,7 +42,8 @@ bool IFileLoader::isExifJpegImageFile(QString path)
 bool IFileLoader::isExifRawImageFile(QString path)
 {
     QString lower = path.toLower();
-    foreach(const QString& e, st_exifRawImageFormats) {
+    static const QStringList formats = {"crw", "cr2", "arw", "nef", "raf", "dng", "tif", "tiff"};
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }
@@ -67,7 +53,8 @@ bool IFileLoader::isExifRawImageFile(QString path)
 bool IFileLoader::isAnimatedImageFile(QString path)
 {
     QString lower = path.toLower();
-    foreach(const QString& e, st_animatedImageFormats) {
+    static const QStringList formats = {"gif", "apng"};
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }

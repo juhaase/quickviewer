@@ -1,6 +1,7 @@
 #include <QString>
 #include <QtTest>
 #include <QCoreApplication>
+#include <QImageReader>
 #include "fileloader7zarchive.h"
 #include "testruntime.h"
 
@@ -30,6 +31,26 @@ private Q_SLOTS:
         checkLoadedModule("7z.dll");
     }
     void cleanupTestCase() { FileLoader7zArchive::uninitializeLib(); }
+    void classifyBeforeDiscovery()
+    {
+        QVERIFY(IFileLoader::isAnimatedImageFile("preview.GIF"));
+        QVERIFY(IFileLoader::isExifJpegImageFile("preview.JPEG"));
+        QVERIFY(IFileLoader::isExifRawImageFile("preview.TIFF"));
+        QVERIFY(IFileLoader::isImageFile("preview.jfi"));
+        QVERIFY(!IFileLoader::isImageFile("preview.txt"));
+    }
+    void optionalFormats()
+    {
+        const auto supported = QImageReader::supportedImageFormats();
+        for (const QByteArray ext : {"jxl", "heic", "heif", "avif"}) {
+            const char *key = ext == "jxl" ? "QV_TEST_JXL_ENABLED" : "QV_TEST_HEIF_ENABLED";
+            if (!qEnvironmentVariableIsSet(key))
+                continue;
+            const bool enabled = qEnvironmentVariableIntValue(key) != 0;
+            QCOMPARE(supported.contains(ext), enabled);
+            QCOMPARE(IFileLoader::isImageFile("preview." + QString::fromLatin1(ext)), enabled);
+        }
+    }
     void solidArchive();
     void zip_data();
     void zip();

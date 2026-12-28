@@ -6,6 +6,8 @@ param(
     [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
     [switch]$Build,
     [switch]$WithoutCodecs,
+    [switch]$WithoutJxl,
+    [switch]$WithoutHeif,
     [string]$RuntimeDir,
     [ValidateRange(0,100)][int]$ViewerRuns = 0,
     [ValidateRange(1,100)][int]$NavigationCycles = 1,
@@ -15,6 +17,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$disabled = @()
+if ($WithoutCodecs -or $WithoutJxl) { $disabled += 'jxl' }
+if ($WithoutCodecs -or $WithoutHeif) { $disabled += 'heif' }
 if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1)) {
     throw 'Set -ViewerRuns to a positive count for viewer workloads.'
 }
@@ -47,7 +52,8 @@ $run = [ordered]@{
     changes = @(Read-Revision @('status', '--short'))
     submodules = @(Read-Revision @('submodule', 'status'))
     configuration = $Configuration
-    withoutCodecs = $WithoutCodecs.IsPresent
+    withoutCodecs = $disabled.Count -eq 2
+    disabledCodecs = $disabled
     navigationCycles = $NavigationCycles
     runtime = $bin
     host = [ordered]@{
@@ -130,9 +136,10 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     $dir = (Resolve-Path -LiteralPath $Path).Path
     $record = "$dir/run.json"
     $old = Get-Content -LiteralPath $record -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+    $previous = if ($old.withoutCodecs) { 'jxl,heif' } else { $old.disabledCodecs -join ',' }
     if ($old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
         $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
-        $old.withoutCodecs -ne $WithoutCodecs.IsPresent) {
+        $previous -ne ($disabled -join ',')) {
         throw 'Reference must be a successful viewer run with matching configuration, codecs and cycles.'
     }
     $driver = "$dir/viewer-1/tst_viewer.exe"
@@ -222,8 +229,8 @@ function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]
 try {
     if ($Build) {
         $extra = @()
-        if ($WithoutCodecs) {
-            $extra = @("JXL_ROOT=$buildPath/disabled", "HEIF_ROOT=$buildPath/disabled")
+        foreach ($codec in $disabled) {
+            $extra += "$($codec.ToUpperInvariant())_ROOT=$buildPath/disabled"
         }
         Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config + $extra) $buildPath 180
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
@@ -244,7 +251,7 @@ try {
     foreach ($suite in $optional.Keys) {
         $codec = $optional[$suite]
         $plugin = "imageformats/q$codec.dll"
-        if ($WithoutCodecs) {
+        if ($codec -in $disabled) {
             if (Test-Path -LiteralPath "$bin/$plugin") { throw "Unexpected plugin $plugin" }
             $run.suites[$suite] = @{ skipped = 'disabled at configure time' }
             Write-Host "$suite skipped (disabled at configure time)"
@@ -255,7 +262,7 @@ try {
             $suites[$suite] = $suite
         }
     }
-    if (!$WithoutCodecs) {
+    if ('heif' -notin $disabled) {
         foreach ($sample in Get-ChildItem "$root/build/heif-samples" -File) {
             Add-RunInput $sample.Name $sample.FullName
         }
@@ -264,6 +271,8 @@ try {
         PATH = "$bin;$qtBin;$env:SystemRoot\System32;$env:SystemRoot"
         QT_PLUGIN_PATH = $bin
         QV_TEST_BIN = $bin
+        QV_TEST_JXL_ENABLED = [int]('jxl' -notin $disabled)
+        QV_TEST_HEIF_ENABLED = [int]('heif' -notin $disabled)
     }
     foreach ($suite in $suites.Keys) {
         $dir = (New-Item -ItemType Directory -Force "$buildPath/test-$suite").FullName
@@ -286,7 +295,7 @@ try {
         $environment.QT_PLUGIN_PATH = "$bin;$qtBin/../plugins"
         $environment.QV_NAVIGATION_CYCLES = "$NavigationCycles"
         $environment.QV_TEST_ZIP = "$root/qvtest/data/deflate-utf8.zip"
-        $environment.QV_TEST_HEIF = if ($WithoutCodecs) { '' } else { "$root/build/heif-samples" }
+        $environment.QV_TEST_HEIF = if ('heif' -in $disabled) { '' } else { "$root/build/heif-samples" }
         if ($WorkloadDir) {
             $environment.QV_WORKLOAD = (Resolve-Path -LiteralPath $WorkloadDir).Path
             foreach ($file in Get-ChildItem -LiteralPath $environment.QV_WORKLOAD -File) {
