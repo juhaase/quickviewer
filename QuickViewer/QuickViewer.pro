@@ -16,7 +16,7 @@ contains(DEFINES, QV_WITHOUT_OPENGL) {
     QT += opengl opengl-private
 }
 
-VERSION = 1.2.8
+VERSION = 1.3.0
 
 TARGET = QuickViewer
 TEMPLATE = app
@@ -391,13 +391,13 @@ win32 : !CONFIG(debug, debug|release) {
 
     INSTALLS += install_db
 
-    # App installer with NSIS
-    install_nsis.path = $${MY_DEFAULT_INSTALL}/..
-    install_nsis.commands = "C:\Program Files (x86)\NSIS\makensis.exe"  /DAPPVERSION=$${VERSION} $${PWD}/install.nsi
-    install_nsis.depends += install_install_db install_install_deploy_files
-    #install_nsis.files = $${MY_DEFAULT_INSTALL}/../QuickViewer-Installer-$${VERSION}.exe
-
-    INSTALLS += install_nsis
+    # The x64 installer packages the viewer, association helper and both codec plugins.
+    win32-msvc*:equals(QT_ARCH, x86_64):qv_jxl:qv_heif {
+        install_nsis.path = $$MY_DEFAULT_INSTALL/..
+        install_nsis.commands = powershell.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
+        install_nsis.depends += install_install_target install_install_db install_install_deploy_files
+        INSTALLS += install_nsis
+    }
 
     !contains(DEFINES, QV_WITHOUT_OPENGL) {
         INSTALLS += install_shaders

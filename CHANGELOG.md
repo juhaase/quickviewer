@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v1.3.0](https://github.com/juhaase/quickviewer/releases/tag/v1.3.0)
+
+- Open JPEG XL, HEIC, HEIF and AVIF images and animations in folders and archives.
+- Select the new formats in the Open dialog and Windows file association tool.
+- Fix a crash when closing the EXIF information panel.
+- Fix a crash when opening solid 7-Zip archives with temporary extraction enabled.
+- Install the Windows x64 viewer for the current user without administrator access.
+
+## Earlier upstream changes
+
 - other commits
     - The page count was incorrect when dropping an image file. (Sun Aug 3 20:17:35 2025 +0900) [de1b4cc](https://github.com/kanryu/quickviewer/commit/de1b4cc872886c92171f0979ed2f3027daff66f0)
     - CHANGELOG (Sun Aug 3 19:24:38 2025 +0900) [9ff7b42](https://github.com/kanryu/quickviewer/commit/9ff7b4272595d77154fc46acb25acf63ecefc153)

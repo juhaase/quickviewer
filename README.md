@@ -1,6 +1,10 @@
 ### [日本語](README_jp.md#日本語--english) / English
 
-## TERMINATED
+## QuickViewer for Windows
+
+This fork continues KATO Kanryu's QuickViewer. [Download the latest Windows x64 installer](https://github.com/juhaase/quickviewer/releases/latest) or see the [build instructions](HowToBuild.md).
+
+### Original author's notice
 
 [This project has been discontinued due to my fatal illness.](https://github.com/kanryu/quickviewer/discussions/206) If you wish to continue this project, please create a new repository and form a new team.
 
@@ -10,9 +14,9 @@ QuickViewer
 
 An image/comic viewer for Windows, Mac, and Linux. It can show images very fast!
 
-![github tag](https://badgen.net/github/tag/kanryu/quickviewer)
-![github downloads](https://badgen.net/github/assets-dl/kanryu/quickviewer)
-![github last commit](https://badgen.net/github/last-commit/kanryu/quickviewer)
+![github tag](https://badgen.net/github/tag/juhaase/quickviewer)
+![github downloads](https://badgen.net/github/assets-dl/juhaase/quickviewer)
+![github last commit](https://badgen.net/github/last-commit/juhaase/quickviewer)
 ![opencollective backers](https://badgen.net/opencollective/backers/quickviewer)
 ![opencollective contributors](https://badgen.net/opencollective/contributors/quickviewer)
 ![opencollective balance](https://badgen.net/opencollective/balance/quickviewer)
@@ -52,7 +56,9 @@ An image/comic viewer for Windows, Mac, and Linux. It can show images very fast!
 
 ## Download
 
-[Binary Distributions](https://github.com/kanryu/quickviewer/releases)
+[Windows x64 releases of this fork](https://github.com/juhaase/quickviewer/releases)
+
+[Original project archives](https://github.com/kanryu/quickviewer/releases)
 
  - Windows `.zip` (x86/x64)
  - Mac `.dmg` (x64) (until v1.1.1)

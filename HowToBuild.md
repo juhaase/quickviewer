@@ -20,7 +20,7 @@ https://www.qt.io/download-open-source/
 Clone the repo and submodules
 
 ```shell
-$ git clone https://github.com/kanryu/quickviewer
+$ git clone https://github.com/juhaase/quickviewer
 
 $ cd quickviewer
 $ git submodule init
@@ -103,6 +103,35 @@ qmake ../../../qvtest/heif.pro "CONFIG+=release" "CONFIG-=debug_and_release"
 nmake
 .\tst_heif.exe
 ```
+
+### Windows x64 installer
+
+Build both image plugins as described above. Use a Qt 6 MSVC x64 developer
+shell with `windeployqt` and NSIS 3 on PATH. The packaging script uses the
+MSVC redistributable DLLs from `VCToolsRedistDir` and the x64 7-Zip library
+and license from `Program Files\7-Zip`. The 1.3.0 release uses Qt 6.9.0,
+MSVC 2022, NSIS 3.12 and 7-Zip 26.06.
+
+Start at the repository root and use a clean shadow build for releases.
+
+```powershell
+New-Item -ItemType Directory -Force build/release-x64 | Out-Null
+Push-Location build/release-x64
+qmake -recursive ../../QVproject.pro "CONFIG+=release" "CONFIG-=debug_and_release"
+nmake
+Pop-Location
+& .\scripts\package-windows.ps1 -BuildDir build/release-x64
+```
+
+For local tool installations, pass `-MakeNSIS` with the full path to
+`makensis.exe`, `-RuntimeDir` with the x64 `Microsoft.VC143.CRT` folder, and
+`-SevenZipDir` with the folder containing `7z.dll` and `License.txt`.
+The script checks the executable version against `QuickViewer.pro`, stages
+the release files in a new directory, and writes the installer to
+`build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.
+
+The installer runs for the current Windows user. It preserves the catalog
+database on upgrade and leaves user settings and catalog data on uninstall.
 
 
 ## 2. Make a project to build
