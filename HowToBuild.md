@@ -9,10 +9,24 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ## 1. Setup
 
-### Set Up Qt SDK
-You should install Qt SDK on your PC.
+### Set up Qt
 
-https://www.qt.io/download-open-source/
+The Windows x64 build uses the MSVC edition of Qt 6. The pinned Windows
+kit includes Qt Base (qmake, Qt Test, SQLite and windeployqt), SVG, Image
+Formats, Tools and Translations. From the repository root in PowerShell
+7.4 or newer, use 7-Zip to install the verified archives locally.
+
+```powershell
+& ./scripts/install-windows-tools.ps1 -Component qt
+$env:PATH = "$PWD\build\tools\qt-6.12.1\bin;$env:PATH"
+qmake.exe -query QT_VERSION
+```
+
+The [kit manifest](scripts/windows-tools.json) pins the archives by SHA-256.
+The installer refuses to overwrite an existing kit. Use a matching x64 MSVC
+developer shell and a separate shadow build when changing Qt versions.
+An existing [Qt SDK](https://www.qt.io/download-open-source/) with these
+modules can also be used. Keep the Qt tools and DLLs from the same kit.
 
 
 ### Set up the source
