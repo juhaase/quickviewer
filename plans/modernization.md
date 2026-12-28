@@ -1,6 +1,8 @@
 # QuickViewer modernization plan
 
-**Status** — Planned. No implementation phase has started.
+**Status** — The [Windows baseline](../docs/baseline.md) and
+[verification procedure](../docs/verification.md) are available.
+Native Unix, macOS and real elevation checks need separate hosts.
 
 **Starting point** — `b69cb43` on `master`. This includes the Windows installer changes
 after the published 1.3.0 release (`d73c3b1`). Keep both available for comparison.
@@ -52,17 +54,17 @@ and keep that fix separate from dependency, cleanup or design changes.
 
 ## 0. Establish the baseline
 
-- [ ] Record the starting commit, working tree, submodule revisions, OS, CPU,
+- [x] Record the starting commit, working tree, submodule revisions, OS, CPU,
   memory, GPU, display scaling, compiler, Windows SDK, Qt kit and packaging tools.
   Keep the original release, local baseline package and benchmark outputs separate.
-- [ ] Follow [HowToBuild.md](../HowToBuild.md) in a clean shadow build. Use
+- [x] Follow [HowToBuild.md](../HowToBuild.md) in a clean shadow build. Use
   Windows x64, Qt 6, MSVC, qmake and nmake as the primary release path. Build
   Debug for diagnostics and Release for performance. Test a clean build with
   optional codecs disabled separately from the fully featured release package.
-- [ ] Check the existing Unix and macOS project branches. Record which builds
+- [x] Check the existing Unix and macOS project branches. Record which builds
   can actually run, which are unverified and which already fail. Preserve working
   configurations. Missing access to a platform is not evidence that its code is dead.
-- [ ] Add a PowerShell test entry point under `scripts/` that reuses the configured
+- [x] Add a PowerShell test entry point under `scripts/` that reuses the configured
   build and runs each Qt Test project below. The root [qmake project](../QVproject.pro)
   currently leaves these tests outside its default build. Resolve plugins and DLLs
   from the build under test and check their loaded paths. Fail on missing expected
@@ -79,7 +81,7 @@ and keep that fix separate from dependency, cleanup or design changes.
   incomplete files. Record source, permitted use, hashes and expected output.
   Use the local Legends JXL folder as an optional real workload. Keep private
   images, user profiles and machine-specific paths out of Git and automated tests.
-- [ ] Add smoke tests for open, rapid navigation, zoom, rotation, double-page mode,
+- [x] Add smoke tests for open, rapid navigation, zoom, rotation, double-page mode,
   animation, fullscreen, catalog creation, progress persistence and shutdown.
   Include repeated **Show EXIF information → Close → Reopen**, both with and
   without metadata. Record screenshots and default shortcuts before changing the UI.
