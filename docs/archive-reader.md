@@ -23,3 +23,27 @@ libraries. The first successful x64 build on 2026-12-28 linked only Windows
 system and MSVC runtime DLLs according to `dumpbin /dependents archive.dll`.
 The first two attempts exposed a backslash in a CMake prefix and a missing
 MSVC regex selection. The script now uses forward slashes and selects libc.
+
+## Private compatibility baseline
+
+The [test setup](../scripts/prepare-archive-fixtures.ps1) pins a
+[SharpCompress test corpus](https://github.com/adamhathcock/sharpcompress/tree/a4f65fdd1c4c8eae0b397293c786ae574d1fc780/tests/TestArchives)
+and its MIT notice by commit and [SHA-256](../scripts/archive-test-sources.json).
+It copies the test archives into a new test directory. Only the original
+JPEG is used to generate CAB and TAR fixtures. Test inputs stay outside
+the application and installer. Windows tar and makecab are test tools.
+The six-part solid example named `Rar.multi.solid` is actually RAR5.
+
+The original readers at `408aaf2` were exercised locally with the extended
+loader tests. See `p2/runs/20261228T2343157846896Z` and the more specific
+`20261228T2344005412213Z` in the same directory. The private control run
+`20261228T2345006849110Z` marks these failures as expected for the old code.
+
+| Input | Observation with the old readers |
+| --- | --- |
+| RAR4 and RAR5 including solid, Unicode CBR | The JPEG bytes, pixels and size match. A directory named `jpg` also appears as a page. |
+| Split RAR4 and RAR5 | Five copies of the same file name and an empty result. The split solid RAR5 sample works. |
+| CAB, TAR, 7z/CB7, ZIP/CBZ | Normal pages work, including Deflate64 and reverse order in a solid 7z. |
+| Compressed TAR, split 7z | No pages in tar.gz, tar.bz2 or tar.xz. The reader rejects the first 7z part. |
+| Encrypted RAR4, RAR5 and 7z | No page data returned. No password support. |
+| TAR containing a CBZ | Listed as a nested archive. Opening embedded books recursively is outside the existing interface. |

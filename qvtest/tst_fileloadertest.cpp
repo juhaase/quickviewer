@@ -96,6 +96,96 @@ private Q_SLOTS:
     void rejectInvalidRar();
     void rejectInvalid7z();
     void solidArchive();
+    void compatibility_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<QString>("format");
+        auto row = [](const char *name, const char *format) {
+            QTest::newRow(name) << QString::fromUtf8(name) << QString::fromLatin1(format);
+        };
+        for (auto file : {"Rar.rar", "Rar.solid.rar", "Rar5.rar", "Rar5.solid.rar",
+                          "Rar.multi.part01.rar", "Rar.multi.solid.part01.rar", "Rar5.multi.part01.rar",
+                          "書籍.cbr"})
+            row(file, "rar");
+        row("image.cab", "cab");
+        row("image.tar", "tar");
+        row("image.tar.gz", "tgz");
+        row("image.tar.bz2", "tbz2");
+        row("image.tar.xz", "txz");
+        row("pages.cbz", "zip");
+        row("pages.cb7", "7z");
+        row("pages.7z.001", "001");
+        row("nested.tar", "tar");
+        row("7Zip.encryptedFiles.7z", "7z");
+        row("Rar.encrypted_filesAndHeader.rar", "rar");
+        row("Rar5.encrypted_filesAndHeader.rar", "rar");
+    }
+
+    void compatibility()
+    {
+        QFETCH(QString, file);
+        QFETCH(QString, format);
+        const QDir fixtures(qEnvironmentVariable("QV_TEST_ARCHIVES"));
+        if (!qEnvironmentVariableIsSet("QV_TEST_ARCHIVES"))
+            QSKIP("Use scripts/test-windows.ps1 for the extended archive corpus");
+        const auto path = fixtures.filePath(file);
+        QVERIFY(QFile::exists(path));
+        QMutex mutex;
+        std::unique_ptr<IFileLoader> loader;
+        if (format == "rar")
+            loader.reset(new FileLoaderRarArchive(nullptr, path));
+        else
+            loader.reset(new FileLoader7zArchive(nullptr, path, format, true));
+        const auto pages = loader->contents();
+        if (file.contains(".encrypted")) {
+            for (const auto &page : pages)
+                QVERIFY(loader->getFile(page, mutex).isEmpty());
+            return;
+        }
+        QEXPECT_FAIL("pages.7z.001", "Legacy reader cannot open split 7z", Abort);
+        QVERIFY(loader->isValid());
+        if (file == "nested.tar") {
+            QCOMPARE(loader->subArchives(), QStringList{"pages.cbz"});
+            QVERIFY(pages.isEmpty());
+            return;
+        }
+        if (file.startsWith("pages.")) {
+            QCOMPARE(pages.size(), 12);
+            const auto first = loader->getFile(pages.first(), mutex);
+            QVERIFY(!QImage::fromData(first).isNull());
+            QVERIFY(!QImage::fromData(loader->getFile(pages.last(), mutex)).isNull());
+            QCOMPARE(loader->getFile(pages.first(), mutex), first);
+            return;
+        }
+        const auto images = pages.filter("test.jpg");
+        if (file.startsWith("image.tar."))
+            QEXPECT_FAIL("", "Legacy reader lists no images in compressed TAR", Abort);
+        QVERIFY(!images.isEmpty());
+        const auto page = images.first();
+        QVERIFY(page.endsWith("test.jpg"));
+        QFile original(fixtures.filePath("test.jpg"));
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        const auto jpeg = original.readAll();
+        const auto bytes = loader->getFile(page, mutex);
+        QEXPECT_FAIL("Rar.multi.part01.rar", "Legacy reader returns empty split page", Abort);
+        QEXPECT_FAIL("Rar5.multi.part01.rar", "Legacy reader returns empty split page", Abort);
+        QCOMPARE(bytes.size(), jpeg.size());
+        QCOMPARE(bytes, jpeg);
+        const auto decoded = QImage::fromData(bytes);
+        QVERIFY(!decoded.isNull());
+        QCOMPARE(decoded, QImage::fromData(jpeg));
+        QCOMPARE(loader->getFileSize(page), quint64(jpeg.size()));
+        QVERIFY(loader->getFileModified(page).isValid());
+        if (file.startsWith("image.tar"))
+            QCOMPARE(loader->getFileModified(page).toUTC(),
+                     QDateTime(QDate(2020, 6, 11), QTime(12, 0), QTimeZone::UTC));
+        QVERIFY(loader->getFile("missing.jpg", mutex).isEmpty());
+        QCOMPARE(loader->getFile(page, mutex), jpeg);
+        if (format == "rar" && !file.contains(".multi."))
+            QEXPECT_FAIL("", "Legacy reader exposes a folder named jpg as a page", Abort);
+        QCOMPARE(pages.size(), 1);
+    }
+
     void archiveTimes()
     {
         FileLoader7zArchive book(nullptr, DATAPATH "pages.7z", "7z", true);

@@ -306,6 +306,11 @@ try {
     foreach ($rar in '7za433_rar.rar', '7za433_rar4.rar') {
         Add-RunInput "loader/$rar" "$root/Qt7z/Qt7z/p7zip/check/test/$rar"
     }
+    $archiveTests = "$runDir/archive-tests"
+    & "$PSScriptRoot/prepare-archive-fixtures.ps1" -Destination $archiveTests
+    foreach ($file in Get-ChildItem -LiteralPath $archiveTests -File) {
+        Add-RunInput "loader/$($file.Name)" $file.FullName
+    }
     $suites = [ordered]@{ fileloadertest = 'qvtest' }
     $optional = [ordered]@{ jpegxl = 'jxl'; heif = 'heif' }
     foreach ($suite in $optional.Keys) {
@@ -331,6 +336,7 @@ try {
         PATH = "$bin;$qtBin;$env:SystemRoot\System32;$env:SystemRoot"
         QT_PLUGIN_PATH = $bin
         QV_TEST_BIN = $bin
+        QV_TEST_ARCHIVES = $archiveTests
         QV_TEST_JXL_ENABLED = [int]('jxl' -notin $disabled)
         QV_TEST_HEIF_ENABLED = [int]('heif' -notin $disabled)
     }
