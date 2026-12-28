@@ -77,5 +77,8 @@ int main(int argc, char *argv[])
         }
         result = app.exec();
     }
+    // Detached directory reads can still use the application settings and
+    // image plugins. Finish them after the window and named pipe have closed.
+    QThreadPool::globalInstance()->waitForDone();
     return result;
 }

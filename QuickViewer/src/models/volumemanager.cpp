@@ -20,7 +20,7 @@ static ImageContent pathThrough(ImageContent ic) { return ic; }
 VolumeManager::VolumeManager(QObject *parent, IFileLoader* loader, PageManager* pageManager)
     : QObject(parent)
     , m_cnt(0)
-    , m_imageCache(qApp->MaxImagesCache())
+    , m_imageCache(qApp->MaxImagesCache(), loader->isArchive())
     , m_loader(loader)
     , m_cacheMode(CacheMode::Normal)
     , m_pageManager(pageManager)
@@ -59,69 +59,65 @@ void VolumeManager::on_enmumerated()
     // foreach(const QString& fl, m_filelist) {
     //     m_imageMetadataList << QvImageMetadata(this, fl);
     // }
-    m_imageCache.insert(m_filelist.indexOf(m_subfilename), QtConcurrent::run(pathThrough, m_currentCacheSync));
+    m_imageCache.insert(m_subfilename, QtConcurrent::run(pathThrough, m_currentCacheSync));
     findImageByName(m_subfilename);
     setCacheMode(VolumeManager::Normal);
     on_ready();
     m_pageManager->on_pageEnumerated();
 }
 
-// #ifdef Q_OS_WIN
-// #include <Shlwapi.h>
-
-// static bool fileNameDescendingLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
-// {
-//     std::wstring ss1(m1.filename().toStdWString());
-//     std::wstring ss2(m2.filename().toStdWString());
-//     return ::StrCmpLogicalW(ss1.c_str(), ss2.c_str()) > 0;
-// }
-// #else
-
-// static bool fileNameDescendingLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
-// {
-//     return m1.filename() > m2.filename();
-// }
-
-// #endif
-
-static bool fileNameDescendingLessThan(const QString& m1, const QString& m2)
+static void sortImages(QStringList &files, const QHash<QString, FileLoaderDirectory::Version> &versions,
+                       qvEnums::ImageSortBy order)
 {
-    QCollator col;col.setNumericMode(true);
-    return col.compare(m1, m2) < 0;
+    QCollator collator;
+    collator.setNumericMode(true);
+    std::stable_sort(files.begin(), files.end(), [&](const QString &left, const QString &right) {
+        switch (order) {
+        case qvEnums::SortByFileName: return collator.compare(left, right) < 0;
+        case qvEnums::SortByFileNameDescending: return collator.compare(left, right) > 0;
+        case qvEnums::SortByFileSize: return versions.value(left).first < versions.value(right).first;
+        case qvEnums::SortByFileSizeDescending: return versions.value(left).first > versions.value(right).first;
+        case qvEnums::SortByModifiedTime: return versions.value(left).second < versions.value(right).second;
+        case qvEnums::SortByModifiedTimeDescending: return versions.value(left).second > versions.value(right).second;
+        }
+        return false;
+    });
 }
 
-static bool fileNameDescendingGreaterThan(const QString& m1, const QString& m2)
+VolumeManager::Listing VolumeManager::scanFolder(QString root, bool recursive, qvEnums::ImageSortBy order)
 {
-    QCollator col;col.setNumericMode(true);
-    return col.compare(m1, m2) > 0;
+    auto listing = FileLoaderDirectory::scan(root, recursive);
+    sortImages(listing.images, listing.versions, order);
+    return listing;
 }
 
-static bool fileSizeLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
+bool VolumeManager::updateFolder(Listing listing, const QSet<QString> &dirty)
 {
-    QvImageMetadata& mm1 = const_cast<QvImageMetadata&>(m1);
-    QvImageMetadata& mm2 = const_cast<QvImageMetadata&>(m2);
-    return mm1.getFileSize() < mm2.getFileSize();
-}
-static bool fileSizeDescendingLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
-{
-    QvImageMetadata& mm1 = const_cast<QvImageMetadata&>(m1);
-    QvImageMetadata& mm2 = const_cast<QvImageMetadata&>(m2);
-    return mm1.getFileSize() > mm2.getFileSize();
-}
-static bool modifiedTimeLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
-{
-    QvImageMetadata& mm1 = const_cast<QvImageMetadata&>(m1);
-    QvImageMetadata& mm2 = const_cast<QvImageMetadata&>(m2);
-    return mm1.getMTime() < mm2.getMTime();
-}
-static bool modifiedTimeDescendingLessThan(const QvImageMetadata& m1, const QvImageMetadata& m2)
-{
-    QvImageMetadata& mm1 = const_cast<QvImageMetadata&>(m1);
-    QvImageMetadata& mm2 = const_cast<QvImageMetadata&>(m2);
-    return mm1.getMTime() > mm2.getMTime();
-}
+    auto *folder = directory();
+    const auto &old = folder->listing();
+    bool changed = !dirty.isEmpty() || m_filelist != listing.images;
+    for (const auto &name : m_imageCache.keys()) {
+        if (dirty.contains(name) || !listing.versions.contains(name)
+                || old.versions.value(name) != listing.versions.value(name)) {
+            m_imageCache.remove(name);
+            changed = true;
+        }
+    }
 
-
+    if (!m_randomfilelist.isEmpty()) {
+        m_randomfilelist.removeIf([&](const QString &name) { return !listing.versions.contains(name); });
+        for (const auto &name : std::as_const(listing.images))
+            if (!old.versions.contains(name))
+                m_randomfilelist.append(name);
+    }
+    m_filelist = listing.images;
+    if (m_filelist.isEmpty()) {
+        m_cnt = 0;
+        m_currentCache = {};
+    }
+    folder->setListing(std::move(listing));
+    return changed;
+}
 
 void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
 {
@@ -131,29 +127,20 @@ void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
 
 void VolumeManager::sortForReady(qvEnums::ImageSortBy sortBy)
 {
-    m_imageMetadataList.clear();
-    foreach(const QString& fl, m_filelist) {
-        m_imageMetadataList << QvImageMetadata(this, fl);
-    }
-    switch(sortBy) {
-    case qvEnums::SortByFileName:
-        std::sort(m_filelist.begin(), m_filelist.end(), fileNameDescendingLessThan);
-        break;
-    case qvEnums::SortByFileNameDescending:
-        std::sort(m_filelist.begin(), m_filelist.end(), fileNameDescendingGreaterThan);
-        break;
-    case qvEnums::SortByFileSize:
-        std::stable_sort(m_imageMetadataList.begin(), m_imageMetadataList.end(), fileSizeLessThan);
-        break;
-    case qvEnums::SortByFileSizeDescending:
-        std::stable_sort(m_imageMetadataList.begin(), m_imageMetadataList.end(), fileSizeDescendingLessThan);
-        break;
-    case qvEnums::SortByModifiedTime:
-        std::stable_sort(m_imageMetadataList.begin(), m_imageMetadataList.end(), modifiedTimeLessThan);
-        break;
-    case qvEnums::SortByModifiedTimeDescending:
-        std::stable_sort(m_imageMetadataList.begin(), m_imageMetadataList.end(), modifiedTimeDescendingLessThan);
-        break;
+    if (auto *folder = directory()) {
+        sortImages(m_filelist, folder->listing().versions, sortBy);
+    } else {
+        QHash<QString, FileLoaderDirectory::Version> versions;
+        if (sortBy != qvEnums::SortByFileName && sortBy != qvEnums::SortByFileNameDescending) {
+            for (const auto &name : std::as_const(m_filelist)) {
+                QvImageMetadata image(this, name);
+                if (sortBy == qvEnums::SortByFileSize || sortBy == qvEnums::SortByFileSizeDescending)
+                    versions[name].first = image.getFileSize();
+                else
+                    versions[name].second = image.getMTime().toMSecsSinceEpoch();
+            }
+        }
+        sortImages(m_filelist, versions, sortBy);
     }
     m_cnt = 0;
     m_imageCache.clear();
@@ -183,24 +170,21 @@ void VolumeManager::stopSlideShow()
     on_ready();
 }
 
-QString VolumeManager::getIndexedFileName(int idx) {
-    if(idx < 0 || idx >= m_filelist.size())
-        return "";
-    if(!m_randomfilelist.isEmpty())
-        return m_randomfilelist[idx];
-    if(qApp->ImageSortBy() == qvEnums::SortByFileName
-        || qApp->ImageSortBy() == qvEnums::SortByFileNameDescending)
-        return m_filelist[idx];
-    else
-        return m_imageMetadataList[idx].filename();
+QString VolumeManager::getIndexedFileName(int idx) const
+{
+    return (m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist).value(idx);
 }
 
+int VolumeManager::indexOf(const QString &name) const
+{
+    return (m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist).indexOf(QDir::toNativeSeparators(name));
+}
 
 void VolumeManager::on_ready(QSize viewport)
 {
     if(!m_enumerated)
         enumerate();
-    if(m_cnt < 0 || m_cnt >= m_filelist.size() || m_loader->contents().size()==0)
+    if(m_cnt < 0 || m_cnt >= m_filelist.size())
         return;
 
 //    qDebug() << "on_ready: m_cnt" << m_cnt;
@@ -245,8 +229,9 @@ void VolumeManager::on_ready(QSize viewport)
             int cnt = m_cnt+of;
             if(cnt < 0 || cnt >= m_filelist.size())
                 continue;
-            ImageContent ic = futureLoadImageFromFileVolume(this, m_filelist[cnt], QSize());
-            m_imageCache.insert(cnt, QtConcurrent::run(pathThrough, ic));
+            const auto name = getIndexedFileName(cnt);
+            ImageContent ic = futureLoadImageFromFileVolume(this, name, QSize());
+            m_imageCache.insert(name, QtConcurrent::run(pathThrough, ic));
         }
         return;
     default:
@@ -262,42 +247,51 @@ void VolumeManager::on_ready(QSize viewport)
         int cnt = m_cnt+of;
         if(cnt < 0 || cnt >= m_filelist.size())
             continue;
+        const auto name = getIndexedFileName(cnt);
 #ifdef QV_VERIFY
         if (of == 0)
-            ViewerMetrics::recordPage(m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished());
+            ViewerMetrics::recordPage(m_imageCache.contains(name) && m_imageCache.object(name).isFinished());
 #endif
-        if (!viewport.isEmpty() && m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished()) {
-            ImageContent ic = m_imageCache.object(cnt).result();
-            if(ic.ImportSize.isValid()) {
-                QSize resized = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? viewport.transposed() : viewport;
-                resized.setWidth(ic.ImportSize.width()*resized.height()/ic.ImportSize.height());
+        if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.object(name).isFinished()) {
+            ImageContent ic = m_imageCache.object(name).result();
+            if (!ic.ImportSize.isEmpty()) {
+                const QSize target = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? viewport.transposed() : viewport;
+                const QSize resized = ic.ImportSize.scaled(target, Qt::KeepAspectRatio);
 
                 if(ic.ResizedImage.size() != resized && !ic.Image.isNull()) {
                     qDebug() << ic.ResizedImage.size() << resized;
-                    m_imageCache.insert(cnt, QtConcurrent::run(futureReizeImage, ic, viewport));
+                    m_imageCache.insert(name, QtConcurrent::run(futureReizeImage, ic, viewport));
                 }
             }
         }
-        if(m_imageCache.checkShouldBeInserted(cnt)) {
-//            qDebug() << "on_ready()" << m_filelist[cnt];
-            m_imageCache.insertNoChecked(cnt, QtConcurrent::run(
-                 futureLoadImageFromFileVolume,
-                 this,
-                 getIndexedFileName(cnt),
-                 viewport)
-            );
-        }
+        if (m_imageCache.checkShouldBeInserted(name))
+            m_imageCache.insertNoChecked(name, loadImage(name, viewport));
     }
-    m_currentCache = m_imageCache.object(m_cnt);
+    const auto name = getIndexedFileName(m_cnt);
+    if (!m_imageCache.contains(name))
+        m_imageCache.insert(name, loadImage(name, viewport));
+    m_currentCache = m_imageCache.object(name);
 }
 
 const ImageContent VolumeManager::getIndexedImageContent(int idx)
 {
-//    future_image cache = m_imageCache[idx];
-    future_image& cache = m_imageCache.object(idx);
-//    if(!cache.isFinished())
-//        cache.waitForFinished();
-    return cache.result();
+    const auto name = getIndexedFileName(idx);
+    if (name.isEmpty())
+        return {};
+    if (auto *folder = directory()) {
+        // Navigation can beat the filesystem notification, including when
+        // the old pixels are already in the prefetch cache.
+        const QFileInfo info(getPathByFileName(name));
+        if (!info.isFile()) {
+            m_imageCache.remove(name);
+            return {};
+        }
+        if (folder->listing().versions.value(name) != FileLoaderDirectory::version(info))
+            m_imageCache.remove(name);
+    }
+    if (!m_imageCache.contains(name))
+        m_imageCache.insert(name, loadImage(name, {}));
+    return m_imageCache.object(name).result();
 }
 
 void VolumeManager::moveToThread(QThread *targetThread)
@@ -309,7 +303,7 @@ void VolumeManager::moveToThread(QThread *targetThread)
 bool VolumeManager::nextPage()
 {
 //    qDebug() << "nextPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
-    if(m_cnt >= m_filelist.size() || m_loader->contents().size()==0)
+    if(m_cnt >= m_filelist.size() - 1)
         return false;
     m_cnt++;
     on_ready();
@@ -319,7 +313,7 @@ bool VolumeManager::nextPage()
 bool VolumeManager::prevPage()
 {
 //    qDebug() << "prevPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
-    if(m_cnt <= 0 || m_loader->contents().size()==0)
+    if(m_cnt <= 0 || m_filelist.isEmpty())
         return false;
     m_cnt--;
     on_ready();
@@ -328,10 +322,10 @@ bool VolumeManager::prevPage()
 
 bool VolumeManager::findPageByIndex(int idx)
 {
-    if(m_cnt == idx)
-        return true;
     if(idx < 0 || idx >= m_filelist.size())
         return false;
+    if(m_cnt == idx && m_imageCache.contains(getIndexedFileName(idx)))
+        return true;
     m_cnt = idx;
 //    bool result = findImageByIndex(idx);
     on_ready();
@@ -347,7 +341,7 @@ bool VolumeManager::findImageByIndex(int idx, QSize viewport) {
 }
 
 bool VolumeManager::findImageByName(QString name, QSize viewport) {
-    int idx = m_filelist.indexOf(QDir::toNativeSeparators(name));
+    int idx = indexOf(name);
     return findImageByIndex(idx, viewport);
 }
 
@@ -591,13 +585,10 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
 
 
 
-static ImageContent futureLoadImageFromFileVolumeImpl(VolumeManager* volume, QString path, QSize pageSize)
+static ImageContent decodeImage(const QString &path, QSize pageSize, const QByteArray &bytes)
 {
-//    qDebug() << "futureLoadImageFromFileVolume" << path << QThread::currentThread();
-
-    QByteArray bytes = volume->loadByteArrayByName(path);
-    if(bytes.isNull() || bytes.isEmpty())
-        return ImageContent();
+    if (bytes.isEmpty())
+        return ImageContent(path, 0);
     QString aformat = IFileLoader::isExifJpegImageFile(path) && IFileLoader::isImageFile("turbojpeg")
             ? TURBO_JPEG_FMT : QFileInfo(path.toLower()).suffix();
     // extention "png" might be a apng
@@ -611,10 +602,22 @@ static ImageContent futureLoadImageFromFileVolumeImpl(VolumeManager* volume, QSt
     return loadWithSpecifiedFormat(path, pageSize, bytes, aformat, 5);
 }
 
+VolumeManager::future_image VolumeManager::loadImage(const QString &name, QSize viewport)
+{
+    if (directory()) {
+        // No pointer back to the volume: an evicted read may finish after
+        // the folder has been refreshed or closed.
+        return QtConcurrent::run([file = getPathByFileName(name), name, viewport] {
+            return decodeImage(name, viewport, FileLoaderDirectory::readFile(file));
+        });
+    }
+    return QtConcurrent::run(futureLoadImageFromFileVolume, this, name, viewport);
+}
+
 ImageContent VolumeManager::futureLoadImageFromFileVolume(VolumeManager* volume, QString path, QSize pageSize)
 {
     QElapsedTimer et_load; et_load.start();
-    ImageContent ic = futureLoadImageFromFileVolumeImpl(volume, path, pageSize);
+    ImageContent ic = decodeImage(path, pageSize, volume->loadByteArrayByName(path));
     qint64 t_load = et_load.elapsed();
 
     qDebug() << "futureLoadImageFromFileVolume" << path << t_load << "ms, ResizedImage=" << !ic.ResizedImage.isNull();

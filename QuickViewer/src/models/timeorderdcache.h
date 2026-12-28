@@ -47,8 +47,9 @@ public:
     int size() const { return m_cache.size(); }
     int count() const { return m_cache.size(); }
     bool empty() const { return m_cache.empty(); }
-    bool contains(Key& key) const {return m_newerOrders.contains(key); }
-    T& object(Key &key) { return m_cache[key]; }
+    bool contains(const Key &key) const { return m_cache.contains(key); }
+    T& object(const Key &key) { return m_cache[key]; }
+    QList<Key> keys() const { return m_newerOrders; }
     void clear() {
         foreach(const Key& key, m_cache.keys()) {
             trash(m_cache.take(key));
@@ -81,11 +82,17 @@ template <typename Key, class T>
 class TimeOrderdCacheFuture : public TimeOrderdCache<Key, QFuture<T> >
 {
 public:
-     TimeOrderdCacheFuture(int maxsize=30)
-         : TimeOrderdCache<Key, QFuture<T> >(maxsize){}
-    void trash(QFuture<T> oldest) {
-        oldest.result();
+     TimeOrderdCacheFuture(int maxsize, bool waitOnEviction)
+        : TimeOrderdCache<Key, QFuture<T>>(maxsize), m_waitOnEviction(waitOnEviction) {}
+    void trash(QFuture<T> oldest) override {
+        // Archive jobs use the volume's shared reader. Directory jobs
+        // own their paths and can finish without holding up navigation.
+        if (m_waitOnEviction)
+            oldest.waitForFinished();
     }
+
+private:
+    bool m_waitOnEviction;
 };
 
 
