@@ -488,19 +488,11 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
         QImage src;
         ImageContent ic(path, bytes.length());
         {
-            QImage tmp;
-            // QImage processing sometimes fails
-            for(int count = 1; ; count++) {
-                tmp = reader.read();
-                if(!tmp.isNull()) break;
-                qDebug() << "[0]" << path << tmp << count;
-                // These decoders cannot recover by rereading the same buffer.
-                if(count >= 100 || aformat.startsWith("tif") || aformat == "jxl"
-                   || aformat == "heic" || aformat == "heif" || aformat == "avif")
-                    return ic;
-//                if(count >= 100) return ImageContent(path);
-                QThread::currentThread()->usleep(40000);
-            }
+            // The input is a complete in-memory snapshot. Retrying a failed
+            // decoder cannot supply missing bytes and holds up prefetch and exit.
+            const QImage tmp = reader.read();
+            if (tmp.isNull())
+                return ic;
             if(baseSize.isEmpty())
                 baseSize = loadingSize = tmp.size();
             src = QZimg::toPackedImage(tmp);

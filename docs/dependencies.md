@@ -293,3 +293,23 @@ bicubic edge checks. The corrected bridge passed
 `zimg-fixed/runs/20261228T1737240614179Z` retained both bicubic hashes,
 the three adjustment hashes, the 18 decoded images and the shortcut map.
 Only the RGB Spline16 check differed in this fixture set.
+
+## Desktop integration
+
+### Invalid file next to a forwarded image
+
+The separate file handoff trial closes its main window as soon as the
+forwarded page has painted. In `zimg-fixed/runs/20261228T1744259299365Z`,
+`20261228T1745293332245Z` and `20261228T1745550674786Z`, the process
+continued for about 4.6 seconds after the window closed. A probe of the
+named pipe alone in `check-pipe-20261228T1746525034538Z` did not show
+this delay. The viewer had queued the adjacent truncated JPEG for prefetch.
+
+The direct regression in `zimg-fixed/runs/20261228T1748253705962Z` recorded
+100 failed reads and 4,615 ms spent on one immutable buffer. Stop after the
+first failed decode. In `zimg-fixed/runs/20261228T1749084983395Z` the same
+test took under 1 ms and the handoff process exited 66 ms after close.
+The timeout assertion is deliberately generous to allow normal scheduling
+variation. It detects the previous forced sleep of at least 3.96 seconds.
+The staged runtime check in `zimg-fixed/runs/20261228T1749390679666Z`
+exited 60 ms after close.

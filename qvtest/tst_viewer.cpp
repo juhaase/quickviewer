@@ -349,6 +349,18 @@ private slots:
         }
     }
 
+    void truncatedJpeg()
+    {
+        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, root() + "/fixtures"), nullptr);
+        QElapsedTimer clock;
+        clock.start();
+        const auto result = VolumeManager::futureLoadImageFromFileVolume(&volume, "incomplete.jpg", {});
+        QVERIFY(result.FileLength > 0);
+        QVERIFY(result.Image.isNull());
+        // The former 100 retries slept for at least 3.96 seconds.
+        QVERIFY2(clock.elapsed() < 3000, "Invalid buffered image delayed the loader");
+    }
+
     void svgOptions()
     {
         const auto initial = qApp->HowToLoadSVG();
