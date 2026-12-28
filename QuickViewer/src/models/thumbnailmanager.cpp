@@ -12,19 +12,12 @@
 #include "volumemanager.h"
 #include "volumemanagerbuilder.h"
 
-QList<QByteArray> ThumbnailManager::st_supportedImageFormats;
-QStringList ThumbnailManager::st_jpegpegImageFormats;
-QStringList ThumbnailManager::st_heavyImageFormats;
-
 bool ThumbnailManager::isImageFile(QString path)
 {
-    if(st_supportedImageFormats.size() == 0) {
-        st_jpegpegImageFormats << "jpg" << "jpeg";
-        st_heavyImageFormats << "crw" << "cr2" << "arw" << "nef" << "raf" << "dng"; // heavy images
-        st_supportedImageFormats = QImageReader::supportedImageFormats();
-    }
+    // Cover workers can discover the first images simultaneously.
+    static const auto formats = QImageReader::supportedImageFormats();
     QString lower = path.toLower();
-    foreach(const QString& e, st_supportedImageFormats) {
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }
@@ -34,7 +27,8 @@ bool ThumbnailManager::isImageFile(QString path)
 bool ThumbnailManager::isJpegImageFile(QString path)
 {
     QString lower = path.toLower();
-    foreach(const QString& e, st_jpegpegImageFormats) {
+    static const QStringList formats = {"jpg", "jpeg"};
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }
@@ -44,7 +38,8 @@ bool ThumbnailManager::isJpegImageFile(QString path)
 bool ThumbnailManager::isHeavyImageFile(QString path)
 {
     QString lower = path.toLower();
-    foreach(const QString& e, st_heavyImageFormats) {
+    static const QStringList formats = {"crw", "cr2", "arw", "nef", "raf", "dng"};
+    for (const auto &e : formats) {
         if(lower.endsWith(e))
             return true;
     }
