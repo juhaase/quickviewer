@@ -126,7 +126,10 @@ codecs-disabled and packaged test runs with per-run logs and results.
 ### Windows x64 installer
 
 Build both image plugins as described above. Use a Qt 6 MSVC x64 developer
-shell with `windeployqt` and NSIS 3 on PATH. The packaging script uses the
+shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
+the binary SPDX files under `sbom/`. The packaging script compiles the
+application translations into the stage and includes the Qt notices for
+Base, SVG, Image Formats and Translations. It uses the
 MSVC redistributable DLLs from `VCToolsRedistDir` and the x64 7-Zip library
 and license from `Program Files\7-Zip`. The 1.3.0 release uses Qt 6.9.0,
 MSVC 2022, NSIS 3.12 and 7-Zip 26.06.
