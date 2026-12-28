@@ -35,12 +35,19 @@ void FileLoaderRarArchive::initialize()
 
 QByteArray FileLoaderRarArchive::getFile(QString name, QMutex& mutex)
 {
-    QByteArray bytes;
-    mutex.lock();
-    if(m_imageFileList.contains(name)) {
-        bytes = d->fileData(name);
-    }
-    mutex.unlock();
-    return bytes;
+    QMutexLocker lock(&mutex);
+    return m_imageFileList.contains(name) ? d->fileData(name) : QByteArray();
+}
+
+quint64 FileLoaderRarArchive::getFileSize(QString filename)
+{
+    const auto *info = d->getFileInfo(filename);
+    return info ? info->unpSize : 0;
+}
+
+QDateTime FileLoaderRarArchive::getFileModified(QString filename)
+{
+    const auto *info = d->getFileInfo(filename);
+    return info ? fromFileTime(info->fileTime) : QDateTime();
 }
 

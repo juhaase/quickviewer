@@ -150,6 +150,11 @@ void FileLoaderTest::rarEntries()
         QCOMPARE(QCryptographicHash::hash(rar.fileData(license), QCryptographicHash::Sha256).toHex(),
                  "2c3c3ef532828bcd42bb3127349625a25291ff5ae7e6f8d42e0fe9b5be836a99");
         QCOMPARE(rar.fileData(readme), text);
+        FileLoaderRarArchive loader(nullptr, rarSample(base));
+        QCOMPARE(loader.getFileSize(readme), quint64(text.size()));
+        QVERIFY(loader.getFileModified(readme).isValid());
+        QCOMPARE(loader.getFileSize("missing.jpg"), 0U);
+        QVERIFY(!loader.getFileModified("missing.jpg").isValid());
         QVERIFY(rar.fileData("missing.jpg").isEmpty());
     }
 }

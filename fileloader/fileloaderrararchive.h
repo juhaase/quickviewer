@@ -47,7 +47,9 @@ public:
      * @param mutex if the method needs to lock resource, must be use the mutex
      * @return file binary data
      */
-    QByteArray getFile(QString filename, QMutex& mutex);
+    QByteArray getFile(QString filename, QMutex& mutex) override;
+    quint64 getFileSize(QString filename) override;
+    QDateTime getFileModified(QString filename) override;
 
     /**
      * @brief getCacheMode

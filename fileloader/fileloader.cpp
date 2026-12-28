@@ -83,6 +83,13 @@ bool IFileLoader::caseInsensitiveLessThan(const QString &s1, const QString &s2)
 }
 #endif
 
+QDateTime IFileLoader::fromFileTime(quint64 ticks)
+{
+    // Both archive libraries report FILETIME in 100 ns ticks since 1601.
+    constexpr qint64 unixEpochMs = 11644473600000LL;
+    return ticks ? QDateTime::fromMSecsSinceEpoch(qint64(ticks / 10000) - unixEpochMs) : QDateTime();
+}
+
 quint64 IFileLoader::getFileSize(QString filename) {
     return 0;
 }
