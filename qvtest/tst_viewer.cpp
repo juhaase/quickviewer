@@ -9,6 +9,8 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
+#include <cmath>
 #include <QTest>
 #include <qt_windows.h>
 #include <psapi.h>
@@ -18,6 +20,9 @@
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
 #include "viewermetrics.h"
+#ifdef QV_WITH_LUMINOR
+#include "qluminor.h"
+#endif
 
 namespace {
 QString root()
@@ -361,6 +366,58 @@ private slots:
         QVERIFY(waitForPage(8, before, clock) >= 0);
         measurements["resizeMs"] = clock.nsecsElapsed() / 1e6;
     }
+
+#ifdef QV_WITH_LUMINOR
+    void adjustmentPixels()
+    {
+        QImage ramp(256, 17, QImage::Format_ARGB32);
+        for (int y = 0; y < ramp.height(); ++y)
+            for (int x = 0; x < ramp.width(); ++x)
+                ramp.setPixel(x, y, qRgba(x, 255 - x, y, x ^ 0x55));
+
+        QJsonObject hashes;
+        const auto check = [&](QString key, float brightness, float contrast, float gamma) {
+            const auto result = QLuminor::toLuminor(ramp, brightness, contrast, gamma);
+            QCOMPARE(result.size(), ramp.size());
+            QCOMPARE(result.format(), ramp.format());
+            for (int x = 0; x < ramp.width(); ++x) {
+                const auto color = result.pixelColor(x, 0);
+                const double level = ((x + brightness) / 255.0 - 0.5) * contrast + 0.5;
+                const int expected = int(255 * std::pow(qBound(0., level, 1.), 1. / gamma));
+                QVERIFY(qAbs(color.red() - expected) <= 1);
+                QCOMPARE(color.alpha(), x ^ 0x55);
+            }
+            const QByteArrayView pixels(reinterpret_cast<const char *>(result.constBits()), result.sizeInBytes());
+            hashes[key] = QString::fromLatin1(QCryptographicHash::hash(pixels, QCryptographicHash::Sha256).toHex());
+        };
+        check("brightness", 20, 1, 1);
+        check("contrast", 0, 0.75f, 1);
+        check("gamma", 0, 1, 2);
+        measurements["adjustments"] = hashes;
+    }
+
+    void adjustmentControls()
+    {
+        auto *toggle = action("actionShowRetouchWindow");
+        toggle->trigger();
+        QTRY_VERIFY(toggle->isChecked());
+        auto *reset = window->findChild<QPushButton *>("resetButton");
+        QVERIFY(reset);
+        QTRY_COMPARE(center(), pageColor(8));
+        for (const char *name : {"sliderBrightness", "sliderContrast", "sliderGamma"}) {
+            auto *slider = window->findChild<QSlider *>(name);
+            QVERIFY(slider);
+            QCOMPARE(slider->value(), 0);
+            slider->setValue(15);
+            QTRY_VERIFY(center() != pageColor(8));
+            reset->click();
+            QCOMPARE(slider->value(), 0);
+            QTRY_COMPARE(center(), pageColor(8));
+        }
+        toggle->trigger();
+        QTRY_VERIFY(!toggle->isChecked());
+    }
+#endif
 
     void exif()
     {
