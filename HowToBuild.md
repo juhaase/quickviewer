@@ -9,24 +9,33 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ## 1. Setup
 
-### Set up Qt
+### Set up the Windows x64 toolchain
 
-The Windows x64 build uses the MSVC edition of Qt 6. The pinned Windows
-kit includes Qt Base (qmake, Qt Test, SQLite and windeployqt), SVG, Image
-Formats, Tools and Translations. From the repository root in PowerShell
-7.4 or newer, use 7-Zip to install the verified archives locally.
+The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6 and NSIS.
+Use PowerShell 7.4 or newer and 7-Zip. Review the
+[tool versions and license links](docs/dependencies.md) before installing.
+From the repository root, run the installer once, then enter the environment
+in each new PowerShell session.
 
 ```powershell
-& ./scripts/install-windows-tools.ps1 -Component qt
-$env:PATH = "$PWD\build\tools\qt-6.12.1\bin;$env:PATH"
+& ./scripts/install-windows-tools.ps1
+& ./scripts/enter-windows.ps1
+Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe
 qmake.exe -query QT_VERSION
 ```
 
 The [kit manifest](scripts/windows-tools.json) pins the archives by SHA-256.
-The installer refuses to overwrite an existing kit. Use a matching x64 MSVC
-developer shell and a separate shadow build when changing Qt versions.
-An existing [Qt SDK](https://www.qt.io/download-open-source/) with these
-modules can also be used. Keep the Qt tools and DLLs from the same kit.
+These scripts keep versioned kits under `build/tools` and change only the
+current process environment. The installer keeps existing kits. Move a
+versioned directory aside to reinstall it from a fresh extraction. Use a
+separate shadow build after changing the compiler, SDK or Qt.
+
+Alternatively, in a configured MSVC 2022 or 2026 x64 developer prompt
+use a matching [Qt SDK](https://www.qt.io/download-open-source/) with Base
+(qmake, Qt Test, SQLite and windeployqt), SVG, Image Formats, Tools and
+Translations. To get just the pinned Qt kit, run
+`./scripts/install-windows-tools.ps1 -Component qt` and prepend
+`build\tools\qt-6.12.1\bin` to PATH. Keep tools and DLLs from the same kit.
 
 
 ### Set up the source
@@ -146,7 +155,7 @@ Pop-Location
 ```
 
 For local tool installations, pass `-MakeNSIS` with the full path to
-`makensis.exe`, `-RuntimeDir` with the x64 `Microsoft.VC143.CRT` folder, and
+`makensis.exe`, `-RuntimeDir` with the matching x64 `Microsoft.VC*.CRT` folder, and
 `-SevenZipDir` with the folder containing `7z.dll` and `License.txt`.
 The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to

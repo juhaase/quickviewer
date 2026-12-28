@@ -23,5 +23,56 @@
         "sha256": "5f757033000aba6f7e60b0886333c2baf8fd81b94be0f4d7bd48e4732b094612"
       }
     ]
+  },
+  "msvc": {
+    "version": "14.53.37101",
+    "archives": [
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/9e0f55bcd9ad58bbc71351076f7b541de01b170574a9afa68985475aff3678f3/Microsoft.VC.14.53.CRT.Headers.base.vsix",
+        "sha256": "9e0f55bcd9ad58bbc71351076f7b541de01b170574a9afa68985475aff3678f3"
+      },
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/c8e576595e76c04bbba7ebe3e37a8312ae16ec1280c368a8c0df650ed110366a/Microsoft.VC.14.53.CRT.Redist.X64.base.vsix",
+        "sha256": "c8e576595e76c04bbba7ebe3e37a8312ae16ec1280c368a8c0df650ed110366a"
+      },
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/17a851e9ebdc1bc96e6dc02c6d142e32f69f5b66391949b8d9360cfd55a4f278/Microsoft.VC.14.53.CRT.x64.Desktop.base.vsix",
+        "sha256": "17a851e9ebdc1bc96e6dc02c6d142e32f69f5b66391949b8d9360cfd55a4f278"
+      },
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/f03e9cdbf6dac5c3ee403c52d5cb0963b0a4fa1d893863e455215ce6ccdc4a4f/Microsoft.VC.14.53.CRT.x64.Store.base.vsix",
+        "sha256": "f03e9cdbf6dac5c3ee403c52d5cb0963b0a4fa1d893863e455215ce6ccdc4a4f"
+      },
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/94902af94dbd0571be8c7e8408c92b3db42cb4a6201722b04187c92f4144377b/Microsoft.VC.14.53.Tools.HostX64.TargetX64.base.vsix",
+        "sha256": "94902af94dbd0571be8c7e8408c92b3db42cb4a6201722b04187c92f4144377b"
+      },
+      {
+        "url": "https://download.visualstudio.microsoft.com/download/pr/445e601d-e571-4267-8470-4d36c88c1105/d21fe109603b75e240164d9e0c95a320eb620632301519673de57b7562ff65ff/Microsoft.VC.14.53.Tools.HostX64.TargetX64.Res.base.enu.vsix",
+        "sha256": "d21fe109603b75e240164d9e0c95a320eb620632301519673de57b7562ff65ff"
+      }
+    ]
+  },
+  "winsdk": {
+    "version": "10.0.28000.3231",
+    "archives": [
+      {
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp/10.0.28000.3231/microsoft.windows.sdk.cpp.10.0.28000.3231.nupkg",
+        "sha256": "bd4d044d4ebde9841fcb89572f803ecf617f13740c433a87a5c1bab6e275fece"
+      },
+      {
+        "url": "https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.cpp.x64/10.0.28000.3231/microsoft.windows.sdk.cpp.x64.10.0.28000.3231.nupkg",
+        "sha256": "283f33573d4a2208247400dec0a62b287d7f35777b4cd039ac09500ffc12b020"
+      }
+    ]
+  },
+  "nsis": {
+    "version": "3.13",
+    "archives": [
+      {
+        "url": "https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip",
+        "sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
+      }
+    ]
   }
 }
