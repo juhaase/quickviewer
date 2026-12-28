@@ -20,6 +20,12 @@
 #include "qzimg.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
+#include <QScopeGuard>
+#include <QSvgRenderer>
+#include <QTemporaryDir>
+#include "fileloaderdirectory.h"
+#include "optionsdialog.h"
+#include "volumemanager.h"
 #include "fileloader7zarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
@@ -288,6 +294,44 @@ private slots:
                 check(QString::number(filter), QZimg::scaled(source, half.size(), Qt::IgnoreAspectRatio, filter));
         }
         measurements["resizing"] = hashes;
+    }
+
+    void svgOptions()
+    {
+        const auto initial = qApp->HowToLoadSVG();
+        auto restore = qScopeGuard([&] { qApp->setHowToLoadSVG(initial); });
+        // Qt supports text. SVG Native targets the restricted icon subset.
+        const QByteArray svg =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"32\" viewBox=\"0 0 128 32\">"
+            "<rect width=\"32\" height=\"32\" fill=\"red\"/>"
+            "<text x=\"48\" y=\"24\" font-size=\"20\" fill=\"blue\">Qt</text></svg>";
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QVERIFY(writeBytes(directory.filePath("selection.svg"), svg));
+        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, directory.path()), nullptr);
+        OptionsDialog options(window);
+        auto *choice = options.findChild<QComboBox *>("comboBoxHowToLoadSVG");
+        QVERIFY(choice);
+        for (const QString &method : {QString("imageformat"), QString("qtsvg"), QString("svg-native-loader")}) {
+            choice->setCurrentText(method);
+            options.reflectResults();
+            QCOMPARE(qApp->HowToLoadSVG(), method);
+            const auto image = VolumeManager::futureLoadImageFromFileVolume(&volume, "selection.svg", {}).Image;
+            QVERIFY(!image.isNull());
+            QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));
+            if (method == "qtsvg") {
+                QImage expected(image.size(), QImage::Format_ARGB32);
+                expected.fill(Qt::transparent);
+                QPainter painter(&expected);
+                QSvgRenderer renderer(svg);
+                renderer.render(&painter);
+                painter.end();
+                QCOMPARE(image, expected);
+            }
+            QCOMPARE(image.pixelColor(image.width() - 1, image.height() - 1).alpha(), 0);
+        }
+        qApp->setHowToLoadSVG("qsvg");
+        QCOMPARE(qApp->HowToLoadSVG(), QString("qtsvg"));
     }
 
     void bitmapAndIconFormats()
