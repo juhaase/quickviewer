@@ -1,8 +1,11 @@
 # QuickViewer modernization plan
 
-**Status** — The [Windows baseline](../docs/baseline.md) and
-[verification procedure](../docs/verification.md) are available.
-Native Unix, macOS and real elevation checks need separate hosts.
+**Status** — Phases 0 and 1 are implemented for Windows x64. See the
+[baseline](../docs/baseline.md), [verification procedure](../docs/verification.md),
+[combined checks](../docs/dependencies.md#combined-windows-checks) and
+[paired measurements](../docs/dependencies.md#lower-load-comparison).
+The clean Windows deployment and real installer checks below are still open.
+Native Unix and macOS builds remain unverified.
 
 **Starting point** — `b69cb43` on `master`. This includes the Windows installer changes
 after the published 1.3.0 release (`d73c3b1`). Keep both available for comparison.
@@ -117,19 +120,23 @@ or commit, decision and test result. Include the binaries in the staged installe
 | Rendering and metadata | Check easyexif, ResizeHalf, zimg, Luminor, Halide runtime, SVG Native Viewer, local patches and architecture-specific binaries. Compare image output and adjustment controls. |
 | UI and integration | Review qactionmanager, qfullscreenframe, qlanguageselector, qnamedpipe, file associations and any remaining platform helpers. Check shortcuts, language switching, fullscreen and second-instance file opening. |
 
-- [ ] For each batch, compare the pinned revision with upstream and preserve
+- [x] For each batch, compare the pinned revision with upstream and preserve
   required fork patches. If the latest release is incompatible, test the upgrade
   path or a maintained replacement. Document any remaining pin, blocker and
   condition for revisiting it. Never silently treat an old fork as current.
-- [ ] Prefer repo-local SDKs and dependencies in `build/`. Keep downloads verified.
+- [x] Prefer repo-local SDKs and dependencies in `build/`. Keep downloads verified.
   Use fresh extraction and staging directories so retired DLLs cannot mask errors.
   Check x64 architecture, runtime linkage and Debug/Release compatibility.
-- [ ] Update the owning scripts, qmake conditions, DLL lists, license notices and
+- [x] Update the owning scripts, qmake conditions, DLL lists, license notices and
   build documentation together. Verify the [packaging script](../scripts/package-windows.ps1)
   deploys all required components and no unintended duplicate handlers.
-- [ ] Rebuild and run affected tests after each small change. Run the full suite,
+- [x] Rebuild and run affected tests after each small change. Run the full suite,
   packaged smoke test without developer paths, and baseline performance comparison
   after each batch. Isolate regressions before combining further updates.
+- [ ] Verify the packaged viewer on a fresh Windows system without development
+  tools or preinstalled Qt and codec SDKs. In particular, verify the
+  [Windows ICU dependency](../docs/dependencies.md#qt) on the oldest supported
+  version. See also the [installer scenarios](#6-validate-and-prepare-a-release).
 
 ## 2. Review the codebase and fix defects
 
