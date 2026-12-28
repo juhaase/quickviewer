@@ -29,6 +29,10 @@ win32:contains(CONFIG, qv_verify) {
     INCLUDEPATH += ../qvtest
     HEADERS += ../qvtest/viewermetrics.h
     SOURCES += ../qvtest/tst_viewer.cpp
+    INCLUDEPATH += ../AssociateFilesWithQuickViewer
+    HEADERS += ../AssociateFilesWithQuickViewer/fileassocdialog.h
+    SOURCES += ../AssociateFilesWithQuickViewer/fileassocdialog.cpp
+    FORMS += ../AssociateFilesWithQuickViewer/fileassocdialog.ui
 }
 TEMPLATE = app
 CONFIG += plugin

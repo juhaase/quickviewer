@@ -196,7 +196,7 @@ QString VolumeManager::getIndexedFileName(int idx) {
 }
 
 
-void VolumeManager::on_ready()
+void VolumeManager::on_ready(QSize viewport)
 {
     if(!m_enumerated)
         enumerate();
@@ -252,6 +252,12 @@ void VolumeManager::on_ready()
     default:
         break;
     }
+    // File opens supply a snapshot so a worker never queries a QWidget.
+    if (qApp->Effect() >= qvEnums::UsingFixedShader) {
+        viewport = {};
+    } else if (!viewport.isValid() && m_pageManager && QThread::currentThread() == qApp->thread()) {
+        viewport = m_pageManager->viewportSize();
+    }
     foreach (const int of, offsets) {
         int cnt = m_cnt+of;
         if(cnt < 0 || cnt >= m_filelist.size())
@@ -260,16 +266,15 @@ void VolumeManager::on_ready()
         if (of == 0)
             ViewerMetrics::recordPage(m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished());
 #endif
-        if(qApp->Effect() < qvEnums::UsingFixedShader && m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished() ) {
+        if (!viewport.isEmpty() && m_imageCache.contains(cnt) && m_imageCache.object(cnt).isFinished()) {
             ImageContent ic = m_imageCache.object(cnt).result();
             if(ic.ImportSize.isValid()) {
-                QSize pageSize = m_pageManager->viewportSize();
-                QSize resized = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? QSize(pageSize.height(), pageSize.width()) : pageSize;
+                QSize resized = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? viewport.transposed() : viewport;
                 resized.setWidth(ic.ImportSize.width()*resized.height()/ic.ImportSize.height());
 
                 if(ic.ResizedImage.size() != resized && !ic.Image.isNull()) {
                     qDebug() << ic.ResizedImage.size() << resized;
-                    m_imageCache.insert(cnt, QtConcurrent::run(futureReizeImage, ic, m_pageManager->viewportSize()));
+                    m_imageCache.insert(cnt, QtConcurrent::run(futureReizeImage, ic, viewport));
                 }
             }
         }
@@ -279,9 +284,7 @@ void VolumeManager::on_ready()
                  futureLoadImageFromFileVolume,
                  this,
                  getIndexedFileName(cnt),
-                 (m_pageManager && qApp->Effect() < qvEnums::UsingFixedShader)
-                     ? m_pageManager->viewportSize()
-                     : QSize())
+                 viewport)
             );
         }
     }
@@ -335,17 +338,17 @@ bool VolumeManager::findPageByIndex(int idx)
     return true;
 }
 
-bool VolumeManager::findImageByIndex(int idx) {
+bool VolumeManager::findImageByIndex(int idx, QSize viewport) {
     if(idx < 0 || idx >= m_filelist.size())
         return false;
     m_cnt = idx;
-    on_ready();
+    on_ready(viewport);
     return true;
 }
 
-bool VolumeManager::findImageByName(QString name) {
+bool VolumeManager::findImageByName(QString name, QSize viewport) {
     int idx = m_filelist.indexOf(QDir::toNativeSeparators(name));
-    return findImageByIndex(idx);
+    return findImageByIndex(idx, viewport);
 }
 
 QString VolumeManager::FullPathToVolumePath(QString path)
@@ -488,19 +491,11 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
         QImage src;
         ImageContent ic(path, bytes.length());
         {
-            QImage tmp;
-            // QImage processing sometimes fails
-            for(int count = 1; ; count++) {
-                tmp = reader.read();
-                if(!tmp.isNull()) break;
-                qDebug() << "[0]" << path << tmp << count;
-                // These decoders cannot recover by rereading the same buffer.
-                if(count >= 100 || aformat.startsWith("tif") || aformat == "jxl"
-                   || aformat == "heic" || aformat == "heif" || aformat == "avif")
-                    return ic;
-//                if(count >= 100) return ImageContent(path);
-                QThread::currentThread()->usleep(40000);
-            }
+            // The input is a complete in-memory snapshot. Retrying a failed
+            // decoder cannot supply missing bytes and holds up prefetch and exit.
+            const QImage tmp = reader.read();
+            if (tmp.isNull())
+                return ic;
             if(baseSize.isEmpty())
                 baseSize = loadingSize = tmp.size();
             src = QZimg::toPackedImage(tmp);

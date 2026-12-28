@@ -20,9 +20,11 @@
 #include "qzimg.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
+#include <QProcess>
 #include <QScopeGuard>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
+#include "fileassocdialog.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
 #include "volumemanager.h"
@@ -131,9 +133,39 @@ class ViewerTest : public QObject
             }
             QThread::usleep(250);
         }
+        window->grab().save("unexpected-page.png");
         qWarning() << "Expected page" << index << pageColor(index) << "got" << center()
-                   << window->windowTitle();
+                   << window->windowTitle() << "viewport" << view->viewport()->size()
+                   << "scene" << view->sceneRect() << "items" << view->scene()->items().size();
+        for (auto *item : view->scene()->items())
+            qWarning() << item->isVisible() << item->sceneBoundingRect();
         return -1;
+    }
+
+    void verifyFileHandoff()
+    {
+        QVERIFY(qApp->ProhibitMultipleRunning());
+        QVERIFY(qEnvironmentVariable("USERNAME").startsWith("QV-verify-"));
+        const auto forwarded = root() + QStringLiteral("/fixtures/\u6b21\u306e\u30da\u30fc\u30b8 07.png");
+        QVERIFY(QFile::copy(page(7), forwarded));
+        QProcess client;
+        client.setProgram(root() + "/QuickViewer.exe");
+        client.setArguments({QDir::toNativeSeparators(forwarded)});
+        client.setWorkingDirectory(root());
+        const int before = paints;
+        client.start();
+        QVERIFY2(client.waitForStarted(5000), qPrintable(client.errorString()));
+        if (!client.waitForFinished(10000)) {
+            client.kill();
+            client.waitForFinished(5000);
+            QFAIL("A second viewer remained open instead of forwarding its file");
+        }
+        QCOMPARE(client.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(client.exitCode(), 0);
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(waitForPage(7, before, clock) >= 0);
+        QVERIFY(window->windowTitle().contains(QFileInfo(forwarded).fileName()));
     }
 
 private slots:
@@ -320,6 +352,18 @@ private slots:
                 }
             }
         }
+    }
+
+    void truncatedJpeg()
+    {
+        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, root() + "/fixtures"), nullptr);
+        QElapsedTimer clock;
+        clock.start();
+        const auto result = VolumeManager::futureLoadImageFromFileVolume(&volume, "incomplete.jpg", {});
+        QVERIFY(result.FileLength > 0);
+        QVERIFY(result.Image.isNull());
+        // The former 100 retries slept for at least 3.96 seconds.
+        QVERIFY2(clock.elapsed() < 3000, "Invalid buffered image delayed the loader");
     }
 
     void svgOptions()
@@ -804,13 +848,88 @@ private slots:
         QCOMPARE(manager->catalogs().size(), count);
     }
 
+    void fileAssociations()
+    {
+        // Read only from this test directory. Never apply changes or invoke
+        // the administrator helper or Windows' default-apps panel.
+        const auto previous = FileAssocDialog::RegFormat;
+        FileAssocDialog::RegFormat = QSettings::IniFormat;
+        auto restore = qScopeGuard([&] { FileAssocDialog::RegFormat = previous; });
+        FileAssocDialog dialog;
+        dialog.on_allOn_triggered();
+        const auto selected = dialog.enumrateFormats();
+        QVERIFY(selected.contains("Jpeg") && selected.contains("Png"));
+        const auto plugins = QDir(qEnvironmentVariable("QV_TEST_BIN") + "/imageformats");
+        for (const QString &format : {QString("Jxl"), QString("Avif"), QString("Heic"), QString("Heif")}) {
+            const bool available = plugins.exists(format == "Jxl" ? "qjxl.dll" : "qheif.dll");
+            auto *box = dialog.findChild<QCheckBox *>("checkBox" + format);
+            QVERIFY(box);
+            QCOMPARE(box->isHidden(), !available);
+            QCOMPARE(selected.contains(format), available);
+        }
+        dialog.on_allOff_triggered();
+        QVERIFY(dialog.enumrateFormats().isEmpty());
+        const auto app = QDir::toNativeSeparators(root() + "/QuickViewer.exe");
+        QCOMPARE(dialog.getExecuteApplication(), "\"" + app + "\" \"%1\"");
+        const auto icon = QDir::toNativeSeparators(root() + "/iconengines/qv_jpeg.ico");
+        QCOMPARE(dialog.getIconPath("qv_jpeg.ico"), "\"" + icon + "\"");
+    }
+
+    void languageMenu()
+    {
+        auto *languages = window->findChild<QMenu *>("menuChange_Language");
+        auto *files = window->findChild<QMenu *>("menuFile");
+        auto *next = action("actionNextPage");
+        QVERIFY(languages && files && next);
+        const auto shortcuts = next->shortcuts();
+        const auto original = qApp->UiLanguage();
+        const auto choice = [languages](const QString &name) -> QAction * {
+            for (auto *item : languages->actions()) {
+                if (item->text() == name)
+                    return item;
+            }
+            return nullptr;
+        };
+        auto *initial = choice(original);
+        auto *english = choice("English");
+        auto *spanish = choice("Spanish");
+        QVERIFY2(initial && english && spanish, qPrintable(qApp->getTranslationPath()));
+        auto restore = qScopeGuard([&] { initial->trigger(); });
+        english->trigger();
+        QCOMPARE(qApp->UiLanguage(), QString("English"));
+        const auto originalTitle = files->title();
+        QVERIFY(!originalTitle.isEmpty());
+        spanish->trigger();
+        QCOMPARE(qApp->UiLanguage(), QString("Spanish"));
+        QVERIFY(spanish->isChecked() && !english->isChecked());
+        QCOMPARE(files->title(), QString("&Archivo"));
+        QVERIFY(files->title() != originalTitle);
+        QCOMPARE(next->shortcuts(), shortcuts);
+        english->trigger();
+        QCOMPARE(files->title(), originalTitle);
+        QVERIFY(english->isChecked() && !spanish->isChecked());
+        QCOMPARE(next->shortcuts(), shortcuts);
+    }
+
     void readingProgress()
     {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QString announced;
+        bool paintedBeforeVolume = false;
+        QObject observer;
+        connect(manager, &PageManager::volumeChanged, &observer,
+                [&](const QString &path) { announced = path; });
+        connect(manager, &PageManager::readyForPaint, &observer, [&] {
+            if (announced.isEmpty() || announced != manager->volumePath())
+                paintedBeforeVolume = true;
+        });
         QElapsedTimer clock;
         clock.start();
         const int before = paints;
         window->loadVolume(page(4));
         QVERIFY(waitForPage(4, before, clock) >= 0);
+        QVERIFY(!paintedBeforeVolume);
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(5));
         qApp->bookshelfManager()->save();
@@ -819,6 +938,29 @@ private slots:
         QVERIFY(loaded.contains(key));
         QCOMPARE(loaded.value(key).Current, 5);
         QCOMPARE(loaded.value(key).Pages, 20);
+
+        if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
+            verifyFileHandoff();
+    }
+
+    void supersededOpen()
+    {
+        // A cache hit must take precedence over a previous open whose
+        // result is still waiting for delivery on the UI thread.
+        QVERIFY(QDir().mkpath("fixtures/other"));
+        const auto other = root() + "/fixtures/other/late.png";
+        QVERIFY(QFile::copy(page(7), other));
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QSignalSpy changes(manager, &PageManager::volumeChanged);
+        window->loadVolume(other);
+        window->loadVolume(page(4));
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QCoreApplication::processEvents();
+        QCOMPARE(changes.size(), 1);
+        QCOMPARE(manager->currentPage(), 4);
+        QCOMPARE(center(), pageColor(4));
+        QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
     }
 
     void cleanupTestCase()
@@ -834,7 +976,10 @@ static void startVerification()
         if (qEnvironmentVariable("QV_TEST_VIEWER") != root() || QDir::currentPath() != root())
             qFatal("Run only in a disposable verification directory");
         ViewerTest test;
-        const int status = QTest::qExec(&test, QStringList{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"});
+        QStringList args{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"};
+        if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
+            args << "fixtures" << "readingProgress";
+        const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);
         QApplication::closeAllWindows();
         writeBytes("closed.json", QJsonDocument(processSample()).toJson());

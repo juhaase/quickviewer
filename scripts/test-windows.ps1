@@ -10,6 +10,7 @@ param(
     [switch]$WithoutHeif,
     [string]$RuntimeDir,
     [ValidateRange(0,100)][int]$ViewerRuns = 0,
+    [ValidateRange(1,100)][int]$RoutingRuns = 1,
     [ValidateRange(1,100)][int]$NavigationCycles = 1,
     [string]$WorkloadDir,
     [string]$ReferenceRun,
@@ -20,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 $disabled = @()
 if ($WithoutCodecs -or $WithoutJxl) { $disabled += 'jxl' }
 if ($WithoutCodecs -or $WithoutHeif) { $disabled += 'heif' }
-if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1)) {
+if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1 -or $RoutingRuns -ne 1)) {
     throw 'Set -ViewerRuns to a positive count for viewer workloads.'
 }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
@@ -178,6 +179,29 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     $profile = (New-Item -ItemType Directory "$runDir/$Name").FullName
     Copy-Item -LiteralPath $Driver -Destination $profile
     Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
+    # Reproduce the app-local translation layout, using the deployed
+    # catalogs when testing a stage and the repo catalogs for a developer build.
+    $catalogs = if (Test-Path "$($Environment.QV_TEST_BIN)/Qt6Core.dll") {
+        "$($Environment.QV_TEST_BIN)/translations"
+    } else {
+        "$root/QuickViewer/translations"
+    }
+    $translations = (New-Item -ItemType Directory "$profile/translations").FullName
+    foreach ($file in 'languages.ini','quickviewer_es.qm','quickviewer_en.qm') {
+        Copy-Item -LiteralPath "$catalogs/$file" -Destination $translations
+        if ($Name -in 'viewer-1', 'viewer-reference-1') {
+            Add-RunInput "fixtures/$Name/translations/$file" "$translations/$file"
+        }
+    }
+    # The Windows transport uses USERNAME to build its pipe name.
+    $Environment = $Environment.Clone()
+    $Environment.QV_TEST_HANDOFF = '0'
+    if ($Name -like 'viewer-routing*') {
+        $Environment.USERNAME = "QV-verify-$([guid]::NewGuid())"
+        $Environment.QV_TEST_HANDOFF = '1'
+        Copy-Item -LiteralPath "$($Environment.QV_TEST_BIN)/QuickViewer.exe" -Destination $profile
+        Set-Content -LiteralPath "$profile/quickviewer.ini" -Encoding utf8 -Value "[File]`nProhibitMultipleRunning=true`n[View]`nTopWindowWhenRunWithAssoc=false"
+    }
     $Environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
     $launch = (New-Item -ItemType Directory "$profile/launch").FullName
     Copy-Item "$runDir/start.png" $launch
@@ -328,6 +352,11 @@ try {
             if ($ReferenceRun -and $i % 2 -eq 0) {
                 Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
+        }
+        # The pipe listener holds a global worker. Keep this trial separate
+        # from timed launches and from the catalog worker drain assertion.
+        for ($i = 1; $i -le $RoutingRuns; $i++) {
+            Invoke-ViewerTrial "viewer-routing-$i" "$buildPath/bin/tst_viewer.exe" $environment "routing-$i"
         }
     }
     $run.result = 'passed'

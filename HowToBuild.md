@@ -93,7 +93,7 @@ image reader. It accepts both bare codestreams and JPEG XL containers. The
 viewer displays 8-bit sRGB with alpha, including when the source has higher
 bit depth. The plugin does not encode files.
 
-For **Windows x64**, use Qt 6 and MSVC (tested with Qt 6.9.0 and MSVC 2022).
+For **Windows x64**, use the [Qt and MSVC kit](#set-up-the-windows-x64-toolchain).
 Before running qmake, run this once from the repository root in PowerShell.
 
 ```powershell
@@ -135,7 +135,7 @@ The optional `qheif` plugin reads HEVC and AV1 images through
 image of a collection and plays image sequences through Qt's movie reader.
 The viewer uses 8-bit sRGB output with transparency. The plugin is read-only.
 
-For **Windows x64**, use Qt 6 and MSVC (tested with Qt 6.9.0 and MSVC 2022).
+For **Windows x64**, use the [Qt and MSVC kit](#set-up-the-windows-x64-toolchain).
 Run this in PowerShell from the repository root before running qmake.
 Omit `-WithTestImages` to skip downloading the test images.
 
@@ -148,8 +148,9 @@ conda-forge packages into `build/deps/libheif`. It includes libde265 for HEVC
 and dav1d and libaom for AV1. No Conda installation or Windows codec extensions
 are required. Rerun qmake on `QVproject.pro` and rebuild. Keep
 `bin/imageformats/qheif.dll`, the codec DLLs beside `QuickViewer.exe`, and
-`bin/licenses/libheif` together when deploying. The Windows packaging step
-uses the older external AVIF plugin only when building without `qheif`.
+`bin/licenses/libheif` together when deploying. The Windows packaging script
+requires both optional plugins. Only the legacy qmake install target looks
+for an external AVIF plugin when building without `qheif`.
 
 On Unix, qmake uses pkg-config to detect libheif 1.23.7 or later. Install its
 HEVC and AV1 decoders as well. Without the SDK, the build skips `qheif`.

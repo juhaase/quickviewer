@@ -112,7 +112,7 @@ VolumeManager* VolumeManagerBuilder::buildAsync(QString path, PageManager* manag
     return builder.build(onlyCover);
 }
 
-VolumeManager *VolumeManagerBuilder::buildForAssoc()
+VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport)
 {
     QDir dir(QDir::toNativeSeparators(Path));
     dir.cdUp();
@@ -129,11 +129,11 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc()
         return m_volumeManager = nullptr;
     }
 
-    // load the image
-    // Ic = m_volumeManager->getImageBeforeEnmumerate(m_subfilename);
-    // m_volumeManager->findImageByName(m_subfilename);
     m_volumeManager->enumerate();
-    m_volumeManager->findImageByName(m_subfilename);
+    if (!m_volumeManager->findImageByName(m_subfilename, viewport)) {
+        delete m_volumeManager;
+        return m_volumeManager = nullptr;
+    }
     Ic = m_volumeManager->currentImage();
 
     return m_volumeManager;

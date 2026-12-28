@@ -101,12 +101,12 @@ public:
     /**
      * @brief Move to the file corresponding to the idx value specified in the file list(Max is size()-1)
      */
-    bool findImageByIndex(int idx);
+    bool findImageByIndex(int idx, QSize viewport = {});
 
     /**
      * @brief Move to the file corresponding to the file name specified in the current file list
      */
-    bool findImageByName(QString name);
+    bool findImageByName(QString name, QSize viewport = {});
 
     /**
      * @brief loadImageByName Reads and returns the image corresponding to the file name specified in the file list without advancing the internal counter
@@ -119,7 +119,7 @@ public:
     /**
      * @brief on_ready Called when the application is ready. First, or the image to be displayed next and its file path are emitted
      */
-    void on_ready();
+    void on_ready(QSize viewport = {});
     int pageCount() { return m_cnt; }
 
 //    QPixmap getIndexedImage(int idx);

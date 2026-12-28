@@ -86,7 +86,9 @@ if (Test-Path -LiteralPath "$build/lib/Halide.txt") {
 Copy-Item $sevenZipLicense "$stage/licenses/7-Zip.txt"
 Copy-Item "$root/Qt7z/Qt7z/7zip/DOC/copying.txt" "$stage/licenses/7-Zip-LGPL.txt"
 foreach ($notice in 'Qt7z/Qt7z/lib7zip/COPYING','unrar/unrar/license.txt','easyexif/easyexif/LICENSE',
-        'ResizeHalf/ResizeHalf/COPYING','zimg/zimg/COPYING','luminor/luminor/LICENSE','qsvgrenderer/svg-native-viewer/LICENSE') {
+        'ResizeHalf/ResizeHalf/COPYING','zimg/zimg/COPYING','luminor/luminor/LICENSE','qsvgrenderer/svg-native-viewer/LICENSE',
+        'QuickViewer/src/qactionmanager/LICENSE','QuickViewer/src/qfullscreenframe/LICENSE',
+        'QuickViewer/src/qlanguageselector/LICENSE','QuickViewer/src/qnamedpipe/LICENSE') {
     $component = Split-Path (Split-Path $notice) -Leaf
     Copy-Item "$root/$notice" "$stage/licenses/$component.txt"
 }

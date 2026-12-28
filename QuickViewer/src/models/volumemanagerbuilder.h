@@ -34,10 +34,9 @@ public:
     /**
      * @brief buildForAssoc
      *
-     * Special initialization method to skip the enumeration of image files
-     * in the Volume and read the first image faster.
+     * Open the requested file on a worker with the calling view's size.
      */
-    VolumeManager* buildForAssoc();
+    VolumeManager* buildForAssoc(QSize viewport);
 
     /**
      * @brief thumbnail

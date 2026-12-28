@@ -212,11 +212,11 @@ void ImageView::readyForPaint() {
             if(fitMode != qvEnums::NoFitting) {
                 drawRect = m_pages[i].setPageLayoutFitting(
                             pageRect, pageAlign, fitMode, scalefactor,
-                            m_pageRotations.isEmpty() ? 0 : m_pageRotations[pageCount+i]);
+                            m_pageRotations.value(pageCount + i));
             } else {
                 drawRect = m_pages[i].setPageLayoutManual(
                             pageRect, pageAlign, getZoomScale() * scalefactor,
-                            m_pageRotations.isEmpty() ? 0 : m_pageRotations[pageCount+i],
+                            m_pageRotations.value(pageCount + i),
                             m_loupeEnable);
             }
             m_pages[i].Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(i) : "";
@@ -540,9 +540,10 @@ void ImageView::on_prevOnlyOnePage_triggered()
 
 void ImageView::on_rotatePage_triggered()
 {
-    if(!m_pageManager || m_pageRotations.empty())
+    const int page = m_pageManager ? m_pageManager->currentPage() : -1;
+    if (page < 0 || page >= m_pageRotations.size())
         return;
-    m_pageRotations[m_pageManager->currentPage()] += 90;
+    m_pageRotations[page] += 90;
     readyForPaint();
 }
 
