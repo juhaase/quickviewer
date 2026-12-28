@@ -10,6 +10,7 @@ param(
     [switch]$WithoutHeif,
     [string]$RuntimeDir,
     [ValidateRange(0,100)][int]$ViewerRuns = 0,
+    [ValidateRange(1,100)][int]$RoutingRuns = 1,
     [ValidateRange(1,100)][int]$NavigationCycles = 1,
     [string]$WorkloadDir,
     [string]$ReferenceRun,
@@ -20,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 $disabled = @()
 if ($WithoutCodecs -or $WithoutJxl) { $disabled += 'jxl' }
 if ($WithoutCodecs -or $WithoutHeif) { $disabled += 'heif' }
-if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1)) {
+if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1 -or $RoutingRuns -ne 1)) {
     throw 'Set -ViewerRuns to a positive count for viewer workloads.'
 }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
@@ -195,7 +196,7 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     # The Windows transport uses USERNAME to build its pipe name.
     $Environment = $Environment.Clone()
     $Environment.QV_TEST_HANDOFF = '0'
-    if ($Name -eq 'viewer-routing') {
+    if ($Name -like 'viewer-routing*') {
         $Environment.USERNAME = "QV-verify-$([guid]::NewGuid())"
         $Environment.QV_TEST_HANDOFF = '1'
         Copy-Item -LiteralPath "$($Environment.QV_TEST_BIN)/QuickViewer.exe" -Destination $profile
@@ -354,7 +355,9 @@ try {
         }
         # The pipe listener holds a global worker. Keep this trial separate
         # from timed launches and from the catalog worker drain assertion.
-        Invoke-ViewerTrial 'viewer-routing' "$buildPath/bin/tst_viewer.exe" $environment 'routing'
+        for ($i = 1; $i -le $RoutingRuns; $i++) {
+            Invoke-ViewerTrial "viewer-routing-$i" "$buildPath/bin/tst_viewer.exe" $environment "routing-$i"
+        }
     }
     $run.result = 'passed'
 } catch {

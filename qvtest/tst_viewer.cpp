@@ -133,8 +133,12 @@ class ViewerTest : public QObject
             }
             QThread::usleep(250);
         }
+        window->grab().save("unexpected-page.png");
         qWarning() << "Expected page" << index << pageColor(index) << "got" << center()
-                   << window->windowTitle();
+                   << window->windowTitle() << "viewport" << view->viewport()->size()
+                   << "scene" << view->sceneRect() << "items" << view->scene()->items().size();
+        for (auto *item : view->scene()->items())
+            qWarning() << item->isVisible() << item->sceneBoundingRect();
         return -1;
     }
 
@@ -909,11 +913,23 @@ private slots:
 
     void readingProgress()
     {
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QString announced;
+        bool paintedBeforeVolume = false;
+        QObject observer;
+        connect(manager, &PageManager::volumeChanged, &observer,
+                [&](const QString &path) { announced = path; });
+        connect(manager, &PageManager::readyForPaint, &observer, [&] {
+            if (announced.isEmpty() || announced != manager->volumePath())
+                paintedBeforeVolume = true;
+        });
         QElapsedTimer clock;
         clock.start();
         const int before = paints;
         window->loadVolume(page(4));
         QVERIFY(waitForPage(4, before, clock) >= 0);
+        QVERIFY(!paintedBeforeVolume);
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(5));
         qApp->bookshelfManager()->save();
@@ -925,6 +941,26 @@ private slots:
 
         if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
             verifyFileHandoff();
+    }
+
+    void supersededOpen()
+    {
+        // A cache hit must take precedence over a previous open whose
+        // result is still waiting for delivery on the UI thread.
+        QVERIFY(QDir().mkpath("fixtures/other"));
+        const auto other = root() + "/fixtures/other/late.png";
+        QVERIFY(QFile::copy(page(7), other));
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QSignalSpy changes(manager, &PageManager::volumeChanged);
+        window->loadVolume(other);
+        window->loadVolume(page(4));
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QCoreApplication::processEvents();
+        QCOMPARE(changes.size(), 1);
+        QCOMPARE(manager->currentPage(), 4);
+        QCOMPARE(center(), pageColor(4));
+        QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
     }
 
     void cleanupTestCase()

@@ -17,14 +17,6 @@ public:
     virtual QString currentPagePath()=0;
 };
 
-#define ReloadedEventType (QEvent::Type)(QEvent::Type::User + 50)
-
-class ReloadedEvent : public QEvent {
-public:
-    ReloadedEvent() : QEvent(ReloadedEventType) {}
-};
-
-
 class PageManager : public QObject, public PageManagerProtocol
 {
     Q_OBJECT
@@ -55,7 +47,6 @@ public:
     void setImageView(ImageView* view){m_imaveView = view;}
     void bookProgress();
     void sort(qvEnums::ImageSortBy sortBy);
-    virtual bool eventFilter(QObject *obj, QEvent *event) override;
 
     // Get String
     int currentPageCount() { return m_pages.size(); }
@@ -101,15 +92,7 @@ public:
 
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
     bool canDualView() const;
-    void dispose() {
-//        if(m_fileVolume && m_volumes.empty()) {
-//            delete m_fileVolume;
-//            m_pages.resize(0);
-//        }
-        m_pages.resize(0);
-        m_fileVolume = nullptr;
-        m_volumes.clear();
-    }
+    void dispose();
     QStringList enumVolumes(QDir dir);
 
 signals:
@@ -142,7 +125,6 @@ public slots:
 private:
     VolumeManager* addVolumeCache(QString path, bool onlyCover, bool immediate);
     VolumeManager* createVolume(QString path, bool onlyCover);
-    VolumeManager* passThrough(VolumeManager* vol) { return vol; }
     /**
      * @brief younger page number
      */
@@ -157,9 +139,9 @@ private:
     VolumeManager* m_fileVolume;
     ImageView * m_imaveView;
 
-    bool m_waitForReloaded;
-
-//    VolumeManagerBuilder m_builderForAssoc;
+    using FileOpen = QFutureWatcher<VolumeManager *>;
+    QSet<FileOpen *> m_fileOpens;
+    FileOpen *m_latestOpen = nullptr;
 };
 
 #endif // PAGEMANAGER_H

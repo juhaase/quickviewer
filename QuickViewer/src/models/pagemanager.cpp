@@ -12,13 +12,12 @@ PageManager::PageManager(QObject* parent)
     , m_volumes(qApp->MaxVolumesCache())
     , m_fileVolume(nullptr)
     , m_imaveView(nullptr)
-//    , m_builderForAssoc("", this)
 {
-    installEventFilter(this);
 }
 
 bool PageManager::loadVolume(QString path, bool coverOnly)
 {
+    m_latestOpen = nullptr;
     if(m_fileVolume && m_pages.size() == 2) {
         m_fileVolume->prevPage();
     }
@@ -55,19 +54,38 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         return result;
     }
 
-    QtConcurrent::run([=]{
-        VolumeManagerBuilder builder(qpath, this);
-        VolumeManager* newer = builder.buildForAssoc();
-        if(!newer) {
-            return loadVolume(QString("%1::%2").arg(pathbase).arg(qpath.mid(pathbase.length()+1)));
+    // Build the volume in the background. Publish its pages and change the
+    // cache only on the owning thread, and only for the latest open request.
+    auto *opening = new FileOpen(this);
+    m_fileOpens.insert(opening);
+    m_latestOpen = opening;
+    connect(opening, &FileOpen::finished, this, [this, opening, pathbase, qpath] {
+        m_fileOpens.remove(opening);
+        opening->deleteLater();
+        if (opening != m_latestOpen) {
+            m_volumes.trash(opening->future());
+            return;
         }
-        emit volumeChanged("");
-        m_volumes.insert(pathbase, QtConcurrent::run([=]{return newer;}));
-        m_fileVolume = newer;
+        m_latestOpen = nullptr;
+        auto *newer = opening->result();
+        if (!newer) {
+            loadVolume(QString("%1::%2").arg(pathbase, QFileInfo(qpath).fileName()));
+            return;
+        }
         clearPages();
+        m_volumes.insert(pathbase, opening->future());
+        m_fileVolume = newer;
         m_currentPage = newer->pageCount();
-        qApp->postEvent(this, new ReloadedEvent());
+        // Views must size their per-page state before the first paint.
+        emit volumeChanged(newer->volumePath());
+        reloadCurrentPage(true);
+        emit pageChanged();
     });
+    const QSize viewport = viewportSize();
+    opening->setFuture(QtConcurrent::run([this, qpath, viewport] {
+        VolumeManagerBuilder builder(qpath, this);
+        return builder.buildForAssoc(viewport);
+    }));
     return true;
 }
 
@@ -216,7 +234,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
         VolumeManagerBuilder builder(path, this);
         VolumeManager* imm = builder.build(onlyCover);
         qDebug() << "addVolumeCache:imm" << imm;
-        m_volumes.insert(pathbase, QtConcurrent::run([&]{return passThrough(imm);}));
+        m_volumes.insert(pathbase, QtConcurrent::run([imm] { return imm; }));
     }
     QFuture<VolumeManager*> future = m_volumes.object(pathbase);
     if(!immediate && !future.isFinished())
@@ -412,7 +430,7 @@ void PageManager::clearPages()
 
 QSize PageManager::viewportSize()
 {
-    return m_imaveView->viewport()->size();
+    return m_imaveView ? m_imaveView->viewport()->size() : QSize();
 }
 
 void PageManager::bookProgress()
@@ -442,19 +460,20 @@ void PageManager::sort(qvEnums::ImageSortBy sortBy)
 }
 
 
-bool PageManager::eventFilter(QObject *obj, QEvent *event)
+void PageManager::dispose()
 {
-    switch (event->type()) {
-    case ReloadedEventType:
-        reloadCurrentPage(true);
-        emit pageChanged();
-        emit volumeChanged(m_fileVolume->volumePath());
-        return true;
-
-    default:
-        break;
+    // Finish background builds before their PageManager goes away. Results
+    // still waiting for delivery have not been transferred to the cache.
+    for (auto *opening : std::as_const(m_fileOpens)) {
+        opening->waitForFinished();
+        delete opening->result();
+        delete opening;
     }
-    return QObject::eventFilter(obj, event);
+    m_fileOpens.clear();
+    m_latestOpen = nullptr;
+    m_pages.clear();
+    m_fileVolume = nullptr;
+    m_volumes.clear();
 }
 
 QString PageManager::currentPageNumAsString() const
