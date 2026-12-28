@@ -143,6 +143,22 @@ that folder and check the normalized pixel hashes in each `viewer.json`.
   Check host CPU load and the spread before drawing conclusions. Repeat
   ambiguous results on a quieter system. Never use Debug timings for speed claims.
 
+To compare a candidate with a previous successful run, pass the run directory
+as `-ReferenceRun`. Use trusted local runs. Keep the referenced runtime and Qt
+kit in place. Use the same `-WorkloadDir` for both if one was supplied.
+
+```powershell
+& ./scripts/test-windows.ps1 -BuildDir build/candidate -ViewerRuns 6 -NavigationCycles 10 `
+    -ReferenceRun $runDir
+```
+
+The runner verifies the saved driver, runtime hashes, input files, kit
+version and workload settings before replay. It uses each build's own Qt
+and plugins, copies fresh profiles and alternates the order in each pair.
+Read the candidate's new run with `measure-viewer.ps1`. Compare `repeat.*`
+with `reference.repeat.*` and review any warnings about differences in
+decoded pixels. The two `first.*` sets include warm-up costs.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build

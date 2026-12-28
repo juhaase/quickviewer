@@ -85,9 +85,11 @@ and keep that fix separate from dependency, cleanup or design changes.
   animation, fullscreen, catalog creation, progress persistence and shutdown.
   Include repeated **Show EXIF information → Close → Reopen**, both with and
   without metadata. Record screenshots and default shortcuts before changing the UI.
-- [ ] Capture the workloads in phase 4 before changing dependencies. Run the
+- [x] Capture the workloads in phase 4 before changing dependencies. Run the
   installer scenarios in phase 6 with disposable profiles. Distinguish the existing
   simulated all-users checks from a real elevated install.
+- [ ] Complete the outstanding [real-machine installer checks](../docs/baseline.md#installer-checks)
+  on disposable Windows systems with separate user accounts.
 
 **Evidence.** Keep one run record per build under ignored `build/` output. Include
 the revision, configuration, dependency and fixture identities, commands, exit codes,
