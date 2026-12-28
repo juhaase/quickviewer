@@ -67,6 +67,12 @@ The corrected installer is under `baseline-fixed/dist/`. See
 `package-checks/20261228T1527138600607Z/package.json` for hashes and
 four successful launches. All 110 staged files matched the extracted payload.
 
+Use `baseline-fixed/runs/20261228T1531122179894Z` as the staged reference
+for dependency updates. It adds the icon and bitmap fixtures and alternates
+the packaged files with the original build directory over six pairs. The
+reader reported identical pixels. Omitting the optional workload in a
+negative test correctly stopped the comparison before the first launch.
+
 ## Installer checks
 
 The published 1.3.0 payload (`d73c3b1`) was extracted from

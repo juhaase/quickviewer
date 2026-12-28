@@ -10,11 +10,12 @@ param(
     [ValidateRange(0,100)][int]$ViewerRuns = 0,
     [ValidateRange(1,100)][int]$NavigationCycles = 1,
     [string]$WorkloadDir,
+    [string]$ReferenceRun,
     [ValidateRange(1,64)][int]$Jobs = 8
 )
 
 $ErrorActionPreference = 'Stop'
-if (!$ViewerRuns -and ($WorkloadDir -or $NavigationCycles -ne 1)) {
+if (!$ViewerRuns -and ($WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1)) {
     throw 'Set -ViewerRuns to a positive count for viewer workloads.'
 }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
@@ -125,6 +126,68 @@ function Add-RunInput([string]$Key, [string]$File) {
     $run.inputs[$Key] = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
 }
 
+function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
+    $dir = (Resolve-Path -LiteralPath $Path).Path
+    $record = "$dir/run.json"
+    $old = Get-Content -LiteralPath $record -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+    if ($old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
+        $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
+        $old.withoutCodecs -ne $WithoutCodecs.IsPresent) {
+        throw 'Reference must be a successful viewer run with matching configuration, codecs and cycles.'
+    }
+    $driver = "$dir/viewer-1/tst_viewer.exe"
+    if ((Get-FileHash -LiteralPath $driver).Hash -ne $old.inputs['tst_viewer.exe']) {
+        throw 'The reference test driver changed.'
+    }
+    foreach ($key in $old.inputs.Keys | Where-Object { $_ -match '\.dll$|^QuickViewer\.exe$' }) {
+        if ((Get-FileHash -LiteralPath "$($old.runtime)/$key").Hash -ne $old.inputs[$key]) {
+            throw "Reference runtime changed: $key"
+        }
+    }
+    foreach ($key in (@($run.inputs.Keys) + @($old.inputs.Keys) | Sort-Object -Unique)) {
+        if ($key -match '^(fixtures/|reference/)|\.(exe|dll)$') { continue }
+        if ($run.inputs[$key] -ne $old.inputs[$key]) { throw "Workload differs: $key" }
+    }
+    $oldQmake = ($old.commands | Where-Object log -eq 'configure-viewer.log').exe
+    $oldQt = Split-Path -Parent $oldQmake
+    if ((Get-Item "$oldQt/Qt6Core.dll").VersionInfo.FileVersion -ne $old.host.qt) {
+        throw 'Reference Qt kit changed.'
+    }
+    $run.reference = [ordered]@{
+        record = $record
+        sha256 = (Get-FileHash -LiteralPath $record).Hash
+        revision = $old.revision
+        runtime = $old.runtime
+    }
+    $envOld = $Environment.Clone()
+    $envOld.PATH = "$($old.runtime);$oldQt;$env:SystemRoot\System32;$env:SystemRoot"
+    $envOld.QT_PLUGIN_PATH = "$($old.runtime);$oldQt/../plugins"
+    $envOld.QV_TEST_BIN = $old.runtime
+    @{ driver = $driver; environment = $envOld }
+}
+
+function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environment, [string]$Index) {
+    $profile = (New-Item -ItemType Directory "$runDir/$Name").FullName
+    Copy-Item -LiteralPath $Driver -Destination $profile
+    Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
+    $Environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
+    $launch = (New-Item -ItemType Directory "$profile/launch").FullName
+    Copy-Item "$runDir/start.png" $launch
+    try {
+        $run.host["cpuBefore$Index"] = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
+    } catch {
+        $run.host["cpuBefore$Index"] = $null
+    }
+    Invoke-QtTest $Name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @("$launch/start.png") $Environment
+    if ($Name -in 'viewer-1', 'viewer-reference-1') {
+        $prefix = if ($Name -eq 'viewer-1') { '' } else { 'reference/' }
+        foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
+            $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
+            Add-RunInput "$prefix$relative" $fixture.FullName
+        }
+    }
+}
+
 function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]$Report,
                        [string[]]$Arguments, [hashtable]$Environment) {
     try {
@@ -233,25 +296,15 @@ try {
             $startImage.Dispose()
         }
         Add-RunInput 'start.png' "$runDir/start.png"
+        if ($ReferenceRun) { $reference = Get-ReferenceViewer $ReferenceRun $environment }
         for ($i = 1; $i -le $ViewerRuns; $i++) {
-            $name = "viewer-$i"
-            $profile = (New-Item -ItemType Directory "$runDir/$name").FullName
-            Copy-Item "$buildPath/bin/tst_viewer.exe" $profile
-            Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
-            $environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
-            $launch = (New-Item -ItemType Directory "$profile/launch").FullName
-            Copy-Item "$runDir/start.png" $launch
-            try {
-                $run.host["cpuBefore$i"] = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
-            } catch {
-                $run.host["cpuBefore$i"] = $null
+            # Warm both once, then alternate which build goes first in each pair.
+            if ($ReferenceRun -and $i % 2 -eq 1) {
+                Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
-            Invoke-QtTest $name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @("$launch/start.png") $environment
-            if ($i -eq 1) {
-                foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
-                    $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
-                    Add-RunInput $relative $fixture.FullName
-                }
+            Invoke-ViewerTrial "viewer-$i" "$buildPath/bin/tst_viewer.exe" $environment $i
+            if ($ReferenceRun -and $i % 2 -eq 0) {
+                Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
         }
     }

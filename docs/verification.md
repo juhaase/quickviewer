@@ -85,6 +85,19 @@ checks each thumbnail against its own directory. Do not copy personal images
 into the fixture tree. The HEIF downloads stay in the local build and retain
 the upstream terms listed by their source projects.
 
+| Fixture source | Expected result |
+| --- | --- |
+| [Viewer driver](../qvtest/tst_viewer.cpp), generated for these tests | Twenty distinct pages, JPEG orientation 6, invalid truncated JPEG, sRGB PNG, 4096 × 3072 half-transparent PNG, BMP, TIFF and WebP color checks, SVG and compressed SVG, two animated frames |
+| Same driver, generated bitmaps | A 16 × 16 tile in PBM, PGM, PPM, WBMP, XBM, XPM, ICO, CUR and ICNS, plus red and green TGA pixels |
+| [Archive tests](../qvtest/tst_fileloadertest.cpp) and existing [ZIPs](../qvtest/data/) | Exact names and payload checks for Deflate and Deflate64, repeated nonsequential reads from a solid archive |
+| [Embedded JPEG XL](../qvtest/tst_jpegxl.cpp), generated with cjxl | Known pixels and frames, malformed or oversized inputs rejected |
+| [Downloaded HEIF samples](../scripts/install-libheif.ps1) | Pinned upstream inputs for [still, animation, color, orientation and limit checks](../qvtest/tst_heif.cpp) |
+
+Generated test content can be redistributed with this project. The inherited
+archive fixtures remain in their original location. Keep downloaded images
+and private workloads local. The run record hashes the files and generated
+fixtures. The test sources at the recorded revision identify embedded bytes.
+
 ## Measurement protocol
 
 Use the same Release kit, power settings, storage, display settings and
@@ -129,6 +142,22 @@ that folder and check the normalized pixel hashes in each `viewer.json`.
   Alternate the order of baseline and candidate for at least five pairs.
   Check host CPU load and the spread before drawing conclusions. Repeat
   ambiguous results on a quieter system. Never use Debug timings for speed claims.
+
+To compare a candidate with a previous successful run, pass the run directory
+as `-ReferenceRun`. Use trusted local runs. Keep the referenced runtime and Qt
+kit in place. Use the same `-WorkloadDir` for both if one was supplied.
+
+```powershell
+& ./scripts/test-windows.ps1 -BuildDir build/candidate -ViewerRuns 6 -NavigationCycles 10 `
+    -ReferenceRun $runDir
+```
+
+The runner verifies the saved driver, runtime hashes, input files, kit
+version and workload settings before replay. It uses each build's own Qt
+and plugins, copies fresh profiles and alternates the order in each pair.
+Read the candidate's new run with `measure-viewer.ps1`. Compare `repeat.*`
+with `reference.repeat.*` and review any warnings about differences in
+decoded pixels. The two `first.*` sets include warm-up costs.
 
 ## Evidence
 

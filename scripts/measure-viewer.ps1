@@ -9,7 +9,7 @@ foreach ($dir in $RunDir) {
     $dir = (Resolve-Path -LiteralPath $dir).Path
     $run = Get-Content -LiteralPath "$dir/run.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
     if ($run.schema -ne 1 -or $run.result -ne 'passed') { throw "Invalid or failed run: $dir" }
-    $viewers = @($run.commands | Where-Object log -Match '^viewer-\d+\.log$')
+    $viewers = @($run.commands | Where-Object log -Match '^viewer-(reference-)?\d+\.log$')
     if (!$viewers.Count) { throw "No viewer results: $dir" }
     $samples = [ordered]@{}
     $pixels = @{}
@@ -20,11 +20,12 @@ foreach ($dir in $RunDir) {
     }
     foreach ($viewer in $viewers) {
         $name = [IO.Path]::GetFileNameWithoutExtension($viewer.log)
-        $index = $name.Split('-')[1]
+        $index = $name.Substring('viewer-'.Length)
+        $side = if ($index.StartsWith('reference-')) { 'reference.' } else { '' }
         $path = "$dir/$name"
         $data = Get-Content -LiteralPath "$path/viewer.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         $closed = Get-Content -LiteralPath "$path/closed.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-        $prefix = if ($index -eq '1') { 'first' } else { 'repeat' }
+        $prefix = $side + $(if ($index.Split('-')[-1] -eq '1') { 'first' } else { 'repeat' })
         Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
         Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
         foreach ($key in 'openMs','forwardMs','reverseMs','jumpMs','burstMs','zoomMs','resizeMs',
@@ -45,14 +46,23 @@ foreach ($dir in $RunDir) {
             Add-Measurement "$prefix.browsingHandles" $point.handles
         }
         foreach ($image in $data.decode) {
-            if ($pixels.ContainsKey($image.source) -and $pixels[$image.source] -ne $image.pixelSha256) {
+            $keyName = $side + $image.source
+            if ($pixels.ContainsKey($keyName) -and $pixels[$keyName] -ne $image.pixelSha256) {
                 throw "Decoded image changed between repetitions: $($image.source)"
             }
-            $pixels[$image.source] = $image.pixelSha256
+            $pixels[$keyName] = $image.pixelSha256
             $type = [IO.Path]::GetExtension($image.source).TrimStart('.').ToLowerInvariant()
             $group = "$prefix.$($image.source.Split('/')[0]).$type"
             foreach ($key in 'readMs','decodeMs','convertMs','scaleMs') {
                 Add-Measurement "$group.$key" $image[$key]
+            }
+        }
+    }
+    if ($run.reference) {
+        $sources = $pixels.Keys -replace '^reference\.', '' | Sort-Object -Unique
+        foreach ($source in $sources) {
+            if ($pixels[$source] -ne $pixels["reference.$source"]) {
+                Write-Warning "Review different decoded pixels or missing input: $source"
             }
         }
     }
