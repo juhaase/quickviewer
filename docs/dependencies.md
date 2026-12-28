@@ -42,6 +42,14 @@ a port or matching private headers. The Windows Direct2D condition matches
 both tested minor versions. The package includes qdirect2d and qwindows.
 Neither kit supplied another HEIF, AVIF or JPEG XL handler.
 
+Qt 6.12 lists [Windows 10 version 1809 or later and Windows 11](https://doc.qt.io/qt-6.12/windows.html)
+for x64. The prebuilt Qt Core imports `icuuc.dll`, the common library
+provided by [Windows ICU](https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-).
+Use the OS component on Windows. The import review of all 53 binaries in
+the clean package found only Windows imports outside the payload, after
+excluding API sets. Native launches and import lists cannot substitute for
+a test on a fresh operating system.
+
 ### Qt validation
 
 With the original compiler and SDK, `qt6121/runs/20261228T1534179920378Z`
@@ -51,7 +59,8 @@ passed the clean build and tests. The packaged runtime passed
 matched the baseline's decoded pixels and shortcuts. The only changed
 application translation was the previously near-empty English catalog.
 The kit still emitted existing deprecation warnings and C4715 in
-`PageManager::loadVolumeWithFile`. Track these in the code review phase.
+`PageManager::loadVolumeWithFile`. The [file-open fix](#folder-change-during-an-image-open)
+removed that missing return path. Review the remaining deprecations in phase 2.
 
 Forward navigation took longer on the Qt 6.12.1 offscreen platform. The
 untouched 6.9 test executable initially failed to load with the new Qt Test
@@ -97,6 +106,23 @@ qmake and copying them beside the disposable tests fixed all three suites
 and three Debug viewer launches in `vc145-debug/runs/20261228T1559427037215Z`.
 Use `vc145/runs/20261228T1602007163979Z` for the Release comparison between
 the two toolsets with each build's own runtime.
+
+### Runtime selection for the tools
+
+A fresh setup at `9f7bba6` found `MSVCP140`, `MSVCP140_1`, `VCRUNTIME140`
+and `VCRUNTIME140_1` in System32 while running qmake. The check in
+`p1/src/build/qmake-runtime-20261228T1829238055099Z` recorded the module
+paths. Compiling successfully on a developer machine can hide this dependency.
+The tool installer now extracts the pinned x64 CRT beside qmake, even when
+selecting Qt alone. The Luminor build uses the selected compiler's release
+runtime in the temporary generator directory.
+
+The Qt-only extraction in `qt-only/build/qmake-runtime-20261228T1840151525446Z`
+and the full installation in `p1k/src/build/qmake-runtime-20261228T1842396089656Z`
+loaded all four DLLs from the kit. Both directories used by Qt and the
+generators had all ten release runtime files, checked by SHA-256. The eight
+published filter headers, libraries and notice matched the previous build.
+The runtime stays out of that filter SDK.
 
 ## Image plugins
 
@@ -160,6 +186,20 @@ those declarations the untyped time properties were ambiguous. The
 of one callback source passed in `probe-7zip-compat3`. Revisit both changes
 when lib7zip supports the new interfaces directly. The SDK installer also
 rejected a damaged archive without replacing a working SDK.
+
+The first clean rebuild with the current SDK also produced 20 LNK4006
+warnings. `HelperFuncs.cpp` uses `INITGUID` with the SDK's headers, defining
+every interface ID in the old `GUIDs.cpp` table. Only ten unused format
+class IDs were unique to that table. Keep it in the legacy build only.
+The isolated build in `qt7z-ids/runs/20261228T1839124760802Z` passed the
+archive tests without any duplicate symbols.
+
+Before installing that SDK in the fresh checkout, the test built a
+second copy of Qt7z using the fallback adapter and its legacy ID table.
+It linked the archive suite to that library and ran it against the current
+runtime. All 14 archive cases passed in
+`p1k/src/build/fallback/runs/20261228T1846147226240Z`. The fallback and
+the main build both produced zero LNK4006 warnings.
 
 ### Archive validation
 
@@ -438,8 +478,20 @@ Under `p1/src/build/`, see `rel/runs/20261228T1828441006124Z` and
 `package-checks/20261228T1834352930687Z`. The six pairs against the
 previous desktop build in `rel/runs/20261228T1834446075075Z` and
 the six against phase 0 in `rel/runs/20261228T1836242057967Z`
-matched all 18 decode hashes and the default shortcut map. The original
-Windows checkout still has four uninitialized source trees.
+matched all 18 decode hashes and the default shortcut map. After verifying
+the upstreams, the four empty source directories in the development
+checkout were initialized at the same revisions.
+
+Four additional source pins belong to upstream build options. The
+[Qt renderer project](../qsvgrenderer/qsvgrenderer.pro) uses its own
+Qt painter and XML parser. It does not initialize or link
+[Boost headers](https://github.com/dirkschulze/boost_variant_property_tree/tree/da1b7bdfc3c50a127b7388e0d2271a359718739d)
+(Boost Software License 1.0), [cpp-base64](https://github.com/ReneNyffenegger/cpp-base64/tree/6420804f7ba10e8c3049c6e3b59ec88c88d808a6)
+(zlib-style terms) or [Stylesheet](https://github.com/adobe/stylesheet/tree/98e92bd6c675a2c4dd78833875c7fb1e70aad4a1)
+(GPL and LGPL notices). [GoogleTest](https://github.com/google/googletest/tree/703bd9caab50b139428cea1aaff9974ebee5742e)
+(BSD-3-Clause) is for zimg's own tests. The clean checkouts used none
+of these four. Revisit their pins with the owning projects if enabling
+those options.
 
 ### Separate maintenance tools
 
@@ -466,3 +518,87 @@ the viewer build and verify it independently before publishing it.
   are MIT-licensed upgrade candidates. Verify the Headsmart dependency,
   custom feature detection and version-check page in that project before
   adopting a different major version.
+
+## Combined Windows checks
+
+Both clean clones used the same previously downloaded archives. Each
+installation verified them before extraction. Both builds used fresh build
+directories, SDKs and profiles. Only the download cache, verified samples and benchmark
+inputs were reused. The second clone built `4a0129e` with
+all 14 submodules initialized. Paths in the table are under `p1k/src/build/`.
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| Release x64 | `rel/runs/20261228T1842466806781Z` | Archive 14, JPEG XL 10, HEIF 12, viewer 27 and handoff 4 passed. Counts include Qt Test setup and cleanup. |
+| Debug x64 | `dbg/runs/20261228T1852304097500Z` | All three component suites, two complete viewer sessions and the file handoff passed with the local Debug CRT. |
+| Release without optional codecs | `min/runs/20261228T1857157991498Z` | Archive 14, two viewer sessions of 27 and handoff 4 passed. JPEG XL and HEIF suites were skipped by configuration. |
+| Installer payload | `package-checks/20261228T1848170820256Z` | All 119 files matched. Four native launches passed with developer paths removed. |
+| Previous batch | `rel/runs/20261228T1848263634885Z` | Six pairs with the preceding clean build. All decode, resize and adjustment checks matched. |
+| Corrected baseline | `rel/runs/20261228T1850126300243Z` | Six pairs with phase 0. No shortcut or decode changes. Host CPU medians were 92% for the baseline and 88% for the candidate. |
+| Extended browsing | `rel/runs/20261228T1851490053817Z` | Two 3,800-turn sessions passed. Each sampled 309 handles throughout navigation. Browsing working sets stayed between 89.96 and 90.29 MiB. |
+
+The five isolated installer checks under `build/setup-p1k-*` repeated the
+[baseline scenarios](baseline.md#installer-checks) with this stage. They
+covered default scope, silent selection, upgrade of the extracted 1.3.0
+payload, keep, import, reset, locked-file rollback, the two-process
+handoff without elevation and uninstall. The four synthetic backup files
+matched after restoring them to a copy. The three test registrations and
+shortcuts were absent after uninstall. The [real-machine checks](../plans/modernization.md#6-validate-and-prepare-a-release)
+remain open. Neither a clean clone nor a restricted PATH removes Windows
+components already installed on this host.
+
+### Lower-load comparison
+
+With HandBrake paused, the [paired test](verification.md#measurement-protocol)
+ran on the Balanced power plan. The two Release builds used the same
+fixtures, including the [local lossless pairs](baseline.md#workload).
+Each process started with a fresh profile. Launch order alternated.
+The first pair is excluded. Read the other ten pairs from
+`p1k/src/build/rel/runs/20261228T1901461039203Z` with
+[measure-viewer.ps1](../scripts/measure-viewer.ps1). The reference is
+the corrected `baseline-fixed/runs/20261228T1531122179894Z`. Median
+host CPU before each launch was 8.5% (range 7–17%) for the reference and
+10.5% (3–14%) for the updated build.
+
+| Workload | Samples per build | Phase 0 median / p95 | Phase 1 median / p95 |
+| --- | ---: | ---: | ---: |
+| Startup (ms) | 10 | 152.315 / 157.949 | 147.51 / 155.976 |
+| Open to first page (ms) | 10 | 13.891 / 22.255 | 6.031 / 6.639 |
+| Forward (ms) | 1900 | 0.618 / 0.801 | 0.712 / 0.902 |
+| Reverse (ms) | 1900 | 0.612 / 0.753 | 0.707 / 0.87 |
+| Slider jump (ms) | 60 | 0.596 / 0.743 | 0.688 / 0.784 |
+| Legends JPEG XL decode (ms) | 30 | 76.988 / 82.473 | 76.257 / 82.366 |
+| Legends PNG decode (ms) | 30 | 160.141 / 173.995 | 157.736 / 169.296 |
+| Catalog covers/s | 10 | 382.552 / 394.927 | 407.988 / 428.438 |
+| First cover (ms) | 10 | 0.936 / 1.305 | 0.888 / 57.526 |
+| Peak working set (MiB) | 10 | 296.461 / 297.715 | 299.398 / 300.496 |
+
+Opening a volume reached the expected first page sooner in every measured
+pair. Median forward and reverse turn times rose in all ten pairs. The difference
+in forward medians ranged from 0.057 to 0.115 ms.
+Individual turns ranged from 0.468 to 1.49 ms on the baseline and 0.565 to
+1.738 ms on the updated build. In one run the first cover took 57.526 ms
+and throughput fell to 140.7 covers/s. With ten runs the p95 for a
+single observation per run is the maximum. The small differences in
+decode times are within the observed variation.
+
+The [Qt-only comparison](#qt-validation) used one executable with the
+original kit and the new kit. See
+`qt6121/runs/20261228T1903372404064Z-same-driver-quiet`. After the first
+pair, pre-launch host CPU ranged from 14% to 42% on the original kit and
+21% to 29% on the new kit. Compare the two kits within that run.
+
+| Workload | Samples per build | Qt 6.9.0 median / p95 | Qt 6.12.1 median / p95 |
+| --- | ---: | ---: | ---: |
+| Open to first page (ms) | 6 | 21.524 / 27.902 | 8.208 / 9.29 |
+| Forward (ms) | 1140 | 0.707 / 0.887 | 0.84 / 1.036 |
+| Reverse (ms) | 1140 | 0.702 / 0.836 | 0.832 / 1.008 |
+| Slider jump (ms) | 36 | 0.704 / 0.842 | 0.824 / 0.981 |
+
+The change of Qt kit reproduced the increase in median turn time and
+the decrease in open time in all six measured pairs. Both comparisons
+had 100% of requested pages ready, zero intermediate frames during the
+turns, identical default shortcuts and matching decoded pixels for all
+18 inputs. These are offscreen widget measurements. Check the cost of
+painting on the native Windows platform in phase 4 before drawing
+conclusions about visible latency.

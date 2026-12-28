@@ -14,6 +14,12 @@ $ProgressPreference = 'SilentlyContinue'
 $tools = Get-Content "$PSScriptRoot/windows-tools.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
 $base = (New-Item -ItemType Directory -Force "$PSScriptRoot/../build/tools").FullName
 $Cache = (New-Item -ItemType Directory -Force $Cache).FullName
+function Get-ToolArchive($Archive) {
+    $file = Join-Path $Cache ([IO.Path]::GetFileName(([uri]$Archive.url).AbsolutePath))
+    Get-VerifiedFile $Archive.url $file $Archive.sha256
+    return $file
+}
+
 foreach ($name in $Component) {
     $spec = $tools[$name]
     $target = "$base/$name-$($spec.version)"
@@ -23,8 +29,7 @@ foreach ($name in $Component) {
     }
     $stage = (New-Item -ItemType Directory "$base/$name-$([guid]::NewGuid())").FullName
     foreach ($archive in $spec.archives) {
-        $file = Join-Path $Cache ([IO.Path]::GetFileName(([uri]$archive.url).AbsolutePath))
-        Get-VerifiedFile $archive.url $file $archive.sha256
+        $file = Get-ToolArchive $archive
         $options = @()
         if ($name -eq 'msvc') { $options += 'Contents/VC/*' }
         & $SevenZip x -y -bd -bso0 "-o$stage" $file @options
@@ -33,6 +38,14 @@ foreach ($name in $Component) {
     }
     switch ($name) {
         'qt' {
+            # qmake itself needs the CRT, even for a Qt-only installation.
+            # Put it beside the tools before the first version query.
+            $runtime = @($tools.msvc.archives | Where-Object url -Like '*.CRT.Redist.X64.base.vsix')
+            if ($runtime.Count -ne 1) { throw 'Expected one pinned x64 CRT archive' }
+            $file = Get-ToolArchive $runtime[0]
+            & $SevenZip e -y -bd -bso0 "-o$stage/bin" $file 'Contents/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT/*.dll'
+            $rc = $LASTEXITCODE
+            if ($rc -or !(Test-Path "$stage/bin/msvcp140.dll")) { throw "Cannot deploy the Qt tools' runtime ($rc)" }
             Set-Content -LiteralPath "$stage/bin/qt.conf" -Encoding utf8 -Value '[Paths]', 'Prefix=..'
             $version = & "$stage/bin/qmake.exe" -query QT_VERSION
             $rc = $LASTEXITCODE
