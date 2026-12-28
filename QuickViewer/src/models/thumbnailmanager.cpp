@@ -203,7 +203,12 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
             if (progress.isCanceled())
                 return -1;
             const QString path = dir.filePath(name);
-            const auto canonical = QFileInfo(path).canonicalFilePath();
+            // Match recursive viewing. An explicitly opened link is fine, but a
+            // child junction can repeat a sibling or lead back to an ancestor.
+            const QFileInfo entry(path);
+            if (entry.isDir() && (entry.isSymLink() || entry.isJunction()))
+                continue;
+            const auto canonical = entry.canonicalFilePath();
             if (canonical.isEmpty() || visited.contains(canonical))
                 continue;
             visited.insert(canonical);

@@ -215,6 +215,16 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     $Environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
     $launch = (New-Item -ItemType Directory "$profile/launch").FullName
     Copy-Item "$runDir/start.png" $launch
+    if ($Name -match '^viewer-[0-9]+$') {
+        # Keep the link and its target together in this disposable trial.
+        $source = (New-Item -ItemType Directory -Path "$profile/links/source-pages").FullName
+        try {
+            New-Item -ItemType SymbolicLink -Path "$profile/links/linked-pages" -Target $source -ErrorAction Stop | Out-Null
+        } catch {
+            # Creating symbolic links requires Developer Mode on some Windows hosts.
+            New-Item -ItemType Junction -Path "$profile/links/linked-pages" -Target $source | Out-Null
+        }
+    }
     try {
         $run.host["cpuBefore$Index"] = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
     } catch {

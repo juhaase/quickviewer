@@ -15,6 +15,9 @@
 #include <QTest>
 #include <qt_windows.h>
 #include <psapi.h>
+#ifdef _DEBUG
+#include <crtdbg.h>
+#endif
 
 #include "ResizeHalf.h"
 #include "exif.h"
@@ -2321,6 +2324,78 @@ private slots:
         QCOMPARE(pages->size(), 1);
         QCOMPARE(pages->currentPageName(), QString("end.png"));
         QTRY_COMPARE(center(), pageColor(18));
+    }
+
+    void linkedFolders()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto effect = qApp->Effect();
+        const auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
+        const QDir source(root() + "/links/source-pages");
+        const QDir linked(root() + "/links/linked-pages");
+        const QFileInfo link(linked.path());
+        QVERIFY(link.isSymLink() || link.isJunction());
+        QCOMPARE(QDir::fromNativeSeparators(link.isJunction() ? link.junctionTarget() : link.symLinkTarget()), source.absolutePath());
+        measurements["linkedFolderKind"] = link.isJunction() ? "junction" : "symlink";
+        QJsonArray trials;
+        int n = 0;
+        for (auto filter : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
+            qApp->setEffect(filter);
+            for (const auto &folder : {source, linked}) {
+                const auto name = QString::number(++n) + "/photo.png";
+                QVERIFY(source.mkpath(QString::number(n)));
+                QVERIFY(QFile::copy(page(n), source.filePath(name)));
+                const int before = paints;
+                QElapsedTimer clock;
+                clock.start();
+                QVERIFY(pages->loadVolumeWithFile(folder.filePath(name), false));
+                const auto elapsed = waitForPage(n, before, clock);
+                QVERIFY(elapsed >= 0);
+                trials.append(elapsed);
+            }
+        }
+        measurements["linkedFolderOpenMs"] = trials;
+
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        const auto initial = manager->volumes().size();
+        CatalogRecord request{};
+        request.name = "Linked pages";
+        request.path = root() + "/links";
+        auto *job = manager->createCatalogAsync({request});
+        QTRY_VERIFY(job->isFinished());
+        QVERIFY(job->result().value(0).created);
+        // The root, one copy of the source and six books.
+        QCOMPARE(manager->volumes().size(), initial + 8);
+    }
+
+    void memoryDiagnostics()
+    {
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        const auto dir = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
+        QJsonArray samples;
+        for (int i = 0; i < 32; ++i) {
+            {
+                const auto path = dir.filePath(i % 2 ? "pages.7z" : "pages.cbz");
+                VolumeManagerBuilder builder(path);
+                std::unique_ptr<VolumeManager> volume(builder.build(true));
+                QVERIFY(volume);
+                const int index = i % 12;
+                QCOMPARE(volume->getIndexedImageContent(index).Image.pixelColor(0, 0), pageColor(index + 1));
+            }
+            if (i % 8 == 7) {
+                QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+#ifdef _DEBUG
+                QVERIFY(_CrtCheckMemory());
+#endif
+                samples.append(processSample());
+            }
+        }
+        measurements["archiveCycles"] = samples;
+        const int before = samples.first().toObject()["handles"].toInt();
+        const int after = samples.last().toObject()["handles"].toInt();
+        QVERIFY(before > 0 && after <= before + 4);
     }
 
     void cleanupTestCase()
