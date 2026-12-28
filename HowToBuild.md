@@ -40,8 +40,10 @@ qmake.exe -query QT_VERSION
 
 The [kit manifest](scripts/windows-tools.json) pins the archives by SHA-256.
 These scripts keep versioned kits under `build/tools` and change only the
-current process environment. The installer keeps existing kits. Move a
-versioned directory aside to reinstall it from a fresh extraction. Use a
+current process environment. Even a Qt-only install extracts the matching
+MSVC release runtime beside qmake so the tools find it before searching
+system directories. The installer keeps existing kits. Move a versioned
+directory aside to reinstall it from a fresh extraction. Use a
 separate shadow build after changing the compiler, SDK or Qt.
 
 Alternatively, in a configured MSVC 2022 or 2026 x64 developer prompt
