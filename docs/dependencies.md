@@ -606,3 +606,25 @@ turns, identical default shortcuts and matching decoded pixels for all
 18 inputs. These are offscreen widget measurements. Check the cost of
 painting on the native Windows platform in phase 4 before drawing
 conclusions about visible latency.
+
+## Building the codecs from source
+
+The original binary comparison uses the [phase 1 package](#combined-windows-checks).
+All checks use the same test images as the [paired comparison](#lower-load-comparison).
+
+### JPEG XL
+
+The first trial replaced only the five JPEG XL and Brotli runtime DLLs
+in a copy of the package (`p1k/src/build/rel/runs/20261228T1922515360707Z`).
+All 18 decoded images matched. CPU usage reached 100% in both groups.
+Across 15 repeat decodes the respective medians were 154.5 and 156.7 ms.
+That spread does not establish a performance change.
+
+The [CMake settings](../qjxl/libjxl.cmake) retain runtime CPU dispatch
+and use skcms for color conversion. The MSVC linker flag `/Brepro` made
+all five shipped DLLs identical by SHA-256 across two build directories.
+See `codec-checks/20261228T1927166590389Z` and
+`codec-checks/20261228T1927252310725Z`. The Release build at `fc569a0`
+passed the component suites, two viewer sessions and file handoff in
+`source-jxl/runs/20261228T1928591065103Z`. All 113 staged files and all
+four native launches passed in `package-checks/20261228T1934343396382Z`.
