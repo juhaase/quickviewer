@@ -51,6 +51,22 @@ $ git submodule init
 $ git submodule update
 ```
 
+### Archive readers
+
+For MSVC use Windows tar and PowerShell 7.4 or newer to prepare the
+[7-Zip SDK](scripts/install-7zip.ps1) after checking out the submodules.
+
+```powershell
+& ./scripts/install-7zip.ps1
+```
+
+This extracts the verified 26.06 source SDK to `build/deps/7zip` and adapts
+the time properties in a copy of one lib7zip source file. Rerun after
+changing that submodule and use a new shadow build. Without this step qmake
+warns and uses the legacy 19.00 headers and support sources for compatibility.
+The [Windows runtime](Qt7z/Qt7z/windll/License.txt) is 26.06 in both cases.
+The RAR reader builds directly from [vendored source](unrar/UNRAR_VERSION.txt).
+
 ### JPEG XL
 
 The optional `qjxl` plugin reads still and animated `.jxl` files through Qt's

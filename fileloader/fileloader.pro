@@ -29,8 +29,6 @@ unix {
     DEFINES += _UNIX
 }
 INCLUDEPATH += \
-        ../Qt7z/Qt7z/7zip \
-        ../Qt7z/Qt7z/7zip/CPP \
         ../Qt7z/Qt7z/lib7zip/src \
 
 SOURCES += \
