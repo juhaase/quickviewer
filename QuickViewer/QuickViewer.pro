@@ -281,10 +281,12 @@ win32 : !CONFIG(debug, debug|release) {
 
         install_target.path = $${MY_DEFAULT_INSTALL}
         #   install_target.files += $${DESTDIR}/QuickViewer.exe $${DESTDIR}/AssociateFilesWithQuickViewer.exe $${LIBDIR}/fileloader.dll
+        # These targets do not exist yet when configuring a fresh shadow build.
+        install_target.CONFIG += no_check_exist
         install_target.files = \
-            $${DESTDIR}/QuickViewer.exe \
-            $${DESTDIR}/AssociateFilesWithQuickViewer.exe \
-            $${LIBDIR}/QSVGNative0.dll \
+            $$OUT_PWD/$$DESTDIR/QuickViewer.exe \
+            $$OUT_PWD/$$DESTDIR/AssociateFilesWithQuickViewer.exe \
+            $$OUT_PWD/$$LIBDIR/QSVGNative0.dll \
             $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll \
 
         install_qrawspeed.path = $${MY_DEFAULT_INSTALL}/imageformats
@@ -296,6 +298,18 @@ win32 : !CONFIG(debug, debug|release) {
             ../../../qrawspeed/imageformats-$${TARGET_ARCH}/qjpegxr.dll \
 
 #            ../../../qrawspeed/imageformats-$${TARGET_ARCH}/qlodepng0.dll \
+
+        include(../qjxl/libjxl.pri)
+        qv_jxl {
+            install_target.files += $$JXL_RUNTIME
+            install_qjxl.path = $$MY_DEFAULT_INSTALL/imageformats
+            install_qjxl.files = $$OUT_PWD/$$DESTDIR/imageformats/qjxl.dll
+            install_qjxl.CONFIG += no_check_exist
+            install_jxl_licenses.path = $$MY_DEFAULT_INSTALL/licenses/libjxl
+            install_jxl_licenses.files = $$JXL_LICENSES
+            INSTALLS += install_qjxl install_jxl_licenses
+            install_nsis.depends += install_install_qjxl install_install_jxl_licenses
+        }
 
         install_qvavif.path = $${MY_DEFAULT_INSTALL}/imageformats
         install_qvavif.files = \
@@ -368,7 +382,7 @@ win32 : !CONFIG(debug, debug|release) {
     # App installer with NSIS
     install_nsis.path = $${MY_DEFAULT_INSTALL}/..
     install_nsis.commands = "C:\Program Files (x86)\NSIS\makensis.exe"  /DAPPVERSION=$${VERSION} $${PWD}/install.nsi
-    install_nsis.depends = install_install_db install_install_deploy_files
+    install_nsis.depends += install_install_db install_install_deploy_files
     #install_nsis.files = $${MY_DEFAULT_INSTALL}/../QuickViewer-Installer-$${VERSION}.exe
 
     INSTALLS += install_nsis

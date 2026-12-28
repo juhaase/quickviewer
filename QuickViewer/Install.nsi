@@ -49,6 +49,15 @@ Section
   File "${SrcDir}\vccorlib140.dll"
   File "${SrcDir}\vcruntime140.dll"
 
+  !if /FileExists "${SrcDir}\imageformats\qjxl.dll"
+    File "${SrcDir}\jxl*.dll"
+    File "${SrcDir}\brotli*.dll"
+    SetOutPath "$INSTDIR\imageformats"
+    File "${SrcDir}\imageformats\qjxl.dll"
+    SetOutPath "$INSTDIR\licenses\libjxl"
+    File "${SrcDir}\licenses\libjxl\LICENSE.*"
+  !endif
+
   SetOutPath "$INSTDIR\database"
   File "${SrcDir}\database\schema.sql"
   File "${SrcDir}\database\thumbnail.sqlite3.db"

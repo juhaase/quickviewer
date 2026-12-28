@@ -49,6 +49,13 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     m_assocOfActions["Jpeg"] = ui->checkBoxJpeg;
     m_assocs["Jpeg"] = AssocInfo{"Jpeg", tr("JPEG Image", "description of File format on Explorer(.jpeg)"), "qv_jpeg.ico", {".jpg",".jpeg"}};
 
+    if (QImageReader::supportedImageFormats().contains("jxl")) {
+        m_assocOfActions["Jxl"] = ui->checkBoxJxl;
+        m_assocs["Jxl"] = AssocInfo{"Jxl", tr("JPEG XL Image"), "qv_jpeg.ico", {".jxl"}};
+    } else {
+        ui->checkBoxJxl->hide();
+    }
+
     m_assocOfActions["Png"] = ui->checkBoxPng;
     m_assocs["Png"] = AssocInfo{"Png", tr("PNG File", "description of File format on Explorer(.png)"), "qv_png.ico", {".png"}};
 

@@ -18,6 +18,12 @@ fileloader.depends = Qt7z/Qt7z unrar
 QuickViewer.depends = ResizeHalf easyexif fileloader zimg qsvgrenderer
 qvtest.depends = fileloader
 
+include(qjxl/libjxl.pri)
+qv_jxl {
+    SUBDIRS += qjxl
+    QuickViewer.depends += qjxl
+}
+
 contains(DEFINES, QV_WITH_LUMINOR) {
     SUBDIRS += luminor
     QuickViewer.depends += luminor

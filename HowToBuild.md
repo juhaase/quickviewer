@@ -28,6 +28,43 @@ $ git submodule init
 $ git submodule update
 ```
 
+### JPEG XL
+
+The optional `qjxl` plugin reads still and animated `.jxl` files through Qt's
+image reader. It accepts both bare codestreams and JPEG XL containers. The
+viewer displays 8-bit sRGB with alpha, including when the source has higher
+bit depth. The plugin does not encode files.
+
+For **Windows x64**, use Qt 6 and MSVC (tested with Qt 6.9.0 and MSVC 2022).
+Before running qmake, run this once from the repository root in PowerShell.
+
+```powershell
+& .\scripts\install-libjxl.ps1
+```
+
+The script verifies the SHA-256 digest of the official shared libjxl release
+and extracts it under `build/deps/libjxl`. Rerun qmake on `QVproject.pro` after
+installing the SDK. The normal build puts `qjxl.dll` in `bin/imageformats`, the
+codec DLLs alongside `QuickViewer.exe`, and the notices in `bin/licenses/libjxl`.
+Keep those files together when copying the viewer to another machine. The
+viewer needs no system installation of libjxl or command-line decoder.
+
+On Unix, qmake detects the `libjxl` and `libjxl_cms` development packages via
+pkg-config. Without the SDK, the default project skips the plugin.
+
+To run the JPEG XL tests in a Qt/MSVC developer shell, start in the release
+build directory (the one containing `bin`). The example assumes `build/x64`.
+
+```powershell
+$env:QT_PLUGIN_PATH = "$PWD\bin"
+$env:PATH = "$PWD\bin;$env:PATH"
+New-Item -ItemType Directory -Force jxl-test | Out-Null
+Set-Location jxl-test
+qmake ../../../qvtest/jpegxl.pro "CONFIG+=release" "CONFIG-=debug_and_release"
+nmake
+.\tst_jpegxl.exe
+```
+
 
 ## 2. Make a project to build
 
