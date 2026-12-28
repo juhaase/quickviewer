@@ -637,3 +637,28 @@ See `codec-checks/20261228T1927166590389Z` and
 passed the component suites, two viewer sessions and file handoff in
 `source-jxl/runs/20261228T1928591065103Z`. All 113 staged files and all
 four native launches passed in `package-checks/20261228T1934343396382Z`.
+
+### HEIC, HEIF and AVIF
+
+The three-DLL trial in `p1k/src/build/rel/runs/20261228T1934045648795Z`
+matched all 18 decoded images over six alternating pairs. With host CPU
+at 82–94% before the repeat launches, the HEIC, HEIF and AVIF medians
+were close. There were only five repeat decodes per format.
+
+The trial built libde265, dav1d and libheif from their release sources.
+All three runtime DLLs in `codec-checks/20261228T1938410349734Z` matched
+the trial by SHA-256. Together they occupy 3.52 MiB, down from 13.31 MiB
+for the five DLLs in the former Windows package. The build retains
+libde265's platform-specific SIMD defaults and dav1d's x86 assembly.
+Upstream emits a warning about symbol visibility on MSVC and a C4805
+warning about comparing the color range flag with a byte in libheif.
+
+In `codec-checks/20261228T1941330354222Z`, CMake rejected configurations
+missing either decoder. The Windows scripts diagnosed an uninitialized
+libjxl tree and rejected a corrupt libde265 download while retaining the
+existing SDK.
+
+The combined Release build at `1db5a75` passed the component suites, two
+viewer sessions and file handoff in `source-heif/runs/20261228T1940362117332Z`.
+The extracted package in `package-checks/20261228T1945522016161Z` matched
+all 109 files and passed four native launches with developer paths removed.
