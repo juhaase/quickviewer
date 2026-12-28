@@ -65,6 +65,45 @@ nmake
 .\tst_jpegxl.exe
 ```
 
+### HEIC, HEIF and AVIF
+
+The optional `qheif` plugin reads HEVC and AV1 images through
+[libheif](https://github.com/strukturag/libheif). It displays the primary
+image of a collection and plays image sequences through Qt's movie reader.
+The viewer uses 8-bit sRGB output with transparency. The plugin is read-only.
+
+For **Windows x64**, use Qt 6 and MSVC (tested with Qt 6.9.0 and MSVC 2022).
+Run this in PowerShell from the repository root before running qmake.
+Omit `-WithTestImages` to skip downloading the test images.
+
+```powershell
+& .\scripts\install-libheif.ps1 -WithTestImages
+```
+
+The script uses `tar.exe` with Zstandard support to extract SHA-256-verified
+conda-forge packages into `build/deps/libheif`. It includes libde265 for HEVC
+and dav1d and libaom for AV1. No Conda installation or Windows codec extensions
+are required. Rerun qmake on `QVproject.pro` and rebuild. Keep
+`bin/imageformats/qheif.dll`, the codec DLLs beside `QuickViewer.exe`, and
+`bin/licenses/libheif` together when deploying. The Windows packaging step
+uses the older external AVIF plugin only when building without `qheif`.
+
+On Unix, qmake uses pkg-config to detect libheif 1.23.7 or later. Install its
+HEVC and AV1 decoders as well. Without the SDK, the build skips `qheif`.
+
+To run the tests, download the samples with the script above. In a Qt/MSVC
+developer shell, start in the release build directory (here `build/x64`).
+
+```powershell
+$env:QT_PLUGIN_PATH = "$PWD\bin"
+$env:PATH = "$PWD\bin;$env:PATH"
+New-Item -ItemType Directory -Force heif-test | Out-Null
+Set-Location heif-test
+qmake ../../../qvtest/heif.pro "CONFIG+=release" "CONFIG-=debug_and_release"
+nmake
+.\tst_heif.exe
+```
+
 
 ## 2. Make a project to build
 
