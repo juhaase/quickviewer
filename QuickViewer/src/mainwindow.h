@@ -22,7 +22,6 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = 0);
     ~MainWindow();
-    virtual bool moveToTrush(QString ) {return false;}
     virtual bool setStayOnTop(bool ) {return false;}
     virtual void setWindowTop(bool ) {}
     virtual void setMailAttachment(QString ) {}
@@ -215,6 +214,8 @@ public slots:
 private slots:
     void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
 
+private:
+    void removeCurrentPage(bool recycle);
 
 protected:
     Ui::MainWindow *ui;

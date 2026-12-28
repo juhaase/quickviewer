@@ -21,24 +21,6 @@ MainWindowForWindows::MainWindowForWindows(QWidget *parent)
     MainWindowForWindows_self = this;
 }
 
-bool MainWindowForWindows::moveToTrush(QString path)
-{
-    WCHAR from[ MAX_PATH+2048 ] = {0};
-    path.toWCharArray( from );
-    SHFILEOPSTRUCT fileop = {0};
-    fileop.wFunc = FO_DELETE;
-    fileop.pFrom = from;
-    fileop.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
-    int rv = SHFileOperation( &fileop );
-    if( 0 != rv ){
-        qDebug() << rv << QString::number( rv ).toInt( 0, 8 );
-        return false;
-    }
-
-    qDebug() << rv << path;
-    return true;
-}
-
 bool MainWindowForWindows::setStayOnTop(bool top)
 {
     auto hwnd = reinterpret_cast<HWND>(winId());

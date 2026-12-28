@@ -12,6 +12,11 @@ RenameDialog::RenameDialog(QWidget *parent, QString path, QString filename)
     ui->labelErrorMessage->setVisible(false);
 }
 
+RenameDialog::~RenameDialog()
+{
+    delete ui;
+}
+
 QString RenameDialog::newName()
 {
     return ui->editFilename->text();

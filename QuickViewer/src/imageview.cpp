@@ -880,11 +880,16 @@ void ImageView::on_copyPage_triggered()
 
 void ImageView::on_copyFile_triggered()
 {
-    QClipboard* clipboard = qApp->clipboard();
-    QMimeData* mimeData = new QMimeData();
-    QString path = QString("file:///%1").arg(m_pageManager->currentPagePath());
-    mimeData->setData("text/uri-list", path.toUtf8());
-    clipboard->setMimeData(mimeData);
+    const auto path = m_pageManager->currentPagePath();
+    if (path.isEmpty())
+        return;
+
+    auto *mime = new QMimeData;
+    mime->setText(path);
+    // An archive member has a viewer path but no file that Explorer can paste.
+    if (m_pageManager->isFolder() && QFileInfo(path).isFile())
+        mime->setUrls({QUrl::fromLocalFile(QDir::fromNativeSeparators(path))});
+    qApp->clipboard()->setMimeData(mime);
 }
 
 void ImageView::onBrightness_valueChanged(ImageRetouch params)
