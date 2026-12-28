@@ -1,0 +1,50 @@
+{
+  "observedUtc": "2026-12-28T23:23:56.5158751Z",
+  "feed": "https://api.github.com/repos/juhaase/quickviewer/releases?per_page=100&page=1",
+  "releases": [
+    {
+      "tag": "v1.4.1",
+      "commit": "da68270ddcce873a82c1f63bd2c1746b02d695ae",
+      "release": "https://github.com/juhaase/quickviewer/releases/tag/v1.4.1",
+      "publishedUtc": "2026-12-28T21:42:35Z",
+      "immutable": false,
+      "installer": "QuickViewer-1.4.1-windows-x64-setup.exe",
+      "installerSha256": "ce0fcc2727632296dd86836f8d23887d76bb5bcbdcfe641df33e7b8141546fe0",
+      "checksumSha256": "1c542c297f970b4374c348d0dc06b93f8bc0fd1b6dbdaad9194f62f586d5beda",
+      "viewerSha256": "c3104327b58b717cadf409d0f9fa04eb24cfa9167a7de6eaf9f0ab957fed2b13",
+      "title": "QuickViewer 1.4.1",
+      "notes": "## Live folder updates\n\n- Show new and edited images without reopening the folder. Keep the current image selected when the list changes, including in subfolders.\n- Skip files that have been moved or deleted, even during navigation. If a folder becomes empty, clear the view and show the next image added.\n- Keep the last good image on screen during brief interruptions while an editor saves a file. Refresh both pages in a two-page view.\n\n## Installing on Windows x64\n\nClose QuickViewer and run **QuickViewer-1.4.1-windows-x64-setup.exe**. Leave the detected installation scope and **Keep existing settings** selected to upgrade in place. Choosing a different scope installs a separate copy. See [backup and recovery](https://github.com/juhaase/quickviewer/blob/v1.4.1/HowToBuild.md#restoring-a-profile-backup).\n\nThe installer is unsigned. To check your download, run `Get-FileHash .\\QuickViewer-1.4.1-windows-x64-setup.exe -Algorithm SHA256` in PowerShell and compare the result with the attached checksum file or the value below.\n\n`ce0fcc2727632296dd86836f8d23887d76bb5bcbdcfe641df33e7b8141546fe0`\n\n[Changes since 1.4.0](https://github.com/juhaase/quickviewer/compare/v1.4.0...v1.4.1) · [Build instructions](https://github.com/juhaase/quickviewer/blob/v1.4.1/HowToBuild.md) · [Verification](https://github.com/juhaase/quickviewer/blob/v1.4.1/docs/verification.md#viewer-smoke-tests)"
+    },
+    {
+      "tag": "v1.4.0",
+      "commit": "91be6f5eb1c30fcc84f339fffd44b08a594226d8",
+      "release": "https://github.com/juhaase/quickviewer/releases/tag/v1.4.0",
+      "publishedUtc": "2026-12-28T20:36:55Z",
+      "immutable": false,
+      "installer": "QuickViewer-1.4.0-windows-x64-setup.exe",
+      "installerSha256": "6e3c029e1fe1e74da8f04a7b987dec7d32d1c20d899e591c9f4d69b5b911293b",
+      "checksumSha256": "c6b428ab6aaa9974dcf87b1e20c78072fbe72d7e41c90e65a1abc5eadbba1cfe",
+      "viewerSha256": "5ab5605cdd209736237f6e167a9c73c3311735572d899bc2c6c7a23acf7ba1a9",
+      "title": "QuickViewer 1.4.0",
+      "notes": "## Installing\n\nDownload **QuickViewer-1.4.0-windows-x64-setup.exe** below. This is an unsigned Windows x64 installer.\n\nClose QuickViewer before updating. Keep the detected installation scope and **Keep existing settings** to upgrade in place. New installations default to **Just for me**. **All users** requires administrator access. Choosing the other scope installs a separate copy. If both copies exist, setup selects **Just for me**.\n\nTo start fresh, clear **Keep existing settings**. Setup moves the existing profile to a dated backup folder. See [restoring a profile backup](https://github.com/juhaase/quickviewer/blob/v1.4.0/HowToBuild.md#restoring-a-profile-backup).\n\n## What changed\n\n- Fix crashes during catalog creation and prevent incorrect cover assignments. Stop applying the previous folder's rotation settings to a newly opened page.\n- Stop retrying unreadable image data and release RAR file handles on close.\n- Fix image adjustments on narrow images, dark speckles on transparent edges and the choice of SVG renderer.\n- Update the Windows x64 build to Qt 6.12.1 and UnRAR 7.30. Build the JPEG XL, HEIC, HEIF and AVIF readers from pinned sources by default.\n\n## Build and verification\n\nThe installer includes libjxl 0.13.0, libheif 1.23.7 and 7-Zip 26.06. The legacy external RAW, APNG, JPEG 2000, JPEG XR and DDS plugins are not bundled.\n\nThe Windows x64 build passed the archive, codec and viewer tests. The installer payload matched the staged files, and its viewer opened HEIC, AVIF, JPEG XL and a ZIP archive. See the [build instructions](https://github.com/juhaase/quickviewer/blob/v1.4.0/HowToBuild.md), [codec measurements](https://github.com/juhaase/quickviewer/blob/v1.4.0/docs/dependencies.md#codec-comparison) and [changes since 1.3.0](https://github.com/juhaase/quickviewer/compare/v1.3.0...v1.4.0).\n\nRun `Get-FileHash .\\QuickViewer-1.4.0-windows-x64-setup.exe -Algorithm SHA256` in PowerShell. Compare the result with the attached checksum file or the SHA-256 below.\n\n`6e3c029e1fe1e74da8f04a7b987dec7d32d1c20d899e591c9f4d69b5b911293b`"
+    },
+    {
+      "tag": "v1.3.0",
+      "commit": "d73c3b1911b4172fa4d9cbea948d56407d8daaa4",
+      "release": "https://github.com/juhaase/quickviewer/releases/tag/v1.3.0",
+      "publishedUtc": "2026-12-28T13:36:57Z",
+      "immutable": false,
+      "installer": "QuickViewer-1.3.0-windows-x64-setup.exe",
+      "installerSha256": "519efccbad60d20849b9e2afafb88c39eaf76b32ce042ac82e64ac730bfeadfd",
+      "checksumSha256": "e148fc242caa6dacd43eaac72de472c95973a77ec85865b5c8c6aba0c4c56a5c",
+      "viewerSha256": "900a28be1e119f3dead5dac88b45c834b5f318855c9ada14c262beecdd40b936",
+      "title": "QuickViewer 1.3.0",
+      "notes": "This is the first Windows x64 release of the juhaase fork of KATO Kanryu’s QuickViewer.\n\n## Installing\n\nDownload **QuickViewer-1.3.0-windows-x64-setup.exe** below. The installer is unsigned and runs for the current Windows user. It creates a Start menu shortcut and preserves your settings and catalog when you upgrade or uninstall. An older installation in Program Files stays separate.\n\n## What’s new\n\n- View JPEG XL, HEIC, HEIF and AVIF images and animations in folders and archives. The bundled codecs support transparency, multithreaded decoding and 8-bit sRGB display.\n- Select the new formats in the Open dialog and Windows file association helper.\n- Close the EXIF information panel without crashing.\n- Open solid 7-Zip archives with temporary extraction enabled.\n\n## Build and verification\n\nBuilt with Qt 6.9.0, libjxl 0.13.0, libheif 1.23.7 and 7-Zip 26.06. The legacy external RAW, APNG, JPEG 2000, JPEG XR and DDS plugins are not bundled in this installer.\n\n[Build instructions](https://github.com/juhaase/quickviewer/blob/v1.3.0/HowToBuild.md) · [Source and submodules](https://github.com/juhaase/quickviewer/tree/v1.3.0) · [7-Zip source](https://github.com/ip7z/7zip/tree/26.06)\n\nTo verify the download, compare the SHA-256 printed by `Get-FileHash .\\QuickViewer-1.3.0-windows-x64-setup.exe` with the attached `.sha256` file."
+    }
+  ],
+  "packagedRuntime": {
+    "name": "7z.dll",
+    "version": "26.06",
+    "sha256": "500db9eb17f3c21b729ba41dd02ecfe1823da05028c7e4ba129084cc74cc364e"
+  }
+}
