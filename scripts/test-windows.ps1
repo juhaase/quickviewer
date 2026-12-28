@@ -36,6 +36,7 @@ $qmake = (Get-Command qmake.exe).Source
 $nmake = (Get-Command nmake.exe).Source
 $qtBin = Split-Path -Parent $qmake
 $config = @("CONFIG+=$($Configuration.ToLowerInvariant())", 'CONFIG-=debug_and_release', "QMAKE_CXXFLAGS+=/MP$Jobs")
+foreach ($codec in $disabled) { $config += "CONFIG+=qv_without_$codec" }
 $runDir = (New-Item -ItemType Directory -Path "$buildPath/runs/$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ'))").FullName
 Write-Host "Evidence: $runDir"
 
@@ -86,7 +87,7 @@ function Save-Run {
 
 function Invoke-VerifiedProcess {
     param([string]$Name, [string]$Exe, [string[]]$Arguments, [string]$Directory,
-          [int]$TimeoutSeconds, [hashtable]$Environment = @{})
+          [int]$TimeoutSeconds, [hashtable]$Environment = @{}, [string]$ExpectedError)
 
     $info = [Diagnostics.ProcessStartInfo]::new($Exe)
     $info.WorkingDirectory = $Directory
@@ -121,7 +122,14 @@ function Invoke-VerifiedProcess {
         @($stdout.GetAwaiter().GetResult(), $stderr.GetAwaiter().GetResult()) | Set-Content -LiteralPath $log -Encoding utf8
         Write-Host "$Name exit $($entry.exitCode) in $($entry.elapsedMs) ms"
         if ($entry.timeout) { throw "Timed out: $log" }
-        if ($entry.exitCode) { throw "Exit $($entry.exitCode): $log" }
+        if ($ExpectedError) {
+            $entry.expectedError = $ExpectedError
+            if (!$entry.exitCode -or !(Select-String -LiteralPath $log -SimpleMatch $ExpectedError -Quiet -Encoding utf8)) {
+                throw "Expected '$ExpectedError' in $log"
+            }
+        } elseif ($entry.exitCode) {
+            throw "Exit $($entry.exitCode): $log"
+        }
     } finally {
         $p.Dispose()
         Save-Run
@@ -253,11 +261,13 @@ function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]
 
 try {
     if ($Build) {
-        $extra = @()
-        foreach ($codec in $disabled) {
-            $extra += "$($codec.ToUpperInvariant())_ROOT=$buildPath/disabled"
+        foreach ($codec in 'jxl','heif') {
+            if ($codec -in $disabled) { continue }
+            $probe = (New-Item -ItemType Directory "$runDir/missing-$codec").FullName
+            $flags = @("$root/QVproject.pro", "$($codec.ToUpperInvariant())_ROOT=$probe/absent") + $config
+            Invoke-VerifiedProcess "missing-$codec" $qmake $flags $probe 60 -ExpectedError "Incomplete lib$codec SDK"
         }
-        Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config + $extra) $buildPath 180
+        Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config) $buildPath 180
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }
     Add-RunInput 'QuickViewer.exe' "$bin/QuickViewer.exe"

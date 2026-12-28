@@ -340,8 +340,8 @@ win32 : !CONFIG(debug, debug|release) {
 
 #            ../../../qrawspeed/imageformats-$${TARGET_ARCH}/qlodepng0.dll \
 
-        include(../qjxl/libjxl.pri)
-        qv_jxl {
+        !qv_without_jxl {
+            include(../qjxl/libjxl.pri)
             install_target.files += $$JXL_RUNTIME
             install_qjxl.path = $$MY_DEFAULT_INSTALL/imageformats
             install_qjxl.files = $$OUT_PWD/$$DESTDIR/imageformats/qjxl.dll
@@ -352,8 +352,8 @@ win32 : !CONFIG(debug, debug|release) {
             install_nsis.depends += install_install_qjxl install_install_jxl_licenses
         }
 
-        include(../qheif/libheif.pri)
-        qv_heif {
+        !qv_without_heif {
+            include(../qheif/libheif.pri)
             install_target.files += $$HEIF_RUNTIME
             install_qheif.path = $$MY_DEFAULT_INSTALL/imageformats
             install_qheif.files = $$OUT_PWD/$$DESTDIR/imageformats/qheif.dll
@@ -362,10 +362,6 @@ win32 : !CONFIG(debug, debug|release) {
             install_heif_licenses.files = $$HEIF_LICENSES
             INSTALLS += install_qheif install_heif_licenses
             install_nsis.depends += install_install_qheif install_install_heif_licenses
-        } else {
-            install_qvavif.path = $${MY_DEFAULT_INSTALL}/imageformats
-            install_qvavif.files = ../../../qt-avif-image-plugin/imageformats-$${TARGET_ARCH}/qavif6.dll
-            INSTALLS += install_qvavif
         }
 
         !isEmpty(msvcRuntime.files) {
@@ -430,7 +426,7 @@ win32 : !CONFIG(debug, debug|release) {
     INSTALLS += install_db
 
     # The x64 installer packages the viewer, association helper and both codec plugins.
-    win32-msvc*:equals(QT_ARCH, x86_64):qv_jxl:qv_heif {
+    win32-msvc*:equals(QT_ARCH, x86_64):!qv_without_jxl:!qv_without_heif {
         install_nsis.path = $$MY_DEFAULT_INSTALL/..
         install_nsis.commands = powershell.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
         install_nsis.depends += install_install_target install_install_db install_install_deploy_files

@@ -18,14 +18,14 @@ fileloader.depends = Qt7z/Qt7z unrar
 QuickViewer.depends = ResizeHalf easyexif fileloader zimg qsvgrenderer
 qvtest.depends = fileloader
 
-include(qjxl/libjxl.pri)
-qv_jxl {
+!qv_without_jxl {
+    include(qjxl/libjxl.pri)
     SUBDIRS += qjxl
     QuickViewer.depends += qjxl
 }
 
-include(qheif/libheif.pri)
-qv_heif {
+!qv_without_heif {
+    include(qheif/libheif.pri)
     SUBDIRS += qheif
     QuickViewer.depends += qheif
 }

@@ -160,7 +160,7 @@ and installer. The package check records the actual binaries and notices.
 
 The original binary SDK checks reproduced every file in both packages. Damaged archive tests
 in a disposable copy failed without replacing either installed SDK. On Unix
-the optional plugins depend on the target system's pkg-config modules.
+the readers use pkg-config to find the required development packages.
 Check those versions and native plugin selection on each target.
 
 The new loader regression first failed in
@@ -438,10 +438,9 @@ They have no local version, digest or license file to verify.
   `qdds` and `qjpegxr`. There is no pinned origin for these binaries.
   Do not assume that extensions in the legacy icon list have working readers.
   Require a verifiable source, license and decode fixtures before adding them.
-- With HEIF disabled, that target looks for `qavif6` in a sibling project.
-  A candidate is [qt-avif-image-plugin v0.10.9](https://github.com/novomesk/qt-avif-image-plugin/tree/786609ba70229f18116c44dacc19834d703e9eb4)
-  (BSD-2-Clause). The release build uses libheif for AVIF and rejects
-  duplicate handlers. The minimal build does not require either plugin.
+- The old HEIF opt-out installed an unrelated `qavif6` from a sibling
+  directory if present. That fallback has been removed. The release build
+  uses libheif for AVIF and rejects duplicate handlers.
 - The [translation generator](../QuickViewer/translations/maketransconf.qbs)
   uses Qt Creator's copy of [Qbs](https://github.com/qbs/qbs/tree/9fc17f67080944afa7349ef10566a75b9a0b5eff)
   (3.4.1 candidate, LGPL and GPL with exceptions). The tested packaging

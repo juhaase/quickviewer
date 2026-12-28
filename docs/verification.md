@@ -25,9 +25,14 @@ existing build. Set `-Jobs` to change the per-project MSVC parallelism.
 & ./scripts/test-windows.ps1 -BuildDir build/verify-heif -Build -WithoutJxl
 ```
 
-The default verifies all three Qt Test projects. The minimal build passes
-absent SDK paths to qmake, rejects unexpected JXL and HEIF plugins and records
-the two excluded suites as intentional skips. It still runs the archive tests.
+The default verifies all three Qt Test projects. For each enabled codec,
+a clean build first checks that qmake rejects a missing SDK and names it
+in the error. The `missing-*` commands must have nonzero exit codes and
+the diagnostic in `expectedError`. The real configuration must succeed.
+
+The switches pass [explicit exclusions](../HowToBuild.md#image-codecs)
+to qmake. The minimal build rejects unexpected JXL and HEIF plugins and
+records the two excluded suites as intentional skips. It still runs the archive tests.
 The two single-plugin builds verify independent selection. The loader suite
 checks the enabled and disabled extensions against Qt's live format list and
 the application filter. Pass the same switches when retesting a build.
