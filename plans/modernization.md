@@ -45,8 +45,8 @@ with the phase 0 build and test inventory when implementation is requested.
 | --- | --- | --- |
 | 0. Baseline | Repeatable build, tests, workload and measurements | A second run reproduces the results or explains the variance |
 | 1. Dependencies | Updated, pinned build and runtime components | Every dependency has a recorded disposition and the packaged viewer works on a clean machine |
-| 2. Review and repair | Coverage of the full codebase and tested fixes | Critical defects are resolved and remaining findings have an explicit disposition |
-| 3. Refactoring | Smaller, clearer components and verified removals | Behavior matches the corrected baseline and the build matrix still passes |
+| 2. Review and repair | Review all open upstream issues, then the full codebase | Every reproducible Windows bug from the issue review is fixed and listed, critical defects are resolved and remaining findings have a recorded disposition |
+| 3. Refactoring | Migrate to CMake and Ninja, then shorten the source | Behavior matches phase 2, the build matrix passes and source lines excluding the build system do not increase |
 | 4. Performance | Measured improvements to viewer responsiveness | Gains repeat on representative workloads without material regressions |
 | 5. Interface | Modernized Qt Widgets experience | Usability, accessibility, compatibility and performance checks pass |
 | 6. Release | Validated packages, migration results and release notes | A clean deployment and supported upgrade paths pass the release checklist |
@@ -143,6 +143,21 @@ or commit, decision and test result. Include the binaries in the staged installe
 
 ## 2. Review the codebase and fix defects
 
+- [ ] **Start with the [original QuickViewer issue tracker](https://github.com/kanryu/quickviewer/issues).**
+  Record the review date and read every open issue across all pages, including
+  the discussion. Treat the original repository as read-only. Do not comment
+  on, edit, label, close or otherwise update any upstream issue.
+- [ ] For each issue, decide whether it describes a bug that could affect
+  Windows, even if reported on another platform. Try to reproduce each such
+  bug on the current Windows build. Fix every one that reproduces in this
+  fork and verify it using the regression procedure below. Record why each
+  remaining report needs no fix or could not be reproduced.
+- [ ] Maintain `docs/fixed-upstream-issues.md` in this fork. For each verified
+  fix, list the original issue number and link, a short description of the
+  fix and the regression test or manual check. Include all issue numbers
+  when several reports share one fix.
+
+Then review the full codebase, including areas without upstream reports.
 Track coverage by directory and component using the tracked file list. Record
 what was reviewed, findings, reproduction steps, severity, affected builds,
 regression test and resolution. Include C++, headers, Qt forms, resources,
@@ -172,32 +187,44 @@ local modifications and integration separately from application-owned code.
 
 ## 3. Refactor and remove obsolete code
 
-Make each change independently reviewable and reversible. Add characterization
-tests around the behavior being moved. Keep qmake and Qt Widgets working throughout.
+**Shorten the source while preserving behavior.** The final source line
+count **must not exceed** the count on `master` at the end of phase 2.
+More files are allowed. **Exclude the build system from both counts.**
 
-1. **Remove proven dead paths.** Trace references through qmake, generated UI
+1. **Migrate from qmake to CMake with Ninja.** Record the starting commit and
+   line count before the first change. Port the viewer, plugins, helpers,
+   tests, dependency setup and packaging. Preserve Qt Widgets, the default
+   codecs and explicit opt-outs. Verify clean Debug and Release builds,
+   tests and packaged output against phase 2. Once they match, switch the
+   build and verification scripts and documentation to CMake and Ninja,
+   remove duplicate configuration and retire the project's qmake files.
+2. **Remove proven dead paths.** Trace references through CMake, generated UI
    connections, plugins, Qt resources, translations, runtime loads and packaging.
    Remove unused files, stale flags, dependencies and duplicate scripts only after
    validating affected configurations. Keep portability decisions explicit.
-2. **Unify format handling.** Trace discovery from Qt plugins through file
+3. **Unify format handling.** Trace discovery from Qt plugins through file
    filters, archive handling, metadata, thumbnails and associations. Give shared
    format rules one owner and keep codec-specific work in the existing plugins.
    Test deliberate exclusions and a missing runtime plugin separately.
-3. **Clarify lifetimes and state.** Make ownership of images, pending work,
+4. **Clarify lifetimes and state.** Make ownership of images, pending work,
    cache entries and catalog connections explicit. Use Qt parent ownership or
    scoped C++ resources as appropriate. Define when navigation, resizing,
    file changes and settings changes invalidate cached results.
-4. **Separate presentation from behavior.** Start with tested workflows in
+5. **Separate presentation from behavior.** Start with tested workflows in
    `mainwindow.cpp`, `imageview.cpp`, `qvapplication.cpp` and the page, volume
    and thumbnail managers. Keep widgets responsible for presenting state and
    dispatching actions. Consolidate duplicated settings defaults and persistence
    rules while retaining existing keys and user customizations.
-5. **Simplify the build and verification paths.** Remove duplicate configuration
-   where it can diverge. Keep the default feature set and developer opt-outs
-   explicit. Evaluate whether moving QuickViewer to CMake would simplify
-   dependency builds, tests and packaging across platforms. Keep qmake working
-   during that evaluation. Update documentation with each supported change.
 
+Use the same counter, version and rules for both revisions. Count nonblank,
+non-comment lines in tracked first-party sources, including new files, plugins,
+helpers, tests, Qt forms and shaders. Omit qmake, CMake and Ninja files,
+build and packaging automation, generated files, third-party code, documentation
+and assets. Record the command, both commits, totals and difference. Preserve
+readability and test coverage when reducing the count.
+
+Make each change independently reviewable and reversible. Add characterization
+tests around the behavior being moved. Keep Qt Widgets working throughout.
 Compare output, stored profiles, test results and representative timings with
 the pre-refactor build. Avoid introducing a framework or rewriting a subsystem
 unless a concrete maintenance or performance problem warrants it.
