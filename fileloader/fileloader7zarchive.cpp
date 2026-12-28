@@ -1,7 +1,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
-#include <iostream>
 #include <limits>
 
 #include <QtCore>
@@ -13,30 +12,6 @@ using namespace lib7zip;
 static C7ZipLibrary* c7zipLib = nullptr;
 static bool c7ziplib_alive = true;
 QStringList FileLoader7zArchive::st_supportedArchiveFormats;
-
-const wchar_t * index_names[] = {
-        L"kpidPackSize", //(Packed Size)
-        L"kpidAttrib", //(Attributes)
-        L"kpidCTime", //(Created)
-        L"kpidATime", //(Accessed)
-        L"kpidMTime", //(Modified)
-        L"kpidSolid", //(Solid)
-        L"kpidEncrypted", //(Encrypted)
-        L"kpidUser", //(User)
-        L"kpidGroup", //(Group)
-        L"kpidComment", //(Comment)
-        L"kpidPhySize", //(Physical Size)
-        L"kpidHeadersSize", //(Headers Size)
-        L"kpidChecksum", //(Checksum)
-        L"kpidCharacts", //(Characteristics)
-        L"kpidCreatorApp", //(Creator Application)
-        L"kpidTotalSize", //(Total Size)
-        L"kpidFreeSpace", //(Free Space)
-        L"kpidClusterSize", //(Cluster Size)
-        L"kpidVolumeName", //(Label)
-        L"kpidPath", //(FullPath)
-        L"kpidIsDir", //(IsDir)
-};
 
 struct Qt7zFileInfo
 {
@@ -86,7 +61,6 @@ public:
     }
     virtual wstring GetExt() const
     {
-        wprintf(L"GetExt:%ls\n", m_strFileExt.c_str());
         return m_strFileExt;
     }
 
@@ -96,7 +70,6 @@ public:
             return 1;
         auto readBytes = m_inStream->read((char*)data, size);
         emit startMyTimer();
-        wprintf(L"Read:%u %lld\n", size, readBytes);
 
         if (readBytes >= 0) {
             m_lastpos += readBytes;
@@ -183,7 +156,6 @@ public:
     virtual int Write(const void *data, unsigned int size, unsigned int *processedSize)
     {
         auto writeBytes = m_outStream->write((char*)data, size);
-        wprintf(L"Write:%u %lld\n", size, writeBytes);
 
         if (writeBytes >= 0)
         {
@@ -223,9 +195,8 @@ public:
         return result == true ? 0 : 1;
     }
 
-    virtual int SetSize(unsigned __int64 size)
+    virtual int SetSize(unsigned __int64)
     {
-        wprintf(L"SetFileSize:%llu\n", size);
         return 0;
     }
 };
@@ -268,9 +239,7 @@ static Qt7zFileInfo fromC7ZipArchiveItem(C7ZipArchiveItem& item, QString package
 //    item.GetFileTimeProperty(PropertyIndexEnum::kpidATime, prop.Accessed);
     unsigned __int64 mtime = 0;
     if (item.GetFileTimeProperty(PropertyIndexEnum::kpidMTime, mtime)) {
-        // lib7zip returns FILETIME, in 100 ns ticks since 1601, on every platform.
-        constexpr qint64 unixEpochMs = 11644473600000LL;
-        prop.Modified = QDateTime::fromMSecsSinceEpoch(qint64(mtime / 10000) - unixEpochMs);
+        prop.Modified = IFileLoader::fromFileTime(mtime);
     }
 
 //    item.GetBoolProperty(PropertyIndexEnum::kpidSolid, prop.IsSolid);
@@ -294,7 +263,6 @@ public:
     QMap<QString, Qt7zFileInfo> m_fileinfomap;
     QTemporaryFile m_tempFile;
     QList<Qt7zFileInfo> m_fileInfoList;
-    QStringList m_fileNameList;
     QHash<QString, uint32_t> m_fileNameToIndex;
     QFile m_archiveFile;
     QString m_cachePath;
@@ -312,7 +280,7 @@ public:
             return;
         }
         stream.setFile(&m_archiveFile);
-        if (!c7zipLib->OpenArchive(&stream, &m_pArchive)) {
+        if (!c7ziplib_alive || !c7zipLib || !c7zipLib->OpenArchive(&stream, &m_pArchive)) {
             m_pArchive = nullptr;
             return;
         }
@@ -320,67 +288,27 @@ public:
 
         m_pArchive->GetItemCount(&numItems);
 
-        wprintf(L"%d\n", numItems);
-
-        for(unsigned int i = 0;i < numItems;i++) {
-            C7ZipArchiveItem * pArchiveItem = nullptr;
-
-            if (m_pArchive->GetItemInfo(i, &pArchiveItem)) {
-                wprintf(L"%d,%ls,%d\n", pArchiveItem->GetArchiveIndex(),
-                        pArchiveItem->GetFullPath().c_str(),
-                        pArchiveItem->IsDir());
-
-                // add each path of the content file
-                wstring fullpath = pArchiveItem->GetFullPath();
-                QString fileName = QDir::fromNativeSeparators(
-                    QString::fromStdWString(fullpath));
-                m_fileNameList << fileName;
-
-                Qt7zFileInfo props = fromC7ZipArchiveItem(*pArchiveItem, m_packagePath);
-                m_fileInfoList << props;
-
-                m_fileNameToIndex.insert(fileName, i);
-
-                wprintf(L"get all properties\n");
-                for(lib7zip::PropertyIndexEnum index = lib7zip::kpidPackSize;
-                    index <= lib7zip::kpidIsDir;
-                    index = (lib7zip::PropertyIndexEnum)(index + 1)) {
-                    wstring strVal = L"";
-                    unsigned __int64 val = 0;
-                    bool bVal = false;
-
-                    bool result = pArchiveItem->GetUInt64Property(index, val);
-
-                    wprintf(L"\n\nGetProperty:%d %ls\n", (int)index,
-                            index_names[(int)index]);
-
-                    wprintf(L"UInt64 result:%ls val=%llu\n",
-                            result ? L"true" : L"false",
-                            val);
-
-                    result = pArchiveItem->GetBoolProperty(index, bVal);
-
-                    wprintf(L"Bool result:%ls val=%ls\n",
-                            result ? L"true" : L"false",
-                            bVal ? L"true" : L"false");
-
-                    result = pArchiveItem->GetStringProperty(index, strVal);
-
-                    wprintf(L"String result:%ls val=%ls\n",
-                            result ? L"true" : L"false",
-                            strVal.c_str());
-
-                    result = pArchiveItem->GetFileTimeProperty(index, val);
-
-                    wprintf(L"FileTime result:%ls val=%llu\n",
-                            result ? L"true" : L"false",
-                            val);
-                }
-
-            } //if
-        }//for
-
+        for (unsigned int i = 0; i < numItems; ++i) {
+            C7ZipArchiveItem *item = nullptr;
+            if (!m_pArchive->GetItemInfo(i, &item) || !item) {
+                // Extraction indices must remain aligned with the metadata.
+                m_fileInfoList.clear();
+                m_fileNameToIndex.clear();
+                delete m_pArchive;
+                m_pArchive = nullptr;
+                return;
+            }
+            const auto info = fromC7ZipArchiveItem(*item, m_packagePath);
+            m_fileInfoList.append(info);
+            m_fileNameToIndex.insert(info.fileName, i);
+        }
     }
+
+    ~FileLoader7zArchivePrivate() override
+    {
+        delete m_pArchive;
+    }
+
     bool isSolid() {
         if(!m_pArchive)
             return false;
@@ -403,7 +331,6 @@ public:
             return false;
         }
 
-        qDebug() << name << m_fileNameToIndex;
         const auto indexIt = m_fileNameToIndex.constFind(name);
         if (indexIt == m_fileNameToIndex.cend())
             return false;
@@ -521,49 +448,27 @@ void FileLoader7zArchive::initialize()
 
 QByteArray FileLoader7zArchive::getFile(QString name, QMutex& mutex)
 {
+    QMutexLocker lock(d->hasExtractedFiles() ? nullptr : &mutex);
+    if (!m_imageFileList.contains(name))
+        return {};
     QByteArray bytes;
-    bool needLock = !d->hasExtractedFiles();
-    if(needLock) {
-        mutex.lock();
-    }
-    qDebug() << name << d->m_fileNameToIndex;
-    qDebug() << m_imageFileList;
-    if(m_imageFileList.contains(name)) {
-        Qt7zFileInfo info = d->m_fileinfomap.value(name);
-
-        QBuffer iobuffer(&bytes);
-        iobuffer.open(QIODevice::WriteOnly);
-        d->extractFile(info.fileName, &iobuffer);
-    }
-    if(needLock) {
-        mutex.unlock();
-    }
+    QBuffer buffer(&bytes);
+    if (!buffer.open(QIODevice::WriteOnly) || !d->extractFile(name, &buffer)
+        || quint64(bytes.size()) != getFileSize(name))
+        return {};
     return bytes;
 }
 
-quint64 FileLoader7zArchive::getFileSize(QString filename) {
-    if (!d->m_fileinfomap.contains(filename)) {
-        return 0;
-    }
-    Qt7zFileInfo info = d->m_fileinfomap[filename];
-    return info.size;
-}
-
-QDateTime FileLoader7zArchive::getFileModified(QString filename) {
-    if (!d->m_fileinfomap.contains(filename)) {
-        return QDateTime();
-    }
-    Qt7zFileInfo info = d->m_fileinfomap[filename];
-    return info.Modified;
-}
-
-FileLoader7zArchive::~FileLoader7zArchive()
+quint64 FileLoader7zArchive::getFileSize(QString filename)
 {
-    if(d){
-        d->deleteLater();
-        d=nullptr;
-    }
+    return d->m_fileinfomap.value(filename).size;
 }
 
+QDateTime FileLoader7zArchive::getFileModified(QString filename)
+{
+    return d->m_fileinfomap.value(filename).Modified;
+}
+
+FileLoader7zArchive::~FileLoader7zArchive() = default;
 
 #include "fileloader7zarchive.moc"

@@ -74,11 +74,11 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#162](https://github.com/kanryu/quickviewer/issues/162) | Request | Always hide scroll bars outside full screen. |
 | [#164](https://github.com/kanryu/quickviewer/issues/164) | Request | Overlay subtitles for comic books. |
 | [#169](https://github.com/kanryu/quickviewer/issues/169) | Request | Add random sorting outside slideshows and command-line selection. |
-| [#172](https://github.com/kanryu/quickviewer/issues/172) | Check | Open a linked NTFS directory with bicubic and Lanczos filters and compare with its target. |
+| [#172](https://github.com/kanryu/quickviewer/issues/172) | Not reproduced | `linkedFolders` opened local and NTFS junction paths with bicubic and Lanczos 3 and 4 selected. The reported long delay did not occur. This host used a directory junction. Recursively indexing its parent did duplicate books, now fixed. |
 | [#173](https://github.com/kanryu/quickviewer/issues/173) | Not reproduced | `archiveNavigation:zip` used full screen, Y, four Space turns and Y again. Both page colors and the final single page matched. |
 | [#177](https://github.com/kanryu/quickviewer/issues/177) | Request | Track the displayed file in the folder pane with a persistent selection. |
 | [#178](https://github.com/kanryu/quickviewer/issues/178) | Fixed | Recognize JPEG metadata without optional size tags. Toggle the pane, reset its action when no metadata is available and clear stale copy text. See `exifWithoutDimensions`, `exifShortcut` and `exif`. |
-| [#189](https://github.com/kanryu/quickviewer/issues/189) | Check | Enable recursive viewing, traverse a deep folder and switch roots during loading. |
+| [#189](https://github.com/kanryu/quickviewer/issues/189) | Not reproduced | `recursiveSwitch` traverses 32 levels, then switches roots six times with opens pending. `liveNestedFolder` adds and removes images under an active recursive view. See the separate lifetime fixes in the repair log. |
 | [#195](https://github.com/kanryu/quickviewer/issues/195) | Request | Choose settings and cache roots for custom portable installations. See [profile selection](../HowToBuild.md). |
 | [#196](https://github.com/kanryu/quickviewer/issues/196) | Request | Reverse the page bar direction. |
 | [#199](https://github.com/kanryu/quickviewer/issues/199) | Platform | Distribute macOS builds. |

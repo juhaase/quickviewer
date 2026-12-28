@@ -151,10 +151,10 @@ void RarExtractor::scanFileInfo()
         info.arcName = m_arcName;
         info.flags = hData.Flags;
         info.packSize = hData.PackSize;
-        info.unpSize = hData.UnpSize;
+        info.unpSize = (quint64(hData.UnpSizeHigh) << 32) | hData.UnpSize;
         info.hostOS = hData.HostOS;
         info.fileCRC = hData.FileCRC;
-        info.fileTime = hData.FileTime;
+        info.fileTime = (quint64(hData.MtimeHigh) << 32) | hData.MtimeLow;
         info.unpVer = hData.UnpVer;
         info.method = hData.Method;
         info.fileAttr = hData.FileAttr;
@@ -206,7 +206,8 @@ QByteArray RarExtractor::fileData(QString fileName)
     int cs = Qt::CaseSensitive;
 
     if(m_mode==OpenModeExtract) {
-        return getFileInfo(fileName).data;
+        const auto *info = getFileInfo(fileName);
+        return info ? info->data : QByteArray();
     }
     // Move unrar cursor to this index
     if (!reopen()) {
@@ -257,10 +258,10 @@ QByteArray RarExtractor::fileData(QString fileName)
     info.arcName = m_arcName;
     info.flags = hData.Flags;
     info.packSize = hData.PackSize;
-    info.unpSize = hData.UnpSize;
+    info.unpSize = (quint64(hData.UnpSizeHigh) << 32) | hData.UnpSize;
     info.hostOS = hData.HostOS;
     info.fileCRC = hData.FileCRC;
-    info.fileTime = hData.FileTime;
+    info.fileTime = (quint64(hData.MtimeHigh) << 32) | hData.MtimeLow;
     info.unpVer = hData.UnpVer;
     info.method = hData.Method;
     info.fileAttr = hData.FileAttr;

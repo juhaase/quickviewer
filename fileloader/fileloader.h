@@ -91,6 +91,7 @@ public:
     virtual QByteArray getFile(QString filename, QMutex& mutex)=0;
 
     virtual quint64 getFileSize(QString filename);
+    static QDateTime fromFileTime(quint64 ticks);
     virtual QDateTime getFileModified(QString filename);
 
     /**

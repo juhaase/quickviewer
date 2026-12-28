@@ -10,10 +10,10 @@ struct RARFileInfo
     QString m_password;
     unsigned int flags;
     unsigned int packSize;
-    unsigned int unpSize;
+    quint64 unpSize;
     unsigned int hostOS;
     unsigned int fileCRC;
-    unsigned int fileTime;
+    quint64 fileTime;
     unsigned int unpVer;
     unsigned int method;
     unsigned int fileAttr;
@@ -61,9 +61,9 @@ public:
     void scanFileInfo();
     bool isOpen() const { return m_mode != OpenModeNotOpen; }
     QStringList fileNameList() const;
-    RARFileInfo& getFileInfo(QString filename) {
-        int idx = m_fileNameToIndexInsensitive[filename.toLower()];
-        return m_fileInfoList[idx];
+    const RARFileInfo *getFileInfo(const QString &filename) const {
+        const auto it = m_fileNameToIndexSensitive.constFind(filename);
+        return it == m_fileNameToIndexSensitive.cend() ? nullptr : &m_fileInfoList.at(*it);
     }
     bool contains(QString filename) { return m_fileNameToIndexInsensitive.contains(filename.toLower()); }
 
