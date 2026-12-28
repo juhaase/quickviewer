@@ -15,7 +15,10 @@ opens, handle release and renaming an open temporary CBR on Windows.
 
 From the repository root, choose unused shadow directories. The runner
 refuses to overwrite a build with `-Build`. Omit that switch to test an
-existing build. Set `-Jobs` to change the per-project MSVC parallelism.
+existing build. After changing application sources, use `-Rebuild` to run
+the existing shadow build's nmake before the tests. Keep the same kit,
+configuration and codec options. Set `-Jobs` to change the per-project MSVC
+parallelism.
 
 ```powershell
 & ./scripts/test-windows.ps1 -BuildDir build/verify-release -Build
@@ -132,8 +135,12 @@ the upstream terms listed by their source projects.
 | [Viewer driver](../qvtest/tst_viewer.cpp), generated for these tests | Twenty distinct pages, JPEG orientation 6, invalid truncated JPEG, sRGB PNG, 4096 × 3072 half-transparent PNG, BMP, TIFF and WebP color checks, SVG and compressed SVG, two animated frames |
 | Same driver, generated bitmaps | A 16 × 16 tile in PBM, PGM, PPM, WBMP, XBM, XPM, ICO, CUR and ICNS, plus red and green TGA pixels |
 | [Archive tests](../qvtest/tst_fileloadertest.cpp) and existing [ZIPs](../qvtest/data/) | Exact names and payload checks for Deflate and Deflate64, repeated nonsequential reads from a solid archive |
+| [pages.7z](../qvtest/data/pages.7z) and [pages.cbz](../qvtest/data/pages.cbz), generated here | Twelve numbered 24-bit BMPs under `chapter 1/`, with the viewer driver's page colors, increasing sizes and decreasing timestamps. Page 2 in the solid archive is dated 2020-06-11 12:00 UTC. |
 | [Embedded JPEG XL](../qvtest/tst_jpegxl.cpp), generated with cjxl | Known pixels and frames, malformed or oversized inputs rejected |
 | [Downloaded HEIF samples](../scripts/install-libheif.ps1) | Pinned upstream inputs for [still, animation, color, orientation and limit checks](../qvtest/tst_heif.cpp) |
+
+For an extra six-second pause before navigating back through the CBZ,
+set `$env:QV_TEST_IDLE_ARCHIVE = '1'` for the viewer run.
 
 Generated test content can be redistributed with this project. The inherited
 archive fixtures remain in their original location. Keep downloaded images

@@ -267,8 +267,11 @@ static Qt7zFileInfo fromC7ZipArchiveItem(C7ZipArchiveItem& item, QString package
 //    item.GetFileTimeProperty(PropertyIndexEnum::kpidCTime, prop.Created);
 //    item.GetFileTimeProperty(PropertyIndexEnum::kpidATime, prop.Accessed);
     unsigned __int64 mtime = 0;
-    item.GetFileTimeProperty(PropertyIndexEnum::kpidMTime, mtime);
-    prop.Modified = QDateTime::fromSecsSinceEpoch(mtime);
+    if (item.GetFileTimeProperty(PropertyIndexEnum::kpidMTime, mtime)) {
+        // lib7zip returns FILETIME, in 100 ns ticks since 1601, on every platform.
+        constexpr qint64 unixEpochMs = 11644473600000LL;
+        prop.Modified = QDateTime::fromMSecsSinceEpoch(qint64(mtime / 10000) - unixEpochMs);
+    }
 
 //    item.GetBoolProperty(PropertyIndexEnum::kpidSolid, prop.IsSolid);
     item.GetBoolProperty(PropertyIndexEnum::kpidEncrypted, prop.isEncrypted);
@@ -477,6 +480,7 @@ FileLoader7zArchive::FileLoader7zArchive(QObject* parent, QString sevenzippath, 
     , d(new FileLoader7zArchivePrivate(sevenzippath, extensionOfFile, this))
     , m_volumepath(sevenzippath)
     , m_valid(d->m_pArchive != nullptr)
+    , m_cacheMode(InflateNoCached)
     , m_extractSolidArchiveToTemporaryDir(extractSolidArchiveToTemporaryDir)
     , m_temp(nullptr)
 {
@@ -485,29 +489,34 @@ FileLoader7zArchive::FileLoader7zArchive(QObject* parent, QString sevenzippath, 
 
 QStringList FileLoader7zArchive::contents()
 {
-    if(m_imageFileList.empty())
-        initialize();
     return m_imageFileList;
 }
 
 void FileLoader7zArchive::initialize()
 {
-    foreach(const Qt7zFileInfo& info, d->m_fileInfoList) {
-        if(!info.isDir) {
-            QString filename = QDir::fromNativeSeparators(info.fileName);
-            if(IFileLoader::isImageFile(filename)) {
-                m_imageFileList.append(filename);
-                d->m_fileinfomap[filename] = info;
-            } else if(IFileLoader::isArchiveFile(filename)) {
-                m_subArchiveList.append(filename);
-                d->m_fileinfomap[filename] = info;
-            }
+    for (const auto &info : std::as_const(d->m_fileInfoList)) {
+        if (info.isDir)
+            continue;
+        // A path identifies one page. Match the last entry selected by extraction,
+        // keeping every physical entry in m_fileInfoList for solid block offsets.
+        const auto &name = info.fileName;
+        if (!d->m_fileinfomap.contains(name)) {
+            if (IFileLoader::isImageFile(name))
+                m_imageFileList.append(name);
+            else if (IFileLoader::isArchiveFile(name))
+                m_subArchiveList.append(name);
+            else
+                continue;
         }
+        d->m_fileinfomap.insert(name, info);
     }
     IFileLoader::sortFiles(m_imageFileList);
     IFileLoader::sortFiles(m_subArchiveList);
-    if (m_extractSolidArchiveToTemporaryDir && d->isSolid())
+    if (m_extractSolidArchiveToTemporaryDir && !m_imageFileList.isEmpty() && d->isSolid()) {
         d->cacheSolidArchive();
+        if (d->hasExtractedFiles())
+            m_cacheMode = InflateCached;
+    }
 }
 
 QByteArray FileLoader7zArchive::getFile(QString name, QMutex& mutex)
