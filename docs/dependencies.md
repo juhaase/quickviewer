@@ -248,3 +248,18 @@ on an SVG with text. All three options passed after the fix in
 `package-checks/20261228T1718388673796Z` and six pairs in `svg/runs/20261228T1718460773520Z`
 verified the packaged viewer against the preceding rendering build. All 18 decoded images and
 the shortcut map matched.
+
+### Translucent pixels
+
+The old wrapper filtered 16-bit premultiplied color and 8-bit alpha separately.
+When the reduced alpha rounded down, converting back to straight RGB could
+produce a value above 255. Narrowing wrapped that value to near black. Keep
+the original integer scale and saturate the result before storing the byte.
+
+In `check-zalpha-20261228T1724420913270Z` a translucent white gradient produced
+571 dark pixels with zimg 2.5.0 and 563 with 3.0.6 across five filters. The
+corrected bridge gave a minimum channel of 253 with both versions in
+`check-zcandidate-20261228T1726191547651Z`. The viewer test now exercises
+every output pixel of the same odd-sized gradient. It reproduced the failure
+in `zimg/runs/20261228T1729332420730Z` and passed after the clamp in
+`zimg/runs/20261228T1730179375063Z`.

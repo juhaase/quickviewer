@@ -98,24 +98,17 @@ void pack_bgra_straight(const void * const planar[4], void *bgra, unsigned left,
     uint8_t *packed_bgra = static_cast<uint8_t *>(bgra);
 
     for (unsigned j = left; j < right; ++j) {
-        uint16_t r, g, b;
-        uint8_t a, a_eff;
-
-        r = planar_r[j];
-        g = planar_g[j];
-        b = planar_b[j];
-        a = planar_a[j];
-
-        a_eff = std::max(a, static_cast<uint8_t>(1));
-
-        r = static_cast<uint16_t>(static_cast<uint32_t>(r) * 255 * 255 / (static_cast<uint32_t>(65535) * a_eff));
-        g = static_cast<uint16_t>(static_cast<uint32_t>(g) * 255 * 255 / (static_cast<uint32_t>(65535) * a_eff));
-        b = static_cast<uint16_t>(static_cast<uint32_t>(b) * 255 * 255 / (static_cast<uint32_t>(65535) * a_eff));
-
-        packed_bgra[j * 4 + 0] = static_cast<uint8_t>(b);
-        packed_bgra[j * 4 + 1] = static_cast<uint8_t>(g);
-        packed_bgra[j * 4 + 2] = static_cast<uint8_t>(r);
-        packed_bgra[j * 4 + 3] = a;
+        const uint8_t alpha = planar_a[j];
+        // The separately filtered 8-bit alpha can round down relative to the
+        // 16-bit premultiplied color. Saturate before narrowing to avoid wrap.
+        const unsigned alpha16 = 257u * std::max(1u, unsigned(alpha));
+        const auto straight = [alpha16](uint16_t component) {
+            return static_cast<uint8_t>(std::min(255u, component * 255u / alpha16));
+        };
+        packed_bgra[j * 4 + 0] = straight(planar_b[j]);
+        packed_bgra[j * 4 + 1] = straight(planar_g[j]);
+        packed_bgra[j * 4 + 2] = straight(planar_r[j]);
+        packed_bgra[j * 4 + 3] = alpha;
     }
 }
 
