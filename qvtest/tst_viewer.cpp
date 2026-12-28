@@ -946,6 +946,85 @@ private slots:
             verifyFileHandoff();
     }
 
+    void progressAtStartup()
+    {
+        const auto key = QFileInfo(page(5)).absolutePath();
+        auto *books = qApp->bookshelfManager();
+        BookProgress saved{"Pages", key, "05.png", 20, 5, false};
+        books->insert(key, saved);
+        books->save();
+
+        // The first window can open a volume before the event loop starts.
+        BookProgressManager reopened(qApp);
+        QVERIFY(reopened.contains(key));
+        QCOMPARE(reopened.at(key).Current, 5);
+        saved.Current = 6;
+        reopened.insert(key, saved);
+        QCoreApplication::processEvents();
+        QCOMPARE(reopened.at(key).Current, 6);
+    }
+
+    void incompleteProgress()
+    {
+        QSettings settings(qApp->getFilePathOfApplicationSetting(PROGRESS_INI), QSettings::IniFormat);
+        const auto restore = qScopeGuard([&] {
+            settings.remove("Blank");
+            settings.remove("Empty");
+            settings.remove("Valid");
+            settings.sync();
+        });
+        settings.setValue("Blank/Title", "No path");
+        settings.setValue("Empty/Path", "empty");
+        settings.setValue("Empty/Pages", 0);
+        settings.setValue("Valid/Path", "later");
+        settings.setValue("Valid/Pages", 5);
+        settings.setValue("Valid/Current", 1);
+        settings.sync();
+        const auto loaded = BookProgressManager::initializeAsync();
+        QVERIFY(loaded.contains("later"));
+        QVERIFY(!loaded.contains("empty"));
+        QCOMPARE(loaded.value("later").Current, 1);
+    }
+
+    void resumeByName()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        for (int i = 1; i <= 5; ++i)
+            QVERIFY(QFile::copy(page(i), dir.filePath(QString::number(i) + ".png")));
+        // The user had reached 3.png before a new page sorted ahead of it.
+        BookProgress saved{"Book", dir.path(), "3.png", 4, 1, false};
+        qApp->bookshelfManager()->insert(dir.path(), saved);
+        QVERIFY(pages->loadVolume(dir.path()));
+        QCOMPARE(pages->currentPageName(), QString("3.png"));
+        QTRY_COMPARE(center(), pageColor(3));
+        QVERIFY(pages->loadVolume(dir.path() + "::2.png"));
+        QTRY_COMPARE(center(), pageColor(2));
+    }
+
+    void progressAfterJump()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto key = QFileInfo(page(0)).absolutePath();
+        QVERIFY(pages->loadVolume(key + "::01.png"));
+        pages->selectPage(8);
+        QTRY_COMPARE(center(), pageColor(8));
+        auto *books = qApp->bookshelfManager();
+        QCOMPARE(books->at(key).CurrenPage, QString("08.png"));
+        pages->nextOnlyOnePage();
+        QCOMPARE(books->at(key).Current, 9);
+        pages->prevOnlyOnePage();
+        QCOMPARE(books->at(key).Current, 8);
+        pages->lastPage();
+        QVERIFY(books->at(key).Completed);
+        QCOMPARE(books->at(key).Current, 0);
+        pages->firstPage();
+        QVERIFY(!books->at(key).Completed);
+    }
+
     void supersededOpen()
     {
         // A cache hit must take precedence over a previous open whose

@@ -419,8 +419,16 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
     m_volumes.retain(pathbase);
     qDebug() << "addVolumeCache:retain";
 
-    if(newer && subfilename.length())
-       newer->findImageByName(subfilename);
+    // Resolve progress on the GUI thread. Background cover and thumbnail
+    // jobs must never read the live progress map or change the selection.
+    if (!subfilename.isEmpty()) {
+        newer->findImageByName(subfilename);
+    } else if (!cached && !onlyCover && qApp->OpenVolumeWithProgress()
+               && !newer->openedWithSpecifiedImageFile() && qApp->bookshelfManager()->contains(pathbase)) {
+        const auto book = qApp->bookshelfManager()->at(pathbase);
+        if (!book.Completed && !newer->findImageByName(book.CurrenPage))
+            newer->findPageByIndex(book.Current);
+    }
     return newer;
 }
 
@@ -468,7 +476,6 @@ bool PageManager::prevPage()
         m_currentPage = 0;
 
     selectPage(m_currentPage, VolumeManager::NormalBackward);
-    bookProgress();
     return true;
 }
 
@@ -499,11 +506,14 @@ void PageManager::selectPage(int idx, VolumeManager::CacheMode cacheMode)
     //qDebug() << "PageManager::selectPage()" << idx;
     if(m_fileVolume == nullptr) return;
     m_fileVolume->setCacheMode(cacheMode);
+    const bool navigating = !m_pages.isEmpty();
     bool result = m_fileVolume->findPageByIndex(idx);
     if(!result) return;
     m_currentPage = idx;
 
     reloadCurrentPage();
+    if (navigating)
+        bookProgress();
     emit pageChanged();
 }
 
@@ -533,6 +543,7 @@ void PageManager::nextOnlyOnePage()
     if(m_currentPage >= m_fileVolume->size() - 1)
         m_currentPage = m_fileVolume->size() - 1;
     reloadCurrentPage();
+    bookProgress();
     emit pageChanged();
 }
 

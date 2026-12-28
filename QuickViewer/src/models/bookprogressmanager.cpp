@@ -5,9 +5,7 @@
 BookProgressManager::BookProgressManager(QObject *parent)
     : QObject(parent)
 {
-    connect(&m_initializeWatcher, SIGNAL(finished()), SLOT(on_Initialized_triggered()));
-    QFuture<BookProgressMap> future = QtConcurrent::run(&BookProgressManager::initializeAsync);
-    m_initializeWatcher.setFuture(future);
+    m_initial = QtConcurrent::run(&BookProgressManager::initializeAsync);
 }
 
 static QString getProgressIniPath()
@@ -22,7 +20,7 @@ void BookProgressManager::save()
     //settings.setIniCodec(QTextCodec::codecForName("UTF-8"));
 
     QStringList titles;
-    foreach(const BookProgress& book, m_books.values()) {
+    for (const BookProgress &book : std::as_const(books())) {
         QString group = QString("Volume_%1").arg(titles.size()+1,4,10,QChar('0'));
         settings.beginGroup(group);
         settings.setValue("Title", book.Title);
@@ -47,24 +45,30 @@ BookProgressManager::BookProgressMap BookProgressManager::initializeAsync()
     foreach(const QString g, groups) {
         settings.beginGroup(g);
         QString path = settings.value("Path", "").toString();
-        if(path.isEmpty())
-            continue;
         QString title = settings.value("Title", "").toString();
         QString currentPage = settings.value("CurrenPage", "").toString();
         int pages = settings.value("Pages", 0).toInt();
         int current = settings.value("Current", 0).toInt();
         bool completed = settings.value("Completed", false).toBool();
+        settings.endGroup();
+        if (path.isEmpty() || pages <= 0 || current < 0 || current >= pages)
+            continue;
         BookProgress book = {
           title, path, currentPage, pages, current, completed
         };
-        result[path] = book;
-        settings.endGroup();
+        result[QDir::fromNativeSeparators(path)] = book;
     }
     return result;
 }
 
-void BookProgressManager::on_Initialized_triggered()
+BookProgressManager::BookProgressMap &BookProgressManager::books()
 {
-    m_books = m_initializeWatcher.result();
+    // A window can open (or close) before queued startup signals are delivered.
+    // Adopt the snapshot once, before the GUI thread's first read or write.
+    if (m_initial.isValid()) {
+        m_books = m_initial.result();
+        m_initial = {};
+    }
+    return m_books;
 }
 
