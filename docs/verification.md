@@ -21,6 +21,10 @@ existing build. Set `-Jobs` to change the per-project MSVC parallelism.
 The default verifies all three Qt Test projects. The minimal build passes
 absent SDK paths to qmake, rejects unexpected JXL and HEIF plugins and records
 the two excluded suites as intentional skips. It still runs the archive tests.
+With a configured MSVC redist, qmake also copies the matching CRT into
+`bin/`. The runner places a copy beside each test executable, including
+the additional Debug CRT for Debug builds. Windows can select an older
+system library before directories on PATH. Keep Debug files out of packages.
 The ZIP fixtures exercise both UTF-8 and untagged Japanese filenames. On
 Windows, the latter use the host OEM code page. A successful extraction
 does not guarantee Japanese text displays correctly on a non-Japanese host.

@@ -84,7 +84,7 @@ function Test-ViewerFile([string]$Image, [string]$Expected, [string[]]$Modules) 
         } while ($clock.Elapsed.TotalSeconds -lt 20)
         if (!$launch.title.Contains($Expected)) { throw "Expected $Expected in title '$($launch.title)'" }
         foreach ($module in $p.Modules) {
-            if ($module.ModuleName -match '^(Qt6|qwindows|qsvg|qjxl|qheif|qsqlite|7z\.|jxl|heif\.|dav1d|libde265|aom\.|brotli|libsharpyuv)') {
+            if ($module.ModuleName -match '^(Qt6|qwindows|qsvg|qjxl|qheif|qsqlite|7z\.|jxl|heif\.|dav1d|libde265|aom\.|brotli|libsharpyuv|msvcp140|vcruntime140)') {
                 $path = [IO.Path]::GetRelativePath($runtime, $module.FileName)
                 if ($path.StartsWith('..') -or [IO.Path]::IsPathRooted($path)) { throw "External module: $path" }
                 $launch.loaded[$module.ModuleName] = $path
@@ -149,7 +149,8 @@ ProhibitMultipleRunning=false
     $jxl = [Convert]::FromBase64String('/woAcBBQXAgIAAEAVABLGIsVwglsnILvAiEAKPnNTSX4rAA=')
     [IO.File]::WriteAllBytes("$images/small.jxl", $jxl)
     Copy-Item "$root/qvtest/data/deflate-utf8.zip" $images
-    $common = @('Qt6Core.dll', 'Qt6Widgets.dll', 'qwindows.dll', 'qsqlite.dll', '7z.dll')
+    $common = @('Qt6Core.dll', 'Qt6Widgets.dll', 'qwindows.dll', 'qsqlite.dll', '7z.dll',
+                'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
     Test-ViewerFile "$images/example.heic" 'example.heic 1280x854' ($common + 'qheif.dll','heif.dll','libde265.dll')
     Test-ViewerFile "$images/example.avif" 'example.avif 800x533' ($common + 'qheif.dll','heif.dll','dav1d.dll')
     Test-ViewerFile "$images/small.jxl" 'small.jxl 2x1' ($common + 'qjxl.dll','jxl.dll')

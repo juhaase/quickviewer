@@ -82,3 +82,18 @@ Packaging verified the Microsoft OPC signatures, certificate chain and coverage
 of every file under `Contents/`. The repeat extraction reproduced all 528
 files. The pinned archives contain the tools, CRT, headers, libraries and
 English diagnostics for x64. No global installation is needed.
+
+The Release build `vc145/runs/20261228T1548285838225Z` passed. The three
+Direct3D support DLLs matched the SDK's x64 Redist files. The package check
+`package-checks/20261228T1552095757258Z` verified the matching app-local
+runtime. The NSIS 3.13 scope, upgrade, reset, retention and uninstall checks
+used the same isolated setup as the [baseline](baseline.md#installer-checks).
+
+The first Debug archive test (`vc145-debug/runs/20261228T1554410991843Z`)
+crashed before its first assertion. Windows selected the system's
+14.29.30157 Debug runtime despite the newer directory on PATH. The same
+binary passed with 14.53.37101 beside it. Deploying the matching DLLs with
+qmake and copying them beside the disposable tests fixed all three suites
+and three Debug viewer launches in `vc145-debug/runs/20261228T1559427037215Z`.
+Use `vc145/runs/20261228T1602007163979Z` for the Release comparison between
+the two toolsets with each build's own runtime.

@@ -1,7 +1,7 @@
 # Package a release shadow build from a Qt/MSVC developer shell.
 param(
     [Parameter(Mandatory)][string]$BuildDir,
-    [string]$RuntimeDir = "$env:VCToolsRedistDir/x64/Microsoft.VC143.CRT",
+    [string]$RuntimeDir,
     [string]$SevenZipDir = "$env:ProgramFiles/7-Zip",
     [string]$MakeNSIS = 'makensis.exe'
 )
@@ -10,6 +10,11 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $build = (Resolve-Path -LiteralPath $BuildDir).Path
 $bin = "$build/bin"
+if (!$RuntimeDir) {
+    $runtime = @(Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue)
+    if ($runtime.Count -ne 1) { throw 'Set VCToolsRedistDir or specify the matching x64 CRT with -RuntimeDir.' }
+    $RuntimeDir = $runtime[0].FullName
+}
 $version = (Get-Item "$bin/QuickViewer.exe").VersionInfo.FileVersion -replace '\.0$', ''
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or
     !(Select-String -Quiet -Path "$root/QuickViewer/QuickViewer.pro" -Pattern "^VERSION = $([regex]::Escape($version))$")) {
