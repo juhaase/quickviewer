@@ -28,8 +28,9 @@ outside the viewer build.
 
 The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6, NSIS, CMake and Ninja.
 Use PowerShell 7.4 or newer, 7-Zip and Windows tar. The AV1 build uses
-NASM and Meson. Have [uv](https://docs.astral.sh/uv/) and Python 3.12
-or newer available for the local Meson environment. Review the
+NASM and Meson. Have [uv](https://docs.astral.sh/uv/) and Python 3.10 or
+newer available for the local Meson environment. The Windows build was
+tested with Python 3.12. Review the
 [tool versions and license links](docs/dependencies.md) before installing.
 From the repository root, run the installer once, then enter the environment
 in each new PowerShell session.
@@ -194,7 +195,7 @@ codec DLLs beside `QuickViewer.exe` and `bin/licenses/libheif` together.
 On Linux and macOS, use libheif 1.23.7 or later with HEVC and AV1 decoders.
 To build the pinned sources, install the libde265 and dav1d development
 packages and make them visible to CMake. The [CMake options](qheif/libheif.cmake)
-require both and link them directly. Use CMake 3.24 or newer.
+require both and link them directly. Use [CMake 3.22 or newer](https://cmake.org/cmake/help/latest/variable/CMAKE_REQUIRE_FIND_PACKAGE_PackageName.html).
 
 ```sh
 cmake -S qheif/libheif -B build/heif -G Ninja -C qheif/libheif.cmake \
