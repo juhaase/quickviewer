@@ -38,11 +38,12 @@ public:
     QModelIndex	index(int row, int column, const QModelIndex &parent = QModelIndex()) const override;
     QModelIndex	parent(const QModelIndex &) const override;
 
-    void setVolumes(QList<QvFolderItem>* volumes);
+    void setVolumes(QList<QvFolderItem> volumes);
+    const QList<QvFolderItem> &volumes() const { return m_volumes; }
     void setColumns(int c) { m_columns=c; }
 
 private:
-    QList<QvFolderItem>* m_searchedVolumes;
+    QList<QvFolderItem> m_volumes;
     int m_columns;
 };
 

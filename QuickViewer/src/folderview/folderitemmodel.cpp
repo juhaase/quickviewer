@@ -3,7 +3,6 @@
 
 FolderItemModel::FolderItemModel(QObject *parent)
     : QAbstractItemModel(parent)
-    , m_searchedVolumes(nullptr)
     , m_columns(1)
 {
 
@@ -32,9 +31,9 @@ QVariant FolderItemModel::data(const QModelIndex &index, int role) const
 {
     int row = index.row();
     int column = index.column();
-    if(!m_searchedVolumes)
-        return QVariant();
-    const QvFolderItem& fi = m_searchedVolumes->at(row);
+    if (index.model() != this || !hasIndex(row, column))
+        return {};
+    const auto &fi = m_volumes.at(row);
     switch(role) {
     case Qt::DisplayRole:
         switch(column) {
@@ -63,7 +62,7 @@ int FolderItemModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-    return !m_searchedVolumes ? 0 : m_searchedVolumes->size();
+    return m_volumes.size();
 }
 
 int FolderItemModel::columnCount(const QModelIndex &) const
@@ -71,23 +70,17 @@ int FolderItemModel::columnCount(const QModelIndex &) const
     return m_columns;
 }
 
-QModelIndex FolderItemModel::index(int row, int column, const QModelIndex &) const
+QModelIndex FolderItemModel::index(int row, int column, const QModelIndex &parent) const
 {
-//    if(column > 1 || !m_searchedVolumes)
-//        return QModelIndex();
-    if(!m_searchedVolumes)
-        return QModelIndex();
-    return row < m_searchedVolumes->size() ? createIndex(row, column, (void*)&m_searchedVolumes->at(row)) : QModelIndex();
+    return hasIndex(row, column, parent) ? createIndex(row, column) : QModelIndex();
 }
 
 QModelIndex FolderItemModel::parent(const QModelIndex &) const {return QModelIndex();}
 
-void FolderItemModel::setVolumes(QList<QvFolderItem> *volumes)
+void FolderItemModel::setVolumes(QList<QvFolderItem> volumes)
 {
-    if(!volumes)
-        return;
-    emit beginResetModel();
-    m_searchedVolumes = volumes;
-    emit endResetModel();
+    beginResetModel();
+    m_volumes = std::move(volumes);
+    endResetModel();
 }
 

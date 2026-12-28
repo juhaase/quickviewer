@@ -60,7 +60,9 @@ private:
     QMenu* m_sortModeMenu;
     QMenu* m_itemContextMenu;
     QString m_currentPath;
-    QList<QvFolderItem> m_volumes;
+    QFileSystemWatcher m_folderWatcher;
+    QTimer m_reloadTimer;
+    QPersistentModelIndex m_contextIndex;
     QStringList m_historyPrev;
     QStringList m_historyNext;
     FolderItemModel m_itemModel;
