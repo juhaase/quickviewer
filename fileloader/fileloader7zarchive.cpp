@@ -2,6 +2,7 @@
 #include <windows.h>
 #endif
 #include <iostream>
+#include <limits>
 
 #include <QtCore>
 #include "fileloader7zarchive.h"
@@ -43,7 +44,7 @@ struct Qt7zFileInfo
     QString arcName;
     quint64 size;
     QDateTime Modified;
-    size_t pre_total;
+    qint64 offset;
     bool isDir;
     bool isCrcDefined;
     quint32 crc;
@@ -95,7 +96,7 @@ public:
             return 1;
         auto readBytes = m_inStream->read((char*)data, size);
         emit startMyTimer();
-        wprintf(L"Read:%d %d\n", size, readBytes);
+        wprintf(L"Read:%u %lld\n", size, readBytes);
 
         if (readBytes >= 0) {
             m_lastpos += readBytes;
@@ -174,39 +175,21 @@ public slots:
     }
 };
 
-class Qt7zBaseStreamWriter : public C7ZipOutStream
+class Qt7zStreamWriter : public C7ZipOutStream
 {
-protected:
     QIODevice *m_outStream;
-    int m_nFileSize;
-    int m_index;
 public:
-    Qt7zBaseStreamWriter() :
-      m_outStream(nullptr),
-      m_index(-1)
-    {
-    }
-
-    virtual ~Qt7zBaseStreamWriter()
-    {
-    }
-
-    int GetFileSize() const
-    {
-        return m_outStream->size();
-    }
-
+    explicit Qt7zStreamWriter(QIODevice *outStream) : m_outStream(outStream) {}
     virtual int Write(const void *data, unsigned int size, unsigned int *processedSize)
     {
         auto writeBytes = m_outStream->write((char*)data, size);
-        wprintf(L"Write:%d %d\n", size, writeBytes);
+        wprintf(L"Write:%u %lld\n", size, writeBytes);
 
         if (writeBytes >= 0)
         {
             if (processedSize != NULL)
                 *processedSize = writeBytes;
 
-            m_nFileSize += writeBytes;
             return 0;
         }
 
@@ -242,83 +225,13 @@ public:
 
     virtual int SetSize(unsigned __int64 size)
     {
-        wprintf(L"SetFileSize:%ld\n", size);
-        return 0;
-    }
-    virtual int ReopenForIndex(unsigned int index)
-    {
-        wprintf(L"SetIndex:%ld\n", index);
-        m_index = index;
+        wprintf(L"SetFileSize:%llu\n", size);
         return 0;
     }
 };
 
-/** Used by lib7zip to write binary streams.
- *  Output binary stream expanded from 7z archive to QIODevice.
- */
-class Qt7zStreamWriter : public Qt7zBaseStreamWriter
-{
-private:
-    QString m_strFileName;
-public:
-    Qt7zStreamWriter(QIODevice *outStream, QString fileName)
-     : Qt7zBaseStreamWriter()
-     , m_strFileName(fileName)
-    {
-        m_outStream = outStream;
-    }
-};
-
-/** Used by lib7zip to write binary streams.
- *  C7ZipArchive :: ExtractAll () is supported. Switch QIODevice when ReopenForIndex () is called
- */
-class Qt7zMultiStreamWriter : public QObject, public Qt7zBaseStreamWriter
-{
-    Q_OBJECT
-
-private:
-    QList<Qt7zFileInfo>* m_fileInfoList;
-    QString m_baseDirPath;
-    void finalize()
-    {
-        if(m_outStream) {
-            m_outStream->close();
-            m_outStream->deleteLater();
-            m_outStream = nullptr;
-            m_nFileSize = 0;
-        }
-    }
-
-public:
-    Qt7zMultiStreamWriter(QString basePath, QList<Qt7zFileInfo>* pFileInfoList, QObject* parent)
-     : QObject(parent)
-     , Qt7zBaseStreamWriter()
-     , m_baseDirPath(basePath)
-     , m_fileInfoList(pFileInfoList)
-    {
-    }
-    ~Qt7zMultiStreamWriter()
-    {
-        finalize();
-    }
-    virtual int ReopenForIndex(unsigned int index)
-    {
-        wprintf(L"SetIndex:%ld\n", index);
-        m_index = index;
-        finalize();
-        Qt7zFileInfo info = m_fileInfoList->value(index);
-        if(!info.isDir) {
-            const QString abso = QDir(m_baseDirPath).filePath(QString::number(index));
-            m_outStream = new QFile(abso);
-            m_outStream->open(QIODevice::WriteOnly);
-        }
-        return 0;
-    }
-};
-
-
-static Qt7zFileInfo fromC7ZipArchiveItem(C7ZipArchiveItem& item, QString packagePath, size_t pre_total) {
-    Qt7zFileInfo prop;
+static Qt7zFileInfo fromC7ZipArchiveItem(C7ZipArchiveItem& item, QString packagePath) {
+    Qt7zFileInfo prop{};
     std::wstring strVal;
 //    item.GetStringProperty(PropertyIndexEnum::kpidSolid, strVal);
 //    prop.Comment = QString::fromStdWString(strVal);
@@ -337,10 +250,9 @@ static Qt7zFileInfo fromC7ZipArchiveItem(C7ZipArchiveItem& item, QString package
 //    item.GetStringProperty(PropertyIndexEnum::kpidGroup, strVal);
 //    prop.Group = QString::fromStdWString(strVal);
 
-    uint64_t uintval;
+    uint64_t uintval = 0;
     item.GetUInt64Property(PropertyIndexEnum::kpidSize, uintval);
-    prop.size = (size_t) uintval;
-    prop.pre_total = (size_t) pre_total;
+    prop.size = uintval;
 //    item.GetUInt64Property(PropertyIndexEnum::kpidPackSize, prop.PackSize);
 //    item.GetUInt64Property(PropertyIndexEnum::kpidAttrib, prop.Attributes);
 //    item.GetUInt64Property(PropertyIndexEnum::kpidPhySize, prop.PhysicalSize);
@@ -382,16 +294,13 @@ public:
     QStringList m_fileNameList;
     QHash<QString, uint32_t> m_fileNameToIndex;
     QFile m_archiveFile;
-    QTemporaryDir* m_tempDir;
-    bool m_hasExtractedFiles;
+    QString m_cachePath;
 
     FileLoader7zArchivePrivate(QString sevenzippath, QString extensionOfFile, QObject* parent)
         : QObject(parent)
         , m_packagePath(sevenzippath)
         , m_pArchive(nullptr)
         , stream(sevenzippath.toStdString(), extensionOfFile.toStdWString(), this)
-        , m_tempDir(nullptr)
-        , m_hasExtractedFiles(false)
     {
         m_archiveFile.setFileName(sevenzippath);
         //qDebug() << m_archiveFile;
@@ -410,7 +319,6 @@ public:
 
         wprintf(L"%d\n", numItems);
 
-        size_t pre_total = 0;
         for(unsigned int i = 0;i < numItems;i++) {
             C7ZipArchiveItem * pArchiveItem = nullptr;
 
@@ -425,8 +333,7 @@ public:
                     QString::fromStdWString(fullpath));
                 m_fileNameList << fileName;
 
-                Qt7zFileInfo props = fromC7ZipArchiveItem(*pArchiveItem, m_packagePath, pre_total);
-                pre_total += props.size;
+                Qt7zFileInfo props = fromC7ZipArchiveItem(*pArchiveItem, m_packagePath);
                 m_fileInfoList << props;
 
                 m_fileNameToIndex.insert(fileName, i);
@@ -444,7 +351,7 @@ public:
                     wprintf(L"\n\nGetProperty:%d %ls\n", (int)index,
                             index_names[(int)index]);
 
-                    wprintf(L"UInt64 result:%ls val=%ld\n",
+                    wprintf(L"UInt64 result:%ls val=%llu\n",
                             result ? L"true" : L"false",
                             val);
 
@@ -462,7 +369,7 @@ public:
 
                     result = pArchiveItem->GetFileTimeProperty(index, val);
 
-                    wprintf(L"FileTime result:%ls val=%ld\n",
+                    wprintf(L"FileTime result:%ls val=%llu\n",
                             result ? L"true" : L"false",
                             val);
                 }
@@ -470,12 +377,6 @@ public:
             } //if
         }//for
 
-    }
-    ~FileLoader7zArchivePrivate() {
-        if(m_tempDir) {
-            delete m_tempDir;
-            m_tempDir = nullptr;
-        }
     }
     bool isSolid() {
         if(!m_pArchive)
@@ -485,7 +386,7 @@ public:
         return bSolid;
     }
     bool hasExtractedFiles() {
-        return m_hasExtractedFiles;
+        return !m_cachePath.isEmpty();
     }
     bool extractFile(const QString &name, QIODevice *outStream)
     {
@@ -500,74 +401,45 @@ public:
         }
 
         qDebug() << name << m_fileNameToIndex;
-        auto indexIt = m_fileNameToIndex.find(name);
-        if (indexIt == m_fileNameToIndex.end()) {
-            qWarning() << "Qt7z: Fail to find file" << name;
+        const auto indexIt = m_fileNameToIndex.constFind(name);
+        if (indexIt == m_fileNameToIndex.cend())
             return false;
+        const uint32_t index = *indexIt;
+        if (hasExtractedFiles()) {
+            // Each prefetch worker needs its own file position.
+            const auto &info = m_fileInfoList.at(index);
+            QFile file(m_cachePath);
+            if (!file.open(QIODevice::ReadOnly) || !file.seek(info.offset))
+                return false;
+            const auto bytes = file.read(qint64(info.size));
+            return quint64(bytes.size()) == info.size && outStream->write(bytes) == bytes.size();
         }
-        uint32_t index = *indexIt;
-        if (m_tempDir) {
-            const QString abso = QDir(m_tempDir->path()).filePath(QString::number(index));
-            QFile file(abso);
-            qDebug() << "tempExstracted open:" << abso;
-            file.open(QIODevice::ReadOnly);
-            QByteArray bytes = file.readAll();
-            qDebug() << bytes;
-            outStream->write(bytes);
-            return true;
-        }
-        Qt7zStreamWriter oStream(outStream, name);
-        m_pArchive->Extract(index, &oStream);
-
-        return true;
+        Qt7zStreamWriter writer(outStream);
+        return m_pArchive->Extract(index, &writer);
     }
-//    bool extractToDir(const QString &dirpath)
-//    {
-//        m_tempDir = new QTemporaryDir(dirpath);
-//        m_tempDir->setAutoRemove(true);
-//        qDebug() << "tempdir:" << m_tempDir->path();
 
-//        unsigned int numItems = 0;
-//        m_pArchive->GetItemCount(&numItems);
-
-//        wprintf(L"%d\n", numItems);
-//        size_t pre_total = 0;
-
-//        for(uint32_t i = 0;i < numItems;i++) {
-//            Qt7zFileInfo info = m_fileInfoList[i];
-//            if(info.isDir)
-//                continue;
-//            const QString abso = QDir(m_tempDir->path()).filePath(QString::number(i));
-//            QFile file(abso);
-//            if(file.open(QIODevice::WriteOnly)) {
-//                Qt7zStreamWriter oStream(&file, info.fileName);
-//                m_pArchive->Extract(i, &oStream);
-//                file.close();
-//            } else {
-//                qDebug() << "Qt7zPackagePrivate::extractToDir()" << "file:" << abso << "can't open";
-//                return false;
-//            }
-//        }//for
-//        m_hasExtractedFiles = true;
-//        return true;
-//    }
-    bool extractToDir(const QString &dirpath)
+    void cacheSolidArchive()
     {
-        m_tempDir = new QTemporaryDir(dirpath);
-        m_tempDir->setAutoRemove(true);
-        qDebug() << "tempdir:" << m_tempDir->path();
-
-        unsigned int numItems = 0;
-        m_pArchive->GetItemCount(&numItems);
-
-        wprintf(L"%d\n", numItems);
-        size_t pre_total = 0;
-        Qt7zMultiStreamWriter multiWriter(m_tempDir->path(), &m_fileInfoList, this);
-        m_pArchive->ExtractAll(&multiWriter);
-
-        m_hasExtractedFiles = true;
-        return true;
-    }};
+        // lib7zip's ExtractAll writes all entries to a single stream without
+        // callbacks between files. Keep their uncompressed offsets in order.
+        unsigned int count = 0;
+        if (!m_pArchive->GetItemCount(&count) || count != m_fileInfoList.size())
+            return;
+        qint64 total = 0;
+        for (auto &info : m_fileInfoList) {
+            if (info.isEncrypted || info.size > quint64(std::numeric_limits<qint64>::max() - total))
+                return;
+            info.offset = total;
+            total += qint64(info.size);
+        }
+        if (!m_tempFile.open())
+            return;
+        Qt7zStreamWriter writer(&m_tempFile);
+        if (m_pArchive->ExtractAll(&writer) && m_tempFile.flush() && m_tempFile.size() == total)
+            m_cachePath = m_tempFile.fileName();
+        m_tempFile.close();
+    }
+};
 
 bool FileLoader7zArchive::initializeLib()
 {
@@ -618,9 +490,6 @@ QStringList FileLoader7zArchive::contents()
     return m_imageFileList;
 }
 
-static uint s_archiveCnt;
-
-
 void FileLoader7zArchive::initialize()
 {
     foreach(const Qt7zFileInfo& info, d->m_fileInfoList) {
@@ -637,10 +506,8 @@ void FileLoader7zArchive::initialize()
     }
     IFileLoader::sortFiles(m_imageFileList);
     IFileLoader::sortFiles(m_subArchiveList);
-    if(m_extractSolidArchiveToTemporaryDir && d->isSolid()) {
-        QString tempdir = QString("%1/qv_%2").arg(QDir::tempPath()).arg(++s_archiveCnt, 3, 10, QLatin1Char('0')); // e.g. "/tmp/qv_001"
-        d->extractToDir(tempdir);
-    }
+    if (m_extractSolidArchiveToTemporaryDir && d->isSolid())
+        d->cacheSolidArchive();
     m_valid = true;
 }
 
@@ -654,7 +521,7 @@ QByteArray FileLoader7zArchive::getFile(QString name, QMutex& mutex)
     qDebug() << name << d->m_fileNameToIndex;
     qDebug() << m_imageFileList;
     if(m_imageFileList.contains(name)) {
-        Qt7zFileInfo info = d->m_fileinfomap[name];
+        Qt7zFileInfo info = d->m_fileinfomap.value(name);
 
         QBuffer iobuffer(&bytes);
         iobuffer.open(QIODevice::WriteOnly);

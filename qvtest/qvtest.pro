@@ -39,7 +39,7 @@ unix {
 
 DESTDIR = ../lib
 LIBS += -L../lib -lunrar -lQt7z -lfileloader
-INCLUDEPATH += ../fileloader
+INCLUDEPATH += $$PWD/../fileloader
 
 OTHER_FILES += \
     data/deflate-mbcs.zip \
