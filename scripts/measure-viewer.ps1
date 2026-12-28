@@ -13,6 +13,7 @@ foreach ($dir in $RunDir) {
     if (!$viewers.Count) { throw "No viewer results: $dir" }
     $samples = [ordered]@{}
     $pixels = @{}
+    $rendered = @{}
     function Add-Measurement([string]$Metric, $Values) {
         if ($null -eq $Values) { return }
         if (!$samples.Contains($Metric)) { $samples[$Metric] = [Collections.Generic.List[double]]::new() }
@@ -45,6 +46,17 @@ foreach ($dir in $RunDir) {
             Add-Measurement "$prefix.browsingMiB" ($point.workingSetBytes / 1MB)
             Add-Measurement "$prefix.browsingHandles" $point.handles
         }
+        foreach ($group in 'adjustments','resizing') {
+            if (!$data.ContainsKey($group)) { continue }
+            $rendered[$side + $group] = $true
+            foreach ($key in $data[$group].Keys) {
+                $name = "$side$group/$key"
+                if ($pixels.ContainsKey($name) -and $pixels[$name] -ne $data[$group][$key]) {
+                    throw "Rendered output changed between repetitions: $name"
+                }
+                $pixels[$name] = $data[$group][$key]
+            }
+        }
         foreach ($image in $data.decode) {
             $keyName = $side + $image.source
             if ($pixels.ContainsKey($keyName) -and $pixels[$keyName] -ne $image.pixelSha256) {
@@ -61,8 +73,12 @@ foreach ($dir in $RunDir) {
     if ($run.reference) {
         $sources = $pixels.Keys -replace '^reference\.', '' | Sort-Object -Unique
         foreach ($source in $sources) {
+            # Older drivers have no filter checkpoints. Compare only like groups.
+            $group = $source.Split('/')[0]
+            if ($group -in 'adjustments','resizing' -and
+                (!$rendered[$group] -or !$rendered["reference.$group"])) { continue }
             if ($pixels[$source] -ne $pixels["reference.$source"]) {
-                Write-Warning "Review different decoded pixels or missing input: $source"
+                Write-Warning "Review different pixels or missing input: $source"
             }
         }
     }

@@ -9,15 +9,25 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
+#include <cmath>
 #include <QTest>
 #include <qt_windows.h>
 #include <psapi.h>
 
+#include "ResizeHalf.h"
+#include "exif.h"
+#include "qzimg.h"
+#include "svgnative/SVGDocument.h"
+#include "svgnative/ports/qt/QSVGRenderer.h"
 #include "fileloader7zarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
 #include "viewermetrics.h"
+#ifdef QV_WITH_LUMINOR
+#include "qluminor.h"
+#endif
 
 namespace {
 QString root()
@@ -214,6 +224,72 @@ private slots:
         QCOMPARE(QImage("fixtures/formats/vector.svg").size(), QSize(64, 32));
     }
 
+    void metadataFields()
+    {
+        // Orientation 6 and a flash with compulsory firing and detected return.
+        const auto data = QByteArray::fromHex(
+            "45786966000049492a00080000000200120103000100000006000000"
+            "69870400010000002600000000000000010009920300010000000f00000000000000");
+        easyexif::EXIFInfo info;
+        QCOMPARE(info.parseFromEXIFSegment(reinterpret_cast<const uchar *>(data.constData()), data.size()),
+                 PARSE_EXIF_SUCCESS);
+        QCOMPARE(info.Orientation, 6);
+        QCOMPARE(int(info.Flash), 1);
+        QCOMPARE(info.FlashReturnedLight, 3);
+        QCOMPARE(info.FlashMode, 1);
+    }
+
+    void nativeSvg()
+    {
+        QFile file("fixtures/formats/vector.svg");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto data = file.readAll();
+        const auto renderer = std::make_shared<SVGNative::QSVGRenderer>();
+        const auto document = SVGNative::SVGDocument::CreateSVGDocument(data.constData(), renderer);
+        QVERIFY(document);
+        QImage canvas(64, 32, QImage::Format_ARGB32);
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        renderer->SetPainter(&painter);
+        document->Render();
+        painter.end();
+        QCOMPARE(canvas.pixelColor(32, 16), QColor(Qt::red));
+    }
+
+    void resizing()
+    {
+        QJsonObject hashes;
+        for (auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
+            QImage source(128, 64, format);
+            source.fill(QColor(192, 96, 48, 128));
+            QPainter painter(&source);
+            painter.setCompositionMode(QPainter::CompositionMode_Source);
+            painter.fillRect(61, 0, 67, 64, QColor(32, 32, 144, 128));
+            painter.end();
+            const auto check = [&](const QString &key, const QImage &image) {
+                QCOMPARE(image.size(), QSize(64, 32));
+                const auto pixel = image.pixelColor(10, 10);
+                QVERIFY(qAbs(pixel.red() - 192) <= 1);
+                QVERIFY(qAbs(pixel.green() - 96) <= 1);
+                QVERIFY(qAbs(pixel.blue() - 48) <= 1);
+                QCOMPARE(pixel.alpha(), source.pixelColor(20, 20).alpha());
+                const auto bytes = image.convertToFormat(QImage::Format_RGBA8888);
+                const QByteArrayView data(reinterpret_cast<const char *>(bytes.constBits()), bytes.sizeInBytes());
+                hashes[QString::number(format) + "/" + key] =
+                    QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+            };
+            QImage half(64, 32, format);
+            ResizeHalf resizer(ResizeHalf::RGBA8888);
+            resizer.resizeHV(half.bits(), source.constBits(), source.width(), source.height(),
+                             half.bytesPerLine(), source.bytesPerLine());
+            check("half", half);
+            for (auto filter : {QZimg::ResizeBicubic, QZimg::ResizeSpline16, QZimg::ResizeSpline36,
+                                QZimg::ResizeLanczos3, QZimg::ResizeLanczos4})
+                check(QString::number(filter), QZimg::scaled(source, half.size(), Qt::IgnoreAspectRatio, filter));
+        }
+        measurements["resizing"] = hashes;
+    }
+
     void bitmapAndIconFormats()
     {
         QImage tile(16, 16, QImage::Format_RGB32);
@@ -361,6 +437,85 @@ private slots:
         QVERIFY(waitForPage(8, before, clock) >= 0);
         measurements["resizeMs"] = clock.nsecsElapsed() / 1e6;
     }
+
+#ifdef QV_WITH_LUMINOR
+    void adjustmentPixels()
+    {
+        QImage ramp(256, 17, QImage::Format_ARGB32);
+        for (int y = 0; y < ramp.height(); ++y)
+            for (int x = 0; x < ramp.width(); ++x)
+                ramp.setPixel(x, y, qRgba(x, 255 - x, y, x ^ 0x55));
+
+        QJsonObject hashes;
+        const auto check = [&](QString key, float brightness, float contrast, float gamma) {
+            const auto result = QLuminor::toLuminor(ramp, brightness, contrast, gamma);
+            QCOMPARE(result.size(), ramp.size());
+            QCOMPARE(result.format(), ramp.format());
+            for (int x = 0; x < ramp.width(); ++x) {
+                const auto color = result.pixelColor(x, 0);
+                const double level = ((x + brightness) / 255.0 - 0.5) * contrast + 0.5;
+                const int expected = int(255 * std::pow(qBound(0., level, 1.), 1. / gamma));
+                QVERIFY(qAbs(color.red() - expected) <= 1);
+                QCOMPARE(color.alpha(), x ^ 0x55);
+            }
+            const QByteArrayView pixels(reinterpret_cast<const char *>(result.constBits()), result.sizeInBytes());
+            hashes[key] = QString::fromLatin1(QCryptographicHash::hash(pixels, QCryptographicHash::Sha256).toHex());
+        };
+        check("brightness", 20, 1, 1);
+        check("contrast", 0, 0.75f, 1);
+        check("gamma", 0, 1, 2);
+        measurements["adjustments"] = hashes;
+    }
+
+    void adjustmentLayout_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<QImage::Format>("format");
+        QTest::newRow("padded-rgb") << 19 << QImage::Format_RGB888;
+        QTest::newRow("padded-gray") << 17 << QImage::Format_Grayscale8;
+        QTest::newRow("rgb32") << 19 << QImage::Format_RGB32;
+        QTest::newRow("narrow-rgba") << 2 << QImage::Format_ARGB32;
+    }
+
+    void adjustmentLayout()
+    {
+        QFETCH(int, width);
+        QFETCH(QImage::Format, format);
+        QImage source(width, 17, format);
+        source.fill(QColor(48, 48, 48));
+        source.setColorSpace(QColorSpace::SRgb);
+        const auto result = QLuminor::toLuminor(source, 20, 1, 1);
+        QCOMPARE(result.size(), source.size());
+        for (int y = 0; y < result.height(); ++y) {
+            const auto color = result.pixelColor(width - 1, y);
+            QVERIFY(qAbs(color.red() - 68) <= 1);
+            QCOMPARE(color.alpha(), 255);
+        }
+        QCOMPARE(result.colorSpace(), source.colorSpace());
+    }
+
+    void adjustmentControls()
+    {
+        auto *toggle = action("actionShowRetouchWindow");
+        toggle->trigger();
+        QTRY_VERIFY(toggle->isChecked());
+        auto *reset = window->findChild<QPushButton *>("resetButton");
+        QVERIFY(reset);
+        QTRY_COMPARE(center(), pageColor(8));
+        for (const char *name : {"sliderBrightness", "sliderContrast", "sliderGamma"}) {
+            auto *slider = window->findChild<QSlider *>(name);
+            QVERIFY(slider);
+            QCOMPARE(slider->value(), 0);
+            slider->setValue(15);
+            QTRY_VERIFY(center() != pageColor(8));
+            reset->click();
+            QCOMPARE(slider->value(), 0);
+            QTRY_COMPARE(center(), pageColor(8));
+        }
+        toggle->trigger();
+        QTRY_VERIFY(!toggle->isChecked());
+    }
+#endif
 
     void exif()
     {

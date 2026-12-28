@@ -51,6 +51,25 @@ $ git submodule init
 $ git submodule update
 ```
 
+### Image adjustment filters
+
+After checkout, enter the x64 compiler environment and run the following
+from the repository root before qmake.
+
+```powershell
+& ./scripts/build-luminor.ps1
+```
+
+The [tool installer](scripts/install-windows-tools.ps1) includes the Halide
+C++ SDK. Use `-Component halide` to add it to an existing kit. The build
+generates the Luminor filters, a shared static runtime and matching headers
+under `build/deps/luminor`. Use a new shadow directory when switching SDKs.
+The generators target baseline x64 and stay on the build machine.
+
+Without the generated files, qmake can still use the checked-in Luminor
+binaries. This is also the path for Windows x86, Linux x64 and macOS x64.
+Do not mix runtime headers or libraries from different generations.
+
 ### Archive readers
 
 For MSVC use Windows tar and PowerShell 7.4 or newer to prepare the

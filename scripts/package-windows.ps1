@@ -80,6 +80,9 @@ foreach ($plugin in 'jxl','heif') {
         Copy-Item -LiteralPath "$bin/$dll" -Destination $stage
     }
 }
+if (Test-Path -LiteralPath "$build/lib/Halide.txt") {
+    Copy-Item "$build/lib/Halide.txt" "$stage/licenses"
+}
 Copy-Item $sevenZipLicense "$stage/licenses/7-Zip.txt"
 Copy-Item "$root/Qt7z/Qt7z/7zip/DOC/copying.txt" "$stage/licenses/7-Zip-LGPL.txt"
 foreach ($notice in 'Qt7z/Qt7z/lib7zip/COPYING','unrar/unrar/license.txt','easyexif/easyexif/LICENSE',

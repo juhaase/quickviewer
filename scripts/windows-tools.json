@@ -74,5 +74,14 @@
         "sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
       }
     ]
+  },
+  "halide": {
+    "version": "22.1.0",
+    "archives": [
+      {
+        "url": "https://files.pythonhosted.org/packages/05/68/d09950014faa027b48d49aa4155ef2fb093696e46ccc1351a7a134cabc2a/halide_bin-22.1.0-py3-none-win_amd64.whl",
+        "sha256": "246e645193293b1b33ffc8659b2049a97299e5c36e1a2db9384791158105f31d"
+      }
+    ]
   }
 }

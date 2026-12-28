@@ -18,12 +18,12 @@ LIBS += -L$${LUMINOR_BIN_PATH} -lhalide_runtime  $${LUMINOR_BIN_PATH}/luminor.o 
 }
 DESTDIR = ../lib
 
-INCLUDEPATH += $${LUMINOR_BIN_PATH} luminor
+INCLUDEPATH += $$LUMINOR_BIN_PATH $$LUMINOR_HEADERS
 HEADERS += \
     $${LUMINOR_BIN_PATH}/luminor.h \
     $${LUMINOR_BIN_PATH}/luminor_rgba.h \
-    luminor/HalideBuffer.h \
-    luminor/HalideRuntime.h \
+    $$LUMINOR_HEADERS/HalideBuffer.h \
+    $$LUMINOR_HEADERS/HalideRuntime.h \
     qluminor.h
 
 

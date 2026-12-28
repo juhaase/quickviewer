@@ -2,7 +2,7 @@
 # the final rename stays on the same volume. Keep the prior tree for rollback.
 . "$PSScriptRoot/verified-download.ps1"
 
-function Publish-DependencySdk([ValidateSet('libjxl','libheif','7zip')]$Name, [string]$Stage) {
+function Publish-DependencySdk([ValidateSet('libjxl','libheif','7zip','luminor')]$Name, [string]$Stage) {
     $base = (Resolve-Path "$PSScriptRoot/../build/deps").Path
     $source = Get-Item -LiteralPath $Stage
     if ($source.Parent.FullName -ne $base -or $source.Name -notlike "$Name-stage-*") {
