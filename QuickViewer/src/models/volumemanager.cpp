@@ -177,7 +177,13 @@ QString VolumeManager::getIndexedFileName(int idx) const
 
 int VolumeManager::indexOf(const QString &name) const
 {
-    return (m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist).indexOf(QDir::toNativeSeparators(name));
+    const auto &files = m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist;
+    // Directory and RAR listings use native separators, ZIP and 7z use '/'.
+    const auto native = QDir::toNativeSeparators(name);
+    const int index = files.indexOf(native);
+    if (index >= 0 || !isArchive())
+        return index;
+    return files.indexOf(QDir::fromNativeSeparators(name));
 }
 
 void VolumeManager::on_ready(QSize viewport)
