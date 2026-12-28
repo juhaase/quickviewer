@@ -45,6 +45,21 @@ DEFINES += \
 CODECFORSRC = UTF-8
 
 DESTDIR = ../bin
+win32-msvc* {
+    # System32 precedes PATH. Place this kit's CRT beside the executable,
+    # including the local-only Debug CRT for shadow Debug builds.
+    redist = $$(VCToolsRedistDir)
+    !isEmpty(redist) {
+        runtimeDirs = $$files($$clean_path($$redist)/$$TARGET_ARCH/Microsoft.VC*.CRT)
+        count(runtimeDirs, 1): msvcRuntime.files = $$files($$runtimeDirs/*.dll)
+        CONFIG(debug, debug|release) {
+            debugDirs = $$files($$clean_path($$redist)/debug_nonredist/$$TARGET_ARCH/Microsoft.VC*.DebugCRT)
+            count(debugDirs, 1): msvcRuntime.files += $$files($$debugDirs/*.dll)
+        }
+        msvcRuntime.path = $$DESTDIR
+        !isEmpty(msvcRuntime.files): COPIES += msvcRuntime
+    }
+}
 
 INCLUDEPATH += ../ResizeHalf/ResizeHalf
 INCLUDEPATH += ../easyexif/easyexif
@@ -338,19 +353,16 @@ win32 : !CONFIG(debug, debug|release) {
             INSTALLS += install_qvavif
         }
 
-        # dlls instead of vcredist_xxx.exe
-        install_msvcrt.PATH = C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Redist/MSVC/14.38.33130/x64/Microsoft.VC143.CRT
-        install_msvcrt.path = $${MY_DEFAULT_INSTALL}
-        install_msvcrt.removefiles = $$shell_path($${MY_DEFAULT_INSTALL}/vc_redist.$${TARGET_ARCH}.exe)
-        install_msvcrt.commands = -$(DEL_FILE) "$${install_msvcrt.removefiles}"
-        install_msvcrt.depends = install_install_deploy_files
-        install_msvcrt.files = \
-            "$${install_msvcrt.PATH}/concrt140.dll" \
-            "$${install_msvcrt.PATH}/msvcp140.dll" \
-            "$${install_msvcrt.PATH}/vccorlib140.dll" \
-            "$${install_msvcrt.PATH}/vcruntime140.dll"
+        !isEmpty(msvcRuntime.files) {
+            install_msvcrt.path = $${MY_DEFAULT_INSTALL}
+            install_msvcrt.removefiles = $$shell_path($${MY_DEFAULT_INSTALL}/vc_redist.$${TARGET_ARCH}.exe)
+            install_msvcrt.commands = -$(DEL_FILE) "$${install_msvcrt.removefiles}"
+            install_msvcrt.depends = install_install_deploy_files
+            install_msvcrt.files = $msvcRuntime.files
+            INSTALLS += install_msvcrt
+        }
 
-        INSTALLS += install_target install_deploy_files install_translations install_translations2 install_qrawspeed install_msvcrt install_assoc_icons
+        INSTALLS += install_target install_deploy_files install_translations install_translations2 install_qrawspeed install_assoc_icons
     }
     install_deploy_files.path = $${MY_DEFAULT_INSTALL}
     install_deploy_files.files = \

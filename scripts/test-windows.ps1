@@ -190,6 +190,13 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
 
 function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]$Report,
                        [string[]]$Arguments, [hashtable]$Environment) {
+    # Windows searches System32 before PATH. Give each disposable test
+    # executable the exact CRT from the runtime under test.
+    foreach ($dll in Get-ChildItem -LiteralPath $Environment.QV_TEST_BIN -File -Filter '*.dll') {
+        if ($dll.Name -match '^(msvcp|vcruntime|vccorlib|concrt)140') {
+            Copy-Item -LiteralPath $dll.FullName -Destination $Directory
+        }
+    }
     try {
         $limit = if ($Name -like 'viewer-*') { 120 + 10 * $NavigationCycles } else { 120 }
         Invoke-VerifiedProcess $Name $Exe $Arguments $Directory $limit $Environment
@@ -264,7 +271,9 @@ try {
         Invoke-VerifiedProcess "configure-$suite" $qmake (@($project) + $config + @('-after','DESTDIR=.')) $dir 90
         Invoke-VerifiedProcess "build-$suite" $nmake @('/NOLOGO') $dir 300
         $report = "$runDir/$suite.xml"
-        Invoke-QtTest $suite "$dir/tst_$suite.exe" $dir $report @('-o', "$report,xml", '-o', '-,txt') $environment
+        $test = (New-Item -ItemType Directory "$runDir/$suite").FullName
+        Copy-Item "$dir/tst_$suite.exe" $test
+        Invoke-QtTest $suite "$test/tst_$suite.exe" $test $report @('-o', "$report,xml", '-o', '-,txt') $environment
     }
     if ($ViewerRuns) {
         $dir = (New-Item -ItemType Directory -Force "$buildPath/test-viewer").FullName
