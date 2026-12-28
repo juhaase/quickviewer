@@ -419,39 +419,38 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             break;
         }
 
-        if(aformat == "svg") {
-            QSize baseSize = reader.size();
-            QSize maxSize(3840, 2160);
-            QSize size = baseSize.scaled(maxSize, Qt::KeepAspectRatio);
+        if (aformat == "svg") {
+            const QSize baseSize = reader.size();
+            if (baseSize.isEmpty())
+                return ImageContent(path, bytes.length());
+            const QSize size = baseSize.scaled(QSize(3840, 2160), Qt::KeepAspectRatio);
+            const auto method = qApp->HowToLoadSVG();
             QImage image;
-            if (qApp->HowToLoadSVG() == "imageformat") {
+            if (method == "imageformat") {
                 reader.setScaledSize(size);
                 image = reader.read();
-            } else if (qApp->HowToLoadSVG() == "qsvg") {
-                // SVG is drawn using QGraphicsSvgItem so QImage is not needed, but I want the resolution of the graphics.
-                QSvgRenderer* renderer = new QSvgRenderer(bytes);
-                image = QImage(size, QImage::Format_ARGB32);
-                {
-                    QPainter painter(&image);
-                    renderer->render(&painter);
-                }
             } else {
-                // offline rendering into QImage
-                auto renderer = std::shared_ptr<QSVGRenderer>(new QSVGRenderer);
-                auto svgDocument = SVGDocument::CreateSVGDocument(bytes.constData(), renderer);
-
-                // render twice size
                 image = QImage(size, QImage::Format_ARGB32);
-                {
-                    QPainter painter(&image);
+                if (image.isNull())
+                    return ImageContent(path, bytes.length());
+                image.fill(Qt::transparent);
+                QPainter painter(&image);
+                if (method == "qtsvg") {
+                    QSvgRenderer renderer(bytes);
+                    if (!renderer.isValid())
+                        return ImageContent(path, bytes.length());
+                    renderer.render(&painter);
+                } else {
+                    auto renderer = std::make_shared<QSVGRenderer>();
+                    auto document = SVGDocument::CreateSVGDocument(bytes.constData(), renderer);
+                    if (!document)
+                        return ImageContent(path, bytes.length());
                     painter.setWindow(0, 0, baseSize.width(), baseSize.height());
                     renderer->SetPainter(&painter);
-                    svgDocument->Render();
+                    document->Render();
                 }
             }
-
-            ImageContent ic(image, path, size, info, bytes.length());
-            return ic;
+            return ImageContent(image, path, size, info, bytes.length());
         }
 
 //        qint64 t_canRead = et_canRead.elapsed();

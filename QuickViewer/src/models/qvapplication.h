@@ -131,7 +131,10 @@ public:
     bool UseFastDCTForJPEG() { return m_useFastDCTForJPEG; }
     void setUseFastDCTForJPEG(bool useFastDCTForJPEG) { m_useFastDCTForJPEG = useFastDCTForJPEG; }
     QString HowToLoadSVG() { return m_howToLoadSVG; }
-    void setHowToLoadSVG(QString howToLoadSVG) { m_howToLoadSVG = howToLoadSVG; }
+    void setHowToLoadSVG(const QString &method) {
+        // Accept the old loader spelling when reading existing profiles.
+        m_howToLoadSVG = method == "qsvg" ? QStringLiteral("qtsvg") : method;
+    }
 
     // Navigations
 

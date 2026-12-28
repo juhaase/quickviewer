@@ -231,3 +231,20 @@ All 15 filter output hashes matched the pre-update checks. The six pairs in
 all 18 decoded images and shortcuts. The measurement reader also checks
 filter hashes when both drivers provide them. A disposable altered report
 verified the difference warning and failure on unstable repetitions.
+
+### SVG selection
+
+Qt provides [both an SVG image plugin and QSvgRenderer](https://doc.qt.io/qt-6/qtsvg-index.html).
+QuickViewer uses the plugin by default. Its other options select Qt directly
+or the separate Adobe renderer. The dialog saved `qtsvg` while the loader
+expected `qsvg`, so Qt's direct option actually selected the Adobe renderer.
+Normalize the old spelling when loading a profile. Clear the offscreen canvas
+before either direct drawing path so uncovered pixels remain transparent.
+
+The dialog-to-loader test in `rendering/runs/20261228T1707133554316Z` failed
+on an SVG with text. All three options passed after the fix in
+`rendering/runs/20261228T1711329833938Z` and in the clean
+`svg/runs/20261228T1713069940555Z` build. The package check in
+`package-checks/20261228T1718388673796Z` and six pairs in `svg/runs/20261228T1718460773520Z`
+verified the packaged viewer against the preceding rendering build. All 18 decoded images and
+the shortcut map matched.
