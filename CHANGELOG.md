@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [v1.4.0](https://github.com/juhaase/quickviewer/releases/tag/v1.4.0)
+
+- Install for the current Windows user or for all users. Setup detects an
+  existing installation and keeps its scope and settings by default.
+- Start fresh by clearing **Keep existing settings**. Setup backs up the old
+  settings, reading history and default catalog before resetting them.
+- Fix crashes during catalog creation and prevent incorrect cover assignments.
+  Stop applying the previous folder's rotation settings to a newly opened page.
+- Stop retrying unreadable image data and release RAR file handles on close.
+- Fix image adjustments on narrow images, dark speckles on transparent edges
+  and the choice of SVG renderer.
+- Update the Windows x64 build to Qt 6.12.1 and UnRAR 7.30. Build the JPEG XL,
+  HEIC, HEIF and AVIF readers from pinned sources by default.
+
 ## [v1.3.0](https://github.com/juhaase/quickviewer/releases/tag/v1.3.0)
 
 - Open JPEG XL, HEIC, HEIF and AVIF images and animations in folders and archives.
