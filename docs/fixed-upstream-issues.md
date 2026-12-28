@@ -16,7 +16,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#1](https://github.com/kanryu/quickviewer/issues/1) | Request | Help and user documentation. See [building](../HowToBuild.md) for the developer setup. |
 | [#32](https://github.com/kanryu/quickviewer/issues/32) | Fixed | The easyexif [build patch](../easyexif/signed-rationals.patch) reads signed shutter speed and exposure bias. `cameraFields` also verifies tagged distance, bit depth and 35 mm focal length, which already worked. Additional metadata families and RAW readers remain requests. |
 | [#61](https://github.com/kanryu/quickviewer/issues/61) | Request | Lifting the bookmark limit requires a different menu or a favorites list. |
-| [#65](https://github.com/kanryu/quickviewer/issues/65) | Check | Try remapped shortcuts with focus on the view, a dock and full screen. |
+| [#65](https://github.com/kanryu/quickviewer/issues/65) | Not reproduced | `exifShortcut` remaps Ctrl+E and exercises it with view and folder focus and in full screen. The EXIF action itself needed the repair under #178. |
 | [#68](https://github.com/kanryu/quickviewer/issues/68) | Request | Copy or move to configured destinations. |
 | [#69](https://github.com/kanryu/quickviewer/issues/69) | Request | Expand Olympus RAW coverage. The legacy external reader is outside the Windows package. |
 | [#71](https://github.com/kanryu/quickviewer/issues/71) | Request | Add a config subdirectory for portable deployments. Windows Program Files installs already separate user data. |
@@ -77,7 +77,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#172](https://github.com/kanryu/quickviewer/issues/172) | Check | Open a linked NTFS directory with bicubic and Lanczos filters and compare with its target. |
 | [#173](https://github.com/kanryu/quickviewer/issues/173) | Not reproduced | `archiveNavigation:zip` used full screen, Y, four Space turns and Y again. Both page colors and the final single page matched. |
 | [#177](https://github.com/kanryu/quickviewer/issues/177) | Request | Track the displayed file in the folder pane with a persistent selection. |
-| [#178](https://github.com/kanryu/quickviewer/issues/178) | Check | Try the EXIF action with and without metadata, including a hotkey and full screen. |
+| [#178](https://github.com/kanryu/quickviewer/issues/178) | Fixed | Recognize JPEG metadata without optional size tags. Toggle the pane, reset its action when no metadata is available and clear stale copy text. See `exifWithoutDimensions`, `exifShortcut` and `exif`. |
 | [#189](https://github.com/kanryu/quickviewer/issues/189) | Check | Enable recursive viewing, traverse a deep folder and switch roots during loading. |
 | [#195](https://github.com/kanryu/quickviewer/issues/195) | Request | Choose settings and cache roots for custom portable installations. See [profile selection](../HowToBuild.md). |
 | [#196](https://github.com/kanryu/quickviewer/issues/196) | Request | Reverse the page bar direction. |

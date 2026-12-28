@@ -891,20 +891,21 @@ void MainWindow::createBrightnessWindow(bool docked)
 
 void MainWindow::onActionOpenExif_triggered()
 {
-    if(m_exifDialog || m_pageManager.currentPageCount()==0)
+    if (m_exifDialog) {
+        onExifDialog_closed();
         return;
-    const easyexif::EXIFInfo& info = m_pageManager.currentPageContent()[0].Info;
-    if(info.ImageWidth == 0)
+    }
+    const auto &pages = m_pageManager.currentPageContent();
+    if (pages.isEmpty() || !pages.first().Info.ImageWidth) {
+        ui->actionOpenExif->setChecked(false);
         return;
-    if(m_catalogWindow && m_catalogWindow->parent())
-        onCatalogWindow_closed();
-    if(m_folderWindow && m_folderWindow->parent())
-        onFolderWindow_closed();
+    }
+    closeAllDockedWindow();
 
     m_exifDialog = new ExifDialog();
     ui->actionOpenExif->setChecked(true);
-    m_exifDialog->setExif(m_pageManager.currentPageContent()[0]);
-    connect(m_exifDialog, SIGNAL(closed()), this, SLOT(onExifDialog_closed()));
+    m_exifDialog->setExif(pages.first());
+    connect(m_exifDialog, &ExifDialog::closed, this, &MainWindow::onExifDialog_closed);
 
     ui->catalogSplitter->insertWidget(1, m_exifDialog);
     auto sizes = ui->catalogSplitter->sizes();
@@ -918,6 +919,7 @@ void MainWindow::onExifDialog_closed()
 {
     if(m_exifDialog) {
         // closed() is emitted from the widget's closeEvent, while Qt still uses it.
+        m_exifDialog->hide();
         m_exifDialog->deleteLater();
         m_exifDialog = nullptr;
         ui->actionOpenExif->setChecked(false);

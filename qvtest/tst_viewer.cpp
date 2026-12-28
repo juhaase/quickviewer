@@ -1854,6 +1854,65 @@ private slots:
         QCOMPARE(info.Orientation, 3);
     }
 
+    void exifShortcut()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        auto *open = action("actionOpenExif");
+        auto &keys = qApp->keyActions();
+        const auto previous = keys.getKey("actionOpenExif");
+        const auto restore = qScopeGuard([&] {
+            if (window->isFullScreen())
+                action("actionFullscreen")->trigger();
+            window->closeAllDockedWindow();
+            keys.updateKey("actionOpenExif", previous);
+            window->resetShortcutKeys();
+        });
+        keys.updateKey("actionOpenExif", QKeySequence("Ctrl+E"));
+        window->resetShortcutKeys();
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const QString file = "camera & photo.jpg";
+        QVERIFY(writeBytes(dir.filePath(file), taggedJpeg(3, false)));
+        QVERIFY(QFile::copy(page(1), dir.filePath("plain.png")));
+        QVERIFY(pages->loadVolume(dir.path()));
+        window->createFolderWindow(true, dir.path());
+        auto *tree = window->findChild<QTreeView *>("folderView");
+        QVERIFY(tree);
+        tree->setFocus();
+        QVERIFY(tree->hasFocus());
+        QTest::keyClick(window->windowHandle(), Qt::Key_E, Qt::ControlModifier);
+        QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
+        QVERIFY(panel);
+        QTRY_VERIFY(panel->isVisible() && open->isChecked());
+        auto *copy = panel->findChild<QPushButton *>("btnClipboard");
+        QVERIFY(copy);
+        copy->click();
+        QVERIFY(qApp->clipboard()->text().contains(file));
+        pages->nextPage();
+        QTRY_COMPARE(center(), pageColor(1));
+        QVERIFY(!copy->isEnabled());
+        pages->prevPage();
+        QVERIFY(copy->isEnabled());
+
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_E, Qt::ControlModifier);
+        QTRY_VERIFY(!panel);
+        QVERIFY(!open->isChecked());
+        action("actionFullscreen")->trigger();
+        QTRY_VERIFY(window->isFullScreen());
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_E, Qt::ControlModifier);
+        panel = window->findChild<QWidget *>("ExifDialog");
+        QVERIFY(panel);
+        QTRY_VERIFY(panel->isVisible() && open->isChecked());
+        panel->close();
+        QTRY_VERIFY(!panel);
+        pages->nextPage();
+        open->trigger();
+        QVERIFY(!open->isChecked());
+    }
+
     void cleanupTestCase()
     {
         measurements["endSession"] = processSample();

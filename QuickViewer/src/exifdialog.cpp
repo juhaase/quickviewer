@@ -13,7 +13,7 @@ struct ImageMetaContents
     void addContent(QString key, ValueType value) {
         const QString richfmt = "<tr><th>%1</th><td>%2</td></tr>";
         const QString clipfmt = "%1\t%2";
-        stringsRichText << richfmt.arg(key).arg(value);
+        stringsRichText << richfmt.arg(key.toHtmlEscaped(), QString("%1").arg(value).toHtmlEscaped());
         stringsClipBoard << clipfmt.arg(key).arg(value);
     }
     QString getRichText() {
@@ -121,13 +121,15 @@ QString ExifDialog::generateOrientation(unsigned short orient)
 void ExifDialog::setExif(const ImageContent& content)
 {
     const easyexif::EXIFInfo& info = content.Info;
+    ui->btnClipboard->setEnabled(info.ImageWidth != 0);
     if(!info.ImageWidth) {
+        m_exif.clear();
         ui->textEdit->setText(tr("Exif is not included.", "Text to display if EXIF is not included in JPEG"));
         return;
     }
     ImageMetaContents meta;
     meta.addContent(tr("Filename"), content.Path);
-    meta.addContent(tr("Pixels"), QString("%L1").arg(content.BaseSize.width()*content.BaseSize.height()));
+    meta.addContent(tr("Pixels"), QString("%L1").arg(qint64(content.BaseSize.width()) * content.BaseSize.height()));
     meta.addContent(tr("ImageWidth"), info.ImageWidth);
     meta.addContent(tr("ImageHeight"), info.ImageHeight);
     meta.addContent(tr("Make"), QString::fromStdString(info.Make));
@@ -166,7 +168,7 @@ void ExifDialog::closeEvent(QCloseEvent *e)
 
 void ExifDialog::onBtnClipbard_clicked()
 {
-    QClipboard* clipboard = QApplication::clipboard();
-    clipboard->setText(m_exif);
+    if (!m_exif.isEmpty())
+        QApplication::clipboard()->setText(m_exif);
 }
 
