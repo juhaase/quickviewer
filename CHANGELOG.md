@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [v1.4.1](https://github.com/juhaase/quickviewer/releases/tag/v1.4.1)
+
+- Show new and edited images without reopening the folder. Keep the current
+  image selected when the list changes, including in subfolders.
+- Skip files that have been moved or deleted, even during navigation.
+  If a folder becomes empty, clear the view and show the next image added.
+- Keep the last good image on screen during brief interruptions while an
+  editor saves a file. Refresh both pages in a two-page view.
+
 ## [v1.4.0](https://github.com/juhaase/quickviewer/releases/tag/v1.4.0)
 
 - Install for the current Windows user or for all users. Setup detects an

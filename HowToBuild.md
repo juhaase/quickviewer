@@ -232,7 +232,7 @@ Base, SVG, Image Formats and Translations. It uses the
 MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
 `7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
 The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
-QuickViewer 1.4.0 uses Qt 6.12.1, MSVC 2026, NSIS 3.13 and 7-Zip 26.06.
+QuickViewer 1.4.1 uses Qt 6.12.1, MSVC 2026, NSIS 3.13 and 7-Zip 26.06.
 See the [dependency inventory](docs/dependencies.md) for the source pins,
 [codec comparison](docs/dependencies.md#codec-comparison) and platform checks.
 
