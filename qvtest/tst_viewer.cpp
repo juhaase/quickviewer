@@ -24,6 +24,7 @@
 #include <QScopeGuard>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
+#include "fileassocdialog.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
 #include "volumemanager.h"
@@ -841,6 +842,33 @@ private slots:
         QVERIFY(pool->waitForDone(15000));
         measurements["cancelMs"] = clock.nsecsElapsed() / 1e6;
         QCOMPARE(manager->catalogs().size(), count);
+    }
+
+    void fileAssociations()
+    {
+        // Read only from this test directory. Never apply changes or invoke
+        // the administrator helper or Windows' default-apps panel.
+        const auto previous = FileAssocDialog::RegFormat;
+        FileAssocDialog::RegFormat = QSettings::IniFormat;
+        auto restore = qScopeGuard([&] { FileAssocDialog::RegFormat = previous; });
+        FileAssocDialog dialog;
+        dialog.on_allOn_triggered();
+        const auto selected = dialog.enumrateFormats();
+        QVERIFY(selected.contains("Jpeg") && selected.contains("Png"));
+        const auto plugins = QDir(qEnvironmentVariable("QV_TEST_BIN") + "/imageformats");
+        for (const QString &format : {QString("Jxl"), QString("Avif"), QString("Heic"), QString("Heif")}) {
+            const bool available = plugins.exists(format == "Jxl" ? "qjxl.dll" : "qheif.dll");
+            auto *box = dialog.findChild<QCheckBox *>("checkBox" + format);
+            QVERIFY(box);
+            QCOMPARE(box->isHidden(), !available);
+            QCOMPARE(selected.contains(format), available);
+        }
+        dialog.on_allOff_triggered();
+        QVERIFY(dialog.enumrateFormats().isEmpty());
+        const auto app = QDir::toNativeSeparators(root() + "/QuickViewer.exe");
+        QCOMPARE(dialog.getExecuteApplication(), "\"" + app + "\" \"%1\"");
+        const auto icon = QDir::toNativeSeparators(root() + "/iconengines/qv_jpeg.ico");
+        QCOMPARE(dialog.getIconPath("qv_jpeg.ico"), "\"" + icon + "\"");
     }
 
     void languageMenu()
