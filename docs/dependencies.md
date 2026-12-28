@@ -181,3 +181,53 @@ because the new RAR test inputs were absent in the previous record.
 They are now recorded under `loader/`, separate from viewer workload
 checks. All six pairs in `archives/runs/20261228T1639139369315Z` passed
 with unchanged image hashes and shortcuts. Both sides had high host load.
+
+## Rendering and metadata
+
+| Component | Baseline → selection | Decision and verification |
+| --- | --- | --- |
+| [easyexif](https://github.com/mayanklahiri/easyexif/commit/cd994a3b6009bc3c1f84062e96bd7f5ad16e85f6) | `19d1515` → `cd994a3` | BSD-2-Clause. Both revisions postdate v1.0. The current head fixes shadowed locals. Its separate flash, mode and return fields are recombined by the viewer. The old [single-field patch](../easyexif/exif.cpp.patch) no longer applies. Check orientation and all three flash fields in addition to the live EXIF dialog. |
+| [ResizeHalf](https://github.com/chikuzen/ResizeHalf/commit/f1eb302317b2de5f8c1768db989c167c6f785822) | `f1eb302` → same | WTFPL v2. The current upstream tip performs half-size reduction. Compare RGB and alpha samples separately. |
+| [SVG Native Viewer](https://github.com/kanryu/svg-native-viewer/commit/3c8ad78f4a2147f70a96bdfe1f6cdd8066285a5a) | `2af8b45` → `3c8ad78` | Apache-2.0. Only README changed on the Qt 6 branch. [Adobe's tree](https://github.com/adobe/svg-native-viewer/tree/a19070fcb784c4f63199e0da492f041baba10a9f/svgnative/src/ports) lacks the Qt painter and XML parser. Keep the port until upstream supports them or a deliberate compatibility decision retires this selectable renderer. The default uses Qt's own image plugin. |
+| [Luminor](https://github.com/kanryu/luminor/commit/5873ec37f3e877631ec07a58fe4e4eac200aa213) | v0.2.1 `c2d113b` → `5873ec3` | MIT. The only upstream changes since the release are a Linux Makefile and documentation. Use the same filter generators on the new SDK. |
+| [Halide](https://github.com/halide/Halide/releases/tag/v22.1.0) | 2018 binary bundle → 22.1.0 on Windows x64 | MIT and bundled notices. The [verified standalone C++ SDK](https://pypi.org/project/halide-bin/22.1.0/) is pinned in the tool manifest. [Generate both x64 kernels](../scripts/build-luminor.ps1) and the static runtime together. The compiler stays out of the installation. Include its notices with the generated filters. |
+
+### Adjustment compatibility
+
+The prebuilt archives do not establish an exact Halide release. The fallback
+trees for Windows x64, Windows x86, Linux x64 and macOS x64 have Git tree IDs
+`af06e49a2dba17c4b071fc5a7333cfc9535ddf3c`, `afc8ff860c466c0cdef09e082f9a2ecbde5ca1e7`,
+`cce8b816ee934e79675ff2e70f89eedb6504c16c` and `b57dea1c24f70dfd952843ab63291a7fe8b5d507`.
+The two Windows runtimes match the [0.2.1 assets](https://github.com/kanryu/luminor/releases/tag/v0.2.1).
+The x64 RGBA library differs from that archive and has a local interleaving
+change in `c2caf59`. Keep the alternate architectures on matched libraries
+and headers until tested natively. The existing macOS target is x64.
+
+Two independent generator builds (`probe-halide-link` and
+`test-luminor-20261228T1646446750196Z`) produced identical libraries and
+headers. Writing to a relative directory eliminated absolute paths in the
+header guards. The old and new filter runs
+`archives/runs/20261228T1644336438840Z` and
+`render-halide/runs/20261228T1647277402633Z` passed the live controls
+and reset test. Contrast and gamma hashes matched. For brightness +20,
+`check-filters-20261228T1652359322048Z` found one different value on
+the 256-level ramp. Black became 20 instead of 19.
+
+The narrow image regression in `render-halide/runs/20261228T1652171987248Z`
+aborted in Halide. Padded rows and color profiles failed too. The old
+runtime reproduced these failures in `check-layout-20261228T1654060331343Z`.
+The corrected wrapper passed with the old libraries in
+`check-layout-20261228T1654524961620Z` and the regenerated ones in
+`render-halide/runs/20261228T1655015814525Z`. The filters operate on straight
+8-bit samples. Other representations are converted for the adjusted preview
+without modifying the original image.
+
+The pre-update EXIF, SVG and resize checks ran in
+`render-halide/runs/20261228T1657082961466Z`. The updated libraries passed
+`rendering/runs/20261228T1658109808631Z` and the staged viewer passed
+`package-checks/20261228T1703308848091Z` with Halide notices included.
+All 15 filter output hashes matched the pre-update checks. The six pairs in
+`rendering/runs/20261228T1703380133544Z` matched the archive build on
+all 18 decoded images and shortcuts. The measurement reader also checks
+filter hashes when both drivers provide them. A disposable altered report
+verified the difference warning and failure on unstable repetitions.
