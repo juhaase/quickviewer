@@ -37,17 +37,14 @@ public:
 
     static BookProgressMap initializeAsync();
 
-    bool contains(QString path) { return m_books.contains(path); }
-    BookProgress at(QString path) { return m_books[path]; }
-    void insert(QString path, BookProgress& value) { m_books.insert(path, value); }
-    void moveToThread(QThread *targetThread);
-
-public slots:
-    void on_Initialized_triggered();
+    bool contains(const QString &path) { return books().contains(path); }
+    BookProgress at(const QString &path) { return books().value(path); }
+    void insert(const QString &path, const BookProgress &value) { books().insert(path, value); }
 
 private:
+    BookProgressMap &books();
     BookProgressMap m_books;
-    QFutureWatcher<BookProgressMap> m_initializeWatcher;
+    QFuture<BookProgressMap> m_initial;
 };
 
 #endif // BOOKSHELFMANAGER_H

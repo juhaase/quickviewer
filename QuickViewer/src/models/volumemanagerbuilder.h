@@ -10,7 +10,6 @@ class VolumeManagerBuilder : QObject
     Q_OBJECT
 public:
     QString Path;
-    QStringList Filenames;
     ImageContent Ic;
 
     VolumeManagerBuilder(QString path, PageManager* pageManager=nullptr);
@@ -45,7 +44,6 @@ public:
      */
     ImageContent thumbnail();
 
-    void checkBookProgress();
     /**
      * @brief A factory function that returns an instance of IFileVolume from the path of the specified file or directory
      * @return An object that inherits the IFileVolume interface. It is null if generation failed

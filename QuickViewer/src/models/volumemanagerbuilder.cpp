@@ -80,13 +80,7 @@ VolumeManagerBuilder::VolumeManagerBuilder(QString path, PageManager *pageManage
 
 VolumeManager *VolumeManagerBuilder::build(bool onlyCover)
 {
-    QString pathbase = QDir::toNativeSeparators(Path);
-    QString subfilename;
-    if(Path.contains("::")) {
-        QStringList seps = Path.split("::");
-        pathbase = seps[0];
-        subfilename = seps[1];
-    }
+    const auto pathbase = QDir::toNativeSeparators(VolumeManager::FullPathToVolumePath(Path));
     if(!(m_volumeManager = CreateVolume(nullptr, pathbase, m_pageManager)))
         return m_volumeManager;
     m_volumeManager->moveToThread(QThread::currentThread());
@@ -97,12 +91,8 @@ VolumeManager *VolumeManagerBuilder::build(bool onlyCover)
     }
     VolumeManager::CacheMode mode = onlyCover ? VolumeManager::CoverOnly : VolumeManager::Normal;
     m_volumeManager->setCacheMode(mode);
-    if(Filenames.isEmpty()) {
-        checkBookProgress();
-    } else if(subfilename.length() > 0) {
-        m_volumeManager->findImageByName(subfilename);
-    }
-    m_volumeManager->on_ready();
+    if (onlyCover)
+        m_volumeManager->on_ready();
     return m_volumeManager;
 }
 
@@ -138,23 +128,9 @@ ImageContent VolumeManagerBuilder::thumbnail()
 {
     if(!(m_volumeManager = CreateVolume(nullptr, Path, m_pageManager)))
         return ImageContent();
-    checkBookProgress();
     m_volumeManager->setCacheMode(VolumeManager::CreateThumbnail);
     m_volumeManager->on_ready();
     auto ic = m_volumeManager->currentImage();
     delete m_volumeManager;
     return ic;
-}
-
-void VolumeManagerBuilder::checkBookProgress()
-{
-    // change page by progress.ini
-    QString volumepath = QDir::fromNativeSeparators(m_volumeManager->volumePath());
-    if(qApp->OpenVolumeWithProgress()
-       && !m_volumeManager->openedWithSpecifiedImageFile()
-       && qApp->bookshelfManager()->contains(volumepath)) {
-        BookProgress book = qApp->bookshelfManager()->at(volumepath);
-        m_volumeManager->findPageByIndex(book.Current);
-    }
-    m_volumeManager->moveToThread(QThread::currentThread());
 }
