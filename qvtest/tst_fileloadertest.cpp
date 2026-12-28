@@ -55,6 +55,9 @@ private Q_SLOTS:
     }
     void rarEntries();
     void closeRar();
+#ifdef Q_OS_WIN
+    void renameOpenRar();
+#endif
     void rejectInvalidRar();
     void rejectInvalid7z();
     void solidArchive();
@@ -87,6 +90,20 @@ void FileLoaderTest::rarEntries()
         QVERIFY(rar.fileData("missing.jpg").isEmpty());
     }
 }
+
+#ifdef Q_OS_WIN
+void FileLoaderTest::renameOpenRar()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("book.cbr");
+    const auto moved = dir.filePath("renamed.cbr");
+    QVERIFY(QFile::copy(rarSample("7za433_rar4"), path));
+    FileLoaderRarArchive reader(nullptr, path);
+    QVERIFY(reader.isValid());
+    QVERIFY(MoveFileW(reinterpret_cast<LPCWSTR>(path.utf16()),
+                      reinterpret_cast<LPCWSTR>(moved.utf16())));
+}
+#endif
 
 void FileLoaderTest::closeRar()
 {
