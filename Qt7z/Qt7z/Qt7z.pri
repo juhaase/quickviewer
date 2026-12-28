@@ -15,11 +15,14 @@ win32 {
 
     SEVENZIP_SDK = $$PWD/7zip
     OPEN_CALLBACK = $$PWD/lib7zip/src/7ZipArchiveOpenCallback.cpp
+    LEGACY_GUIDS = $$PWD/lib7zip/src/GUIDs.cpp
     win32-msvc* {
         SDK_PATH = $$clean_path($$PWD/../../build/deps/7zip)
         exists($$SDK_PATH/7ZipArchiveOpenCallback.cpp) {
             SEVENZIP_SDK = $$SDK_PATH
             OPEN_CALLBACK = $$SDK_PATH/7ZipArchiveOpenCallback.cpp
+            # HelperFuncs.cpp defines the interface IDs via the new SDK's INITGUID.
+            LEGACY_GUIDS =
             HEADERS += $$PWD/lib7zip-compat.h
             QMAKE_CXXFLAGS += -FI$$shell_quote($$shell_path($$PWD/lib7zip-compat.h))
         } else {
@@ -58,7 +61,7 @@ win32 {
         $$PWD/lib7zip/src/7ZipObjectPtrArray.cpp \
         $$PWD/lib7zip/src/7ZipOpenArchive.cpp \
         $$PWD/lib7zip/src/HelperFuncs.cpp \
-        $$PWD/lib7zip/src/GUIDs.cpp \
+        $$LEGACY_GUIDS \
         $$PWD/lib7zip/src/OSFunctions_OS2.cpp \
         $$PWD/lib7zip/src/OSFunctions_UnixLike.cpp \
         $$PWD/lib7zip/src/OSFunctions_Win32.cpp \
