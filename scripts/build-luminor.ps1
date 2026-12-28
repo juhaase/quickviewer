@@ -12,6 +12,11 @@ $stage = (New-Item -ItemType Directory "$root/build/deps/luminor-stage-$([guid]:
 $oldPath = $env:PATH
 Push-Location $work
 try {
+    # The /MD generators run from this directory. Windows searches it
+    # before the system-wide CRT or the compiler's directory on PATH.
+    if ($env:VCToolsRedistDir) {
+        Copy-Item "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT/*.dll" $work
+    }
     $env:PATH = "$halide/bin;$oldPath"
     foreach ($filter in 'luminor','luminor_rgba') {
         $defines = if ($filter -eq 'luminor_rgba') { '/DBUILD_RGBA' }
