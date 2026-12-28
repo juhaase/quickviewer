@@ -19,6 +19,14 @@ contains(DEFINES, QV_WITHOUT_OPENGL) {
 VERSION = 1.3.0
 
 TARGET = QuickViewer
+# The opt-in Qt Test driver uses the real main(), models and widgets.
+win32:contains(CONFIG, qv_verify) {
+    TARGET = tst_viewer
+    QT += testlib
+    CONFIG += console
+    LIBS += -lshell32
+    SOURCES += ../qvtest/tst_viewer.cpp
+}
 TEMPLATE = app
 CONFIG += plugin
 
