@@ -139,14 +139,10 @@ void CatalogWindow::initTagButtons()
 {
     QStringList buttons;
     if(qApp->ShowTagBar()) {
-        QMap<int, TagRecord*> tags = m_thumbManager->tagsByCount();
-        if(tags.size() <= 1)
-            return;
-
-        int cnt = 0;
-        foreach(int i, tags.keys()) {
-            buttons << tags[i]->name;
-            if(cnt++ >= 7)
+        const auto tags = m_thumbManager->tagsByCount();
+        for (const auto &tag : tags) {
+            buttons << tag.name;
+            if (buttons.size() == 8)
                 break;
         }
     }

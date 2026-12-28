@@ -31,7 +31,7 @@ public:
     QString path;
     QDateTime created_at;
     QDateTime updated_at;
-    bool created;
+    bool created = false;
     bool operator ==(const CatalogRecord& rhs) {return id == rhs.id;}
 };
 Q_DECLARE_METATYPE(CatalogRecord)
@@ -137,7 +137,7 @@ public:
     QImage thumb;
     QByteArray thumbbytes;
     QDateTime created_at;
-    int asc;
+    int asc = -1;
     QByteArray alternated;
 };
 
@@ -146,8 +146,6 @@ class VolumeWorker
 public:
     QString dirpath;
     int volume_id;
-    int parent_id;
-    int catalog_id;
     FileWorker frontPage;
     QStringList subpaths;
 };
@@ -158,31 +156,24 @@ class ThumbnailManager : public QObject
     Q_OBJECT
 public:
     ThumbnailManager(QObject* parent, QString dbpath);
-    void SetFrontPageOnly(bool only) { m_frontPageOnly=only; }
+    ~ThumbnailManager() override;
     void vacuum();
-    void dispose();
-
 
     /* Catalogs */
     QMap<int, CatalogRecord> catalogs();
 
-    CatalogRecord createCatalog(QString name, QString path);
     QFutureWatcher<QList<CatalogRecord>>* createCatalogAsync(QList<CatalogRecord> newers);
     void cancelCreateCatalogAsync();
 
-    void deleteCatalog(int id);
-    void updateCatalogName(int id, QString name);
-    void deleteAllCatalogs();
+    bool deleteCatalog(int id);
+    bool updateCatalogName(int id, QString name);
+    bool deleteAllCatalogs();
 
     /* Volumes */
     QList<VolumeThumbRecord> volumes();
-    QList<QFuture<VolumeThumbRecord>> volumesAsync();
-    QList<VolumeThumbRecord> volumes2();
 
     /* Tags */
-    void loadTags();
-    QMap<int, TagRecord*> tags() const{return m_tags2;}
-    QMap<int, TagRecord*> tagsByCount();
+    QList<TagRecord> tagsByCount();
     QList<TagRecord> getTagsFromVolumeId(int volume_id);
 
     /**
@@ -215,37 +206,22 @@ signals:
 
 private:
     QSqlDatabase m_db;
-    bool m_transaction;
     QFutureWatcher<QList<CatalogRecord>> m_catalogWatcher;
-    int m_catalogWorkProgress;
-    int m_catalogWorkMax;
-    bool m_frontPageOnly;
-    QList<VolumeThumbRecord> m_volumesCacne;
-    bool m_volumesDurty;
-    QMap<QString, TagRecord> m_tags; // key is 'type_id:lower(name)' e.g. "0:tagname"
-    QMap<int, TagRecord*> m_tags2;
-    QMultiMap<int, int> m_volumetags;
+    QList<VolumeThumbRecord> m_volumesCache;
+    bool m_volumesDirty = true;
+    QMap<QString, int> m_tagIds;
 
-    /* Basical */
     bool execInsertQuery(QSqlQuery& query, const QString& tablename);
-    void transaction();
-    void forceTransaction();
-    void commit();
-    void rollback();
-
-    /* Volumes/Files */
-    int createSubVolumes(QString dirpath, int catalog_id, int parent_id=-1);
-    int createVolumeContent(QString dirpath, int parent_id=-1);
+    bool loadTagIds();
     int createVolumeInternal(QString dirpath, int catalog_id, int parent_id=-1);
-    void updateVolumeOrders();
+    bool updateVolumeOrders();
 
-    int createVolumesFrontPageOnly(QString dirpath, int catalog_id);
-    VolumeWorker createSubVolumesConcurrent(QString dirpath, int volume_id, int parent_id);
-    FileWorker createFileRecord(QString filename, QString filepath, int filename_asc);
-    FileWorker createFileRecordFromArchive(QString archivePath, ImageContent& ic, int filename_asc);
-
-    /* Catalogs */
-    QList<CatalogRecord> callCreateCatalog(const QList<CatalogRecord>& newers);
+    using Progress = QPromise<QList<CatalogRecord>>;
+    CatalogRecord createCatalog(QString name, QString path, Progress &progress);
+    int createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress);
+    static VolumeWorker createSubVolumesConcurrent(QString dirpath, int volume_id);
+    static FileWorker createFileRecord(QString filename, QString filepath, int filename_asc);
+    static FileWorker createFileRecordFromArchive(QString archivePath, ImageContent& ic, int filename_asc);
 };
 
 #endif // THUMBNAILMANAGER_H
