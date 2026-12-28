@@ -105,6 +105,17 @@ For a deliberately limited build, add `CONFIG+=qv_without_jxl` or
 readers. Use a fresh shadow directory so old plugins cannot survive a change.
 The Windows release installer always requires both readers.
 
+The Linux AppImage stages these plugins in `usr/plugins/imageformats`.
+The macOS bundle uses `Contents/PlugIns/imageformats`, relative to the
+[Qt bundle prefix](https://doc.qt.io/qt-6/qt-conf.html). The deployment
+commands pass each plugin to
+[linuxdeployqt](https://github.com/probonopd/linuxdeployqt) or
+[macdeployqt](https://doc.qt.io/qt-6/macos-deployment.html)
+so its shared library dependencies can be found. Verify the bundled
+readers and their dependencies on each target before distribution. For
+a non-portable Linux install, Qt can find the plugins in `imageformats`
+beside the executable.
+
 ### JPEG XL
 
 The `qjxl` plugin reads still and animated `.jxl` files through Qt's

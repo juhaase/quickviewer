@@ -479,7 +479,7 @@ linux : !CONFIG(debug, debug|release) : contains(DEFINES, QV_PORTABLE) {
         $${PWD}/../README.md \
         $${PWD}/../LICENSE \
 
-    install_deploy_files.commands = linuxdeployqt $${MY_DEFAULT_INSTALL}/QuickViewer.desktop -qmake=$$[QT_INSTALL_BINS]/qmake -bundle-non-qt-libs -exclude-libs=libqsqlmimer,libqsqlmysql,libqsqlodbc,libqsqlpsql^M
+    install_deploy_files.commands = linuxdeployqt $${MY_DEFAULT_INSTALL}/QuickViewer.desktop -qmake=$$[QT_INSTALL_BINS]/qmake -bundle-non-qt-libs -exclude-libs=libqsqlmimer,libqsqlmysql,libqsqlodbc,libqsqlpsql
     install_deploy_files.depends = install_install_target install_install_libs install_install_desktop
 
 #    install_translations.commands = ldd $${MY_DEFAULT_INSTALL}/usr/bin/QuickViewer | awk \'\$$1==\"libstdc++.so.$${GCC_MAJOR}\" {print \$$3}\' | xargs cp -t $${MY_DEFAULT_INSTALL}/usr/lib
@@ -605,7 +605,7 @@ macos : !CONFIG(debug, debug|release) {
 
     install_deploy_files.path = $${MY_DEFAULT_INSTALL}/Contents
     install_deploy_files.files = $${PWD}/../README.md
-    install_deploy_files.commands = $$shell_path($$[QT_INSTALL_BINS]/macdeployqt) $${MY_DEFAULT_INSTALL} -libpath=$$${DESTDIR}/../lib
+    install_deploy_files.commands = $$shell_path($$[QT_INSTALL_BINS]/macdeployqt) $${MY_DEFAULT_INSTALL} -libpath=$$shell_quote($$OUT_PWD/../lib)
     install_deploy_files.depends = install_install_target install_install_libs
 
     install_translations.path = $${MY_DEFAULT_INSTALL}/Contents/Resources/translations
@@ -643,6 +643,37 @@ macos : !CONFIG(debug, debug|release) {
     !contains(DEFINES, QV_WITHOUT_OPENGL) {
         INSTALLS += install_shaders
     }
+}
+
+# These are QuickViewer plugins. Qt's deployment tools cannot discover
+# the readers or their decoder dependencies from the executable alone.
+linux|macos {
+    !qv_without_jxl: codec_plugins += qjxl
+    !qv_without_heif: codec_plugins += qheif
+}
+
+linux:!CONFIG(debug, debug|release):!isEmpty(codec_plugins) {
+    contains(DEFINES, QV_PORTABLE) {
+        install_codecs.path = $$MY_DEFAULT_INSTALL/usr/plugins/imageformats
+        install_deploy_files.depends += install_install_codecs
+    } else {
+        install_codecs.path = $$QV_BIN_PATH/imageformats
+    }
+    for(plugin, codec_plugins) {
+        install_codecs.files += $$OUT_PWD/../bin/imageformats/lib$${plugin}.so
+        contains(DEFINES, QV_PORTABLE): install_deploy_files.commands += -executable=$$shell_quote($$install_codecs.path/lib$${plugin}.so)
+    }
+    install_codecs.CONFIG += no_check_exist
+    INSTALLS += install_codecs
+}
+
+macos:!isEmpty(codec_plugins) {
+    codec_bundle.path = Contents/PlugIns/imageformats
+    for(plugin, codec_plugins) {
+        codec_bundle.files += $$OUT_PWD/../bin/imageformats/lib$${plugin}.dylib
+        !CONFIG(debug, debug|release): install_deploy_files.commands += -executable=$$shell_quote($$MY_DEFAULT_INSTALL/$$codec_bundle.path/lib$${plugin}.dylib)
+    }
+    QMAKE_BUNDLE_DATA += codec_bundle
 }
 
 OTHER_FILES += SHADERS
