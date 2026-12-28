@@ -192,6 +192,15 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
             Add-RunInput "fixtures/$Name/translations/$file" "$translations/$file"
         }
     }
+    # The Windows transport uses USERNAME to build its pipe name.
+    $Environment = $Environment.Clone()
+    $Environment.QV_TEST_HANDOFF = '0'
+    if ($Name -eq 'viewer-routing') {
+        $Environment.USERNAME = "QV-verify-$([guid]::NewGuid())"
+        $Environment.QV_TEST_HANDOFF = '1'
+        Copy-Item -LiteralPath "$($Environment.QV_TEST_BIN)/QuickViewer.exe" -Destination $profile
+        Set-Content -LiteralPath "$profile/quickviewer.ini" -Encoding utf8 -Value "[File]`nProhibitMultipleRunning=true`n[View]`nTopWindowWhenRunWithAssoc=false"
+    }
     $Environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
     $launch = (New-Item -ItemType Directory "$profile/launch").FullName
     Copy-Item "$runDir/start.png" $launch
@@ -343,6 +352,9 @@ try {
                 Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
         }
+        # The pipe listener holds a global worker. Keep this trial separate
+        # from timed launches and from the catalog worker drain assertion.
+        Invoke-ViewerTrial 'viewer-routing' "$buildPath/bin/tst_viewer.exe" $environment 'routing'
     }
     $run.result = 'passed'
 } catch {

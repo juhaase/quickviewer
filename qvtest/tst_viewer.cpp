@@ -20,6 +20,7 @@
 #include "qzimg.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
+#include <QProcess>
 #include <QScopeGuard>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
@@ -134,6 +135,32 @@ class ViewerTest : public QObject
         qWarning() << "Expected page" << index << pageColor(index) << "got" << center()
                    << window->windowTitle();
         return -1;
+    }
+
+    void verifyFileHandoff()
+    {
+        QVERIFY(qApp->ProhibitMultipleRunning());
+        QVERIFY(qEnvironmentVariable("USERNAME").startsWith("QV-verify-"));
+        const auto forwarded = root() + QStringLiteral("/fixtures/\u6b21\u306e\u30da\u30fc\u30b8 07.png");
+        QVERIFY(QFile::copy(page(7), forwarded));
+        QProcess client;
+        client.setProgram(root() + "/QuickViewer.exe");
+        client.setArguments({QDir::toNativeSeparators(forwarded)});
+        client.setWorkingDirectory(root());
+        const int before = paints;
+        client.start();
+        QVERIFY2(client.waitForStarted(5000), qPrintable(client.errorString()));
+        if (!client.waitForFinished(10000)) {
+            client.kill();
+            client.waitForFinished(5000);
+            QFAIL("A second viewer remained open instead of forwarding its file");
+        }
+        QCOMPARE(client.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(client.exitCode(), 0);
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(waitForPage(7, before, clock) >= 0);
+        QVERIFY(window->windowTitle().contains(QFileInfo(forwarded).fileName()));
     }
 
 private slots:
@@ -855,6 +882,9 @@ private slots:
         QVERIFY(loaded.contains(key));
         QCOMPARE(loaded.value(key).Current, 5);
         QCOMPARE(loaded.value(key).Pages, 20);
+
+        if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
+            verifyFileHandoff();
     }
 
     void cleanupTestCase()
@@ -870,7 +900,10 @@ static void startVerification()
         if (qEnvironmentVariable("QV_TEST_VIEWER") != root() || QDir::currentPath() != root())
             qFatal("Run only in a disposable verification directory");
         ViewerTest test;
-        const int status = QTest::qExec(&test, QStringList{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"});
+        QStringList args{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"};
+        if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
+            args << "fixtures" << "readingProgress";
+        const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);
         QApplication::closeAllWindows();
         writeBytes("closed.json", QJsonDocument(processSample()).toJson());
