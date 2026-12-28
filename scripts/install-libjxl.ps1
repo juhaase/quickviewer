@@ -18,7 +18,10 @@ $id = [guid]::NewGuid()
 $work = "$root/build/jxl-$id"
 $stage = (New-Item -ItemType Directory "$root/build/deps/libjxl-stage-$id").FullName
 $sdk = "$stage/x64-windows"
-Install-CodecLibrary $src $work "$work/sdk" $Jobs @('-C', "$root/qjxl/libjxl.cmake")
+# Keep libjxl's __FILE__ diagnostics relative to the upstream source tree.
+Install-CodecLibrary $src $work "$work/sdk" $Jobs @(
+    '-C', "$root/qjxl/libjxl.cmake", "-DCMAKE_CXX_FLAGS_INIT=/d1trimfile:`"$src`""
+)
 Copy-CodecSdk jxl "$work/sdk" $sdk jxl @('jxl','jxl_cms')
 foreach ($component in 'jpeg-xl','brotli','highway','skcms') {
     Copy-Item -LiteralPath "$work/LICENSE.$component" -Destination "$sdk/licenses"
