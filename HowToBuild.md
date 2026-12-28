@@ -130,8 +130,36 @@ The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.
 
-The installer runs for the current Windows user. It preserves the catalog
-database on upgrade and leaves user settings and catalog data on uninstall.
+Setup preselects the existing installation's scope. An all-users installation
+in Program Files keeps **All users** selected and requires administrator
+access to update. A per-user installation keeps **Just for me** selected
+and reuses its installation folder. Choosing the other scope creates a
+separate copy. For a fresh install or when both copies exist, setup selects
+**Just for me**. You can change the selection before continuing.
+
+Silent setup with `/S` uses the same default. If an all-users upgrade
+needs elevation, setup exits with code 1. Run `/S /AllUsers` from an
+elevated shell to force a machine-wide install or `/S /CurrentUser`
+to force a per-user install.
+
+Each scope registers its own Start menu shortcut and uninstall entry.
+Setup checks the selected profile after you choose the destination. If it
+finds settings, reading history or the default catalog, **Keep existing
+settings** is checked by default. Clear it to start fresh. Setup moves
+these files into a dated `QuickViewer-backup-YYYYMMDD-HHMMSS` folder
+inside the installation folder for **Just for me** or inside
+`%APPDATA%\QuickViewer` for **All users**. This affects only the account
+running setup. Custom catalog files and other users' profiles stay in place.
+
+If the destination has no profile, setup offers to copy settings and
+reading history from the other scope. Clearing the checkbox skips the
+copy. The source stays intact. With no profile in either location,
+setup skips the question.
+
+Silent upgrades always keep existing data. Silent per-user setup can
+import a Roaming profile into an empty destination. Silent all-users
+setup installs only the program. Uninstalling leaves profile data and
+backups in place.
 
 
 ## 2. Make a project to build
