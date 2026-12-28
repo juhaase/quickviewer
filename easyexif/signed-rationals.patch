@@ -1,0 +1,37 @@
+--- a/exif-signed.tmp
++++ b/exif-signed.tmp
+@@ -630,15 +630,21 @@
+           break;
+-
+-        case 0x9201:
+-          // Shutter speed value
+-          if (result.format() == 5 && result.val_rational().size())
+-            this->ShutterSpeedValue = result.val_rational().front();
+-          break;
+-
+-        case 0x9204:
+-          // Exposure bias value
+-          if (result.format() == 5 && result.val_rational().size())
+-            this->ExposureBiasValue = result.val_rational().front();
+-          break;
+-
++
++        case 0x9201:  // Shutter speed value
++        case 0x9204: {  // Exposure bias value
++          double &value = result.tag() == 0x9201 ? ShutterSpeedValue : ExposureBiasValue;
++          if (result.format() == 5 && !result.val_rational().empty()) {
++            value = result.val_rational().front();
++          } else if (result.format() == 10 && result.length() == 1 &&
++                     tiff_header_start <= len && result.data() <= len - tiff_header_start &&
++                     len - tiff_header_start - result.data() >= 8) {
++            // EXIF SRATIONAL uses a signed numerator and denominator.
++            const auto pair = parse_value<Rational>(
++                buf + tiff_header_start + result.data(), alignIntel);
++            const auto denominator = static_cast<int32_t>(pair.denominator);
++            if (denominator)
++              value = static_cast<double>(static_cast<int32_t>(pair.numerator)) / denominator;
++          }
++          break;
++        }
++
+         case 0x9206:

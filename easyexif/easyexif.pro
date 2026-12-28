@@ -14,8 +14,19 @@ CONFIG += staticlib
     QMAKE_CXXFLAGS += -std=c++11
 }
 
-SOURCES += \
-    $$PWD/easyexif/exif.cpp
+# Build the signed EXIF fields from a patched copy. Limit Git to this
+# build directory even when the shadow build sits inside the checkout.
+EXIF_SOURCE = $$PWD/easyexif/exif.cpp
+EXIF_PATCH = $$PWD/signed-rationals.patch
+signed_exif.input = EXIF_SOURCE
+signed_exif.depends = $$EXIF_PATCH
+signed_exif.output = exif-signed.cpp
+signed_exif.commands = $(COPY_FILE) ${QMAKE_FILE_IN} exif-signed.tmp && \
+    git --git-dir=. --work-tree=. apply --no-index --ignore-space-change $$shell_quote($$shell_path($$EXIF_PATCH)) && \
+    $(COPY_FILE) exif-signed.tmp ${QMAKE_FILE_OUT}
+signed_exif.variable_out = SOURCES
+QMAKE_EXTRA_COMPILERS += signed_exif
+QMAKE_CLEAN += exif-signed.tmp
 
 HEADERS += \
     $$PWD/easyexif/exif.h

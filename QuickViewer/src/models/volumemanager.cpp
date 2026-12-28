@@ -262,8 +262,7 @@ void VolumeManager::on_ready(QSize viewport)
         if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.object(name).isFinished()) {
             ImageContent ic = m_imageCache.object(name).result();
             if (!ic.ImportSize.isEmpty()) {
-                const QSize target = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? viewport.transposed() : viewport;
-                const QSize resized = ic.ImportSize.scaled(target, Qt::KeepAspectRatio);
+                const QSize resized = ic.ImportSize.scaled(viewport, Qt::KeepAspectRatio);
 
                 if(ic.ResizedImage.size() != resized && !ic.Image.isNull()) {
                     qDebug() << ic.ResizedImage.size() << resized;
@@ -372,7 +371,7 @@ static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
 {
     info.Make = img.text("Make").toStdString();
     info.Model = img.text("Model").toStdString();
-    info.Orientation = img.text("Software").toInt();
+    info.Orientation = img.text("Orientation").toInt();
     info.BitsPerSample = img.text("BitsPerSample").toInt();
     info.Software = img.text("Software").toStdString();
     info.DateTime = img.text("DateTime").toStdString();
@@ -478,6 +477,10 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             break;
         }
         // turbjpeg can turbo rescaling when loading
+        // Apply the image handler's transform once, before caching, fitting
+        // or copying the pixels. Keep the original camera tags for the pane.
+        reader.setAutoTransform(true);
+        const auto transform = reader.transformation();
         QSize baseSize = reader.size();
         QSize loadingSize = baseSize;
         // qrawspeed plugin can also load rescaled raw images(using built in thumbnail),
@@ -503,14 +506,19 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             if(src.isNull()) return ImageContent(path, bytes.length());
         }
 
-        // parsing JPEG EXIF
-        if(src.width() > 0 && IFileLoader::isExifJpegImageFile(path)) {
-            info.parseFrom(reinterpret_cast<const unsigned char*>(bytes.constData()), bytes.length());
-        }
-
-        if(src.width() > 0 && IFileLoader::isExifRawImageFile(path)) {
+        if (bytes.startsWith("\xff\xd8")) {
+            if (info.parseFrom(reinterpret_cast<const unsigned char *>(bytes.constData()), bytes.size())
+                    == PARSE_EXIF_SUCCESS) {
+                if (!info.ImageWidth)
+                    info.ImageWidth = baseSize.width();
+                if (!info.ImageHeight)
+                    info.ImageHeight = baseSize.height();
+            }
+        } else if (IFileLoader::isExifRawImageFile(path)) {
             parseExifTextExtents(src, info);
         }
+        if (transform.testFlag(QImageIOHandler::TransformationRotate90))
+            baseSize.transpose();
 
 
     //    ImageContent ic(QPixmap::fromImage(src), path, baseSize, info);
@@ -579,9 +587,8 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
         }
         // CPU resizing before Page Viewing
         if(!pageSize.isEmpty() && !ic.Image.isNull()) {
-            QSize newsize = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? QSize(pageSize.height(), pageSize.width()) : pageSize;
             ic.ResizeMode = qApp->Effect();
-            ic.ResizedImage = QZimg::scaled(ic.Image, newsize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
+            ic.ResizedImage = QZimg::scaled(ic.Image, pageSize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
         }
         return ic;
     }
@@ -634,9 +641,8 @@ ImageContent VolumeManager::futureLoadImageFromFileVolume(VolumeManager* volume,
 ImageContent VolumeManager::futureReizeImage(ImageContent ic, QSize pageSize)
 {
 //    qDebug() << "futureReizeImage:" << ic.Path;
-    QSize newsize = ic.Info.Orientation==6 || ic.Info.Orientation==8 ? QSize(pageSize.height(), pageSize.width()) : pageSize;
     ic.ResizeMode = qApp->Effect();
-    ic.ResizedImage = QZimg::scaled(ic.Image, newsize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
+    ic.ResizedImage = QZimg::scaled(ic.Image, pageSize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
     return ic;
 }
 

@@ -20,6 +20,10 @@ git -C qjxl/libjxl submodule update --init --depth 1 -- third_party/brotli third
 
 For an existing checkout that initialized the old QuaZip fork, run
 `git submodule sync -- quazip/quazip` before updating submodules.
+
+Keep Git on PATH during compilation. The [easyexif project](easyexif/easyexif.pro)
+applies a [signed EXIF field patch](easyexif/signed-rationals.patch) to a
+copy in the build directory. The submodule stays at its pinned revision.
 This switches the registered URL to the maintained upstream. The
 [optional sources](docs/dependencies.md#optional-source-trees) are
 outside the viewer build.
