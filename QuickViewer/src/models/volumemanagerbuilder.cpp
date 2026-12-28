@@ -61,7 +61,7 @@ VolumeManager* VolumeManagerBuilder::CreateVolume(QObject* parent, QString path,
     if(IFileLoader::isImageFile(path)) {
         dir.cdUp();
         QString dirpath = dir.canonicalPath();
-        VolumeManager* fvd = new VolumeManager(parent, qApp->ShowSubfolders() ? new FileLoaderSubDirectory(parent, path) : new FileLoaderDirectory(parent, dirpath), pageManager);
+        VolumeManager* fvd = new VolumeManager(parent, qApp->ShowSubfolders() ? new FileLoaderSubDirectory(parent, dirpath) : new FileLoaderDirectory(parent, dirpath), pageManager);
         fvd->findImageByName(path.mid(dirpath.length()+1));
         fvd->setOpenedWithSpecifiedImageFile(true);
         return fvd;
@@ -91,7 +91,7 @@ VolumeManager *VolumeManagerBuilder::build(bool onlyCover)
         return m_volumeManager;
     m_volumeManager->moveToThread(QThread::currentThread());
     m_volumeManager->enumerate();
-    if(m_volumeManager->size() == 0) {
+    if(m_volumeManager->size() == 0 && (onlyCover || m_volumeManager->isArchive())) {
         delete m_volumeManager;
         return m_volumeManager = nullptr;
     }
@@ -116,12 +116,7 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport)
 {
     QDir dir(QDir::toNativeSeparators(Path));
     dir.cdUp();
-    // If it is the root directory of the Windows drive, the separator will be attached at the end
-    // e.g. "C:/"
-    QString volumeFolder = dir.canonicalPath();
-    m_subfilename = volumeFolder.length()==3 && volumeFolder[1]==':'
-            ? Path.mid(volumeFolder.length())
-            : Path.mid(volumeFolder.length()+1);
+    m_subfilename = QFileInfo(Path).fileName();
     if(!(m_volumeManager = CreateVolume(nullptr, dir.canonicalPath(), m_pageManager)))
         return m_volumeManager;
     if(m_volumeManager->isArchive()) {

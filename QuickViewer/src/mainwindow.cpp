@@ -1047,6 +1047,8 @@ void MainWindow::onPageManager_pageChanged()
 void MainWindow::onPageManager_volumeChanged(QString path)
 {
     if(path.isEmpty()) {
+        if (m_exifDialog)
+            onExifDialog_closed();
         on_pageNolongerNeeded_triggered();
         return;
     }
@@ -1601,7 +1603,7 @@ void MainWindow::onActionRenameImageFile_triggered()
         return;
     RenameDialog dialog(this, m_pageManager.realVolumePath(), m_pageManager.currentPageName());
     if(dialog.exec() == QDialog::Accepted) {
-        m_pageManager.loadVolume(QDir(m_pageManager.realVolumePath()).absoluteFilePath(dialog.newName()));
+        m_pageManager.loadVolumeWithFile(QDir(m_pageManager.realVolumePath()).absoluteFilePath(dialog.newName()));
     }
 }
 

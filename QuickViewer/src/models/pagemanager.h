@@ -53,7 +53,7 @@ public:
     int currentPage() override { return m_currentPage; }
     QVector<ImageContent>& currentPageContent() { return m_pages; }
     QString currentPagePath() override {
-        if(!m_fileVolume)
+        if(!m_fileVolume || m_pages.isEmpty())
             return "";
         return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[0].Path));
     }
@@ -63,7 +63,7 @@ public:
         int idx = m_fileVolume->size()-1==m_currentPage ? m_currentPage-1 : m_currentPage+1;
         return QDir::toNativeSeparators(m_fileVolume->getPathByIndex(idx));
     }
-    QString currentPageName() { return m_pages[0].Path; }
+    QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().Path; }
 
     /**
      * @brief currentPageNumAsString: for the label text on PageBar
@@ -124,7 +124,17 @@ public slots:
 
 private:
     VolumeManager* addVolumeCache(QString path, bool onlyCover, bool immediate);
-    VolumeManager* createVolume(QString path, bool onlyCover);
+    void stopWatching();
+    void watchDirectories();
+    void watchPages();
+    void scheduleRefresh(int delay = 100);
+    void scanFolder();
+    void applyListing(VolumeManager::Listing listing);
+    QFileSystemWatcher m_watcher;
+    QTimer m_refreshTimer;
+    QFutureWatcher<VolumeManager::Listing> *m_scan = nullptr;
+    QSet<QString> m_modified;
+    int m_readRetries = 0;
     /**
      * @brief younger page number
      */
