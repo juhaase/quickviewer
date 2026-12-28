@@ -18,20 +18,9 @@ $id = [guid]::NewGuid()
 $work = "$root/build/jxl-$id"
 $stage = (New-Item -ItemType Directory "$root/build/deps/libjxl-stage-$id").FullName
 $sdk = "$stage/x64-windows"
-& cmake -S $src -B $work -G Ninja -C "$root/qjxl/libjxl.cmake" -DCMAKE_BUILD_TYPE=Release `
-    -DCMAKE_SHARED_LINKER_FLAGS=/Brepro "-DCMAKE_INSTALL_PREFIX=$sdk"
-if ($LASTEXITCODE) { throw 'libjxl configuration failed. Check the x64 compiler environment.' }
-& cmake --build $work --parallel $Jobs --target install
-if ($LASTEXITCODE) { throw 'libjxl build failed' }
-
-$licenses = New-Item -ItemType Directory "$sdk/licenses"
+Install-CodecLibrary $src $work "$work/sdk" $Jobs @('-C', "$root/qjxl/libjxl.cmake")
+Copy-CodecSdk jxl "$work/sdk" $sdk jxl @('jxl','jxl_cms')
 foreach ($component in 'jpeg-xl','brotli','highway','skcms') {
-    Copy-Item -LiteralPath "$work/LICENSE.$component" -Destination $licenses
-}
-foreach ($dll in Get-Content "$root/qjxl/runtime.txt" -Encoding utf8) {
-    if (!(Test-Path -LiteralPath "$sdk/bin/$dll")) { throw "Missing libjxl runtime $dll" }
-}
-foreach ($file in 'include/jxl/decode.h','lib/jxl.lib','lib/jxl_cms.lib') {
-    if (!(Test-Path -LiteralPath "$sdk/$file")) { throw "Missing $file" }
+    Copy-Item -LiteralPath "$work/LICENSE.$component" -Destination "$sdk/licenses"
 }
 Publish-DependencySdk libjxl $stage
