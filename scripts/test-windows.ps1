@@ -1,0 +1,185 @@
+#Requires -Version 7.2
+# Run from a Qt/MSVC x64 developer shell. Each invocation gets its own evidence directory.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$BuildDir,
+    [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
+    [switch]$Build,
+    [switch]$WithoutCodecs,
+    [string]$RuntimeDir,
+    [ValidateRange(1,64)][int]$Jobs = 8
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot/..").Path
+$buildPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BuildDir)
+if ($Build) {
+    if (Test-Path -LiteralPath $buildPath) { throw 'Use an unused shadow directory for -Build.' }
+    New-Item -ItemType Directory -Path $buildPath | Out-Null
+}
+$buildPath = (Resolve-Path -LiteralPath $buildPath).Path
+$bin = if ($RuntimeDir) { (Resolve-Path -LiteralPath $RuntimeDir).Path } else { "$buildPath\bin" }
+$qmake = (Get-Command qmake.exe).Source
+$nmake = (Get-Command nmake.exe).Source
+$qtBin = Split-Path -Parent $qmake
+$config = @("CONFIG+=$($Configuration.ToLowerInvariant())", 'CONFIG-=debug_and_release', "QMAKE_CXXFLAGS+=/MP$Jobs")
+$runDir = (New-Item -ItemType Directory -Path "$buildPath/runs/$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ'))").FullName
+Write-Host "Evidence: $runDir"
+
+function Read-Revision([string[]]$Arguments) {
+    $result = & git -C $root @Arguments
+    $code = $LASTEXITCODE
+    if ($code) { throw "Git failed ($code)" }
+    $result
+}
+
+$run = [ordered]@{
+    schema = 1
+    startedUtc = [DateTime]::UtcNow.ToString('o')
+    revision = Read-Revision @('rev-parse', 'HEAD')
+    changes = @(Read-Revision @('status', '--short'))
+    submodules = @(Read-Revision @('submodule', 'status'))
+    configuration = $Configuration
+    withoutCodecs = $WithoutCodecs.IsPresent
+    runtime = $bin
+    host = [ordered]@{
+        os = [Environment]::OSVersion.VersionString
+        cpu = $env:PROCESSOR_IDENTIFIER
+        logicalCores = [Environment]::ProcessorCount
+        compiler = (Get-Item (Get-Command cl.exe).Source).VersionInfo.FileVersion
+        sdk = $env:WindowsSDKVersion
+        qt = (Get-Item "$qtBin\Qt6Core.dll").VersionInfo.FileVersion
+    }
+    inputs = [ordered]@{}
+    commands = @()
+    suites = [ordered]@{}
+    result = 'incomplete'
+}
+try {
+    $run.host.processor = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim()
+    $run.host.memoryKiB = (Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize
+    $run.host.displays = @(Get-CimInstance Win32_VideoController |
+        Select-Object Name, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution)
+    $run.host.profileDpi = (Get-ItemProperty 'HKCU:/Control Panel/Desktop/WindowMetrics' -Name AppliedDPI).AppliedDPI
+} catch {
+    $run.host.inventoryError = $_.Exception.Message
+}
+
+function Save-Run {
+    $run | ConvertTo-Json -Depth 9 | Set-Content -LiteralPath "$runDir/run.json" -Encoding utf8
+}
+
+function Invoke-VerifiedProcess {
+    param([string]$Name, [string]$Exe, [string[]]$Arguments, [string]$Directory,
+          [int]$TimeoutSeconds, [hashtable]$Environment = @{})
+
+    $info = [Diagnostics.ProcessStartInfo]::new($Exe)
+    $info.WorkingDirectory = $Directory
+    $info.CreateNoWindow = $true
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($arg in $Arguments) { $info.ArgumentList.Add($arg) }
+    foreach ($key in $Environment.Keys) { $info.Environment[$key] = $Environment[$key] }
+    $entry = [ordered]@{ exe = $Exe; args = $Arguments; cwd = $Directory; log = "$Name.log"; timeoutSeconds = $TimeoutSeconds }
+    $run.commands += $entry
+    Save-Run
+    $p = [Diagnostics.Process]::Start($info)
+    try {
+        $stdout = $p.StandardOutput.ReadToEndAsync()
+        $stderr = $p.StandardError.ReadToEndAsync()
+        $entry.timeout = !$p.WaitForExit($TimeoutSeconds * 1000)
+        if ($entry.timeout) { $p.Kill($true); $p.WaitForExit() }
+        $entry.exitCode = $p.ExitCode
+        $entry.elapsedMs = [math]::Round(($p.ExitTime - $p.StartTime).TotalMilliseconds)
+        $log = Join-Path $runDir $entry.log
+        @($stdout.GetAwaiter().GetResult(), $stderr.GetAwaiter().GetResult()) | Set-Content -LiteralPath $log -Encoding utf8
+        Write-Host "$Name exit $($entry.exitCode) in $($entry.elapsedMs) ms"
+        if ($entry.timeout) { throw "Timed out: $log" }
+        if ($entry.exitCode) { throw "Exit $($entry.exitCode): $log" }
+    } finally {
+        $p.Dispose()
+        Save-Run
+    }
+}
+
+function Add-RunInput([string]$Key, [string]$File) {
+    if (!(Test-Path -LiteralPath $File -PathType Leaf)) { throw "Missing $File" }
+    $run.inputs[$Key] = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
+}
+
+try {
+    if ($Build) {
+        $extra = @()
+        if ($WithoutCodecs) {
+            $extra = @("JXL_ROOT=$buildPath/disabled", "HEIF_ROOT=$buildPath/disabled")
+        }
+        Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config + $extra) $buildPath 180
+        Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
+    }
+    foreach ($name in 'QuickViewer.exe', '7z.dll', 'QSVGNative0.dll') {
+        Add-RunInput $name "$bin/$name"
+    }
+    foreach ($inputFile in Get-ChildItem -LiteralPath $bin -File -Recurse -Filter '*.dll') {
+        $relative = [IO.Path]::GetRelativePath($bin, $inputFile.FullName).Replace('\', '/')
+        Add-RunInput $relative $inputFile.FullName
+    }
+    foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
+        Add-RunInput $zip.Name $zip.FullName
+    }
+    $suites = [ordered]@{ fileloadertest = 'qvtest' }
+    $optional = [ordered]@{ jpegxl = 'jxl'; heif = 'heif' }
+    foreach ($suite in $optional.Keys) {
+        $codec = $optional[$suite]
+        $plugin = "imageformats/q$codec.dll"
+        if ($WithoutCodecs) {
+            if (Test-Path -LiteralPath "$bin/$plugin") { throw "Unexpected plugin $plugin" }
+            $run.suites[$suite] = @{ skipped = 'disabled at configure time' }
+            Write-Host "$suite skipped (disabled at configure time)"
+        } else {
+            foreach ($name in $plugin, "$codec.dll") {
+                if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
+            }
+            $suites[$suite] = $suite
+        }
+    }
+    if (!$WithoutCodecs) {
+        foreach ($sample in Get-ChildItem "$root/build/heif-samples" -File) {
+            Add-RunInput $sample.Name $sample.FullName
+        }
+    }
+    $environment = @{
+        PATH = "$bin;$qtBin;$env:SystemRoot\System32;$env:SystemRoot"
+        QT_PLUGIN_PATH = $bin
+        QV_TEST_BIN = $bin
+    }
+    foreach ($suite in $suites.Keys) {
+        $dir = (New-Item -ItemType Directory -Force "$buildPath/test-$suite").FullName
+        $project = "$root/qvtest/$($suites[$suite]).pro"
+        Invoke-VerifiedProcess "configure-$suite" $qmake (@($project) + $config + @('-after','DESTDIR=.')) $dir 90
+        Invoke-VerifiedProcess "build-$suite" $nmake @('/NOLOGO') $dir 300
+        $report = "$runDir/$suite.xml"
+        try {
+            Invoke-VerifiedProcess $suite "$dir/tst_$suite.exe" @('-o', "$report,xml", '-o', '-,txt') $dir 120 $environment
+        } finally {
+            if (Test-Path -LiteralPath $report) {
+                [xml]$xml = Get-Content -LiteralPath $report -Raw -Encoding utf8
+                $counts = [ordered]@{}
+                foreach ($outcome in 'pass', 'fail', 'skip', 'xfail', 'xpass') {
+                    $counts[$outcome] = $xml.SelectNodes("//Incident[@type='$outcome']").Count
+                }
+                $run.suites[$suite] = $counts
+                Write-Host "$suite passed $($counts.pass), failed $($counts.fail), skipped $($counts.skip)"
+            }
+        }
+        if (!$run.suites[$suite].pass -or $counts.fail -or $counts.xpass) { throw "Check $report" }
+    }
+    $run.result = 'passed'
+} catch {
+    $run.result = 'failed'
+    $run.error = $_.Exception.Message
+    throw
+} finally {
+    $run.finishedUtc = [DateTime]::UtcNow.ToString('o')
+    Save-Run
+}
