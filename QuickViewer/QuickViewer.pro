@@ -92,6 +92,10 @@ contains(DEFINES, QV_WITH_LUMINOR) {
 win32 {
     win32-msvc* {
         QMAKE_CXXFLAGS += /wd4819
+        # nmake cannot infer dependencies from the -l options above.
+        QV_LINK_INPUTS = easyexif resizehalf fileloader Qt7z unrar zimg QSVGNative0
+        contains(DEFINES, QV_WITH_LUMINOR): QV_LINK_INPUTS += qluminor
+        for(lib, QV_LINK_INPUTS): PRE_TARGETDEPS += $$LIBDIR/$${lib}.lib
         # more heap area for x86
         equals(TARGET_ARCH, x86) {
             QMAKE_LFLAGS += /LARGEADDRESSAWARE
