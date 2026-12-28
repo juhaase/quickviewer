@@ -271,6 +271,11 @@ try {
         }
         Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config) $buildPath 180
     }
+    if ($Rebuild) {
+        # nmake can regenerate a stale Makefile but still use its old rules
+        # for the current invocation. Regenerate first with the build's flags.
+        Invoke-VerifiedProcess reconfigure $nmake @('/NOLOGO', 'qmake_all') $buildPath 180
+    }
     if ($Build -or $Rebuild) {
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }

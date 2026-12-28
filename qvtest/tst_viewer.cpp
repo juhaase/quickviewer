@@ -64,6 +64,51 @@ bool writeBytes(const QString &name, const QByteArray &data)
     return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
 }
 
+// Four different corners make reflections and 180 degree rotations observable.
+QByteArray taggedJpeg(int orientation, bool dimensions = true)
+{
+    QImage image(96, 64, QImage::Format_RGB32);
+    QPainter painter(&image);
+    for (int i = 0; i < 4; ++i) {
+        const QColor colors[] = {Qt::red, Qt::green, Qt::blue, Qt::yellow};
+        painter.fillRect((i % 2) * 48, (i / 2) * 32, 48, 32, colors[i]);
+    }
+    painter.end();
+    QBuffer jpeg;
+    if (!jpeg.open(QIODevice::WriteOnly) || !image.save(&jpeg, "jpg", 100))
+        return {};
+
+    QByteArray exif("Exif\0\0II", 8);
+    QDataStream out(&exif, QIODevice::Append);
+    out.setByteOrder(QDataStream::LittleEndian);
+    auto entry = [&](quint16 tag, quint16 type, quint32 value) {
+        out << tag << type << quint32(1) << value;
+    };
+    constexpr int subIfd = 8 + 2 + 3 * 12 + 4;
+    const quint16 fields = dimensions ? 6 : 4;
+    const int rationals = subIfd + 2 + fields * 12 + 4;
+    out << quint16(42) << quint32(8) << quint16(3);
+    entry(0x102, 3, 8);
+    entry(0x112, 3, orientation);
+    entry(0x8769, 4, subIfd);
+    out << quint32(0) << fields;
+    entry(0x9201, 10, rationals);
+    entry(0x9204, 10, rationals + 8);
+    entry(0x9206, 5, rationals + 16);
+    if (dimensions) {
+        entry(0xa002, 4, image.width());
+        entry(0xa003, 4, image.height());
+    }
+    entry(0xa405, 3, 50);
+    out << quint32(0) << qint32(7) << qint32(1) << qint32(-1) << qint32(3) << quint32(5) << quint32(2);
+    QByteArray segment;
+    QDataStream header(&segment, QIODevice::WriteOnly);
+    header << quint16(0xffe1) << quint16(exif.size() + 2);
+    auto bytes = jpeg.data();
+    bytes.insert(2, segment + exif);
+    return bytes;
+}
+
 quint64 ticks(FILETIME value)
 {
     return (quint64(value.dwHighDateTime) << 32) | value.dwLowDateTime;
@@ -1699,6 +1744,173 @@ private slots:
             }
         }
         QFAIL("Archive missing from the folder pane");
+    }
+
+    void mismatchedExtension_data()
+    {
+        QTest::addColumn<QString>("format");
+        for (auto format : {"png", "tiff", "webp", "gif", "unknown"})
+            QTest::newRow(format) << QString::fromLatin1(format);
+    }
+
+    void mismatchedExtension()
+    {
+        QFETCH(QString, format);
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath("as-jpg-" + format));
+        QVERIFY(dir.mkpath("."));
+        const auto first = dir.filePath("1.jpg");
+        if (format == "unknown")
+            QVERIFY(writeBytes(first, "unsupported video"));
+        else if (format == "gif")
+            QVERIFY(QFile::copy("fixtures/animation/cycle.gif", first));
+        else
+            QVERIFY(QFile::copy(QString("fixtures/formats/絵-%1.%1").arg(format), first));
+        QVERIFY(QFile::copy(page(2), dir.filePath("2.png")));
+        QVERIFY(pages->loadVolume(dir.path()));
+        auto &content = pages->currentPageContent().first();
+        if (format == "unknown") {
+            QVERIFY(content.Image.isNull());
+        } else if (format == "gif") {
+            QVERIFY(!content.Movie.isNull());
+            QCOMPARE(content.Image.size(), QSize(2, 2));
+            QTRY_VERIFY(content.Movie.data()->currentFrameNumber() == 1);
+        } else {
+            QCOMPARE(content.Image.size(), QSize(320, 480));
+            const auto pixel = content.Image.pixelColor(10, 10);
+            QVERIFY(qAbs(pixel.red() - 48) <= 3);
+        }
+        QVERIFY(pages->nextPage());
+        QTRY_COMPARE(center(), pageColor(2));
+    }
+
+    void cameraFields()
+    {
+        const auto data = taggedJpeg(1);
+        easyexif::EXIFInfo info;
+        QCOMPARE(info.parseFrom(reinterpret_cast<const uchar *>(data.constData()), data.size()), PARSE_EXIF_SUCCESS);
+        QCOMPARE(info.BitsPerSample, 8);
+        QCOMPARE(info.SubjectDistance, 2.5);
+        QCOMPARE(info.FocalLengthIn35mm, 50);
+        QCOMPARE(info.ShutterSpeedValue, 7.0);
+        QCOMPARE(info.ExposureBiasValue, -1.0 / 3);
+    }
+
+    void cameraOrientation_data()
+    {
+        QTest::addColumn<int>("orientation");
+        QTest::addColumn<QByteArray>("order");
+        int tag = 0;
+        for (auto order : {"0123", "1032", "3210", "2301", "0213", "2031", "3120", "1302"})
+            QTest::newRow(order) << ++tag << QByteArray(order);
+    }
+
+    void cameraOrientation()
+    {
+        QFETCH(int, orientation);
+        QFETCH(QByteArray, order);
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QString("orientation-%1").arg(orientation)));
+        QVERIFY(dir.mkpath("."));
+        QVERIFY(writeBytes(dir.filePath("camera.jpg"), taggedJpeg(orientation)));
+        QVERIFY(pages->loadVolume(dir.path()));
+        QCOMPARE(pages->currentPageContent().first().Info.Orientation, orientation);
+        QCoreApplication::processEvents();
+        const auto items = view->scene()->items();
+        QVERIFY(!items.isEmpty());
+        const QRect rect = view->mapFromScene(items.last()->sceneBoundingRect()).boundingRect();
+        QCOMPARE(rect.width() < rect.height(), orientation >= 5);
+        const auto painted = view->viewport()->grab().toImage();
+        const QColor colors[] = {Qt::red, Qt::green, Qt::blue, Qt::yellow};
+        for (int i = 0; i < 4; ++i) {
+            const QPoint point = rect.topLeft() + QPoint((1 + 2 * (i % 2)) * rect.width() / 4,
+                                                         (1 + 2 * (i / 2)) * rect.height() / 4);
+            QVERIFY(painted.rect().contains(point));
+            const auto pixel = painted.pixelColor(point);
+            const auto expected = colors[order.at(i) - '0'];
+            QVERIFY2(qAbs(pixel.red() - expected.red()) < 8 && qAbs(pixel.green() - expected.green()) < 8
+                     && qAbs(pixel.blue() - expected.blue()) < 8, qPrintable(pixel.name()));
+        }
+    }
+
+    void exifWithoutDimensions()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        QVERIFY(writeBytes(dir.filePath("photo.jfif"), taggedJpeg(3, false)));
+        QVERIFY(pages->loadVolume(dir.path()));
+        auto *open = action("actionOpenExif");
+        open->trigger();
+        QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
+        QVERIFY(panel);
+        const auto close = qScopeGuard([&] { if (panel) panel->close(); });
+        const auto &info = pages->currentPageContent().first().Info;
+        QCOMPARE(info.ImageWidth, 96u);
+        QCOMPARE(info.ImageHeight, 64u);
+        QCOMPARE(info.Orientation, 3);
+    }
+
+    void exifShortcut()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        auto *open = action("actionOpenExif");
+        auto &keys = qApp->keyActions();
+        const auto previous = keys.getKey("actionOpenExif");
+        const auto restore = qScopeGuard([&] {
+            if (window->isFullScreen())
+                action("actionFullscreen")->trigger();
+            window->closeAllDockedWindow();
+            keys.updateKey("actionOpenExif", previous);
+            window->resetShortcutKeys();
+        });
+        keys.updateKey("actionOpenExif", QKeySequence("Ctrl+E"));
+        window->resetShortcutKeys();
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const QString file = "camera & photo.jpg";
+        QVERIFY(writeBytes(dir.filePath(file), taggedJpeg(3, false)));
+        QVERIFY(QFile::copy(page(1), dir.filePath("plain.png")));
+        QVERIFY(pages->loadVolume(dir.path()));
+        window->createFolderWindow(true, dir.path());
+        auto *tree = window->findChild<QTreeView *>("folderView");
+        QVERIFY(tree);
+        tree->setFocus();
+        QVERIFY(tree->hasFocus());
+        QTest::keyClick(window->windowHandle(), Qt::Key_E, Qt::ControlModifier);
+        QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
+        QVERIFY(panel);
+        QTRY_VERIFY(panel->isVisible() && open->isChecked());
+        auto *copy = panel->findChild<QPushButton *>("btnClipboard");
+        QVERIFY(copy);
+        copy->click();
+        QVERIFY(qApp->clipboard()->text().contains(file));
+        pages->nextPage();
+        QTRY_COMPARE(center(), pageColor(1));
+        QVERIFY(!copy->isEnabled());
+        pages->prevPage();
+        QVERIFY(copy->isEnabled());
+
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_E, Qt::ControlModifier);
+        QTRY_VERIFY(!panel);
+        QVERIFY(!open->isChecked());
+        action("actionFullscreen")->trigger();
+        QTRY_VERIFY(window->isFullScreen());
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_E, Qt::ControlModifier);
+        panel = window->findChild<QWidget *>("ExifDialog");
+        QVERIFY(panel);
+        QTRY_VERIFY(panel->isVisible() && open->isChecked());
+        panel->close();
+        QTRY_VERIFY(!panel);
+        pages->nextPage();
+        open->trigger();
+        QVERIFY(!open->isChecked());
     }
 
     void cleanupTestCase()

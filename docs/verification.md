@@ -16,7 +16,8 @@ opens, handle release and renaming an open temporary CBR on Windows.
 From the repository root, choose unused shadow directories. The runner
 refuses to overwrite a build with `-Build`. Omit that switch to test an
 existing build. After changing application sources, use `-Rebuild` to run
-the existing shadow build's nmake before the tests. Keep the same kit,
+the existing shadow build's `nmake qmake_all` and `nmake` before the tests.
+This updates generated build rules before compiling. Keep the same kit,
 configuration and codec options. Set `-Jobs` to change the per-project MSVC
 parallelism.
 

@@ -25,7 +25,6 @@ PageContent::PageContent(QObject* parent)
     : QObject(parent)
     , Ic()
     , GrItem(nullptr)
-    , Rotate(0)
     , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(nullptr)
@@ -41,7 +40,6 @@ PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
     , Scene(s)
     , Ic(ic)
     , GrItem(nullptr)
-    , Rotate(0)
     , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(nullptr)
@@ -57,16 +55,6 @@ PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
         GrItem = gtext;
         return;
     }
-    if(ic.Info.ImageWidth > 0 && ic.Info.Orientation != 1) {
-        switch(ic.Info.Orientation) {
-        case 6: // left 90 digree turned
-            Rotate = 90;
-            break;
-        case 8: // right 90 digree turned
-            Rotate = 270;
-            break;
-        }
-    }
     initializePage();
 }
 
@@ -76,7 +64,6 @@ PageContent::PageContent(const PageContent &rhs)
     , Ic(rhs.Ic)
 //    , ResizedPage(rhs.ResizedPage)
     , GrItem(rhs.GrItem)
-    , Rotate(rhs.Rotate)
     , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(rhs.GText)
@@ -94,7 +81,6 @@ PageContent &PageContent::operator=(const PageContent &rhs) {
     Ic = rhs.Ic;
 //    ResizedPage = rhs.ResizedPage;
     GrItem = rhs.GrItem;
-    Rotate = rhs.Rotate;
     GText  = rhs.GText;
     GTextSurface  = rhs.GTextSurface;
     m_resizeGeneratingState = 0;
@@ -106,7 +92,7 @@ PageContent &PageContent::operator=(const PageContent &rhs) {
 }
 
 QPoint PageContent::Offset(int rotateOffset) {
-    int rot = (Rotate+rotateOffset) % 360;
+    int rot = rotateOffset % 360;
     switch(rot) {
     case 90:  return QPoint(Ic.Image.height(), 0);
     case 180: return QPoint(Ic.Image.width(), Ic.Image.height());
@@ -116,7 +102,7 @@ QPoint PageContent::Offset(int rotateOffset) {
 }
 
 QSize PageContent::CurrentSize(int rotateOffset) {
-    int rot = (Rotate+rotateOffset) % 360;
+    int rot = rotateOffset % 360;
     return rot==90 || rot==270 ? QSize(Ic.Image.height(), Ic.Image.width()) : Ic.Image.size();
 }
 
@@ -239,8 +225,7 @@ static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
 void PageContent::applyResize(qreal scale, int rotateOffset, QPoint pos, QSize newsize, bool loupe)
 {
     checkInitialize();
-//    QSize newsize2 = Ic.Info.Orientation==6 || Ic.Info.Orientation==8 ? QSize(newsize.height(), newsize.width()) : newsize;
-    QSize newsize2 = (Rotate+rotateOffset) % 180 ? QSize(newsize.height(), newsize.width()) : newsize;
+    QSize newsize2 = rotateOffset % 180 ? QSize(newsize.height(), newsize.width()) : newsize;
     qvEnums::ShaderEffect effect = Ic.Movie.isNull() ? qApp->Effect() : qvEnums::Bilinear;
 //    bool retouched = false;
 //    auto params = m_imageView->brightness();
@@ -273,7 +258,6 @@ void PageContent::applyResize(qreal scale, int rotateOffset, QPoint pos, QSize n
                 Scene->removeItem(GrItem);
                 delete GrItem;
                 GrItem = Scene->addPixmap(QPixmap::fromImage(Ic.ResizedImage));
-                GrItem->setRotation(Rotate);
             }
         }
         GrItem->setScale(Ic.ResizedImage.isNull() ? retouchedScale : 1.0);
@@ -293,7 +277,6 @@ void PageContent::applyResize(qreal scale, int rotateOffset, QPoint pos, QSize n
             Scene->removeItem(GrItem);
             delete GrItem;
             GrItem = Scene->addPixmap(QPixmap::fromImage(Ic.ResizedImage));
-            GrItem->setRotation(Rotate);
         }
         GrItem->setScale(Ic.ResizedImage.isNull() ? retouchedScale : 1.0);
     }
@@ -304,7 +287,7 @@ void PageContent::applyResize(qreal scale, int rotateOffset, QPoint pos, QSize n
         initializePage(true);
         GrItem->setScale(retouchedScale);
     }
-    GrItem->setRotation(Rotate+rotateOffset);
+    GrItem->setRotation(rotateOffset);
     GrItem->setPos(pos);
 }
 
@@ -337,7 +320,6 @@ void PageContent::initializePage(bool resetResized)
     }
     if(Scene) {
         GrItem = Scene->addPixmap(QPixmap::fromImage(qApp->Effect() > qvEnums::UsingFixedShader || Ic.ResizedImage.isNull() ? applyRetouched() : Ic.ResizedImage));
-        GrItem->setRotation(Rotate);
     }
 
     if(resetResized)

@@ -143,10 +143,6 @@ public:
 //    QPixmap ResizedPage;
     QFutureWatcher<QImage> generateWatcher;
     /**
-     * @brief Rotate: rotation as digrees
-     */
-    int Rotate;
-    /**
      * @brief GText is information as a text on fullscreen
      */
     QString Text;

@@ -14,9 +14,9 @@ checks in isolated profiles. Generated images stand in for private photos.
 | Issue | Outcome | Behavior and evidence |
 | --- | --- | --- |
 | [#1](https://github.com/kanryu/quickviewer/issues/1) | Request | Help and user documentation. See [building](../HowToBuild.md) for the developer setup. |
-| [#32](https://github.com/kanryu/quickviewer/issues/32) | Check | Read tagged JPEG shutter speed, distance, bit depth and 35 mm focal length. Additional metadata families and new RAW readers are requests. |
+| [#32](https://github.com/kanryu/quickviewer/issues/32) | Fixed | The easyexif [build patch](../easyexif/signed-rationals.patch) reads signed shutter speed and exposure bias. `cameraFields` also verifies tagged distance, bit depth and 35 mm focal length, which already worked. Additional metadata families and RAW readers remain requests. |
 | [#61](https://github.com/kanryu/quickviewer/issues/61) | Request | Lifting the bookmark limit requires a different menu or a favorites list. |
-| [#65](https://github.com/kanryu/quickviewer/issues/65) | Check | Try remapped shortcuts with focus on the view, a dock and full screen. |
+| [#65](https://github.com/kanryu/quickviewer/issues/65) | Not reproduced | `exifShortcut` remaps Ctrl+E and exercises it with view and folder focus and in full screen. The EXIF action itself needed the repair under #178. |
 | [#68](https://github.com/kanryu/quickviewer/issues/68) | Request | Copy or move to configured destinations. |
 | [#69](https://github.com/kanryu/quickviewer/issues/69) | Request | Expand Olympus RAW coverage. The legacy external reader is outside the Windows package. |
 | [#71](https://github.com/kanryu/quickviewer/issues/71) | Request | Add a config subdirectory for portable deployments. Windows Program Files installs already separate user data. |
@@ -24,7 +24,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#73](https://github.com/kanryu/quickviewer/issues/73) | Request | Use a translucent background at startup. |
 | [#75](https://github.com/kanryu/quickviewer/issues/75) | Request | Preview individual image channels. |
 | [#78](https://github.com/kanryu/quickviewer/issues/78) | Not reproduced | `archiveCatalog` indexed a solid 7z alongside an unreadable archive, checked the cover and opened the book in the folder pane. No original failing book was supplied. |
-| [#79](https://github.com/kanryu/quickviewer/issues/79) | Check | Open GIF, PNG and TIFF data named as JPEG, including animated data. |
+| [#79](https://github.com/kanryu/quickviewer/issues/79) | Not reproduced | `mismatchedExtension` opened GIF, TIFF and PNG files named as JPEG, verified the second animated frame and navigated onward. |
 | [#84](https://github.com/kanryu/quickviewer/issues/84) | Check | Check Spanish Qt widget translations with the Windows package. macOS native menu localization needs a Mac. |
 | [#85](https://github.com/kanryu/quickviewer/issues/85) | Platform | The report attributes transient artifacts to the macOS fullscreen desktop transition. Check resize effects on Windows separately. |
 | [#87](https://github.com/kanryu/quickviewer/issues/87) | Check | Inspect Help’s version destination and the no-script fallback. |
@@ -50,7 +50,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#128](https://github.com/kanryu/quickviewer/issues/128) | Available | AVIF support ships through libheif and dav1d. The HEIF suite and the [packaged runtime test](../scripts/test-package-windows.ps1) read AVIF. |
 | [#130](https://github.com/kanryu/quickviewer/issues/130) | Platform | AppImage release availability on Linux. |
 | [#132](https://github.com/kanryu/quickviewer/issues/132) | Not reproduced | `deleteLastPage` canceled the Delete prompt, then confirmed Shift+Delete on the last and only generated images. The preceding image and then the empty view appeared. The real Recycle Bin was left alone. |
-| [#133](https://github.com/kanryu/quickviewer/issues/133) | Check | Try mislabeled WebP and unsupported WebM content and check that navigation still works. |
+| [#133](https://github.com/kanryu/quickviewer/issues/133) | Not reproduced | `mismatchedExtension` decoded WebP named as JPEG and navigated past unsupported data. WebM playback is outside the image format list. No original video was used. |
 | [#134](https://github.com/kanryu/quickviewer/issues/134) | Design | With pointer following off, ordinary wheel events pan a scrollable image. Changing the priority of custom bindings is a request. |
 | [#135](https://github.com/kanryu/quickviewer/issues/135) | Request | Add an all-drives tree and address bar. |
 | [#136](https://github.com/kanryu/quickviewer/issues/136) | Request | Provide per-image thumbnail browsing. |
@@ -59,7 +59,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#140](https://github.com/kanryu/quickviewer/issues/140) | Check | Use a generated 3000 × 4484 image to test the center and scroll range above the decode limit. |
 | [#142](https://github.com/kanryu/quickviewer/issues/142) | Request | Toolbar customization, loop and slideshow options, subtitles or document readers and additional filters. |
 | [#144](https://github.com/kanryu/quickviewer/issues/144) | Not reproduced | `cachedSortOrder` chose modified time without a volume and in a CBZ. `folderPaneChanges` used the folder pane’s date sort. `liveSizeOrder` exercises reordering after a file changes. |
-| [#146](https://github.com/kanryu/quickviewer/issues/146) | Check | Show a JPEG tagged for 180° rotation. Verify the displayed pixels. |
+| [#146](https://github.com/kanryu/quickviewer/issues/146) | Fixed | Apply the reader’s orientation before caching. `cameraOrientation` checks all four displayed corners and the aspect ratio for all eight tags, including 180° and reflections. |
 | [#147](https://github.com/kanryu/quickviewer/issues/147) | Check | Fit a generated 7360 × 4700 image with a smaller decode limit and multiple interpolation options. |
 | [#148](https://github.com/kanryu/quickviewer/issues/148) | Design | When the image is scrollable and pointer following is off, arrow keys scroll it. Configurable scrolling bindings would change that policy. |
 | [#151](https://github.com/kanryu/quickviewer/issues/151) | Not reproduced | `archiveNavigation:zip` traversed twelve pages in spreads and singles, including a six-second pause before reversing. The old idle-close timer is disabled in this fork. |
@@ -77,7 +77,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#172](https://github.com/kanryu/quickviewer/issues/172) | Check | Open a linked NTFS directory with bicubic and Lanczos filters and compare with its target. |
 | [#173](https://github.com/kanryu/quickviewer/issues/173) | Not reproduced | `archiveNavigation:zip` used full screen, Y, four Space turns and Y again. Both page colors and the final single page matched. |
 | [#177](https://github.com/kanryu/quickviewer/issues/177) | Request | Track the displayed file in the folder pane with a persistent selection. |
-| [#178](https://github.com/kanryu/quickviewer/issues/178) | Check | Try the EXIF action with and without metadata, including a hotkey and full screen. |
+| [#178](https://github.com/kanryu/quickviewer/issues/178) | Fixed | Recognize JPEG metadata without optional size tags. Toggle the pane, reset its action when no metadata is available and clear stale copy text. See `exifWithoutDimensions`, `exifShortcut` and `exif`. |
 | [#189](https://github.com/kanryu/quickviewer/issues/189) | Check | Enable recursive viewing, traverse a deep folder and switch roots during loading. |
 | [#195](https://github.com/kanryu/quickviewer/issues/195) | Request | Choose settings and cache roots for custom portable installations. See [profile selection](../HowToBuild.md). |
 | [#196](https://github.com/kanryu/quickviewer/issues/196) | Request | Reverse the page bar direction. |
