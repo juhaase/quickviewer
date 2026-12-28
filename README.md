@@ -4,6 +4,18 @@
 
 This fork continues KATO Kanryu's QuickViewer. [Download the latest Windows x64 installer](https://github.com/juhaase/quickviewer/releases/latest) or see the [build instructions](HowToBuild.md).
 
+### Upgrading to 1.4.0
+
+Close QuickViewer and run the Windows x64 installer. Keep the detected
+installation scope and **Keep existing settings** to upgrade in place.
+Choosing the other scope installs a separate copy. A new installation
+defaults to **Just for me**. **All users** requires administrator access.
+
+To start fresh, clear **Keep existing settings**. Setup saves a dated
+backup of the existing profile. See the
+[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.4.0/HowToBuild.md#restoring-a-profile-backup)
+and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.4.0).
+
 ### Original author's notice
 
 [This project has been discontinued due to my fatal illness.](https://github.com/kanryu/quickviewer/discussions/206) If you wish to continue this project, please create a new repository and form a new team.

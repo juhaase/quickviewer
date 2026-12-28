@@ -232,8 +232,9 @@ Base, SVG, Image Formats and Translations. It uses the
 MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
 `7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
 The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
-The 1.3.0 release uses Qt 6.9.0,
-MSVC 2022, NSIS 3.12 and 7-Zip 26.06.
+QuickViewer 1.4.0 uses Qt 6.12.1, MSVC 2026, NSIS 3.13 and 7-Zip 26.06.
+See the [dependency inventory](docs/dependencies.md) for the source pins,
+[codec comparison](docs/dependencies.md#codec-comparison) and platform checks.
 
 Start at the repository root and use a clean shadow build for releases.
 
@@ -284,6 +285,19 @@ Silent upgrades always keep existing data. Silent per-user setup can
 import a Roaming profile into an empty destination. Silent all-users
 setup installs only the program. Uninstalling leaves profile data and
 backups in place.
+
+### Restoring a profile backup
+
+Close QuickViewer before restoring files. Keep the dated backup intact and
+make a separate copy of the current profile first. Copy `quickviewer.ini`
+and `progress.ini`, when present, from the dated folder to its parent.
+
+If the backup contains a catalog, restore it as a set. Set aside the current
+`thumbnail.sqlite3.db` and any `-wal`, `-shm` and `-journal` files, then copy
+the corresponding files from the dated backup. For **Just for me**, the
+catalog goes in the installation's `database` subfolder. For **All users**,
+it goes beside the INI files in `%APPDATA%\QuickViewer`. Reopen the viewer
+and check the settings, reading positions and catalog.
 
 
 ## 2. Make a project to build
