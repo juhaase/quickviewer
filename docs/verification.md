@@ -89,6 +89,22 @@ It saves screenshots, action shortcuts, an XML report and raw measurements in
 `viewer-<n>/`. The screenshots characterize the Qt widgets on the offscreen
 platform. Native title bars and monitor changes need a separate Windows check.
 
+Each invocation with viewer trials also runs an isolated `viewer-routing-1`
+trial. Only the routing profiles enable single-instance mode. The driver
+and its client share a fresh pipe name through a process-local `USERNAME`.
+The client is a copy of the real viewer from the selected runtime.
+The receiving window must announce the new folder before painting its
+pages, then display the requested Unicode path. A page timeout saves
+`unexpected-page.png` alongside the XML log. To stress the handoff, set
+`-ViewerRuns 1 -RoutingRuns 30`. Routing trials use separate profiles and
+are excluded from the measurement summary. The regular trial also checks
+that a pending file open cannot supersede a later cache hit.
+
+The driver checks the language menu with the deployed catalogs when testing
+a package, or the repository catalogs in a developer build. It also checks
+the association dialog's choices with file-backed settings. These tests
+leave the user's registry and default apps alone.
+
 The driver generates its own images from geometric shapes, solid colors,
 EXIF fields and a two-frame GIF. The fixtures can be recreated and shared
 with the tests. Checks include dimensions, color, rotation, transparency,

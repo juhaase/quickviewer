@@ -296,6 +296,43 @@ Only the RGB Spline16 check differed in this fixture set.
 
 ## Desktop integration
 
+All four [Qt helper submodules](../.gitmodules) are BSD-2-Clause and remain pinned
+to their upstream tips. These projects have no newer tagged release.
+The [package script](../scripts/package-windows.ps1) copies the corresponding
+notices from each submodule. The helper code is linked into the application
+or association dialog.
+
+| Component | Pin | Integration check |
+| --- | --- | --- |
+| [qactionmanager](https://github.com/kanryu/qactionmanager/commit/f44f273c4c93247b3876f057607bfe03e5c34d56) | `f44f273` | Compare the shortcut map between versions. Exercise navigation and retain the next-page shortcuts through a language change. |
+| [qfullscreenframe](https://github.com/kanryu/qfullscreenframe/commit/d5e076efb86c11dc8e9eeac12cc2943008f83a98) | `d5e076e` | Enter and leave fullscreen in the viewer test. Check taskbar and multiple monitors on a real desktop before release. |
+| [qlanguageselector](https://github.com/kanryu/qlanguageselector/commit/18dead921794e4769961cae111163f766c27c47f) | `18dead9` | Load English and Spanish catalogs through the real menu. Verify the File menu in both languages and restore the initial selection. |
+| [qnamedpipe](https://github.com/kanryu/qnamedpipe/commit/ce437d300af2c1f4954e63d1cee935cca43a4be5) | `ce437d3` | Open a Unicode filename through a second process. Check exit status, title and painted page. Keep termination and overlapping requests on the phase 2 review list because the asynchronous listener accesses state owned by the pipe. |
+
+The file association, window activation, Recycle Bin and MAPI helpers
+use Windows SDK APIs. Check the [dialog](../AssociateFilesWithQuickViewer/fileassocdialog.cpp)
+without calling its elevated registration routines. The dialog tests include
+the command and icon paths and whether the four optional extensions are
+offered. Under `zimg-fixed/runs/`, both plugins passed in
+`20261228T1750526837926Z`, JXL alone in `20261228T1751447667717Z`, HEIF alone
+in `20261228T1752060753496Z` and neither in `20261228T1752277463949Z`. The latter
+three used separate runtime copies excluding the respective plugins and DLLs.
+The earlier [codec checks](#image-plugins) cover the corresponding builds.
+Review removal of stale ProgIDs and capability entries on deselection in phase 2.
+Windows defaults, alternate credentials and Explorer behavior need a disposable
+host. No real file registrations were changed.
+
+Both checked-in and package-generated translations passed in
+`zimg-fixed/runs/20261228T1740571555649Z` and
+`zimg-fixed/runs/20261228T1741564092602Z`. The Windows viewer embeds
+[qt-win.conf](../QuickViewer/qt-win.conf). A standalone Qt probe may use
+the SDK's translation directory instead.
+
+The first combined test in `zimg-fixed/runs/20261228T1742518089839Z`
+delivered the file, but the catalog worker drain timed out. The listener
+occupies a global thread for its lifetime. Give the handoff check a separate
+process and profile, leaving the catalog and timing checks unchanged.
+
 ### Invalid file next to a forwarded image
 
 The separate file handoff trial closes its main window as soon as the
@@ -313,3 +350,61 @@ The timeout assertion is deliberately generous to allow normal scheduling
 variation. It detects the previous forced sleep of at least 3.96 seconds.
 The staged runtime check in `zimg-fixed/runs/20261228T1749390679666Z`
 exited 60 ms after close.
+
+### Folder change during an image open
+
+The first page of a new folder could use the previous folder's rotation
+table. In `desktop/runs/20261228T1753060058967Z` a handoff check failed
+after switching from one page to twenty pages. The 16th launch in
+`20261228T1759531218048Z` captured a rotated, displaced image. The test
+that checks the order of the volume and paint signals failed immediately
+in `20261228T1803006991307Z`.
+
+Build the new volume in a worker using the view size captured on the UI
+thread. Adopt only the latest request on the UI thread, announce its folder
+before painting and guard rotation lookups. The first 30 consecutive
+routing trials passed in `20261228T1809156598014Z`. The viewer test also
+covers a pending file open followed immediately by a cached selection.
+
+The clean build in `desktop-fixed/runs/20261228T1813559721576Z` passed
+with both plugins. The [package check](verification.md#packaged-runtime)
+in `package-checks/20261228T1819088782865Z` verified 119 files and
+four native launches. The helper notices matched the pinned sources. The
+six pairs in `desktop-fixed/runs/20261228T1819159529126Z` retained all
+18 decode hashes, 12 resize and three adjustment results and the shortcut
+map against the preceding zimg build. All 100 isolated handoffs from the staged
+runtime passed in `desktop-fixed/runs/20261228T1820512119881Z`.
+
+### Legacy Windows deployment
+
+The [qmake install target](../QuickViewer/QuickViewer.pro) also refers to
+external projects. These are absent from this checkout and the package.
+They have no local version, digest or license file to verify.
+
+- The sibling `qrawspeed` directory supplied `qrawspeed0`, `qapng`, `qjp2`,
+  `qdds` and `qjpegxr`. There is no pinned origin for these binaries.
+  Do not assume that extensions in the legacy icon list have working readers.
+  Require a verifiable source, license and decode fixtures before adding them.
+- With HEIF disabled, that target looks for `qavif6` in a sibling project.
+  A candidate is [qt-avif-image-plugin v0.10.9](https://github.com/novomesk/qt-avif-image-plugin/tree/786609ba70229f18116c44dacc19834d703e9eb4)
+  (BSD-2-Clause). The release build uses libheif for AVIF and rejects
+  duplicate handlers. The minimal build does not require either plugin.
+- The [translation generator](../QuickViewer/translations/maketransconf.qbs)
+  uses Qt Creator's copy of [Qbs](https://github.com/qbs/qbs/tree/9fc17f67080944afa7349ef10566a75b9a0b5eff)
+  (3.4.1 candidate, LGPL and GPL with exceptions). The tested packaging
+  path uses `lrelease` and the checked-in language index. Check Qbs against
+  the language selector's generator if that index needs regeneration.
+
+### Other deployment hosts
+
+The Unix packaging commands in [QuickViewer.pro](../QuickViewer/QuickViewer.pro)
+look for system tools and do not pin releases. The latest published builds
+of [linuxdeployqt](https://github.com/probonopd/linuxdeployqt/releases)
+(`5af5737e72046234daa1c855f1f4397da9979a75`, GPLv3 and LGPLv3 notices)
+and [appimagetool](https://github.com/AppImage/appimagetool/releases)
+(`11d54c9acc7f246df1398050a4b880314ac76862`, MIT with per-file exceptions)
+are continuous snapshots. Reviewed both source revisions. Test and pin
+compatible AppImage tooling on a native Linux builder before distributing
+a bundle. macOS uses the [macdeployqt tool](https://doc.qt.io/qt-6/macos-deployment.html)
+from the selected Qt kit. Verify it and the matching macOS SDK on that host.
+None of these tools is installed or bundled by the Windows scripts.
