@@ -15,6 +15,11 @@
 #include <qt_windows.h>
 #include <psapi.h>
 
+#include "ResizeHalf.h"
+#include "exif.h"
+#include "qzimg.h"
+#include "svgnative/SVGDocument.h"
+#include "svgnative/ports/qt/QSVGRenderer.h"
 #include "fileloader7zarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
@@ -217,6 +222,72 @@ private slots:
                            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"32\">"
                            "<rect width=\"64\" height=\"32\" fill=\"red\"/></svg>"));
         QCOMPARE(QImage("fixtures/formats/vector.svg").size(), QSize(64, 32));
+    }
+
+    void metadataFields()
+    {
+        // Orientation 6 and a flash with compulsory firing and detected return.
+        const auto data = QByteArray::fromHex(
+            "45786966000049492a00080000000200120103000100000006000000"
+            "69870400010000002600000000000000010009920300010000000f00000000000000");
+        easyexif::EXIFInfo info;
+        QCOMPARE(info.parseFromEXIFSegment(reinterpret_cast<const uchar *>(data.constData()), data.size()),
+                 PARSE_EXIF_SUCCESS);
+        QCOMPARE(info.Orientation, 6);
+        QCOMPARE(int(info.Flash), 1);
+        QCOMPARE(info.FlashReturnedLight, 3);
+        QCOMPARE(info.FlashMode, 1);
+    }
+
+    void nativeSvg()
+    {
+        QFile file("fixtures/formats/vector.svg");
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto data = file.readAll();
+        const auto renderer = std::make_shared<SVGNative::QSVGRenderer>();
+        const auto document = SVGNative::SVGDocument::CreateSVGDocument(data.constData(), renderer);
+        QVERIFY(document);
+        QImage canvas(64, 32, QImage::Format_ARGB32);
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        renderer->SetPainter(&painter);
+        document->Render();
+        painter.end();
+        QCOMPARE(canvas.pixelColor(32, 16), QColor(Qt::red));
+    }
+
+    void resizing()
+    {
+        QJsonObject hashes;
+        for (auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
+            QImage source(128, 64, format);
+            source.fill(QColor(192, 96, 48, 128));
+            QPainter painter(&source);
+            painter.setCompositionMode(QPainter::CompositionMode_Source);
+            painter.fillRect(61, 0, 67, 64, QColor(32, 32, 144, 128));
+            painter.end();
+            const auto check = [&](const QString &key, const QImage &image) {
+                QCOMPARE(image.size(), QSize(64, 32));
+                const auto pixel = image.pixelColor(10, 10);
+                QVERIFY(qAbs(pixel.red() - 192) <= 1);
+                QVERIFY(qAbs(pixel.green() - 96) <= 1);
+                QVERIFY(qAbs(pixel.blue() - 48) <= 1);
+                QCOMPARE(pixel.alpha(), source.pixelColor(20, 20).alpha());
+                const auto bytes = image.convertToFormat(QImage::Format_RGBA8888);
+                const QByteArrayView data(reinterpret_cast<const char *>(bytes.constBits()), bytes.sizeInBytes());
+                hashes[QString::number(format) + "/" + key] =
+                    QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+            };
+            QImage half(64, 32, format);
+            ResizeHalf resizer(ResizeHalf::RGBA8888);
+            resizer.resizeHV(half.bits(), source.constBits(), source.width(), source.height(),
+                             half.bytesPerLine(), source.bytesPerLine());
+            check("half", half);
+            for (auto filter : {QZimg::ResizeBicubic, QZimg::ResizeSpline16, QZimg::ResizeSpline36,
+                                QZimg::ResizeLanczos3, QZimg::ResizeLanczos4})
+                check(QString::number(filter), QZimg::scaled(source, half.size(), Qt::IgnoreAspectRatio, filter));
+        }
+        measurements["resizing"] = hashes;
     }
 
     void bitmapAndIconFormats()
