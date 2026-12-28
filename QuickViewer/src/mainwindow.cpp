@@ -917,7 +917,8 @@ void MainWindow::onActionOpenExif_triggered()
 void MainWindow::onExifDialog_closed()
 {
     if(m_exifDialog) {
-        delete m_exifDialog;
+        // closed() is emitted from the widget's closeEvent, while Qt still uses it.
+        m_exifDialog->deleteLater();
         m_exifDialog = nullptr;
         ui->actionOpenExif->setChecked(false);
     }
