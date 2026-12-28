@@ -804,6 +804,42 @@ private slots:
         QCOMPARE(manager->catalogs().size(), count);
     }
 
+    void languageMenu()
+    {
+        auto *languages = window->findChild<QMenu *>("menuChange_Language");
+        auto *files = window->findChild<QMenu *>("menuFile");
+        auto *next = action("actionNextPage");
+        QVERIFY(languages && files && next);
+        const auto shortcuts = next->shortcuts();
+        const auto original = qApp->UiLanguage();
+        const auto choice = [languages](const QString &name) -> QAction * {
+            for (auto *item : languages->actions()) {
+                if (item->text() == name)
+                    return item;
+            }
+            return nullptr;
+        };
+        auto *initial = choice(original);
+        auto *english = choice("English");
+        auto *spanish = choice("Spanish");
+        QVERIFY2(initial && english && spanish, qPrintable(qApp->getTranslationPath()));
+        auto restore = qScopeGuard([&] { initial->trigger(); });
+        english->trigger();
+        QCOMPARE(qApp->UiLanguage(), QString("English"));
+        const auto originalTitle = files->title();
+        QVERIFY(!originalTitle.isEmpty());
+        spanish->trigger();
+        QCOMPARE(qApp->UiLanguage(), QString("Spanish"));
+        QVERIFY(spanish->isChecked() && !english->isChecked());
+        QCOMPARE(files->title(), QString("&Archivo"));
+        QVERIFY(files->title() != originalTitle);
+        QCOMPARE(next->shortcuts(), shortcuts);
+        english->trigger();
+        QCOMPARE(files->title(), originalTitle);
+        QVERIFY(english->isChecked() && !spanish->isChecked());
+        QCOMPARE(next->shortcuts(), shortcuts);
+    }
+
     void readingProgress()
     {
         QElapsedTimer clock;

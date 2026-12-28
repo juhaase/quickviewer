@@ -178,6 +178,20 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     $profile = (New-Item -ItemType Directory "$runDir/$Name").FullName
     Copy-Item -LiteralPath $Driver -Destination $profile
     Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
+    # Reproduce the app-local translation layout, using the deployed
+    # catalogs when testing a stage and the repo catalogs for a developer build.
+    $catalogs = if (Test-Path "$($Environment.QV_TEST_BIN)/Qt6Core.dll") {
+        "$($Environment.QV_TEST_BIN)/translations"
+    } else {
+        "$root/QuickViewer/translations"
+    }
+    $translations = (New-Item -ItemType Directory "$profile/translations").FullName
+    foreach ($file in 'languages.ini','quickviewer_es.qm','quickviewer_en.qm') {
+        Copy-Item -LiteralPath "$catalogs/$file" -Destination $translations
+        if ($Name -in 'viewer-1', 'viewer-reference-1') {
+            Add-RunInput "fixtures/$Name/translations/$file" "$translations/$file"
+        }
+    }
     $Environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
     $launch = (New-Item -ItemType Directory "$profile/launch").FullName
     Copy-Item "$runDir/start.png" $launch
