@@ -16,11 +16,16 @@ existing build. Set `-Jobs` to change the per-project MSVC parallelism.
 & ./scripts/test-windows.ps1 -BuildDir build/verify-release -Build
 & ./scripts/test-windows.ps1 -BuildDir build/verify-debug -Build -Configuration Debug
 & ./scripts/test-windows.ps1 -BuildDir build/verify-minimal -Build -WithoutCodecs
+& ./scripts/test-windows.ps1 -BuildDir build/verify-jxl -Build -WithoutHeif
+& ./scripts/test-windows.ps1 -BuildDir build/verify-heif -Build -WithoutJxl
 ```
 
 The default verifies all three Qt Test projects. The minimal build passes
 absent SDK paths to qmake, rejects unexpected JXL and HEIF plugins and records
 the two excluded suites as intentional skips. It still runs the archive tests.
+The two single-plugin builds verify independent selection. The loader suite
+checks the enabled and disabled extensions against Qt's live format list and
+the application filter. Pass the same switches when retesting a build.
 With a configured MSVC redist, qmake also copies the matching CRT into
 `bin/`. The runner places a copy beside each test executable, including
 the additional Debug CRT for Debug builds. Windows can select an older

@@ -59,12 +59,17 @@ foreach ($module in 'qtbase','qtsvg','qtimageformats','qttranslations') {
     Copy-Item -LiteralPath $notices[0].FullName -Destination "$stage/licenses"
 }
 
+foreach ($handler in 'qjxl','qheif','qheic','qavif','qavif6') {
+    if (Test-Path "$stage/imageformats/$handler.dll") {
+        throw "Unexpected Qt handler $handler. Check for duplicate codec plugins."
+    }
+}
 foreach ($plugin in 'jxl','heif') {
     Copy-Item "$bin/imageformats/q$plugin.dll" "$stage/imageformats"
     Copy-Item "$bin/licenses/lib$plugin" "$stage/licenses" -Recurse
-}
-foreach ($dll in 'jxl','jxl_cms','brotlicommon','brotlidec','brotlienc','heif','libde265','dav1d','aom','libsharpyuv') {
-    Copy-Item "$bin/$dll.dll" $stage
+    foreach ($dll in Get-Content "$root/q$plugin/runtime.txt" -Encoding utf8) {
+        Copy-Item -LiteralPath "$bin/$dll" -Destination $stage
+    }
 }
 Copy-Item "$SevenZipDir/License.txt" "$stage/licenses/7-Zip.txt"
 Copy-Item "$root/Qt7z/Qt7z/7zip/DOC/copying.txt" "$stage/licenses/7-Zip-LGPL.txt"

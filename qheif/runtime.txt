@@ -1,0 +1,5 @@
+heif.dll
+libde265.dll
+dav1d.dll
+aom.dll
+libsharpyuv.dll

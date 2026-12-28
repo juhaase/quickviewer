@@ -65,6 +65,11 @@ Before running qmake, run this once from the repository root in PowerShell.
 & .\scripts\install-libjxl.ps1
 ```
 
+Both Windows codec installers use PowerShell 7.4 or newer. They verify
+downloads, unpack into new directories, and keep the previous SDK under
+`build/deps/` when replacing it. The [JPEG XL](qjxl/runtime.txt) and
+[HEIF](qheif/runtime.txt) DLL lists drive both qmake and packaging.
+
 The script verifies the SHA-256 digest of the official shared libjxl release
 and extracts it under `build/deps/libjxl`. Rerun qmake on `QVproject.pro` after
 installing the SDK. The normal build puts `qjxl.dll` in `bin/imageformats`, the

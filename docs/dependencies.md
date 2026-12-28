@@ -97,3 +97,44 @@ qmake and copying them beside the disposable tests fixed all three suites
 and three Debug viewer launches in `vc145-debug/runs/20261228T1559427037215Z`.
 Use `vc145/runs/20261228T1602007163979Z` for the Release comparison between
 the two toolsets with each build's own runtime.
+
+## Image plugins
+
+Both optional SDKs were already on the latest stable x64 packages checked.
+The [JPEG XL installer](../scripts/install-libjxl.ps1) pins the official
+shared archive by SHA-256. The [HEIF installer](../scripts/install-libheif.ps1)
+pins each conda-forge win-64 build and sample by SHA-256. Compare the build
+string as well as the version when checking the channel. The DLL lists for
+[JXL](../qjxl/runtime.txt) and [HEIF](../qheif/runtime.txt) drive the build
+and installer. The package check records the actual binaries and notices.
+
+| Component | Selected revision, candidate and use |
+| --- | --- |
+| [libjxl](https://github.com/libjxl/libjxl/releases/tag/v0.13.0) | 0.13.0, BSD-3-Clause. Use the shared decoder and color management DLL with Qt's thread pool. No separate `jxl_threads` runtime. |
+| [Brotli](https://github.com/google/brotli/releases) | 1.2.1, MIT. Keep the three DLLs supplied with libjxl, including the encoder dependency. |
+| [Highway](https://github.com/google/highway/releases) | The upstream binary uses 1.2.0 (Apache-2.0). 1.4.0 is newer. The SIMD code is compiled into the SDK, so revisit with an upstream rebuild or a separately tested source build. |
+| [skcms and sjpeg](https://github.com/libjxl/libjxl/tree/v0.13.0/third_party) | Follow the libjxl source references for color management and JPEG support, `96d9171c94b937a1b5f0293de7309ac16311b722` (BSD) and `dd4d9857c58a25713711a46d37385ad23ca2177e` (Apache-2.0). Preserve the SDK's full set of notices. Its giflib, JPEG, PNG, WebP and zlib utility DLLs are excluded from staging. |
+| [libheif](https://github.com/strukturag/libheif/releases/tag/v1.23.7) | 1.23.7 LGPL build 4. Container, metadata and decoder selection. |
+| [libde265](https://github.com/strukturag/libde265/releases) | 1.1.3, LGPL. HEVC decoding. |
+| [dav1d](https://code.videolan.org/videolan/dav1d/-/tags) and [AOM](https://aomedia.googlesource.com/aom/+refs) | libdav1d7 1.5.5 (BSD) and libaom 3.15.3 (BSD and AOM terms). Keep both AV1 dependencies imported by the HEIF package. |
+| [libsharpyuv](https://chromium.googlesource.com/webm/libwebp/+refs) | libwebp-base 1.6.0 (BSD). Only the YUV conversion DLL is needed here. |
+
+Fresh extractions reproduced every file in both SDKs. Damaged archive tests
+in a disposable copy failed without replacing either installed SDK. On Unix
+the optional plugins depend on the target system's pkg-config modules.
+Check those versions and native plugin selection on each target.
+
+The new loader regression first failed in
+`vc145/runs/20261228T1604503361849Z`. The GIF and EXIF classifiers depended
+on prior image plugin enumeration. Independent, immutable first-use lists
+passed with both plugins disabled (`codec-none/runs/20261228T1605562498236Z`),
+only JPEG XL (`codec-jxl/runs/20261228T1609492825585Z`) and only HEIF
+(`codec-heif/runs/20261228T1612148958895Z`). The enabled suites include
+bare and container JXL, animation, HEIF and AVIF sequences, invalid data
+and allocation limits.
+
+The combined build passed in `codecs/runs/20261228T1615430185703Z`
+and staged deployment in `package-checks/20261228T1620420304416Z`.
+The six pairs in `codecs/runs/20261228T1620488266347Z` matched all 18
+decoded images and default shortcuts against the prior toolchain build.
+The small timing differences under load do not establish a speed change.

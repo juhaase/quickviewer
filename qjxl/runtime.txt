@@ -1,0 +1,5 @@
+jxl.dll
+jxl_cms.dll
+brotlicommon.dll
+brotlidec.dll
+brotlienc.dll

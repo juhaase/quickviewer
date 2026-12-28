@@ -103,12 +103,6 @@ public:
 signals:
     void imageLoaded(QString name, QByteArray data);
     void loadFinished();
-
-private:
-    static QList<QByteArray> st_supportedImageFormats;
-    static QStringList st_exifJpegImageFormats;
-    static QStringList st_exifRawImageFormats;
-    static QStringList st_animatedImageFormats;
 };
 
 class FileLoaderPluginInterface
