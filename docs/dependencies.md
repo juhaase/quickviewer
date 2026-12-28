@@ -432,6 +432,15 @@ With Latin-1 forced as the fallback encoding, the test opened
 `サンプルフォルダ/test.bmp`, decoded 600×600 pixels from 1,080,054 bytes
 and checked the status on close. Active archive tests exercise Qt7z.
 
+A clean clone at `9f7bba6` fetched all 14 pinned commits from the listed
+upstreams and built the SDKs from a fresh extraction of verified archives.
+Under `p1/src/build/`, see `rel/runs/20261228T1828441006124Z` and
+`package-checks/20261228T1834352930687Z`. The six pairs against the
+previous desktop build in `rel/runs/20261228T1834446075075Z` and
+the six against phase 0 in `rel/runs/20261228T1836242057967Z`
+matched all 18 decode hashes and the default shortcut map. The original
+Windows checkout still has four uninitialized source trees.
+
 ### Separate maintenance tools
 
 The [database recreation batch file](../QuickViewer/database/recreatedb.bat)
