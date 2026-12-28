@@ -41,3 +41,6 @@
 	path = qsvgrenderer/svg-native-viewer
 	url = https://github.com/kanryu/svg-native-viewer
 	branch = kanryu/qt6port
+[submodule "qjxl/libjxl"]
+	path = qjxl/libjxl
+	url = https://github.com/libjxl/libjxl.git

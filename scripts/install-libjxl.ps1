@@ -1,16 +1,37 @@
-# Download the official MSVC x64 shared build. The static release uses /MT,
-# whereas Qt and its plugins use the shared C++ runtime (/MD).
+#Requires -Version 7.4
+# Build the pinned shared library for both Release and Debug Qt plugins.
+param([ValidateRange(1,64)][int]$Jobs = [Math]::Min(12, [Environment]::ProcessorCount))
+
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-$version = '0.13.0'
-$sha256 = '61f382a964f4669095cd460f0b588ed8fb55500b33f7a16bc03c6ef7dce689d9'
-$url = "https://github.com/libjxl/libjxl/releases/download/v$version/jxl-x64-windows.zip"
 . "$PSScriptRoot/dependency-sdk.ps1"
-$build = Join-Path $PSScriptRoot '../build'
-$cache = (New-Item -ItemType Directory -Force "$build/downloads/jxl").FullName
-$archive = "$cache/jxl-$version-x64-windows.zip"
-Get-VerifiedFile $url $archive $sha256
-$stage = (New-Item -ItemType Directory "$build/deps/libjxl-stage-$([guid]::NewGuid())").FullName
-Expand-Archive -LiteralPath $archive -DestinationPath $stage
-if (!(Test-Path "$stage/x64-windows/lib/jxl.lib")) { throw 'Missing x64 libjxl import library' }
+$root = (Resolve-Path "$PSScriptRoot/..").Path
+if ($env:VSCMD_ARG_TGT_ARCH -ne 'x64') { throw 'Enter the MSVC x64 environment first.' }
+$src = "$root/qjxl/libjxl"
+foreach ($path in 'CMakeLists.txt','third_party/brotli/CMakeLists.txt',
+                    'third_party/highway/CMakeLists.txt','third_party/skcms/skcms.h') {
+    if (!(Test-Path -LiteralPath "$src/$path")) {
+        throw "Missing $path in qjxl/libjxl. Initialize the libjxl submodules as shown in HowToBuild.md."
+    }
+}
+
+$id = [guid]::NewGuid()
+$work = "$root/build/jxl-$id"
+$stage = (New-Item -ItemType Directory "$root/build/deps/libjxl-stage-$id").FullName
+$sdk = "$stage/x64-windows"
+& cmake -S $src -B $work -G Ninja -C "$root/qjxl/libjxl.cmake" -DCMAKE_BUILD_TYPE=Release `
+    -DCMAKE_SHARED_LINKER_FLAGS=/Brepro "-DCMAKE_INSTALL_PREFIX=$sdk"
+if ($LASTEXITCODE) { throw 'libjxl configuration failed. Check the x64 compiler environment.' }
+& cmake --build $work --parallel $Jobs --target install
+if ($LASTEXITCODE) { throw 'libjxl build failed' }
+
+$licenses = New-Item -ItemType Directory "$sdk/licenses"
+foreach ($component in 'jpeg-xl','brotli','highway','skcms') {
+    Copy-Item -LiteralPath "$work/LICENSE.$component" -Destination $licenses
+}
+foreach ($dll in Get-Content "$root/qjxl/runtime.txt" -Encoding utf8) {
+    if (!(Test-Path -LiteralPath "$sdk/bin/$dll")) { throw "Missing libjxl runtime $dll" }
+}
+foreach ($file in 'include/jxl/decode.h','lib/jxl.lib','lib/jxl_cms.lib') {
+    if (!(Test-Path -LiteralPath "$sdk/$file")) { throw "Missing $file" }
+}
 Publish-DependencySdk libjxl $stage

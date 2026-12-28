@@ -15,6 +15,7 @@ If you have something you do not recognize or aware of by way of building, pleas
 git clone https://github.com/juhaase/quickviewer
 cd quickviewer
 git submodule update --init
+git -C qjxl/libjxl submodule update --init --depth 1 -- third_party/brotli third_party/highway third_party/skcms
 ```
 
 For an existing checkout that initialized the old QuaZip fork, run
@@ -25,7 +26,7 @@ outside the viewer build.
 
 ### Set up the Windows x64 toolchain
 
-The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6 and NSIS.
+The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6, NSIS, CMake and Ninja.
 Use PowerShell 7.4 or newer and 7-Zip. Review the
 [tool versions and license links](docs/dependencies.md) before installing.
 From the repository root, run the installer once, then enter the environment
@@ -34,7 +35,7 @@ in each new PowerShell session.
 ```powershell
 & ./scripts/install-windows-tools.ps1
 & ./scripts/enter-windows.ps1
-Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe
+Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe, cmake.exe, ninja.exe
 qmake.exe -query QT_VERSION
 ```
 
@@ -103,20 +104,30 @@ Before running qmake, run this once from the repository root in PowerShell.
 & .\scripts\install-libjxl.ps1
 ```
 
-Both Windows codec installers use PowerShell 7.4 or newer. They verify
-downloads, unpack into new directories, and keep the previous SDK under
+Use `./scripts/install-windows-tools.ps1 -Component cmake,ninja` and re-enter
+the environment when updating an older kit. The script builds the pinned
+[libjxl submodule](qjxl/libjxl) and its three dependencies from source.
+The two codec scripts use fresh directories, keeping the previous SDK under
 `build/deps/` when replacing it. The [JPEG XL](qjxl/runtime.txt) and
 [HEIF](qheif/runtime.txt) DLL lists drive both qmake and packaging.
 
-The script verifies the SHA-256 digest of the official shared libjxl release
-and extracts it under `build/deps/libjxl`. Rerun qmake on `QVproject.pro` after
-installing the SDK. The normal build puts `qjxl.dll` in `bin/imageformats`, the
+Rerun qmake on `QVproject.pro` after installing the SDK. The normal build
+puts `qjxl.dll` in `bin/imageformats`, the
 codec DLLs alongside `QuickViewer.exe`, and the notices in `bin/licenses/libjxl`.
 Keep those files together when copying the viewer to another machine. The
 viewer needs no system installation of libjxl or command-line decoder.
 
-On Unix, qmake detects the `libjxl` and `libjxl_cms` development packages via
-pkg-config. Without the SDK, the default project skips the plugin.
+On Linux and macOS, use the system `libjxl` and `libjxl_cms` development
+packages or build the pinned sources with the same [CMake options](qjxl/libjxl.cmake).
+For a local prefix, keep `PKG_CONFIG_PATH` set while running qmake and make the
+installed libraries available to the system loader when running the viewer.
+
+```sh
+cmake -S qjxl/libjxl -B build/jxl -G Ninja -C qjxl/libjxl.cmake \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_PREFIX="$PWD/build/codecs"
+cmake --build build/jxl --target install
+export PKG_CONFIG_PATH="$PWD/build/codecs/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+```
 
 To run the JPEG XL tests in a Qt/MSVC developer shell, start in the release
 build directory (the one containing `bin`). The example assumes `build/x64`.
