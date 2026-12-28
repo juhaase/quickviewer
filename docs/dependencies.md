@@ -160,7 +160,7 @@ and installer. The package check records the actual binaries and notices.
 
 The original binary SDK checks reproduced every file in both packages. Damaged archive tests
 in a disposable copy failed without replacing either installed SDK. On Unix
-the optional plugins depend on the target system's pkg-config modules.
+the readers use pkg-config to find the required development packages.
 Check those versions and native plugin selection on each target.
 
 The new loader regression first failed in
@@ -438,10 +438,9 @@ They have no local version, digest or license file to verify.
   `qdds` and `qjpegxr`. There is no pinned origin for these binaries.
   Do not assume that extensions in the legacy icon list have working readers.
   Require a verifiable source, license and decode fixtures before adding them.
-- With HEIF disabled, that target looks for `qavif6` in a sibling project.
-  A candidate is [qt-avif-image-plugin v0.10.9](https://github.com/novomesk/qt-avif-image-plugin/tree/786609ba70229f18116c44dacc19834d703e9eb4)
-  (BSD-2-Clause). The release build uses libheif for AVIF and rejects
-  duplicate handlers. The minimal build does not require either plugin.
+- The old HEIF opt-out installed an unrelated `qavif6` from a sibling
+  directory if present. That fallback has been removed. The release build
+  uses libheif for AVIF and rejects duplicate handlers.
 - The [translation generator](../QuickViewer/translations/maketransconf.qbs)
   uses Qt Creator's copy of [Qbs](https://github.com/qbs/qbs/tree/9fc17f67080944afa7349ef10566a75b9a0b5eff)
   (3.4.1 candidate, LGPL and GPL with exceptions). The tested packaging
@@ -662,3 +661,69 @@ The combined Release build at `1db5a75` passed the component suites, two
 viewer sessions and file handoff in `source-heif/runs/20261228T1940362117332Z`.
 The extracted package in `package-checks/20261228T1945522016161Z` matched
 all 109 files and passed four native launches with developer paths removed.
+
+### Standard build checks
+
+Before the change, qmake silently omitted missing SDKs and ignored requests
+to exclude installed SDKs (`codec-checks/20261228T1941100770739Z`).
+Afterwards, qmake rejected a missing SDK, `brotlidec.dll` or `dav1d.dll`
+(`codec-checks/20261228T1946420394645Z`). Both SDK paths also worked with
+spaces (`codec-checks/20261228T1956240409441Z`).
+
+Separate Release builds at `b7c91fd` exercised both opt-outs together
+(`std-min/runs/20261228T1948052903317Z`), JPEG XL alone
+(`std-jxl/runs/20261228T1948102533314Z`) and HEIF alone
+(`std-heif/runs/20261228T1951244252684Z`). Each passed the archive tests
+and its enabled codec suites. The minimal viewer also passed navigation
+and file handoff. Windows qmake generated the expected deployment rules
+for all four selections on each of Linux AppImage and macOS
+(`codec-checks/20261228T1955552931702Z`). Native builds on those two
+platforms remain unverified.
+
+A fresh local clone fetched all 16 top-level submodules and the three
+needed libjxl dependencies from upstream (`codec-checks/20261228T1948264919329Z`).
+Comparing separate checkouts exposed absolute source paths in JPEG XL
+diagnostics. With MSVC `/d1trimfile`, all 33 JPEG XL and 35 HEIF SDK
+files matched by SHA-256 across the two checkouts. Compare
+`codec-checks/20261228T1955423274908Z` and `codec-checks/20261228T1938410349734Z`
+with `cv/src/build/codec-checks/20261228T1957115094303Z` and
+`cv/src/build/codec-checks/20261228T1952133979152Z`, respectively.
+
+At `7c07f5d`, Debug (`std-debug/runs/20261228T1956584392930Z`) and fresh
+Release (`cv/src/build/release/runs/20261228T1958130328849Z`) passed all
+component tests, two viewer sessions and file handoff. The fresh package
+matched all 109 files and opened HEIC, AVIF, JPEG XL and BMP without
+developer paths (`cv/src/build/package-checks/20261228T2002591514908Z`).
+
+### Codec comparison
+
+The [paired viewer test](verification.md#measurement-protocol) in
+`cv/src/build/release/runs/20261228T2003071789790Z` compared the phase 1
+package to the fresh Release package with HandBrake paused. Both used
+Qt 6.12.1, the Balanced power plan, identical inputs and ten navigation
+cycles. The viewer launched 11 times per build in alternating order.
+All 18 decoded images, rendered checkpoints and shortcut lists matched.
+
+The table excludes the first pair. It reports decode time for the three
+[Legends pairs](baseline.md#workload) and one sample of each HEIF type.
+Median host CPU usage before launch was 31% for both groups.
+
+| Workload | Samples per build | Prebuilt median / p95 | Source median / p95 |
+| --- | ---: | ---: | ---: |
+| JPEG XL (ms) | 30 | 88.867 / 95.274 | 92.227 / 97.357 |
+| HEIC (ms) | 10 | 17.52 / 18.136 | 17.717 / 20.116 |
+| 12-bit HEIF (ms) | 10 | 2.336 / 2.583 | 2.374 / 2.958 |
+| AVIF (ms) | 10 | 4.154 / 4.383 | 3.917 / 4.227 |
+| PNG control (ms) | 30 | 167.59 / 179.908 | 167.893 / 179.404 |
+
+JPEG XL took longer on two of the three images in all ten pairs. The
+third image had mixed results. HEIC and HEIF medians rose slightly and
+AVIF's fell. With ten samples per HEIF type the p95 is the slowest
+observation. These measurements describe this workload only.
+
+A separate MSVC link-time optimization trial
+(`codec-checks/20261228T2007116916078Z`) swapped only the JPEG XL and
+Brotli DLLs. In `cv/src/build/release/runs/20261228T2008545741388Z` the
+median across 30 repeat decodes went from 100.714 to 102.151 ms. Host CPU usage
+was 94–100%. Paired timings varied in both directions for every image.
+Keep the standard Release settings until a repeatable gain is demonstrated.

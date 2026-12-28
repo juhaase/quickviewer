@@ -28,8 +28,9 @@ outside the viewer build.
 
 The pinned build uses MSVC 2026, the Windows 11 SDK, Qt 6, NSIS, CMake and Ninja.
 Use PowerShell 7.4 or newer, 7-Zip and Windows tar. The AV1 build uses
-NASM and Meson. Have [uv](https://docs.astral.sh/uv/) and Python 3.12
-or newer available for the local Meson environment. Review the
+NASM and Meson. Have [uv](https://docs.astral.sh/uv/) and Python 3.10 or
+newer available for the local Meson environment. The Windows build was
+tested with Python 3.12. Review the
 [tool versions and license links](docs/dependencies.md) before installing.
 From the repository root, run the installer once, then enter the environment
 in each new PowerShell session.
@@ -92,9 +93,33 @@ warns and uses the legacy 19.00 headers and support sources for compatibility.
 The [Windows runtime](Qt7z/Qt7z/windll/License.txt) is 26.06 in both cases.
 The RAR reader builds directly from [vendored source](unrar/UNRAR_VERSION.txt).
 
+### Image codecs
+
+A normal build requires both [JPEG XL](#jpeg-xl) and
+[HEIC, HEIF and AVIF](#heic-heif-and-avif). Prepare the SDKs before
+running qmake on `QVproject.pro`. On Windows, run both scripts below in
+the x64 compiler environment. Rebuild them after changing source pins or
+compilers. Prebuilt SDK directories from older checkouts may be incomplete.
+
+For a deliberately limited build, add `CONFIG+=qv_without_jxl` or
+`CONFIG+=qv_without_heif` to the qmake command. Pass both to exclude both
+readers. Use a fresh shadow directory so old plugins cannot survive a change.
+The Windows release installer always requires both readers.
+
+The Linux AppImage stages these plugins in `usr/plugins/imageformats`.
+The macOS bundle uses `Contents/PlugIns/imageformats`, relative to the
+[Qt bundle prefix](https://doc.qt.io/qt-6/qt-conf.html). The deployment
+commands pass each plugin to
+[linuxdeployqt](https://github.com/probonopd/linuxdeployqt) or
+[macdeployqt](https://doc.qt.io/qt-6/macos-deployment.html)
+so its shared library dependencies can be found. Verify the bundled
+readers and their dependencies on each target before distribution. For
+a non-portable Linux install, Qt can find the plugins in `imageformats`
+beside the executable.
+
 ### JPEG XL
 
-The optional `qjxl` plugin reads still and animated `.jxl` files through Qt's
+The `qjxl` plugin reads still and animated `.jxl` files through Qt's
 image reader. It accepts both bare codestreams and JPEG XL containers. The
 viewer displays 8-bit sRGB with alpha, including when the source has higher
 bit depth. The plugin does not encode files.
@@ -146,7 +171,7 @@ nmake
 
 ### HEIC, HEIF and AVIF
 
-The optional `qheif` plugin reads HEVC and AV1 images through
+The `qheif` plugin reads HEVC and AV1 images through
 [libheif](https://github.com/strukturag/libheif). It displays the primary
 image of a collection and plays image sequences through Qt's movie reader.
 The viewer uses 8-bit sRGB output with transparency. The plugin is read-only.
@@ -170,7 +195,7 @@ codec DLLs beside `QuickViewer.exe` and `bin/licenses/libheif` together.
 On Linux and macOS, use libheif 1.23.7 or later with HEVC and AV1 decoders.
 To build the pinned sources, install the libde265 and dav1d development
 packages and make them visible to CMake. The [CMake options](qheif/libheif.cmake)
-require both and link them directly. Use CMake 3.24 or newer.
+require both and link them directly. Use [CMake 3.22 or newer](https://cmake.org/cmake/help/latest/variable/CMAKE_REQUIRE_FIND_PACKAGE_PackageName.html).
 
 ```sh
 cmake -S qheif/libheif -B build/heif -G Ninja -C qheif/libheif.cmake \

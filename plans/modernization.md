@@ -62,8 +62,8 @@ and keep that fix separate from dependency, cleanup or design changes.
   Keep the original release, local baseline package and benchmark outputs separate.
 - [x] Follow [HowToBuild.md](../HowToBuild.md) in a clean shadow build. Use
   Windows x64, Qt 6, MSVC, qmake and nmake as the primary release path. Build
-  Debug for diagnostics and Release for performance. Test a clean build with
-  optional codecs disabled separately from the fully featured release package.
+  Debug for diagnostics and Release for performance. Test both the full
+  release package and a clean build with JPEG XL and HEIF disabled.
 - [x] Check the existing Unix and macOS project branches. Record which builds
   can actually run, which are unverified and which already fail. Preserve working
   configurations. Missing access to a platform is not evidence that its code is dead.
@@ -113,7 +113,7 @@ or commit, decision and test result. Include the binaries in the staged installe
 
 | Batch | Components and work |
 | --- | --- |
-| Inventory | Reconcile [submodules](../.gitmodules), [shared flags](../QVproject.pri), project files, vendored trees, prebuilt libraries, scripts and actual loaded DLLs. Trace all 14 submodule entries. Check the uninitialized Exiv2, Expat, QuaZip and zlib paths against every supported configuration. |
+| Inventory | Reconcile [submodules](../.gitmodules), [shared flags](../QVproject.pri), project files, vendored trees, prebuilt libraries, scripts and actual loaded DLLs. Trace the original 14 submodules and the two new codec submodules. Check the uninitialized Exiv2, Expat, QuaZip and zlib paths against every supported configuration. |
 | Toolchain and Qt | Check compiler, SDK, runtime redistributables, Qt modules, image plugins, SQLite driver, translation tools, `windeployqt` and NSIS. Test the compiler and Qt transitions separately where compatible. Check use of Qt private headers and version-dependent qmake conditions. |
 | Image codecs | Update [libjxl](../scripts/install-libjxl.ps1) and [libheif](../scripts/install-libheif.ps1) independently, including their color, compression and decoder libraries. Check libde265, dav1d, libaom and libsharpyuv. Verify Qt format selection with and without each plugin. |
 | Archive readers | Treat Qt7z, lib7zip, bundled 7-Zip sources, deployed `7z.dll` and UnRAR as distinct inputs. Verify runtime compatibility, names, random access, solid archives and error handling. |
@@ -133,6 +133,9 @@ or commit, decision and test result. Include the binaries in the staged installe
 - [x] Rebuild and run affected tests after each small change. Run the full suite,
   packaged smoke test without developer paths, and baseline performance comparison
   after each batch. Isolate regressions before combining further updates.
+- [x] Build the [codec libraries from pinned sources](../docs/dependencies.md#building-the-codecs-from-source).
+  Require both readers by default. Check missing SDK diagnostics, explicit
+  opt-outs, deployed DLLs and decoded pixels against the packaged binaries.
 - [ ] Verify the packaged viewer on a fresh Windows system without development
   tools or preinstalled Qt and codec SDKs. In particular, verify the
   [Windows ICU dependency](../docs/dependencies.md#qt) on the oldest supported
@@ -179,7 +182,7 @@ tests around the behavior being moved. Keep qmake and Qt Widgets working through
 2. **Unify format handling.** Trace discovery from Qt plugins through file
    filters, archive handling, metadata, thumbnails and associations. Give shared
    format rules one owner and keep codec-specific work in the existing plugins.
-   Test the behavior with a missing optional plugin.
+   Test deliberate exclusions and a missing runtime plugin separately.
 3. **Clarify lifetimes and state.** Make ownership of images, pending work,
    cache entries and catalog connections explicit. Use Qt parent ownership or
    scoped C++ resources as appropriate. Define when navigation, resizing,
@@ -190,8 +193,10 @@ tests around the behavior being moved. Keep qmake and Qt Widgets working through
    dispatching actions. Consolidate duplicated settings defaults and persistence
    rules while retaining existing keys and user customizations.
 5. **Simplify the build and verification paths.** Remove duplicate configuration
-   where it can diverge. Keep the optional developer build and required release
-   feature set explicit. Update documentation with each supported change.
+   where it can diverge. Keep the default feature set and developer opt-outs
+   explicit. Evaluate whether moving QuickViewer to CMake would simplify
+   dependency builds, tests and packaging across platforms. Keep qmake working
+   during that evaluation. Update documentation with each supported change.
 
 Compare output, stored profiles, test results and representative timings with
 the pre-refactor build. Avoid introducing a framework or rewriting a subsystem

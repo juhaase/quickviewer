@@ -40,8 +40,8 @@ An image/comic viewer for Windows, Mac, and Linux. It can show images very fast!
  - Direct reading of archives (zip/7z/rar/cbz/cb7/cbr/cab/tar.gz/tar.bz2/tar.xz, and more)
  - View many different types of images (bmp/png/jpeg/ico/dds/tga/tiff/gif)
    - Supports modern formats (WebP / JPEG 2000 / JPEG XR)
-   - Reads HEIC, HEIF and AVIF images and image sequences with the [optional libheif plugin](HowToBuild.md#heic-heif-and-avif)
-   - Reads still and animated JPEG XL files with the [optional libjxl plugin](HowToBuild.md#jpeg-xl)
+   - Reads HEIC, HEIF and AVIF images and image sequences with the [libheif plugin](HowToBuild.md#heic-heif-and-avif)
+   - Reads still and animated JPEG XL files with the [libjxl plugin](HowToBuild.md#jpeg-xl)
    - Supports Animated PNG (APNG) and GIF
    - Auto-rotation (using JPEG Exif)
  - View RAW images from digital cameras:

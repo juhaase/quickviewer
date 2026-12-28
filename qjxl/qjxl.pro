@@ -7,7 +7,6 @@ SOURCES = qjxl.cpp
 DISTFILES = jxl.json
 
 include(libjxl.pri)
-!qv_jxl: error("Missing libjxl development files. See HowToBuild.md.")
 win32 {
     INCLUDEPATH += $$JXL_ROOT/include
     LIBS += -L$$JXL_ROOT/lib -ljxl -ljxl_cms

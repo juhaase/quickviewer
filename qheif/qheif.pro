@@ -7,7 +7,6 @@ SOURCES = qheif.cpp
 DISTFILES = heif.json
 
 include(libheif.pri)
-!qv_heif: error("Missing libheif development files. See HowToBuild.md.")
 win32 {
     INCLUDEPATH += $$HEIF_ROOT/include
     LIBS += $$HEIF_ROOT/lib/heif.lib
