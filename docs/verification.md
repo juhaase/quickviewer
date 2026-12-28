@@ -94,6 +94,13 @@ It saves screenshots, action shortcuts, an XML report and raw measurements in
 `viewer-<n>/`. The screenshots characterize the Qt widgets on the offscreen
 platform. Native title bars and monitor changes need a separate Windows check.
 
+The live folder tests use temporary directories. They check in-place edits,
+atomic replacements, partial writes, sorting, two-page spreads, nested
+folders, bulk moves, switching folders and empty folders that fill again.
+They also navigate to a removed image before its notification arrives.
+When `-WorkloadDir` contains at least two JPEG XL images, the empty-folder
+test replaces the first image with the second using temporary copies.
+
 Each invocation with viewer trials also runs an isolated `viewer-routing-1`
 trial. Only the routing profiles enable single-instance mode. The driver
 and its client share a fresh pipe name through a process-local `USERNAME`.

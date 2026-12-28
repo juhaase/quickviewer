@@ -1,72 +1,80 @@
 #include "fileloaderdirectory.h"
-//#include <QtConcurrent>
 
-FileLoaderDirectory::FileLoaderDirectory(QObject* parent, QString path)
+FileLoaderDirectory::FileLoaderDirectory(QObject *parent, QString path, bool recursive)
     : IFileLoader(parent)
     , m_volumepath(path)
-    , m_valid(false)
+    , m_directory(path)
+    , m_valid(m_directory.exists())
+    , m_recursive(recursive)
 {
-    m_directory.setPath(path);
-    if(!(m_valid = m_directory.exists()))
+    if (!m_valid)
         return;
 
-    initialize();
-//    m_valid = true;
-//    QtConcurrent::run(this, FileLoaderDirectory::initialize);
-}
-
-QStringList FileLoaderDirectory::contents()
-{
-    if(m_imageFileList.empty())
-        initialize();
-    return m_imageFileList;
-}
-
-void FileLoaderDirectory::initialize()
-{
-    QStringList files;
-    do {
-        files = m_directory.entryList(QDir::Files, QDir::Name);
-        m_subArchiveList = m_directory.entryList(QDir::AllDirs |QDir::NoDotAndDotDot);
-        if(files.size()>0 || m_subArchiveList.size() == 0)
-            break;
-        if(m_subArchiveList.size() > 1)
-            return;
-        m_directory.setPath(m_directory.absoluteFilePath(m_subArchiveList[0]));
-    } while(1);
-
-    foreach(const QString name, files) {
-        if(IFileLoader::isImageFile(name)) {
-            m_imageFileList.append(name);
-        } else if(IFileLoader::isArchiveFile(name)) {
-            m_subArchiveList.append(name);
+    // Follow single-child wrappers only on open. An emptied folder must
+    // stay open at the same path even when it contains a child folder.
+    if (!recursive) {
+        while (m_directory.isEmpty(QDir::Files)) {
+            const auto children = m_directory.entryInfoList(QDir::AllDirs | QDir::NoDotAndDotDot, QDir::Unsorted);
+            if (children.size() != 1 || children.first().isSymLink() || children.first().isJunction()
+                    || !m_directory.cd(children.first().fileName()))
+                break;
         }
     }
-    IFileLoader::sortFiles(m_imageFileList);
-    IFileLoader::sortFiles(m_subArchiveList);
-    m_valid = true;
+    m_listing = scan(m_directory.path(), recursive);
     emit loadFinished();
 }
 
-FileLoaderDirectory::FileLoaderDirectory(QObject *parent, QString path, int)
-    : IFileLoader(parent)
-    , m_volumepath(path)
-    , m_valid(false)
+FileLoaderDirectory::Version FileLoaderDirectory::version(const QFileInfo &info)
 {
-
+    return {info.size(), info.lastModified().toMSecsSinceEpoch()};
 }
 
-
-QByteArray FileLoaderDirectory::getFile(QString name, QMutex& )
+FileLoaderDirectory::Listing FileLoaderDirectory::scan(const QString &path, bool recursive)
 {
-    QByteArray bytes;
-//    if(m_imageFileList.contains(name)) {
-        const QString abso = m_directory.absoluteFilePath(name);
-        QFile file(abso);
-        file.open(QIODevice::ReadOnly);
-        bytes = file.readAll();
-        return bytes;
-//    }
-//    return bytes;
+    Listing listing;
+    const QDir root(path);
+    QStringList pending{QString()};
+    while (!pending.isEmpty()) {
+        const auto prefix = pending.takeLast();
+        const QDir folder(root.absoluteFilePath(prefix));
+        listing.directories.append(folder.absolutePath());
+        const auto entries = folder.entryInfoList(QDir::Files | QDir::AllDirs | QDir::NoDotAndDotDot,
+                                                  QDir::Unsorted);
+        QStringList images, children;
+        for (const auto &info : entries) {
+            const auto name = info.fileName();
+            if (info.isDir()) {
+                if (!recursive)
+                    listing.subArchives.append(name);
+                else if (!info.isSymLink() && !info.isJunction())
+                    children.append(name);
+            } else if (isImageFile(name)) {
+                const auto relative = QDir::toNativeSeparators(prefix + name);
+                images.append(relative);
+                listing.versions.insert(relative, version(info));
+            } else if (!recursive && isArchiveFile(name)) {
+                listing.subArchives.append(name);
+            }
+        }
+        sortFiles(images);
+        listing.images += images;
+        sortFiles(children);
+        for (auto it = children.crbegin(); it != children.crend(); ++it)
+            pending.append(prefix + *it + '/');
+    }
+    sortFiles(listing.subArchives);
+    return listing;
 }
 
+QByteArray FileLoaderDirectory::getFile(QString name, QMutex &)
+{
+    return readFile(m_directory.absoluteFilePath(name));
+}
+
+QByteArray FileLoaderDirectory::readFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return file.readAll();
+}

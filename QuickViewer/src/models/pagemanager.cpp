@@ -13,11 +13,29 @@ PageManager::PageManager(QObject* parent)
     , m_fileVolume(nullptr)
     , m_imaveView(nullptr)
 {
+    m_refreshTimer.setSingleShot(true);
+    connect(&m_refreshTimer, &QTimer::timeout, this, &PageManager::scanFolder);
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] {
+        m_readRetries = 0;
+        scheduleRefresh();
+    });
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+        if (!isFolder())
+            return;
+        m_modified.insert(QDir::toNativeSeparators(QDir(realVolumePath()).relativeFilePath(path)));
+        m_readRetries = 0;
+        scheduleRefresh();
+    });
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive)
+            scheduleRefresh();
+    });
 }
 
 bool PageManager::loadVolume(QString path, bool coverOnly)
 {
     m_latestOpen = nullptr;
+    stopWatching();
     if(m_fileVolume && m_pages.size() == 2) {
         m_fileVolume->prevPage();
     }
@@ -35,6 +53,13 @@ bool PageManager::loadVolume(QString path, bool coverOnly)
         m_volumenames = QStringList();
     }
     m_currentPage = 0;
+    watchDirectories();
+    if (isFolder())
+        scheduleRefresh(); // Catch changes while this volume was inactive or opening.
+    if (!size()) {
+        emit volumeChanged({});
+        return false;
+    }
     emit volumeChanged(m_fileVolume->volumePath());
     // if volume is folder and the path incluces filename, pageCount() != 0
     selectPage(coverOnly ? 0 : m_fileVolume->pageCount());
@@ -49,13 +74,14 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
     QString pathbase = dir.canonicalPath();
     if(m_volumes.contains(pathbase) || (prohibitProhibit2Page && qApp->DualView())) {
         m_prohibit2Pages = !prohibitProhibit2Page;
-        bool result = loadVolume(QString("%1::%2").arg(pathbase).arg(qpath.mid(pathbase.length()+1)));
+        bool result = loadVolume(QString("%1::%2").arg(pathbase, QFileInfo(qpath).fileName()));
         m_prohibit2Pages = false;
         return result;
     }
 
     // Build the volume in the background. Publish its pages and change the
     // cache only on the owning thread, and only for the latest open request.
+    stopWatching();
     auto *opening = new FileOpen(this);
     m_fileOpens.insert(opening);
     m_latestOpen = opening;
@@ -75,7 +101,10 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         clearPages();
         m_volumes.insert(pathbase, opening->future());
         m_fileVolume = newer;
+        m_volumenames.clear();
         m_currentPage = newer->pageCount();
+        watchDirectories();
+        scheduleRefresh();
         // Views must size their per-page state before the first paint.
         emit volumeChanged(newer->volumePath());
         reloadCurrentPage(true);
@@ -99,6 +128,7 @@ void PageManager::on_pageEnumerated()
 
 void PageManager::onSlideShowStarted()
 {
+    if (!size()) return;
     m_fileVolume->startSlideShow();
     if(qApp->SlideShowRandomly())
         firstPage();
@@ -106,6 +136,7 @@ void PageManager::onSlideShowStarted()
 
 void PageManager::onSlideShowStopped()
 {
+    if (!m_fileVolume) return;
     m_fileVolume->stopSlideShow();
     if(qApp->SlideShowRandomly())
         firstPage();
@@ -203,28 +234,158 @@ void PageManager::prevVolume()
 
 void PageManager::reloadVolumeAfterRemoveImage()
 {
-    if(!m_fileVolume)
+    if (!isFolder())
         return;
-    clearPages();
-    QString volumepath = QDir::fromNativeSeparators(m_fileVolume->volumePath());
-    if(m_fileVolume->size() > 1) {
-        // if(!m_fileVolume->nextPage())
-        //     m_fileVolume->prevPage();
-        QString fullpath = m_fileVolume->currentPathWithSeparator();
-        m_volumes.remove(volumepath);
-        m_fileVolume = nullptr;
-        loadVolume(fullpath);
-    } else {
-        m_volumes.remove(volumepath);
-        m_fileVolume = nullptr;
+    if (m_fileVolume->hasSubDirectories() != qApp->ShowSubfolders())
+        loadVolume(m_fileVolume->currentPathWithSeparator());
+    else
+        scheduleRefresh(0);
+}
+
+void PageManager::stopWatching()
+{
+    m_refreshTimer.stop();
+    m_modified.clear();
+    m_readRetries = 0;
+    // The scan uses only value arguments. Detaching its watcher prevents
+    // an old folder from publishing results after an open or shutdown.
+    delete m_scan;
+    m_scan = nullptr;
+    const auto paths = m_watcher.files() + m_watcher.directories();
+    if (!paths.isEmpty())
+        m_watcher.removePaths(paths);
+}
+
+static bool syncWatches(QFileSystemWatcher &watcher, const QStringList &old, const QStringList &wanted)
+{
+    if (old == wanted)
+        return true;
+    const QSet<QString> current(old.begin(), old.end());
+    const QSet<QString> target(wanted.begin(), wanted.end());
+    // On Windows files in one directory can share a notification handle.
+    // Add the next page before releasing the previous one.
+    const auto added = target - current;
+    const bool success = added.isEmpty() || watcher.addPaths(added.values()).isEmpty();
+    const auto removed = current - target;
+    if (!removed.isEmpty())
+        watcher.removePaths(removed.values());
+    return success;
+}
+
+void PageManager::watchDirectories()
+{
+    if (!isFolder())
+        return;
+    const auto &paths = m_fileVolume->directory()->listing().directories;
+    if (!syncWatches(m_watcher, m_watcher.directories(), paths))
+        scheduleRefresh(2000);
+}
+
+void PageManager::watchPages()
+{
+    if (!isFolder())
+        return;
+    QStringList paths;
+    for (const auto &page : std::as_const(m_pages))
+        paths.append(QDir::fromNativeSeparators(m_fileVolume->getPathByFileName(page.Path)));
+    if (!syncWatches(m_watcher, m_watcher.files(), paths))
+        scheduleRefresh(2000);
+}
+
+void PageManager::scheduleRefresh(int delay)
+{
+    if (isFolder() && !m_latestOpen && (!m_refreshTimer.isActive() || m_refreshTimer.remainingTime() > delay))
+        m_refreshTimer.start(delay);
+}
+
+void PageManager::scanFolder()
+{
+    if (!isFolder() || m_latestOpen)
+        return;
+    if (m_scan) {
+        scheduleRefresh();
+        return;
     }
+    const auto order = qApp->ImageSortBy();
+    m_scan = new QFutureWatcher<VolumeManager::Listing>(this);
+    connect(m_scan, &QFutureWatcherBase::finished, this, [this, order] {
+        auto *scan = m_scan;
+        m_scan = nullptr;
+        scan->deleteLater();
+        if (order != qApp->ImageSortBy()) {
+            scheduleRefresh(0);
+            return;
+        }
+        applyListing(scan->result());
+    });
+    m_scan->setFuture(QtConcurrent::run(VolumeManager::scanFolder, realVolumePath(),
+                                        m_fileVolume->hasSubDirectories(), order));
+}
+
+void PageManager::applyListing(VolumeManager::Listing listing)
+{
+    // Resolve the selection when the scan completes. The user may have
+    // continued navigating while the filesystem was being read.
+    const int oldSize = size();
+    auto selected = m_fileVolume->getIndexedFileName(m_currentPage);
+    const bool pending = !m_pages.isEmpty() && selected != currentPageName();
+    if (!listing.versions.contains(selected)) {
+        // Skip a vanished navigation target in the requested direction.
+        // When the displayed file itself disappears, prefer its successor.
+        const bool backwards = pending && m_fileVolume->cacheMode() == VolumeManager::NormalBackward;
+        const int step = backwards ? -1 : 1;
+        for (int direction : {step, -step}) {
+            for (int i = m_currentPage + direction; i >= 0 && i < oldSize; i += direction) {
+                selected = m_fileVolume->getIndexedFileName(i);
+                if (listing.versions.contains(selected))
+                    break;
+            }
+            if (listing.versions.contains(selected))
+                break;
+        }
+    }
+
+    // In single-page mode a new neighbor only changes the page number
+    // and prefetch range. Preserve the current zoom, pan and animation.
+    const bool keepFrame = m_pages.size() == 1 && !qApp->DualView() && selected == currentPageName()
+            && !m_modified.contains(selected)
+            && listing.versions.value(selected) == m_fileVolume->directory()->listing().versions.value(selected);
+    const bool changed = m_fileVolume->updateFolder(std::move(listing), m_modified);
+    m_modified.clear();
+    watchDirectories();
+    if (!changed) {
+        watchPages();
+        return;
+    }
+    if (size() == 0) {
+        m_currentPage = 0;
+        clearPages();
+        watchPages();
+        emit volumeChanged({});
+        emit pageChanged();
+        return;
+    }
+    if (oldSize == 0)
+        emit volumeChanged(volumePath());
+    const int index = m_fileVolume->indexOf(selected);
+    m_currentPage = index < 0 ? qMin(m_currentPage, size() - 1) : index;
+    m_fileVolume->setCacheMode(VolumeManager::Normal);
+    m_fileVolume->findImageByIndex(m_currentPage);
+    if (keepFrame)
+        watchPages();
+    else
+        reloadCurrentPage();
+    if (pending)
+        bookProgress();
+    emit pageChanged();
 }
 
 VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool immediate)
 {
     QString pathbase = QDir::fromNativeSeparators(VolumeManager::FullPathToVolumePath(path));
     QString subfilename = VolumeManager::FullPathToSubFilePath(path);
-    if(!m_volumes.contains(pathbase)) {
+    const bool cached = m_volumes.contains(pathbase);
+    if (!cached) {
         if(!immediate) {
             qDebug() << "addVolumeCache:prefetch" << path;
             m_volumes.insert(pathbase, QtConcurrent::run(&VolumeManagerBuilder::buildAsync, path, this, onlyCover));
@@ -247,12 +408,13 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
         m_volumes.remove(pathbase);
         return nullptr;
     }
-    // If the subdirectory search is switched valid, we need to recreate the instance
-    if(!newer->isArchive() &&
-        ((qApp->ShowSubfolders() && !newer->hasSubDirectories())
-         || (!qApp->ShowSubfolders() && newer->hasSubDirectories()))) {
-        qDebug() << qApp->ShowSubfolders() << newer->hasSubDirectories();
+    // The operating system can forward an open before the directory
+    // notification arrives. Never ignore a new name in a cached listing.
+    if (cached && newer->directory() &&
+            (qApp->ShowSubfolders() != newer->hasSubDirectories()
+             || (!subfilename.isEmpty() && newer->indexOf(subfilename) < 0))) {
         m_volumes.remove(pathbase);
+        return addVolumeCache(path, onlyCover, immediate);
     }
     m_volumes.retain(pathbase);
     qDebug() << "addVolumeCache:retain";
@@ -265,7 +427,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
 bool PageManager::nextPage()
 {
     //qDebug() << "ImageView::nextPage()" << m_currentPage;
-    if(m_fileVolume == nullptr
+    if(!size()
             || !m_fileVolume->enumerated()
             || m_fileVolume->pageCount() >= m_fileVolume->size()-1) return false;
 
@@ -287,7 +449,7 @@ bool PageManager::nextPage()
 
 bool PageManager::prevPage()
 {
-    if(m_fileVolume == nullptr
+    if(!size()
             || !m_fileVolume->enumerated()
             || m_fileVolume->pageCount() < m_pages.size()) return false;
 
@@ -305,9 +467,8 @@ bool PageManager::prevPage()
     if(m_currentPage < 0)
         m_currentPage = 0;
 
-    bookProgress();
-
     selectPage(m_currentPage, VolumeManager::NormalBackward);
+    bookProgress();
     return true;
 }
 
@@ -315,8 +476,7 @@ bool PageManager::prevPage()
 
 void PageManager::fastForwardPage()
 {
-    if(m_fileVolume == nullptr) return;
-    if(m_fileVolume->pageCount() == m_fileVolume->size() -1) return;
+    if (!size() || m_fileVolume->pageCount() >= size() - 1) return;
     m_currentPage += PAGE_INTERVAL;
     if(m_currentPage >= m_fileVolume->size() -1)
         m_currentPage = m_fileVolume->size() -1;
@@ -326,8 +486,7 @@ void PageManager::fastForwardPage()
 
 void PageManager::fastBackwardPage()
 {
-    if(m_fileVolume == nullptr) return;
-    if(m_fileVolume->pageCount() < m_pages.size()) return;
+    if (!size() || m_fileVolume->pageCount() < m_pages.size()) return;
 
     m_currentPage -= PAGE_INTERVAL;
     if(m_currentPage < 0)
@@ -350,6 +509,7 @@ void PageManager::selectPage(int idx, VolumeManager::CacheMode cacheMode)
 
 void PageManager::firstPage()
 {
+    if (!size()) return;
     m_fileVolume->setCacheMode(VolumeManager::Normal);
     selectPage(0);
 }
@@ -364,7 +524,7 @@ void PageManager::lastPage()
 
 void PageManager::nextOnlyOnePage()
 {
-    if(m_fileVolume == nullptr || m_fileVolume->pageCount() == m_fileVolume->size() -1) return;
+    if (!size() || m_fileVolume->pageCount() >= size() - 1) return;
     m_fileVolume->setCacheMode(VolumeManager::Normal);
     if(m_pages.size() == 1) {
         m_fileVolume->nextPage();
@@ -378,39 +538,57 @@ void PageManager::nextOnlyOnePage()
 
 void PageManager::prevOnlyOnePage()
 {
-    if(m_fileVolume == nullptr) return;
-
-    if(m_fileVolume->pageCount() < m_pages.size()) return;
-    m_fileVolume->setCacheMode(VolumeManager::Normal);
-
-    //QVApplication* app = qApp;
-    m_currentPage--;
-    if(m_currentPage < 0)
-        m_currentPage = 0;
-    selectPage(m_currentPage);
+    if (!size() || m_fileVolume->pageCount() < m_pages.size())
+        return;
+    selectPage(qMax(0, m_currentPage - 1), VolumeManager::NormalBackward);
 }
 
 void PageManager::reloadCurrentPage(bool )
 {
-    //qDebug() << "ImageView::reloadCurrentPage()";
-    if(m_fileVolume == nullptr) return;
-    clearPages();
-
-    const ImageContent ic0 = m_fileVolume->getIndexedImageContent(m_currentPage);
-    addNewPage(ic0, true);
-    m_wideImage = ic0.wideImage();
-    if(!(m_currentPage==0 && qApp->FirstImageAsOnePageInDualView()) && canDualView()) {
-        if(!m_prohibit2Pages && m_fileVolume->pageCount() < m_fileVolume->size()-1) {
-            const ImageContent ic1 = m_fileVolume->getIndexedImageContent(m_currentPage+1);
-            if(!qApp->WideImageAsOnePageInDualView() || (!ic0.wideImage() && !ic1.wideImage())) {
-                m_fileVolume->nextPage();
-                addNewPage(ic1, true);
-            }
+    if (!size())
+        return;
+    bool retry = false;
+    auto readPage = [&](int offset) {
+        auto page = m_fileVolume->getIndexedImageContent(m_currentPage + offset);
+        if (!isFolder())
+            return page;
+        if (page.Path.isEmpty()) {
+            scheduleRefresh(0); // The target disappeared before its notification.
+        } else if (page.Image.isNull() && page.Movie.isNull() && m_readRetries < 3) {
+            // An editor may still be writing. Keep the last good pixels
+            // for this file while retrying with fresh bytes on the timer.
+            retry = true;
+            m_modified.insert(page.Path);
+            for (const auto &old : std::as_const(m_pages))
+                if (old.Path == page.Path && !old.Image.isNull())
+                    return old;
         }
+        return page;
+    };
+    const auto first = readPage(0);
+    if (first.Path.isEmpty())
+        return;
+    m_wideImage = first.wideImage();
+    ImageContent second;
+    if (canDualView() && !m_prohibit2Pages && !(m_currentPage == 0 && qApp->FirstImageAsOnePageInDualView())
+            && m_currentPage + 1 < size()) {
+        second = readPage(1);
     }
+    if (retry)
+        scheduleRefresh(150 << m_readRetries++);
+    else
+        m_readRetries = 0;
+
+    clearPages();
+    addNewPage(first, true);
+    if (!second.Path.isEmpty() && (!qApp->WideImageAsOnePageInDualView() || !second.wideImage())) {
+        if (m_fileVolume->pageCount() == m_currentPage)
+            m_fileVolume->nextPage();
+        addNewPage(second, true);
+    }
+    watchPages();
     emit readyForPaint();
 }
-
 
 void PageManager::addNewPage(ImageContent ic, bool pageNext)
 {
@@ -424,7 +602,7 @@ void PageManager::addNewPage(ImageContent ic, bool pageNext)
 
 void PageManager::clearPages()
 {
-    m_pages.resize(0);;
+    m_pages.clear();
     emit pagesNolongerNeeded();
 }
 
@@ -435,6 +613,8 @@ QSize PageManager::viewportSize()
 
 void PageManager::bookProgress()
 {
+    if (m_pages.isEmpty() || currentPageName() != m_fileVolume->getIndexedFileName(m_currentPage))
+        return;
     QString path = QDir::fromNativeSeparators(m_fileVolume->volumePath());
     BookProgress book = {
         QFileInfo(m_fileVolume->volumePath()).fileName(),
@@ -462,6 +642,7 @@ void PageManager::sort(qvEnums::ImageSortBy sortBy)
 
 void PageManager::dispose()
 {
+    stopWatching();
     // Finish background builds before their PageManager goes away. Results
     // still waiting for delivery have not been transferred to the cache.
     for (auto *opening : std::as_const(m_fileOpens)) {

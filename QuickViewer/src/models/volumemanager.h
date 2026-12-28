@@ -5,7 +5,7 @@
 #include <QtGui>
 #include <QtConcurrent>
 
-#include "fileloader.h"
+#include "fileloaderdirectory.h"
 #include "timeorderdcache.h"
 #include "pagecontent.h"
 #include "qvimagemetadata.h"
@@ -53,23 +53,22 @@ public:
     bool isArchive() const { return m_loader->isArchive(); }
     bool hasSubDirectories() const { return m_loader->hasSubDirectories(); }
 
+    using Listing = FileLoaderDirectory::Listing;
+    FileLoaderDirectory *directory() const { return dynamic_cast<FileLoaderDirectory *>(m_loader); }
+    static Listing scanFolder(QString root, bool recursive, qvEnums::ImageSortBy order);
+    bool updateFolder(Listing listing, const QSet<QString> &dirty);
+    int indexOf(const QString &name) const;
+
     void sort(qvEnums::ImageSortBy sortBy);
     void sortForReady(qvEnums::ImageSortBy sortBy);
     void startSlideShow();
     void stopSlideShow();
 
     QString currentPath() {
-        if(m_loader->isArchive())
-            return QString("%1::%2")
-                    .arg(QDir::fromNativeSeparators(m_loader->volumePath()))
-                    .arg(m_filelist[m_cnt]);
-        else
-            return QDir::fromNativeSeparators(QDir(m_loader->volumePath()).absoluteFilePath(m_filelist[m_cnt]));
+        return getPathByFileName(getIndexedFileName(m_cnt));
     }
     QString currentPathWithSeparator() {
-        return QString("%1::%2")
-                .arg(QDir::fromNativeSeparators(m_loader->volumePath()))
-                .arg(m_filelist[m_cnt]);
+        return QDir::fromNativeSeparators(volumePath()) + "::" + getIndexedFileName(m_cnt);
     }
 
     QString getPathByFileName(QString name) {
@@ -80,11 +79,11 @@ public:
         else
             return QDir(m_loader->realVolumePath()).absoluteFilePath(name);
     }
-    QString getIndexedFileName(int idx);
+    QString getIndexedFileName(int idx) const;
     QString getPathByIndex(int idx) {
         if(idx < 0 || idx >= m_filelist.size())
             return "";
-        return QDir(m_loader->volumePath()).absoluteFilePath(m_filelist[idx]);
+        return getPathByFileName(getIndexedFileName(idx));
     }
     void setCacheMode(CacheMode cachemode) { m_cacheMode = cachemode; }
     CacheMode cacheMode() const { return m_cacheMode; }
@@ -140,13 +139,11 @@ private:
     int m_cnt;
     QList<QString> m_filelist;
     QList<QString> m_randomfilelist;
-    QList<QvImageMetadata> m_imageMetadataList;
     future_image m_currentCache;
     ImageContent m_currentCacheSync;
 
-    TimeOrderdCacheFuture<int, ImageContent> m_imageCache;
-//    QMap<int, future_image> m_imageCache;
-//    QList<int> m_pageCache;
+    TimeOrderdCacheFuture<QString, ImageContent> m_imageCache;
+    future_image loadImage(const QString &name, QSize viewport);
 
     QMutex m_mutex;
 
