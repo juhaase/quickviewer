@@ -1,4 +1,4 @@
-HEADERS += $$PWD/unrar/*.hpp
+HEADERS += $$files($$PWD/unrar/*.hpp)
 
 SOURCES += \
     $$PWD/unrar/rar.cpp \
