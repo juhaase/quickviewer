@@ -39,8 +39,25 @@ if (@($stage).Count -ne 1) { throw 'Select exactly one stage' }
 
 The test process searches the selected runtime first. It verifies the loaded
 paths of 7-Zip, the viewer's image plugins and their primary codec DLLs.
-The test executables still use Qt Test from the SDK. Separately test the
-viewer on a machine without developer tools before releasing.
+The test executables still use Qt Test from the SDK. To check the installer
+itself, use PowerShell 7.4 or newer and 7-Zip (or pass `-SevenZip`).
+
+```powershell
+$setup = Get-Item build/verify-release/dist/*-setup.exe
+if (@($setup).Count -ne 1) { throw 'Select exactly one installer' }
+& ./scripts/test-package-windows.ps1 -Stage $stage.FullName -Installer $setup.FullName
+```
+
+This extracts the NSIS payload to `build/package-checks/<timestamp>/`. It
+compares every file with the stage, checks x64 PE headers and writes hashes,
+versions and loaded module paths to `package.json`. It opens HEIC, AVIF,
+JPEG XL and a ZIP member in the real viewer, checks their names and sizes
+in the window title and waits for clean shutdown. The child uses the Windows
+platform plugin, a private profile and only Windows directories on PATH.
+The JPEG XL sample is the tiny lossless test image embedded in the repository.
+This does not execute setup or remove system-wide runtimes. Repeat the
+[installer scenarios](../plans/modernization.md#6-validate-and-prepare-a-release)
+on a disposable Windows system before releasing.
 
 ## Viewer smoke tests
 

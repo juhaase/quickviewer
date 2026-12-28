@@ -433,6 +433,16 @@ private slots:
         measurements["decode"] = rows;
     }
 
+    void catalogFormats()
+    {
+        // The cover workers make the first isImageFile calls concurrently.
+        // Other classifiers must also work before any worker starts.
+        QVERIFY(ThumbnailManager::isJpegImageFile("cover.JPEG"));
+        QVERIFY(ThumbnailManager::isHeavyImageFile("cover.NEF"));
+        QVERIFY(!ThumbnailManager::isJpegImageFile("cover.png"));
+        QVERIFY(!ThumbnailManager::isHeavyImageFile("cover.png"));
+    }
+
     void catalog()
     {
         auto *manager = window->findChild<ThumbnailManager *>();

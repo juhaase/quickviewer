@@ -226,10 +226,6 @@ private:
     QMap<int, TagRecord*> m_tags2;
     QMultiMap<int, int> m_volumetags;
 
-    static QList<QByteArray> st_supportedImageFormats;
-    static QStringList st_jpegpegImageFormats;
-    static QStringList st_heavyImageFormats;
-
     /* Basical */
     bool execInsertQuery(QSqlQuery& query, const QString& tablename);
     void transaction();
