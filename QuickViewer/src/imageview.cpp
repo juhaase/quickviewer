@@ -142,7 +142,7 @@ void ImageView::resetBackgroundColor()
 
 void ImageView::on_volumeChanged_triggered(QString )
 {
-    m_pageRotations = QVector<int>(m_pageManager->size());
+    m_pageRotations.clear();
 }
 
 bool ImageView::on_addImage_triggered(ImageContent ic, bool pageNext)
@@ -186,7 +186,6 @@ void ImageView::readyForPaint() {
     if(qApp->Effect() > qvEnums::UsingFixedShader)
         setRenderer(OpenGL);
     if(!m_pages.empty()) {
-        int pageCount = m_pageManager->currentPage();
         QRect sceneRect;
         qvEnums::FitMode fitMode = qApp->Fitting() ? qApp->ImageFitMode() : qvEnums::NoFitting;
         for(int i = 0; i < m_pages.size(); i++) {
@@ -212,11 +211,11 @@ void ImageView::readyForPaint() {
             if(fitMode != qvEnums::NoFitting) {
                 drawRect = m_pages[i].setPageLayoutFitting(
                             pageRect, pageAlign, fitMode, scalefactor,
-                            m_pageRotations.value(pageCount + i));
+                            m_pageRotations.value(m_pages[i].Ic.Path));
             } else {
                 drawRect = m_pages[i].setPageLayoutManual(
                             pageRect, pageAlign, getZoomScale() * scalefactor,
-                            m_pageRotations.value(pageCount + i),
+                            m_pageRotations.value(m_pages[i].Ic.Path),
                             m_loupeEnable);
             }
             m_pages[i].Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(i) : "";
@@ -290,7 +289,7 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
 
     // Correct the scroll bar so that it keep at the center of the viewport
     // when the image display magnification is changed.
-    if (m_readyStack == 1) {
+    if (m_readyStack == 1 && !m_pages.isEmpty()) {
         qreal newScale = m_pages[0].DrawScale;
         if(!qApp->Fitting()) {
             if (!m_loupeEnable && m_beforeScale > 0 && m_beforeScale != newScale) {
@@ -436,7 +435,7 @@ void ImageView::resizeEvent(QResizeEvent *event)
 
 void ImageView::on_nextPage_triggered()
 {
-    if(qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
+    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
         m_pages[0].Separation = PageContent::SecondSeparated;
         readyForPaint();
         return;
@@ -449,7 +448,7 @@ void ImageView::on_nextPage_triggered()
 
 void ImageView::on_prevPage_triggered()
 {
-    if(qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
+    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
         m_pages[0].Separation = PageContent::FirstSeparated;
         readyForPaint();
         return;
@@ -464,7 +463,7 @@ void ImageView::on_prevPage_triggered()
 
 void ImageView::onActionNextPageOrVolume_triggered()
 {
-    if(qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
+    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
         m_pages[0].Separation = PageContent::SecondSeparated;
         readyForPaint();
         return;
@@ -480,7 +479,7 @@ void ImageView::onActionNextPageOrVolume_triggered()
 
 void ImageView::onActionPrevPageOrVolume_triggered()
 {
-    if(qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
+    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
         m_pages[0].Separation = PageContent::FirstSeparated;
         readyForPaint();
         return;
@@ -540,10 +539,9 @@ void ImageView::on_prevOnlyOnePage_triggered()
 
 void ImageView::on_rotatePage_triggered()
 {
-    const int page = m_pageManager ? m_pageManager->currentPage() : -1;
-    if (page < 0 || page >= m_pageRotations.size())
+    if (m_pages.isEmpty())
         return;
-    m_pageRotations[page] += 90;
+    m_pageRotations[m_pages.first().Ic.Path] += 90;
     readyForPaint();
 }
 

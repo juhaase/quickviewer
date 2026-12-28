@@ -50,7 +50,7 @@ PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
     , m_imageView((ImageView*)parent)
 {
 //    qDebug() << Ic.wideImage() << qApp->SeparatePagesWhenWideImage();
-    if(!Ic.ImportSize.width()) {
+    if (Ic.Image.isNull()) {
         QGraphicsTextItem* gtext = s->addText(tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));
         gtext->setDefaultTextColor(Qt::white);
         //qDebug() << gtext;
@@ -129,8 +129,9 @@ QRect PageContent::setPageLayoutFitting(QRect viewport, PageContent::PageAlign a
                          viewport.width()*ratio,viewport.height()*ratio);
     }
 
-    if(!Ic.ImportSize.width()) {
-        applyResize(1.0, 0, viewport.topLeft(), QSize(100,100));
+    if (Ic.Image.isNull()) {
+        DrawScale = NotationalScale = 1.0;
+        GrItem->setPos(viewport.topLeft());
         return QRect(viewport.topLeft(), QSize(100, 100));
     }
     QSize currentSize = CurrentSize(rotateOffset);
@@ -187,8 +188,9 @@ QRect PageContent::setPageLayoutFitting(QRect viewport, PageContent::PageAlign a
 }
 
 QRect PageContent::setPageLayoutManual(QRect viewport, PageContent::PageAlign align, qreal scale, int rotateOffset, bool loupe) {
-    if(!Ic.ImportSize.width()) {
-        applyResize(1.0, 0, viewport.topLeft(), QSize(100,100));
+    if (Ic.Image.isNull()) {
+        DrawScale = NotationalScale = 1.0;
+        GrItem->setPos(viewport.topLeft());
         return QRect(viewport.topLeft(), QSize(100, 100));
     }
     QSize currentSize = CurrentSize(rotateOffset);

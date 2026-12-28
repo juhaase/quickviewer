@@ -155,7 +155,7 @@ private:
      * @brief for manual ZoomIn or ZoomOut
      */
     QList<ZoomFraction> viewSizeList;
-    QVector<int> m_pageRotations;
+    QHash<QString, int> m_pageRotations;
     int viewSizeIdx;
     QFont m_font;
     QCursor m_loupeCursor;
