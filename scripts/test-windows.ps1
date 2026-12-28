@@ -8,10 +8,15 @@ param(
     [switch]$WithoutCodecs,
     [string]$RuntimeDir,
     [ValidateRange(0,100)][int]$ViewerRuns = 0,
+    [ValidateRange(1,100)][int]$NavigationCycles = 1,
+    [string]$WorkloadDir,
     [ValidateRange(1,64)][int]$Jobs = 8
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$ViewerRuns -and ($WorkloadDir -or $NavigationCycles -ne 1)) {
+    throw 'Set -ViewerRuns to a positive count for viewer workloads.'
+}
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $buildPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BuildDir)
 if ($Build) {
@@ -42,6 +47,7 @@ $run = [ordered]@{
     submodules = @(Read-Revision @('submodule', 'status'))
     configuration = $Configuration
     withoutCodecs = $WithoutCodecs.IsPresent
+    navigationCycles = $NavigationCycles
     runtime = $bin
     host = [ordered]@{
         os = [Environment]::OSVersion.VersionString
@@ -89,7 +95,17 @@ function Invoke-VerifiedProcess {
     try {
         $stdout = $p.StandardOutput.ReadToEndAsync()
         $stderr = $p.StandardError.ReadToEndAsync()
-        $entry.timeout = !$p.WaitForExit($TimeoutSeconds * 1000)
+        if ($Name -like 'viewer-*') {
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            $entry.peakThreads = 0
+            while (!$p.WaitForExit(100) -and $timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+                $p.Refresh()
+                if (!$p.HasExited) { $entry.peakThreads = [Math]::Max($entry.peakThreads, $p.Threads.Count) }
+            }
+            $entry.timeout = !$p.HasExited
+        } else {
+            $entry.timeout = !$p.WaitForExit($TimeoutSeconds * 1000)
+        }
         if ($entry.timeout) { $p.Kill($true); $p.WaitForExit() }
         $entry.exitCode = $p.ExitCode
         $entry.elapsedMs = [math]::Round(($p.ExitTime - $p.StartTime).TotalMilliseconds)
@@ -112,7 +128,8 @@ function Add-RunInput([string]$Key, [string]$File) {
 function Invoke-QtTest([string]$Name, [string]$Exe, [string]$Directory, [string]$Report,
                        [string[]]$Arguments, [hashtable]$Environment) {
     try {
-        Invoke-VerifiedProcess $Name $Exe $Arguments $Directory 120 $Environment
+        $limit = if ($Name -like 'viewer-*') { 120 + 10 * $NavigationCycles } else { 120 }
+        Invoke-VerifiedProcess $Name $Exe $Arguments $Directory $limit $Environment
     } finally {
         if (Test-Path -LiteralPath $Report) {
             $xml = [xml]::new()
@@ -195,13 +212,41 @@ try {
         $environment.QT_QPA_PLATFORM = 'offscreen'
         $environment.QT_QPA_FONTDIR = "$env:WINDIR\Fonts"
         $environment.QT_PLUGIN_PATH = "$bin;$qtBin/../plugins"
+        $environment.QV_NAVIGATION_CYCLES = "$NavigationCycles"
+        $environment.QV_TEST_ZIP = "$root/qvtest/data/deflate-utf8.zip"
+        $environment.QV_TEST_HEIF = if ($WithoutCodecs) { '' } else { "$root/build/heif-samples" }
+        if ($WorkloadDir) {
+            $environment.QV_WORKLOAD = (Resolve-Path -LiteralPath $WorkloadDir).Path
+            foreach ($file in Get-ChildItem -LiteralPath $environment.QV_WORKLOAD -File) {
+                Add-RunInput "extra/$($file.Name)" $file.FullName
+            }
+        } else {
+            $environment.QV_WORKLOAD = ''
+        }
+        $startImage = [Drawing.Bitmap]::new(600, 900)
+        $graphics = [Drawing.Graphics]::FromImage($startImage)
+        try {
+            $graphics.Clear([Drawing.Color]::Magenta)
+            $startImage.Save("$runDir/start.png", [Drawing.Imaging.ImageFormat]::Png)
+        } finally {
+            $graphics.Dispose()
+            $startImage.Dispose()
+        }
+        Add-RunInput 'start.png' "$runDir/start.png"
         for ($i = 1; $i -le $ViewerRuns; $i++) {
             $name = "viewer-$i"
             $profile = (New-Item -ItemType Directory "$runDir/$name").FullName
             Copy-Item "$buildPath/bin/tst_viewer.exe" $profile
             Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
             $environment.QV_TEST_VIEWER = $profile.Replace('\', '/')
-            Invoke-QtTest $name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @() $environment
+            $launch = (New-Item -ItemType Directory "$profile/launch").FullName
+            Copy-Item "$runDir/start.png" $launch
+            try {
+                $run.host["cpuBefore$i"] = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
+            } catch {
+                $run.host["cpuBefore$i"] = $null
+            }
+            Invoke-QtTest $name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @("$launch/start.png") $environment
             if ($i -eq 1) {
                 foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
                     $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
