@@ -26,6 +26,7 @@
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include "fileassocdialog.h"
+#include "folderwindow.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
 #include "volumemanager.h"
@@ -1289,6 +1290,115 @@ private slots:
         QVERIFY(QFile::remove(target));
         QTRY_COMPARE(manager->size(), 0);
         QVERIFY(view->scene()->items().isEmpty());
+    }
+
+    void archiveNavigation_data()
+    {
+        QTest::addColumn<QString>("archive");
+        QTest::newRow("zip") << "pages.cbz";
+        QTest::newRow("solid") << "pages.7z";
+    }
+
+    void archiveNavigation()
+    {
+        QFETCH(QString, archive);
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath(archive);
+        // Twelve nested, numbered 24-bit BMPs, increasing in size and decreasing
+        // in date. Pages use the same solid colors as the folder fixtures.
+        const auto path = liveFolders.filePath("本 " + archive);
+        QVERIFY(QFile::copy(src, path));
+        const auto firstAlone = qApp->FirstImageAsOnePageInDualView();
+        const auto restore = qScopeGuard([&] {
+            qApp->setFirstImageAsOnePageInDualView(firstAlone);
+            if (qApp->DualView())
+                action("actionDualView")->trigger();
+            if (window->isFullScreen())
+                action("actionFullscreen")->trigger();
+        });
+        qApp->setFirstImageAsOnePageInDualView(false);
+        QVERIFY(manager->loadVolume(path));
+        QCOMPARE(manager->size(), 12);
+        manager->sort(qvEnums::SortByFileName);
+        QTRY_COMPARE(center(), pageColor(1));
+        action("actionFullscreen")->trigger();
+        QTRY_VERIFY(window->isFullScreen());
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_Y);
+        for (int first = 1; first <= 9; first += 2) {
+            if (first > 1)
+                QTest::keyClick(view, Qt::Key_Space);
+            QTRY_COMPARE(manager->currentPageCount(), 2);
+            const auto &spread = manager->currentPageContent();
+            QCOMPARE(spread.first().Image.pixelColor(0, 0), pageColor(first));
+            QCOMPARE(spread.last().Image.pixelColor(0, 0), pageColor(first + 1));
+        }
+        QTest::keyClick(view, Qt::Key_Y);
+        QTRY_COMPARE(manager->currentPageCount(), 1);
+        QTRY_COMPARE(center(), pageColor(9));
+        if (archive.endsWith(".cbz") && qEnvironmentVariableIsSet("QV_TEST_IDLE_ARCHIVE"))
+            QTest::qWait(6000);
+        for (int i = 8; i > 0; --i) {
+            action("actionPrevPage")->trigger();
+            QTRY_COMPARE(center(), pageColor(i));
+        }
+        manager->sort(qvEnums::SortByFileNameDescending);
+        QTRY_COMPARE(center(), pageColor(12));
+        manager->sort(qvEnums::SortByFileSize);
+        QTRY_COMPARE(center(), pageColor(1));
+        manager->sort(qvEnums::SortByModifiedTime);
+        QTRY_COMPARE(center(), pageColor(12));
+        QVERIFY(manager->loadVolume(path + "::chapter 1/page5.bmp"));
+        QCOMPARE(manager->currentPageName(), QString("chapter 1/page5.bmp"));
+        QTRY_COMPARE(center(), pageColor(5));
+    }
+
+    void archiveCatalog()
+    {
+        auto *catalogs = window->findChild<ThumbnailManager *>();
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(catalogs && pages);
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const auto book = dir.filePath("book.7z");
+        QVERIFY(QFile::copy(src, book));
+        QVERIFY(writeBytes(dir.filePath("broken.7z"), "not an archive"));
+        CatalogRecord request{};
+        request.name = "Archives";
+        request.path = dir.path();
+        auto *job = catalogs->createCatalogAsync({request});
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QVERIFY(job->isFinished() || finished.wait(15000));
+        const auto result = job->result();
+        QCOMPARE(result.size(), 1);
+        QVERIFY(result.first().created);
+        bool hasCover = false;
+        for (const auto &volume : catalogs->volumes()) {
+            if (QDir::fromNativeSeparators(volume.path) == book)
+                hasCover = !QImage::fromData(volume.thumbnail).isNull();
+        }
+        QVERIFY(hasCover);
+
+        window->createFolderWindow(true, dir.path());
+        const auto close = qScopeGuard([&] { window->closeAllDockedWindow(); });
+        auto *folder = window->findChild<FolderWindow *>();
+        QVERIFY(folder);
+        auto *tree = folder->findChild<QTreeView *>("folderView");
+        QVERIFY(tree);
+        auto *model = tree->model();
+        QCOMPARE(model->rowCount(), 2);
+        for (int row = 0; row < 2; ++row) {
+            const auto idx = model->index(row, 0);
+            if (idx.data().toString().contains("book.7z")) {
+                folder->on_itemSingleClicked(idx);
+                QTRY_COMPARE(pages->size(), 12);
+                QTRY_COMPARE(center(), pageColor(1));
+                return;
+            }
+        }
+        QFAIL("Archive missing from the folder pane");
     }
 
     void cleanupTestCase()

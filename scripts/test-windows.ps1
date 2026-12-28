@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$BuildDir,
     [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
     [switch]$Build,
+    [switch]$Rebuild,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,
@@ -18,6 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Build -and $Rebuild) { throw 'Choose a clean build or an incremental rebuild.' }
 $disabled = @()
 if ($WithoutCodecs -or $WithoutJxl) { $disabled += 'jxl' }
 if ($WithoutCodecs -or $WithoutHeif) { $disabled += 'heif' }
@@ -268,6 +270,8 @@ try {
             Invoke-VerifiedProcess "missing-$codec" $qmake $flags $probe 60 -ExpectedError "Incomplete lib$codec SDK"
         }
         Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config) $buildPath 180
+    }
+    if ($Build -or $Rebuild) {
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }
     Add-RunInput 'QuickViewer.exe' "$bin/QuickViewer.exe"
@@ -280,6 +284,9 @@ try {
     }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
+    }
+    foreach ($book in 'pages.7z', 'pages.cbz') {
+        Add-RunInput "loader/$book" "$root/qvtest/data/$book"
     }
     foreach ($rar in '7za433_rar.rar', '7za433_rar4.rar') {
         Add-RunInput "loader/$rar" "$root/Qt7z/Qt7z/p7zip/check/test/$rar"

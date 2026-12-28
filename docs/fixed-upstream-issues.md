@@ -23,7 +23,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#72](https://github.com/kanryu/quickviewer/issues/72) | Design | Qt-style separators in the folder pane are cosmetic. Check filesystem operations separately. |
 | [#73](https://github.com/kanryu/quickviewer/issues/73) | Request | Use a translucent background at startup. |
 | [#75](https://github.com/kanryu/quickviewer/issues/75) | Request | Preview individual image channels. |
-| [#78](https://github.com/kanryu/quickviewer/issues/78) | Check | Index 7z folders and open a 7z through the folder pane, including archives without pictures. |
+| [#78](https://github.com/kanryu/quickviewer/issues/78) | Not reproduced | `archiveCatalog` indexed a solid 7z alongside an unreadable archive, checked the cover and opened the book in the folder pane. No original failing book was supplied. |
 | [#79](https://github.com/kanryu/quickviewer/issues/79) | Check | Open GIF, PNG and TIFF data named as JPEG, including animated data. |
 | [#84](https://github.com/kanryu/quickviewer/issues/84) | Check | Check Spanish Qt widget translations with the Windows package. macOS native menu localization needs a Mac. |
 | [#85](https://github.com/kanryu/quickviewer/issues/85) | Platform | The report attributes transient artifacts to the macOS fullscreen desktop transition. Check resize effects on Windows separately. |
@@ -62,7 +62,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#146](https://github.com/kanryu/quickviewer/issues/146) | Check | Show a JPEG tagged for 180° rotation. Verify the displayed pixels. |
 | [#147](https://github.com/kanryu/quickviewer/issues/147) | Check | Fit a generated 7360 × 4700 image with a smaller decode limit and multiple interpolation options. |
 | [#148](https://github.com/kanryu/quickviewer/issues/148) | Design | When the image is scrollable and pointer following is off, arrow keys scroll it. Configurable scrolling bindings would change that policy. |
-| [#151](https://github.com/kanryu/quickviewer/issues/151) | Check | Traverse ZIP pages repeatedly and revisit an archive after the reader has been idle. |
+| [#151](https://github.com/kanryu/quickviewer/issues/151) | Not reproduced | `archiveNavigation:zip` traversed twelve pages in spreads and singles, including a six-second pause before reversing. The old idle-close timer is disabled in this fork. |
 | [#152](https://github.com/kanryu/quickviewer/issues/152) | Check | Use descending names in folders, archives and catalogs. |
 | [#153](https://github.com/kanryu/quickviewer/issues/153) | Check | Verify an installer can be built from an empty output directory without manually copying the executable. |
 | [#154](https://github.com/kanryu/quickviewer/issues/154) | Check | Compare source-built and packaged codec availability. The reported Qt 5 build lacked external RAW plugins. |
@@ -75,7 +75,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#164](https://github.com/kanryu/quickviewer/issues/164) | Request | Overlay subtitles for comic books. |
 | [#169](https://github.com/kanryu/quickviewer/issues/169) | Request | Add random sorting outside slideshows and command-line selection. |
 | [#172](https://github.com/kanryu/quickviewer/issues/172) | Check | Open a linked NTFS directory with bicubic and Lanczos filters and compare with its target. |
-| [#173](https://github.com/kanryu/quickviewer/issues/173) | Check | Open a multipage CBZ, toggle two-page mode, advance several spreads and toggle back. |
+| [#173](https://github.com/kanryu/quickviewer/issues/173) | Not reproduced | `archiveNavigation:zip` used full screen, Y, four Space turns and Y again. Both page colors and the final single page matched. |
 | [#177](https://github.com/kanryu/quickviewer/issues/177) | Request | Track the displayed file in the folder pane with a persistent selection. |
 | [#178](https://github.com/kanryu/quickviewer/issues/178) | Check | Try the EXIF action with and without metadata, including a hotkey and full screen. |
 | [#189](https://github.com/kanryu/quickviewer/issues/189) | Check | Enable recursive viewing, traverse a deep folder and switch roots during loading. |

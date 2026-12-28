@@ -96,6 +96,34 @@ private Q_SLOTS:
     void rejectInvalidRar();
     void rejectInvalid7z();
     void solidArchive();
+    void archiveTimes()
+    {
+        FileLoader7zArchive book(nullptr, DATAPATH "pages.7z", "7z", true);
+        QCOMPARE(book.contents().size(), 12);
+        QCOMPARE(book.getFileModified("chapter 1/page2.bmp").toUTC(),
+                 QDateTime(QDate(2020, 6, 11), QTime(12, 0), QTimeZone::UTC));
+    }
+
+    void duplicateEntries()
+    {
+        // A stored ZIP containing "a.bmp" twice, with payloads "old" and "latest".
+        const auto bytes = QByteArray::fromBase64(
+            "UEsDBBQAAAAAAABgyVDl1F0/AwAAAAMAAAAFAAAAYS5ibXBvbGRQSwMEFAAAAAAAAGDJUG+RnZMG"
+            "AAAABgAAAAUAAABhLmJtcGxhdGVzdFBLAQIUABQAAAAAAABgyVDl1F0/AwAAAAMAAAAFAAAAAAAA"
+            "AAAAAAAAAAAAAABhLmJtcFBLAQIUABQAAAAAAABgyVBvkZ2TBgAAAAYAAAAFAAAAAAAAAAAAAAAA"
+            "ACYAAABhLmJtcFBLBQYAAAAAAgACAGYAAABPAAAAAAA=");
+        QTemporaryDir dir;
+        QFile file(dir.filePath("duplicates.zip"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(bytes), bytes.size());
+        file.close();
+        FileLoader7zArchive archive(nullptr, file.fileName(), "zip");
+        QCOMPARE(archive.contents(), QStringList{"a.bmp"});
+        QMutex mutex;
+        QCOMPARE(archive.getFile("a.bmp", mutex), QByteArray("latest"));
+        QCOMPARE(archive.getFileSize("a.bmp"), 6);
+    }
+
     void zip_data();
     void zip();
 };
