@@ -39,8 +39,8 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#107](https://github.com/kanryu/quickviewer/issues/107) | Request | A compact full-screen mode for browsing many volumes. |
 | [#108](https://github.com/kanryu/quickviewer/issues/108) | Request | Open file playlists. |
 | [#109](https://github.com/kanryu/quickviewer/issues/109) | Check | Check the Chinese pointer-scroll label, text-translation preference, image adjustment label and wheel modifiers. |
-| [#112](https://github.com/kanryu/quickviewer/issues/112) | Check | Check the path and file MIME types on the clipboard, including spaces and Unicode. |
-| [#115](https://github.com/kanryu/quickviewer/issues/115) | Check | Check whether copying the displayed file provides a usable local file URL. Dragging out is a separate request. |
+| [#112](https://github.com/kanryu/quickviewer/issues/112) | Fixed | Ctrl+Shift+C now copies native path text and a local file URL. `copyDisplayedFile` verifies Unicode, spaces, `%` and `#` in the offscreen clipboard. Archive members copy as text only. |
+| [#115](https://github.com/kanryu/quickviewer/issues/115) | Fixed | `copyDisplayedFile` verifies the same shortcut supplies a usable file URL with escaped reserved characters. Explorer paste on a real desktop remains a manual check. Drag-out is a separate request. |
 | [#120](https://github.com/kanryu/quickviewer/issues/120) | Platform | Linux p7zip API and lib7zip sample build failures. The Windows build uses the 7-Zip DLL. |
 | [#122](https://github.com/kanryu/quickviewer/issues/122) | Check | Zoom with pointer scrolling disabled and verify that the center of the visible image stays put. |
 | [#123](https://github.com/kanryu/quickviewer/issues/123) | Check | Try the explicit fit-to-window action after manual zoom. Automatic reset on every page is a feature request. |

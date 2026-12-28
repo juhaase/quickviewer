@@ -12,6 +12,7 @@ class RenameDialog : public QDialog
     Q_OBJECT
 public:
     RenameDialog(QWidget* parent, QString path, QString filename);
+    ~RenameDialog() override;
     QString newName();
 
 public slots:

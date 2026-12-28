@@ -1614,74 +1614,43 @@ void MainWindow::onActionConfirmDeletePage_triggered(bool enable)
 
 void MainWindow::onActionRecyclePage_triggered()
 {
-    if(m_pageManager.currentPageCount() <= 0 || !m_pageManager.isFolder())
-        return;
-    QString path = m_pageManager.currentPagePath();
-    if(!path.length())
-        return;
-    if(qApp->ConfirmDeletePage()) {
-        QMessageBox msgBox(this);
-        msgBox.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-        msgBox.setDefaultButton(QMessageBox::Cancel);
-        msgBox.setWindowTitle(tr("Confirmation", "Confirm deleting image file on MessageBox title"));
-
-        //text
-        msgBox.setTextFormat(Qt::RichText);
-        QString message = QString("<h2>%1</h2><p>%2</p>" )
-                .arg(tr("Are you sure you want to move the image to Recycle Bin?", "Confirm putting displayed file in Recycle Box Message Box body"))
-                .arg(path);
-        msgBox.setText(message);
-
-        //icon
-        QVector<ImageContent> ic = m_pageManager.currentPageContent();
-        QImage image = ic[0].Image;
-        image = image.scaled(QSize(100, 100), Qt::KeepAspectRatio);
-        msgBox.setIconPixmap(QPixmap::fromImage(image));
-
-
-        if(msgBox.exec() == QMessageBox::Cancel) {
-            return;
-        }
-    }
-    if(moveToTrush(path))  {
-        m_pageManager.reloadVolumeAfterRemoveImage();
-    }
+    removeCurrentPage(true);
 }
 
 void MainWindow::onActionDeletePage_triggered()
 {
-    if(m_pageManager.currentPageCount() <= 0 || !m_pageManager.isFolder())
+    removeCurrentPage(false);
+}
+
+void MainWindow::removeCurrentPage(bool recycle)
+{
+    if (!m_pageManager.isFolder() || !m_pageManager.currentPageCount())
         return;
-    QString path = m_pageManager.currentPagePath();
-    if(!path.length())
+    const auto path = m_pageManager.currentPagePath();
+    if (path.isEmpty())
         return;
-    if(qApp->ConfirmDeletePage()) {
-        QMessageBox msgBox(this);
-        msgBox.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
-        msgBox.setDefaultButton(QMessageBox::Cancel);
-        msgBox.setWindowTitle(tr("Confirmation", "Confirm deleting image file on MessageBox title"));
-
-        //text
-        msgBox.setTextFormat(Qt::RichText);
-        QString message = QString("<h2>%1</h2><p>%2</p>" )
-                .arg(tr("Are you sure you want to delete this image?", "Confirm deleting image file on Message Box body"))
-                .arg(path);
-        msgBox.setText(message);
-
-        //icon
-        QVector<ImageContent> ic = m_pageManager.currentPageContent();
-        QImage image = ic[0].Image;
-        image = image.scaled(QSize(100, 100), Qt::KeepAspectRatio);
-        msgBox.setIconPixmap(QPixmap::fromImage(image));
-
-
-        if(msgBox.exec() == QMessageBox::Cancel) {
+    if (qApp->ConfirmDeletePage()) {
+        QMessageBox box(this);
+        box.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.setWindowTitle(tr("Confirmation", "Confirm deleting image file on MessageBox title"));
+        const auto question = recycle
+            ? tr("Are you sure you want to move the image to Recycle Bin?", "Confirm putting displayed file in Recycle Box Message Box body")
+            : tr("Are you sure you want to delete this image?", "Confirm deleting image file on Message Box body");
+        box.setTextFormat(Qt::RichText);
+        box.setText(QString("<h2>%1</h2><p>%2</p>").arg(question.toHtmlEscaped(), path.toHtmlEscaped()));
+        const auto image = m_pageManager.currentPageContent().first().Image;
+        box.setIconPixmap(QPixmap::fromImage(image.scaled(100, 100, Qt::KeepAspectRatio)));
+        if (box.exec() != QMessageBox::Ok)
             return;
-        }
     }
+
     QFile file(path);
-    if(file.remove()) {
+    if (recycle ? file.moveToTrash() : file.remove()) {
         m_pageManager.reloadVolumeAfterRemoveImage();
+    } else {
+        const auto title = recycle ? tr("Could not move image to Recycle Bin") : tr("Could not delete image");
+        QMessageBox::warning(this, title, path + "\n" + file.errorString());
     }
 }
 

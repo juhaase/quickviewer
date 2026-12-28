@@ -29,6 +29,7 @@
 #include "folderwindow.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
+#include "renamedialog.h"
 #include "volumemanager.h"
 #include "fileloader7zarchive.h"
 #include "mainwindow.h"
@@ -1410,6 +1411,85 @@ private slots:
         QVERIFY(QFile::remove(target));
         QTRY_COMPARE(manager->size(), 0);
         QVERIFY(view->scene()->items().isEmpty());
+    }
+
+    void copyDisplayedFile()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const auto local = dir.filePath("写真 50% #1.png");
+        QVERIFY(QFile::copy(page(4), local));
+        QVERIFY(pages->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(4));
+        auto *clipboard = qApp->clipboard();
+        view->setFocus();
+        QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+        const auto *mime = clipboard->mimeData();
+        QVERIFY(mime && mime->hasUrls());
+        QCOMPARE(mime->urls(), QList<QUrl>{QUrl::fromLocalFile(local)});
+        QCOMPARE(mime->text(), QDir::toNativeSeparators(local));
+
+        const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
+        QVERIFY(pages->loadVolume(src + "::chapter 1/page2.bmp"));
+        action("actionCopyFile")->trigger();
+        QCOMPARE(clipboard->text(), pages->currentPagePath());
+        QVERIFY(!clipboard->mimeData()->hasUrls());
+        const auto last = clipboard->text();
+        QVERIFY(!pages->loadVolume(dir.filePath("missing")));
+        action("actionCopyFile")->trigger();
+        QCOMPARE(clipboard->text(), last);
+    }
+
+    void lockedAndRenamedPage()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        const auto src = dir.filePath("one.png");
+        const auto other = dir.filePath("two.png");
+        QVERIFY(QFile::copy(page(1), src));
+        QVERIFY(QFile::copy(page(2), other));
+        QVERIFY(pages->loadVolume(dir.path()));
+        QTRY_COMPARE(center(), pageColor(1));
+        {
+            const auto native = QDir::toNativeSeparators(src).toStdWString();
+            HANDLE held = CreateFileW(native.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                                      nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+            QVERIFY(held != INVALID_HANDLE_VALUE);
+            const auto release = qScopeGuard([&] { CloseHandle(held); });
+            const auto confirm = qApp->ConfirmDeletePage();
+            const auto restore = qScopeGuard([&] { qApp->setConfirmDeletePage(confirm); });
+            qApp->setConfirmDeletePage(false);
+            QObject context;
+            bool warned = false;
+            QTimer::singleShot(0, &context, [&] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    warned = box->text().contains("one.png");
+                    box->accept();
+                }
+            });
+            action("actionDeletePage")->trigger();
+            QVERIFY(QFileInfo::exists(src));
+            QCOMPARE(pages->currentPageName(), QString("one.png"));
+            QVERIFY(warned);
+        }
+        RenameDialog dialog(window, dir.path(), "one.png");
+        auto *name = dialog.findChild<QLineEdit *>("editFilename");
+        QVERIFY(name);
+        name->setText("two.png");
+        dialog.on_tryChangingFilenameAndAccept_triggered();
+        QVERIFY(dialog.result() != QDialog::Accepted);
+        QVERIFY(QFileInfo::exists(src) && QFileInfo::exists(other));
+        name->setText("新 50%.png");
+        dialog.on_tryChangingFilenameAndAccept_triggered();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(!QFileInfo::exists(src));
+        QVERIFY(pages->loadVolumeWithFile(dir.filePath(dialog.newName())));
+        QTRY_COMPARE(pages->currentPageName(), dialog.newName());
+        QTRY_COMPARE(center(), pageColor(1));
     }
 
     void deleteLastPage()
