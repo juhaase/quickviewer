@@ -104,6 +104,11 @@ nmake
 .\tst_heif.exe
 ```
 
+### Repeatable Windows verification
+
+See [Windows verification](docs/verification.md) for clean Release, Debug,
+codecs-disabled and packaged test runs with per-run logs and results.
+
 ### Windows x64 installer
 
 Build both image plugins as described above. Use a Qt 6 MSVC x64 developer
