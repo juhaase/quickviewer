@@ -3,14 +3,14 @@
 
 FileLoaderRarArchive::FileLoaderRarArchive(QObject* parent, QString rarpath)
     : IFileLoader(parent)
-//    , m_archive(rarpath)
     , m_volumepath(rarpath)
     , m_valid(false)
     , d(new RarExtractor(rarpath))
 {
-    if(!(m_valid = d->open(RarExtractor::OpenModeList, "")))
-        return;
+    m_valid = d->open(RarExtractor::OpenModeList, "");
 }
+
+FileLoaderRarArchive::~FileLoaderRarArchive() = default;
 
 QStringList FileLoaderRarArchive::contents()
 {
@@ -31,7 +31,6 @@ void FileLoaderRarArchive::initialize()
     }
     IFileLoader::sortFiles(m_imageFileList);
     IFileLoader::sortFiles(m_subArchiveList);
-    m_valid = true;
 }
 
 QByteArray FileLoaderRarArchive::getFile(QString name, QMutex& mutex)

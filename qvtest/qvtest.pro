@@ -39,6 +39,7 @@ unix {
 
 DESTDIR = ../lib
 LIBS += -L../lib -lunrar -lQt7z -lfileloader
+win32-msvc*: PRE_TARGETDEPS += ../lib/unrar.lib ../lib/Qt7z.lib ../lib/fileloader.lib
 INCLUDEPATH += $$PWD/../fileloader
 
 OTHER_FILES += \

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$BuildDir,
     [string]$RuntimeDir,
-    [string]$SevenZipDir = "$env:ProgramFiles/7-Zip",
+    [string]$SevenZipDir,
     [string]$MakeNSIS = 'makensis.exe'
 )
 
@@ -10,6 +10,15 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $build = (Resolve-Path -LiteralPath $BuildDir).Path
 $bin = "$build/bin"
+if ($SevenZipDir) {
+    $sevenZipLicense = "$SevenZipDir/License.txt"
+} else {
+    $sevenZipLicense = "$root/Qt7z/Qt7z/windll/License.txt"
+    $SevenZipDir = $bin
+    if ((Get-FileHash "$bin/7z.dll").Hash -ne (Get-FileHash "$root/Qt7z/Qt7z/windll/x64/7z.dll").Hash) {
+        throw 'Rebuild with the current x64 7z.dll before packaging.'
+    }
+}
 if (!$RuntimeDir) {
     $runtime = @(Get-ChildItem "$env:VCToolsRedistDir/x64/Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue)
     if ($runtime.Count -ne 1) { throw 'Set VCToolsRedistDir or specify the matching x64 CRT with -RuntimeDir.' }
@@ -71,7 +80,7 @@ foreach ($plugin in 'jxl','heif') {
         Copy-Item -LiteralPath "$bin/$dll" -Destination $stage
     }
 }
-Copy-Item "$SevenZipDir/License.txt" "$stage/licenses/7-Zip.txt"
+Copy-Item $sevenZipLicense "$stage/licenses/7-Zip.txt"
 Copy-Item "$root/Qt7z/Qt7z/7zip/DOC/copying.txt" "$stage/licenses/7-Zip-LGPL.txt"
 foreach ($notice in 'Qt7z/Qt7z/lib7zip/COPYING','unrar/unrar/license.txt','easyexif/easyexif/LICENSE',
         'ResizeHalf/ResizeHalf/COPYING','zimg/zimg/COPYING','luminor/luminor/LICENSE','qsvgrenderer/svg-native-viewer/LICENSE') {

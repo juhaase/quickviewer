@@ -51,6 +51,22 @@ $ git submodule init
 $ git submodule update
 ```
 
+### Archive readers
+
+For MSVC use Windows tar and PowerShell 7.4 or newer to prepare the
+[7-Zip SDK](scripts/install-7zip.ps1) after checking out the submodules.
+
+```powershell
+& ./scripts/install-7zip.ps1
+```
+
+This extracts the verified 26.06 source SDK to `build/deps/7zip` and adapts
+the time properties in a copy of one lib7zip source file. Rerun after
+changing that submodule and use a new shadow build. Without this step qmake
+warns and uses the legacy 19.00 headers and support sources for compatibility.
+The [Windows runtime](Qt7z/Qt7z/windll/License.txt) is 26.06 in both cases.
+The RAR reader builds directly from [vendored source](unrar/UNRAR_VERSION.txt).
+
 ### JPEG XL
 
 The optional `qjxl` plugin reads still and animated `.jxl` files through Qt's
@@ -144,8 +160,10 @@ shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
 the binary SPDX files under `sbom/`. The packaging script compiles the
 application translations into the stage and includes the Qt notices for
 Base, SVG, Image Formats and Translations. It uses the
-MSVC redistributable DLLs from `VCToolsRedistDir` and the x64 7-Zip library
-and license from `Program Files\7-Zip`. The 1.3.0 release uses Qt 6.9.0,
+MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
+`7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
+The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
+The 1.3.0 release uses Qt 6.9.0,
 MSVC 2022, NSIS 3.12 and 7-Zip 26.06.
 
 Start at the repository root and use a clean shadow build for releases.
@@ -159,9 +177,10 @@ Pop-Location
 & .\scripts\package-windows.ps1 -BuildDir build/release-x64
 ```
 
-For local tool installations, pass `-MakeNSIS` with the full path to
-`makensis.exe`, `-RuntimeDir` with the matching x64 `Microsoft.VC*.CRT` folder, and
-`-SevenZipDir` with the folder containing `7z.dll` and `License.txt`.
+Optional overrides include `-MakeNSIS` for the path to `makensis.exe`,
+`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder and
+`-SevenZipDir` for a different `7z.dll` and its `License.txt`. Retest the
+staged archive reader if you supply a different runtime.
 The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.

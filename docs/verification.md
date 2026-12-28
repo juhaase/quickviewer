@@ -4,7 +4,12 @@ Use PowerShell 7.2 or newer in a Qt 6 MSVC x64 developer shell. Check
 `Get-Command qmake.exe, cl.exe, nmake.exe` before building. Use the same
 kit and configuration to build QuickViewer and its tests. Follow the
 [setup instructions](../HowToBuild.md) for the submodules, SDKs and samples.
-The full test run needs the HEIF installer script's `-WithTestImages` option.
+Use PowerShell 7.4 or newer for dependency setup. Run the
+[7-Zip SDK installer](../scripts/install-7zip.ps1) before configuring a
+release build and use the HEIF installer's `-WithTestImages` option.
+The loader suite reads the two bundled p7zip RAR archives in reverse order
+and verifies the two plain text entries by hash. It also checks failed
+opens, handle release and renaming an open temporary CBR on Windows.
 
 ## Clean builds
 

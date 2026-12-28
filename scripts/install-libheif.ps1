@@ -4,7 +4,7 @@ param([switch]$WithTestImages)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $build = Join-Path $PSScriptRoot '../build'
-. "$PSScriptRoot/codec-sdk.ps1"
+. "$PSScriptRoot/dependency-sdk.ps1"
 $sdk = (New-Item -ItemType Directory "$build/deps/libheif-stage-$([guid]::NewGuid())").FullName
 $cache = Join-Path $build 'downloads/heif'
 New-Item -ItemType Directory -Force $cache, "$sdk/bin", "$sdk/licenses" | Out-Null
@@ -38,7 +38,7 @@ Install-HeifLibrary libde265-1.1.3-h18f690b_2 libde265 d6b1d6cfda7f14a3f3a29616a
 Install-HeifLibrary libdav1d7-1.5.5-h7a3f0e1_0 dav1d 51e0bb208b7a2209b74e3169eb28fd3c2ccc7748f9c8e636769f0e509180f23f
 Install-HeifLibrary aom-3.15.3-pl5321h06fc181_0 aom 302f726d93ad4c113a8f7b8d72b5d1bcf1ad3ff10950ee6161b99787025458da
 Install-HeifLibrary libwebp-base-1.6.0-h4d5522a_1 libsharpyuv 4470d98d3178b0d45492eed4808afe421d2e7808352b8d06c2dc29166b75d94d
-Publish-CodecSdk libheif $sdk
+Publish-DependencySdk libheif $sdk
 
 if ($WithTestImages) {
     $samples = New-Item -ItemType Directory -Force "$build/heif-samples"

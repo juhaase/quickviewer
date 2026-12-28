@@ -92,6 +92,10 @@ contains(DEFINES, QV_WITH_LUMINOR) {
 win32 {
     win32-msvc* {
         QMAKE_CXXFLAGS += /wd4819
+        # nmake cannot infer dependencies from the -l options above.
+        QV_LINK_INPUTS = easyexif resizehalf fileloader Qt7z unrar zimg QSVGNative0
+        contains(DEFINES, QV_WITH_LUMINOR): QV_LINK_INPUTS += qluminor
+        for(lib, QV_LINK_INPUTS): PRE_TARGETDEPS += $$LIBDIR/$${lib}.lib
         # more heap area for x86
         equals(TARGET_ARCH, x86) {
             QMAKE_LFLAGS += /LARGEADDRESSAWARE
@@ -100,6 +104,7 @@ win32 {
     LIBS += -luser32 -ladvapi32 -lShlwapi -loleaut32 -lole32 -luuid -lQSVGNative0
 
     # copy official 7z.dll to build/bin/
+    PRE_TARGETDEPS += $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll
     QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll)) $$shell_path($${DESTDIR}) $$escape_expand(\n\t)
     # copy QSVGNative.dll to build/bin/
     QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($${DESTDIR}/../lib/QSVGNative0.dll)) $$shell_path($${DESTDIR})

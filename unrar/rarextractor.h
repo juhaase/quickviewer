@@ -52,6 +52,8 @@ public:
 
     RarExtractor();
     RarExtractor(const QString &arcName);
+    ~RarExtractor();
+    Q_DISABLE_COPY(RarExtractor)
 
     bool open(OpenMode mode, const QString &password);
     void reset();

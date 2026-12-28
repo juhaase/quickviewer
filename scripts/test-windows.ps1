@@ -152,7 +152,8 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
         }
     }
     foreach ($key in (@($run.inputs.Keys) + @($old.inputs.Keys) | Sort-Object -Unique)) {
-        if ($key -match '^(fixtures/|reference/)|\.(exe|dll)$') { continue }
+        # Loader-only samples are hashed for the archive suite and never opened by the viewer.
+        if ($key -match '^(fixtures/|reference/|loader/)|\.(exe|dll)$') { continue }
         if ($run.inputs[$key] -ne $old.inputs[$key]) { throw "Workload differs: $key" }
     }
     $oldQmake = ($old.commands | Where-Object log -eq 'configure-viewer.log').exe
@@ -245,6 +246,9 @@ try {
     }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
+    }
+    foreach ($rar in '7za433_rar.rar', '7za433_rar4.rar') {
+        Add-RunInput "loader/$rar" "$root/Qt7z/Qt7z/p7zip/check/test/$rar"
     }
     $suites = [ordered]@{ fileloadertest = 'qvtest' }
     $optional = [ordered]@{ jpegxl = 'jxl'; heif = 'heif' }
