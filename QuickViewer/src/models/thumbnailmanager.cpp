@@ -9,6 +9,7 @@
 
 #include "thumbnailmanager.h"
 #include "qc_init.h"
+#include "fileloaderdirectory.h"
 #include "volumemanager.h"
 #include "volumemanagerbuilder.h"
 
@@ -446,9 +447,17 @@ FileWorker ThumbnailManager::createFileRecord(QString filename, QString filepath
     result.filepath = filepath;
     result.info.setFile(filepath);
     result.asc = filename_asc;
-    QImageReader reader(filepath);
+    QFile file(filepath);
+    if (!FileLoaderDirectory::openImage(file)) {
+        result.asc = -1;
+        return result;
+    }
+    QImageReader reader(&file);
+    if (!reader.canRead() && file.seek(0))
+        reader.setFormat(result.info.suffix().toLower().toLatin1());
     reader.setAutoTransform(true);
     QImage img = reader.read();
+    file.close();
     if(!img.width()) {
         result.asc = -1;
         return result;
