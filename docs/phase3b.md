@@ -227,3 +227,18 @@ The checks passed through the view and its viewport
 customized keys, Ctrl-click, plain click, repeated release, wheel zoom
 and touch. The captures and all eight profiles matched. Next, separate
 caption formatting from graphical resources.
+
+## Caption formatting
+
+In `brel/runs/20261229T1306536666825Z`, a literal `%1` in a file name
+became the application name, `%Q` repeated the first page in both reading
+directions and hiding the status bar changed the window title inconsistently.
+In `3aa2ae2` the [formatter](../QuickViewer/src/models/imagestring.cpp)
+uses a spread of values. One pass over a string view emits the requested
+fields. The preview needs no graphic items, image allocation or mock page
+manager. The viewer resolves full paths only for formats using `%Q`. The
+window composes its title from the current status or title format.
+
+All four rows and existing preview and rendering checks passed in
+`brel/runs/20261229T1309337569094Z`. The normalized profiles and captures
+matched. Next, check the scene items left after removing preview pages.
