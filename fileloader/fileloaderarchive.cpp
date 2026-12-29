@@ -232,7 +232,7 @@ bool FileLoaderArchive::scan(bool cacheSolid)
     // Each ZIP reader has its own file handle and decompressor. Limit
     // overlapping copies of the central directory on large books.
     if (archive_format(a) == ARCHIVE_FORMAT_ZIP)
-        m_readers.release(3);
+        m_readers.release();
     if (cache && cache->flush()) {
         m_cachePath = cache->fileName();
         cache->close();
