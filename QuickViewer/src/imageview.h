@@ -7,8 +7,8 @@
 #include "volumemanager.h"
 #include "exifdialog.h"
 #include "models/pagemanager.h"
-#include "models/shadermanager.h"
-#include "models/pagecontent.h"
+#include "rendering/shadermanager.h"
+#include "rendering/pagecontent.h"
 
 struct ViewerProfile;
 
