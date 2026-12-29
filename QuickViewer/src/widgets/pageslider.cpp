@@ -2,10 +2,10 @@
 #include <QProxyStyle>
 
 
-class PageStyle : public QProxyStyle {
+class PageStyle final : public QProxyStyle {
 public:
-    PageStyle(QStyle* style) : QProxyStyle(style) {}
-    int styleHint(QStyle::StyleHint hint, const QStyleOption* option = 0, const QWidget* widget = 0, QStyleHintReturn* returnData = 0) const
+    int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget,
+                  QStyleHintReturn *returnData) const override
     {
         if (hint == QStyle::SH_Slider_AbsoluteSetButtons)
             return (Qt::LeftButton | Qt::MiddleButton | Qt::RightButton);
@@ -17,5 +17,8 @@ public:
 PageSlider::PageSlider(QWidget* parent)
     : QSlider(parent)
 {
-    setStyle(new PageStyle(style()));
+    // A proxy takes ownership of its base. Leave the shared application style alone.
+    auto *pageStyle = new PageStyle;
+    pageStyle->setParent(this);
+    setStyle(pageStyle);
 }
