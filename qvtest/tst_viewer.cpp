@@ -1691,7 +1691,7 @@ private slots:
         QVERIFY(QFile::copy(page(2), middle));
         QVERIFY(manager->loadVolume(dir.path()));
         QTRY_COMPARE(center(), pageColor(2));
-        QSignalSpy cleared(manager, &PageManager::pagesNolongerNeeded);
+        QSignalSpy cleared(manager, &PageManager::pagesCleared);
         QVERIFY(QFile::copy(page(1), first));
         QVERIFY(QFile::copy(page(10), last));
         QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 3, 2500);
@@ -2382,7 +2382,10 @@ private slots:
         QVERIFY(dir.mkpath("."));
         QVERIFY(writeBytes(dir.filePath("camera.jpg"), taggedJpeg(orientation)));
         QVERIFY(pages->loadVolume(dir.path()));
-        QCOMPARE(pages->currentPageContent().first().Info.Orientation, orientation);
+        const auto &metadata = pages->currentPageContent().first().exif();
+        QCOMPARE(metadata.Orientation, orientation);
+        QVERIFY(!view->pages()->empty());
+        QCOMPARE(&view->pages()->front().Ic.exif(), &metadata);
         QCoreApplication::processEvents();
         const auto items = view->scene()->items();
         QVERIFY(!items.isEmpty());
@@ -2414,7 +2417,7 @@ private slots:
         QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
         QVERIFY(panel);
         const auto close = qScopeGuard([&] { if (panel) panel->close(); });
-        const auto &info = pages->currentPageContent().first().Info;
+        const auto &info = pages->currentPageContent().first().exif();
         QCOMPARE(info.ImageWidth, 96u);
         QCOMPARE(info.ImageHeight, 64u);
         QCOMPARE(info.Orientation, 3);
@@ -3708,15 +3711,15 @@ private slots:
         display.setPageManager(&pages);
         QImage source(12, 16, QImage::Format_RGB32);
         source.fill(Qt::cyan);
-        display.on_addImage_triggered(ImageContent(source, "second", source.size(), {}, 0), true);
+        display.addImage(ImageContent(source, "second", source.size(), 0), true);
         QPointer<PageContent> saved = &(*display.pages())[0];
         QSignalSpy destroyed(saved, &QObject::destroyed);
-        display.on_addImage_triggered(ImageContent(source, "first", source.size(), {}, 0), false);
+        display.addImage(ImageContent(source, "first", source.size(), 0), false);
         QCOMPARE(display.pages()->size(), 2);
         QCOMPARE(destroyed.count(), 0);
         QCOMPARE(saved.data(), &(*display.pages())[1]);
         QCOMPARE(display.scene()->items().size(), 2);
-        display.on_clearImages_triggered();
+        display.clearImages();
         QCOMPARE(destroyed.count(), 1);
         QVERIFY(!saved);
         QVERIFY(display.scene()->items().isEmpty());

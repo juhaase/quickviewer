@@ -493,7 +493,7 @@ void PageManager::rebuildSpread()
         }
         return page;
     };
-    const auto first = readPage(0);
+    auto first = readPage(0);
     if (first.Path.isEmpty())
         return;
     const auto position = navigation();
@@ -507,27 +507,24 @@ void PageManager::rebuildSpread()
         m_readRetries = 0;
 
     clearPages();
-    addNewPage(first, true);
+    appendPage(std::move(first));
     if (!second.Path.isEmpty() && !(position.wideAlone && second.wideImage()))
-        addNewPage(second, true);
+        appendPage(std::move(second));
     watchPages();
     emit readyForPaint();
 }
 
-void PageManager::addNewPage(ImageContent ic, bool pageNext)
+void PageManager::appendPage(ImageContent page)
 {
-    ic.startAnimation();
-    if(pageNext)
-        m_pages.push_back(ic);
-    else
-        m_pages.push_front(ic);
-    emit pageAdded(ic, pageNext);
+    page.startAnimation();
+    const auto &visible = m_pages.emplaceBack(std::move(page));
+    emit pageAdded(visible);
 }
 
 void PageManager::clearPages()
 {
     m_pages.clear();
-    emit pagesNolongerNeeded();
+    emit pagesCleared();
 }
 
 void PageManager::bookProgress()

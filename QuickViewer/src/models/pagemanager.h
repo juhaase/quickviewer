@@ -45,7 +45,6 @@ public:
     void nextOnlyOnePage();
     void prevOnlyOnePage();
     void reloadCurrentPage();
-    void addNewPage(ImageContent ic, bool pageNext);
     void clearPages();
     QSize viewportSize() const { return m_viewport; }
     void setViewportSize(QSize size) { m_viewport = size; }
@@ -55,7 +54,7 @@ public:
     // Get String
     int currentPageCount() { return m_pages.size(); }
     int currentPage() override { return m_currentPage; }
-    QVector<ImageContent>& currentPageContent() { return m_pages; }
+    const QVector<ImageContent> &currentPageContent() const { return m_pages; }
     QString currentPagePath() override {
         if(!m_fileVolume || m_pages.isEmpty())
             return "";
@@ -85,25 +84,11 @@ public:
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
 
 signals:
-    /**
-     * @brief pagesNolongerNeeded pages is no longer needed. page will be cleared
-     */
-    void pagesNolongerNeeded();
-
+    void pagesCleared();
+    void pageAdded(const ImageContent &page);
     void readyForPaint();
-    /**
-     * @brief pageChanged pages have been changed
-     */
     void pageChanged();
-    /**
-     * @brief volumeChanged the volume has been changed
-     */
     void volumeChanged(QString path);
-    /**
-     * @brief addNewPage add a new page. if it is dual view, 2 times called
-     * @param pageNum
-     */
-    void pageAdded(ImageContent ic, bool pageNext);
 
 public slots:
     void onSlideShowStarted();
@@ -116,6 +101,7 @@ private:
     void moveVolume(Direction direction);
     void updateRendering();
     void rebuildSpread();
+    void appendPage(ImageContent page);
     void leaveVolume();
     int openingIndex(const VolumeLocation &location);
     bool activateVolume(const VolumeLocation &location, bool coverOnly = false);

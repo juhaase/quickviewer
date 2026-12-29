@@ -2,6 +2,7 @@
 
 #include <QSvgRenderer>
 #include "imageformats.h"
+#include "exif.h"
 #include "qzimg.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
@@ -32,7 +33,6 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
     const bool shrink = !options.dontShrink;
     auto format = ImageFormats::pageHint(path);
     for (;;) {
-        easyexif::EXIFInfo info;
         QBuffer buffer(&bytes);
 
         QImageReader reader(&buffer, format);
@@ -76,7 +76,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
                     document->Render();
                 }
             }
-            return ImageContent(std::move(image), path, size, std::move(info), bytes.length());
+            return ImageContent(std::move(image), path, size, bytes.length());
         }
 
         if (reader.supportsAnimation()) {
@@ -117,16 +117,19 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
                 return ic;
         }
 
+        std::shared_ptr<easyexif::EXIFInfo> info;
         if (bytes.startsWith("\xff\xd8")) {
-            if (info.parseFrom(reinterpret_cast<const unsigned char *>(bytes.constData()), bytes.size())
+            info = std::make_shared<easyexif::EXIFInfo>();
+            if (info->parseFrom(reinterpret_cast<const unsigned char *>(bytes.constData()), bytes.size())
                     == PARSE_EXIF_SUCCESS) {
-                if (!info.ImageWidth)
-                    info.ImageWidth = baseSize.width();
-                if (!info.ImageHeight)
-                    info.ImageHeight = baseSize.height();
+                if (!info->ImageWidth)
+                    info->ImageWidth = baseSize.width();
+                if (!info->ImageHeight)
+                    info->ImageHeight = baseSize.height();
             }
         } else if (ImageFormats::hasRawMetadata(path)) {
-            parseExifTextExtents(src, info);
+            info = std::make_shared<easyexif::EXIFInfo>();
+            parseExifTextExtents(src, *info);
         }
         if (transform.testFlag(QImageIOHandler::TransformationRotate90))
             baseSize.transpose();
@@ -137,7 +140,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
             if (src.isNull())
                 return ic;
         }
-        ic = ImageContent(std::move(src), path, baseSize, std::move(info), bytes.length());
+        ic = ImageContent(std::move(src), path, baseSize, bytes.length(), std::move(info));
         if (!viewport.isEmpty())
             ic.resizeToFit(viewport, effect);
         return ic;

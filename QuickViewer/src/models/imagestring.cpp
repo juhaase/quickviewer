@@ -50,14 +50,14 @@ QString ImageString::getFormatUsage()
 
 QString ImageString::formatString(QString fmt)
 {
-    QList<int> pages = m_profile.view.rightToLeft ? QList<int>{1,0} : QList<int>{0,1};
+    const int first = m_profile.view.rightToLeft ? 1 : 0;
     QStringList result;
     int p = 0;
     // The formatting dialog can show a preview before any volume is open.
     std::optional<PageContent> sample;
     if (m_pages->empty()) {
         sample.emplace().Ic = ImageContent(QImage(1000, 1200, QImage::Format_RGB32),
-                                 "page11.jpg", QSize(1000, 1200), easyexif::EXIFInfo(), 1234567);
+                                 "page11.jpg", QSize(1000, 1200), 1234567);
     }
     for (int i = 0; i < fmt.length(); i++) {
         QChar c = fmt.at(i);
@@ -67,7 +67,7 @@ QString ImageString::formatString(QString fmt)
         }
         c = fmt.at(++i);
         const PageContent &page = m_pages->empty() ? *sample
-                : m_pages->at(m_pages->size() == 2 ? pages.at(p) : 0);
+                : m_pages->at(m_pages->size() == 2 ? (p == 0 ? first : 1 - first) : 0);
         switch(c.toLatin1()) {
             // Volume name (only folder/archive name), e.g. 'Sample Book')
         case 'v':

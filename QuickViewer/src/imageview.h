@@ -88,9 +88,8 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 public slots:
-    void on_volumeChanged_triggered(QString path);
-    bool on_addImage_triggered(ImageContent image, bool pageNext);
-    void on_clearImages_triggered();
+    void addImage(ImageContent image, bool append = true);
+    void clearImages();
     void readyForPaint();
 
     // Navigation

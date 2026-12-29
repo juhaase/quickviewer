@@ -1,5 +1,12 @@
 #include "imagecontent.h"
 #include "qzimg.h"
+#include "exif.h"
+
+const easyexif::EXIFInfo &ImageContent::exif() const
+{
+    static const easyexif::EXIFInfo empty;
+    return m_exif ? *m_exif : empty;
+}
 
 void ImageContent::startAnimation()
 {

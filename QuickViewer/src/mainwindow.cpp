@@ -15,6 +15,7 @@
 #include "folderwindow.h"
 #include "renamedialog.h"
 #include "exifdialog.h"
+#include "exif.h"
 #include "qmousesequence.h"
 #include "fileloader.h"
 #include "qinnerframe.h"
@@ -826,7 +827,7 @@ void MainWindow::onActionOpenExif_triggered()
         return;
     }
     const auto &pages = m_pageManager.currentPageContent();
-    if (pages.isEmpty() || !pages.first().Info.ImageWidth) {
+    if (pages.isEmpty() || !pages.first().exif().ImageWidth) {
         ui->actionOpenExif->setChecked(false);
         return;
     }
