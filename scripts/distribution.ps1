@@ -12,6 +12,15 @@ function Get-DistributionInput([string]$Name) {
     return $path
 }
 
+function Assert-FilterSources([string]$Build) {
+    $libs = (Select-String -LiteralPath "$Build/QuickViewer/Makefile" -Encoding utf8 -Pattern '^LIBS\s*=').Line
+    if (!$libs) { throw 'Cannot identify viewer link inputs' }
+    if ($libs -match 'halide_runtime\.lib' -and
+        ($libs -match 'luminor-msvc2015-' -or !(Test-Path -LiteralPath "$Build/lib/Halide.txt" -PathType Leaf))) {
+        throw 'Regenerate the image filters with build-luminor.ps1 and use a clean shadow build before packaging.'
+    }
+}
+
 function Install-DistributionNotices([string]$Stage, [string]$Qt, [string]$NsisVersion) {
     $root = "$PSScriptRoot/.."
     $licenses = "$Stage/licenses"
@@ -68,6 +77,7 @@ function Assert-DistributionNotices([string]$Directory) {
             'qt/src/3rdparty/libjpeg/README.ijg','qt/src/3rdparty/libpng/LICENSE',
             'qt/src/3rdparty/libtiff/COPYRIGHT','qt/src/3rdparty/libwebp/COPYING',
             'libheif/heif-COPYING','libheif/libde265-COPYING','libheif/dav1d-COPYING',
+            'libjxl/AUTHORS','libjxl/PATENTS',
             'libjxl/LICENSE.jpeg-xl','libjxl/LICENSE.skcms','libjxl/LICENSE.brotli','libjxl/LICENSE.highway') {
         if (!(Get-Item -LiteralPath "$Directory/licenses/$relative" -ErrorAction SilentlyContinue).Length) {
             throw "Missing distribution notice for $relative"

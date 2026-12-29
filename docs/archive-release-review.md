@@ -65,6 +65,7 @@ list and old links. Follow [GitHub's release procedure](https://docs.github.com/
 if asset mutability changes. Publish replacements and matching source only
 at an authorized release.
 
+For the replacement use the [source export and rebuild procedure](distribution.md).
 Keep tagged source, build scripts, dependency sources and patches available.
 GitHub's default tag ZIP omits submodule contents. A source link alone does
 not verify completeness. Check the actual download and rebuild it before
