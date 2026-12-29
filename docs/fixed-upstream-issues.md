@@ -25,9 +25,9 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#75](https://github.com/kanryu/quickviewer/issues/75) | Request | Preview individual image channels. |
 | [#78](https://github.com/kanryu/quickviewer/issues/78) | Not reproduced | `archiveCatalog` indexed a solid 7z alongside an unreadable archive, checked the cover and opened the book in the folder pane. No original failing book was supplied. |
 | [#79](https://github.com/kanryu/quickviewer/issues/79) | Not reproduced | `mismatchedExtension` opened GIF, TIFF and PNG files named as JPEG, verified the second animated frame and navigated onward. |
-| [#84](https://github.com/kanryu/quickviewer/issues/84) | Check | Check Spanish Qt widget translations with the Windows package. macOS native menu localization needs a Mac. |
+| [#84](https://github.com/kanryu/quickviewer/issues/84) | Not reproduced | `languageMenu` switches to Spanish and checks the application menu, the standard Qt Cancel button and the switch back to English. Run against SDK and staged catalogs. Native macOS menu localization remains unverified. |
 | [#85](https://github.com/kanryu/quickviewer/issues/85) | Platform | The report attributes transient artifacts to the macOS fullscreen desktop transition. Check resize effects on Windows separately. |
-| [#87](https://github.com/kanryu/quickviewer/issues/87) | Check | Inspect Help’s version destination and the no-script fallback. |
+| [#87](https://github.com/kanryu/quickviewer/issues/87) | Fixed | Help opens the fork’s [plain-text release history](https://raw.githubusercontent.com/juhaase/quickviewer/master/CHANGELOG.md). `versionHelp` captures the destination locally. The old upstream page depended on scripts. |
 | [#89](https://github.com/kanryu/quickviewer/issues/89) | Legacy | The report concerns optional Qt 5 OpenGL and Linux packaging. The Windows build uses Qt 6 widgets and CPU filters. |
 | [#91](https://github.com/kanryu/quickviewer/issues/91) | Request | Support password prompts for encrypted archives. |
 | [#93](https://github.com/kanryu/quickviewer/issues/93) | Request | Random and windowed slideshows. Random playback is already available. |
@@ -38,7 +38,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#98](https://github.com/kanryu/quickviewer/issues/98) | Request | Describe the Lanczos filters in the menu. |
 | [#107](https://github.com/kanryu/quickviewer/issues/107) | Request | A compact full-screen mode for browsing many volumes. |
 | [#108](https://github.com/kanryu/quickviewer/issues/108) | Request | Open file playlists. |
-| [#109](https://github.com/kanryu/quickviewer/issues/109) | Check | Check the Chinese pointer-scroll label, text-translation preference, image adjustment label and wheel modifiers. |
+| [#109](https://github.com/kanryu/quickviewer/issues/109) | Fixed | Correct the Chinese pointer-scroll label and remember the text translation preference, retaining binary translations when no text catalog exists. `chineseZoomLabel`, `missingTextCatalog` and `relaunch:text-translation` cover both labels and the preference. `zoomControls:wheel` zooms both ways with Ctrl and right-button modifiers when pointer scrolling is disabled. |
 | [#112](https://github.com/kanryu/quickviewer/issues/112) | Fixed | Ctrl+Shift+C now copies native path text and a local file URL. `copyDisplayedFile` verifies Unicode, spaces, `%` and `#` in the offscreen clipboard. Archive members copy as text only. |
 | [#115](https://github.com/kanryu/quickviewer/issues/115) | Fixed | `copyDisplayedFile` verifies the same shortcut supplies a usable file URL with escaped reserved characters. Explorer paste on a real desktop remains a manual check. Drag-out is a separate request. |
 | [#120](https://github.com/kanryu/quickviewer/issues/120) | Platform | Linux p7zip API and lib7zip sample build failures. The Windows build uses the 7-Zip DLL. |

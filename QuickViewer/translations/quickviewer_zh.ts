@@ -1667,7 +1667,7 @@
         <location filename="../src/mainwindow.ui" line="1181"/>
         <source>Scroll with mouse cursor on zooming</source>
         <extracomment>Flag to scroll the image with moving the mouse pointer instead of displaying the scroll bar</extracomment>
-        <translation>鼠标滚轮缩放</translation>
+        <translation>缩放时跟随鼠标指针滚动</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1193"/>

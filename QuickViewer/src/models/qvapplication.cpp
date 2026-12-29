@@ -37,6 +37,13 @@ QVApplication::QVApplication(int &argc, char **argv)
 
     m_languageSelector.initialize();
     m_qtbaseLanguageSelector.copyLanguages(m_languageSelector.Languages());
+    // Text translations are optional. A preference for an installed text
+    // file must not disable binary translations for other languages.
+    const QDir translations(getTranslationPath());
+    for (auto &language : m_languageSelector.Languages()) {
+        if (!language.OpenTextEditor && !language.TextFile.isEmpty() && !translations.exists(language.TextFile))
+            language.TextFile.clear();
+    }
     //m_settings->setIniCodec(QTextCodec::codecForName("UTF-8"));
     connect(&m_languageSelector, SIGNAL(languageChanged(QString)), &m_qtbaseLanguageSelector, SLOT(resetTranslator(QString)));
     registDefaultKeyMap();
@@ -88,13 +95,10 @@ QString QVApplication::getUserHomeFilePath(QString subFilePath)
 
 QString QVApplication::getTranslationPath()
 {
-    // ATTENTION:
-    // default 'QLibraryInfo::location(TranslationsPath)' is "[QTDIR]/translations"
-#ifdef _DEBUG
-    return getApplicationFilePath("translations");
-#else
-    return QLibraryInfo::location(QLibraryInfo::TranslationsPath);
-#endif
+    const auto local = getApplicationFilePath("translations");
+    if (QFileInfo::exists(QDir(local).filePath("languages.ini")))
+        return local;
+    return QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 }
 
 QString QVApplication::CatalogDatabasePath()
@@ -513,20 +517,28 @@ void QVApplication::loadSettings()
     // Others
     m_settings->beginGroup("Others");
     m_uiLanguage = m_settings->value("UiLanguage", "").toString();
+    m_languageSelector.setForceUseText(m_settings->value("ForceUseText", m_languageSelector.ForceUseText()).toBool());
     m_confirmDeletePage = m_settings->value("ConfirmDeletePage", true).toBool();
     m_settings->endGroup();
 
     m_settings->beginGroup("Appearance");
-    m_uiTheme = m_settings->value("UiTheme", "Default").toString();
-    //QString themeFilePath = getApplicationFilePath(":/themes/"+m_uiTheme+".qss"); //Local files
-    QString themeFilePath(":/themes/"+m_uiTheme+".qss"); // Resource files
-    QFile File(themeFilePath);
-    File.open(QFile::ReadOnly);
-    QString styleSheet = QString(File.readAll());
-    QApplication::setStyleSheet(styleSheet);
+    setUiTheme(m_settings->value("UiTheme", "Default").toString());
     m_settings->endGroup();
 
     m_bookshelfManager = new BookProgressManager(this);
+}
+
+void QVApplication::setUiTheme(QString name)
+{
+    QFile file(":/themes/" + name + ".qss");
+    if (!file.open(QFile::ReadOnly)) {
+        name = "Default";
+        file.setFileName(":/themes/Default.qss");
+        if (!file.open(QFile::ReadOnly))
+            return;
+    }
+    m_uiTheme = name;
+    setStyleSheet(QString::fromUtf8(file.readAll()));
 }
 
 void QVApplication::saveSettings()
@@ -679,6 +691,7 @@ void QVApplication::saveSettings()
 
     m_settings->beginGroup("Others");
     m_settings->setValue("UiLanguage", m_uiLanguage);
+    m_settings->setValue("ForceUseText", m_languageSelector.ForceUseText());
     m_settings->setValue("ConfirmDeletePage", m_confirmDeletePage);
     m_settings->endGroup();
 
