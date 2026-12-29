@@ -2,6 +2,7 @@
 
 #include "qzimg.h"
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <vector>

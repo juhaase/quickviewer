@@ -84,7 +84,7 @@ void filter(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *d
                 int64_t weight = channels[3];
                 if constexpr (alpha) {
                     const auto t = _mm_add_epi64(_mm256_castsi256_si128(total64), _mm256_extracti128_si256(total64, 1));
-                    weight = _mm_cvtsi128_si64(_mm_add_epi64(t, _mm_srli_si128(t, 8)));
+                    _mm_storel_epi64(reinterpret_cast<__m128i *>(&weight), _mm_add_epi64(t, _mm_srli_si128(t, 8)));
                 }
                 const int64_t bias = alpha ? weight * 32768 : 0;
                 out[x] = ewaPixel<alpha>(channels[2] + bias, channels[1] + bias, channels[0] + bias,
