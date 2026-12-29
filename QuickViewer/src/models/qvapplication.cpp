@@ -525,7 +525,7 @@ void QVApplication::loadSettings()
     setUiTheme(m_settings->value("UiTheme", "Default").toString());
     m_settings->endGroup();
 
-    m_bookshelfManager = new BookProgressManager(this);
+    m_bookshelfManager = new BookProgressManager(this, getFilePathOfApplicationSetting(PROGRESS_INI));
 }
 
 void QVApplication::setUiTheme(QString name)

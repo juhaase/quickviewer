@@ -1192,7 +1192,7 @@ private slots:
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(5));
         qApp->bookshelfManager()->save();
-        const auto loaded = BookProgressManager::initializeAsync();
+        const auto loaded = BookProgressManager::load(root() + "/progress.ini");
         const auto key = QFileInfo(page(5)).absolutePath();
         QVERIFY(loaded.contains(key));
         QCOMPARE(loaded.value(key).Current, 5);
@@ -1208,6 +1208,19 @@ private slots:
         QVERIFY(QThreadPool::globalInstance()->waitForDone(3000));
     }
 
+    void isolatedProgress()
+    {
+        const auto path = root() + "/alternate.ini";
+        const auto key = root() + "/alternate";
+        BookProgressManager progress(nullptr, path);
+        progress.insert(key, {"Alternate", key, "01.png", 4, 1, false});
+        progress.save();
+        BookProgressManager reopened(nullptr, path);
+        QVERIFY(reopened.contains(key));
+        QCOMPARE(reopened.at(key).Current, 1);
+        QVERIFY(!qApp->bookshelfManager()->contains(key));
+    }
+
     void progressAtStartup()
     {
         const auto key = QFileInfo(page(5)).absolutePath();
@@ -1217,7 +1230,7 @@ private slots:
         books->save();
 
         // The first window can open a volume before the event loop starts.
-        BookProgressManager reopened(qApp);
+        BookProgressManager reopened(qApp, root() + "/progress.ini");
         QVERIFY(reopened.contains(key));
         QCOMPARE(reopened.at(key).Current, 5);
         saved.Current = 6;
@@ -1242,7 +1255,7 @@ private slots:
         settings.setValue("Valid/Pages", 5);
         settings.setValue("Valid/Current", 1);
         settings.sync();
-        const auto loaded = BookProgressManager::initializeAsync();
+        const auto loaded = BookProgressManager::load(root() + "/progress.ini");
         QVERIFY(loaded.contains("later"));
         QVERIFY(!loaded.contains("empty"));
         QCOMPARE(loaded.value("later").Current, 1);
@@ -1275,13 +1288,13 @@ private slots:
         settings.setValue("Volume_9999/Current", 1);
         settings.sync();
         const auto restore = qScopeGuard([&] { settings.remove("Volume_9999"); });
-        BookProgressManager reopened(qApp);
+        BookProgressManager reopened(qApp, root() + "/progress.ini");
         auto book = reopened.at(key);
         QCOMPARE(book.Current, 1);
         book.Current = 3;
         reopened.insert(key, book);
         reopened.save();
-        QCOMPARE(BookProgressManager::initializeAsync().value(key).Current, 3);
+        QCOMPARE(BookProgressManager::load(root() + "/progress.ini").value(key).Current, 3);
     }
 
     void cachedSortOrder()

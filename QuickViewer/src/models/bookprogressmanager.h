@@ -32,10 +32,10 @@ class BookProgressManager : QObject
 public:
     typedef QMap<QString, BookProgress> BookProgressMap;
 
-    BookProgressManager(QObject* parent);
+    BookProgressManager(QObject *parent, const QString &path);
     void save();
 
-    static BookProgressMap initializeAsync();
+    static BookProgressMap load(const QString &path);
 
     bool contains(const QString &path) { return books().contains(path); }
     BookProgress at(const QString &path) { return books().value(path); }
@@ -43,6 +43,7 @@ public:
 
 private:
     BookProgressMap &books();
+    const QString m_path;
     BookProgressMap m_books;
     QFuture<BookProgressMap> m_initial;
 };
