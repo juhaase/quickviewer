@@ -601,6 +601,11 @@ and throughput fell to 140.7 covers/s. With ten runs the p95 for a
 single observation per run is the maximum. The small differences in
 decode times are within the observed variation.
 
+**Phase 2 clarification.** The historical “First cover” row above measured
+the first progress text. It could be emitted for the parent directory
+before a cover was ready. The [updated measurement procedure](verification.md#measurement-protocol)
+reports it separately from the first decoded thumbnail.
+
 The [Qt-only comparison](#qt-validation) used one executable with the
 original kit and the new kit. See
 `qt6121/runs/20261228T1903372404064Z-same-driver-quiet`. After the first

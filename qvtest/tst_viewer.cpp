@@ -961,7 +961,6 @@ private slots:
         clock.start();
         auto *watcher = manager->idleCatalogWatcher();
         QVERIFY(watcher);
-        // The manager reports progress from the collector once a cover is ready.
         QTimer poll;
         poll.setInterval(1);
         double last = 0, longest = 0;
@@ -971,8 +970,8 @@ private slots:
             last = elapsed;
         });
         connect(watcher, &QFutureWatcherBase::progressTextChanged, &poll, [&] {
-            if (!measurements.contains("firstCoverMs"))
-                measurements["firstCoverMs"] = clock.nsecsElapsed() / 1e6;
+            if (!measurements.contains("firstProgressMs"))
+                measurements["firstProgressMs"] = clock.nsecsElapsed() / 1e6;
         });
         poll.start();
         QSignalSpy finished(watcher, &QFutureWatcherBase::finished);
@@ -995,11 +994,16 @@ private slots:
             QVERIFY2(ok, qPrintable(volume.path));
             const auto cover = QImage::fromData(volume.thumbnail);
             QVERIFY(!cover.isNull());
+            if (seen.isEmpty())
+                measurements["firstThumbnailMs"] = clock.nsecsElapsed() / 1e6;
+            QCOMPARE(volume.catalog_id, catalog.id);
             const auto color = cover.pixelColor(cover.rect().center());
             QVERIFY(qAbs(color.red() - pageColor(index).red()) <= 3);
             seen.insert(index);
         }
         QCOMPARE(seen.size(), books);
+        QVERIFY2(measurements["firstThumbnailMs"].toDouble(-1) >= elapsed,
+                 "A usable cover must come from the completed catalog");
         measurements["catalogMs"] = elapsed;
         measurements["catalogEventGapMs"] = qMax(longest, elapsed - last);
         measurements["covers"] = seen.size();
