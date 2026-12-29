@@ -63,13 +63,8 @@ public:
      * @return all archive files with in the instance
      */
     virtual QStringList subArchives()=0;
-    /**
-     * @brief getFile get a file specified by filename
-     * @param filename
-     * @param mutex if the method needs to lock resource, must be use the mutex
-     * @return file binary data
-     */
-    virtual QByteArray getFile(QString filename, QMutex& mutex)=0;
+    // Each loader controls how many concurrent page reads it can serve.
+    virtual QByteArray getFile(QString filename) = 0;
 
     virtual quint64 getFileSize(QString filename);
     static QDateTime fromFileTime(quint64 ticks);

@@ -229,6 +229,10 @@ bool FileLoaderArchive::scan(bool cacheSolid)
         }
         addEntry(name, entry);
     }
+    // Each ZIP reader has its own file handle and decompressor. Limit
+    // overlapping copies of the central directory on large books.
+    if (archive_format(a) == ARCHIVE_FORMAT_ZIP)
+        m_readers.release(3);
     if (cache && cache->flush()) {
         m_cachePath = cache->fileName();
         cache->close();
@@ -259,7 +263,7 @@ bool FileLoaderArchive::scanSolidRar()
     return ar_at_eof(book);
 }
 
-QByteArray FileLoaderArchive::getFile(QString name, QMutex &mutex)
+QByteArray FileLoaderArchive::getFile(QString name)
 {
     const auto it = m_entries.constFind(name);
     if (it == m_entries.cend() || !ImageFormats::isImage(name) || it->size <= 0
@@ -273,7 +277,8 @@ QByteArray FileLoaderArchive::getFile(QString name, QMutex &mutex)
         return bytes.size() == it->size ? bytes : QByteArray();
     }
 
-    QMutexLocker lock(&mutex);
+    m_readers.acquire();
+    const QSemaphoreReleaser release(m_readers);
     QByteArray bytes;
     if (m_solidRar) {
         SolidRar reader(m_path);

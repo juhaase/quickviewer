@@ -138,8 +138,7 @@ void ViewerTest::decode()
     clock.start();
     FileLoaderArchive archive(nullptr, qEnvironmentVariable("QV_TEST_ZIP"));
     QCOMPARE(archive.contents().size(), 1);
-    QMutex mutex;
-    const auto member = archive.getFile(archive.contents().first(), mutex);
+    const auto member = archive.getFile(archive.contents().first());
     measure("archive/test.bmp", member, clock.nsecsElapsed() / 1e6);
     measurements["decode"] = rows;
 }

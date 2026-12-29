@@ -73,8 +73,7 @@ private Q_SLOTS:
         QCOMPARE(snapshot.directories.size(), 3);
         QVERIFY(snapshot.directories.contains(dir.filePath("sub/empty")));
         QVERIFY(QFile::remove(dir.filePath("1.png")));
-        QMutex mutex;
-        QVERIFY(folder.getFile("1.png", mutex).isEmpty());
+        QVERIFY(folder.getFile("1.png").isEmpty());
         QVERIFY(!FileLoaderDirectory::currentVersion(dir.filePath("1.png")));
         QVERIFY(FileLoaderDirectory::scan(dir.path(), false).images.isEmpty());
         QVERIFY(QFile::remove(dir.filePath("notes.txt")));
@@ -151,13 +150,12 @@ private Q_SLOTS:
             QSKIP("Use scripts/test-windows.ps1 for the extended archive corpus");
         const auto path = fixtures.filePath(file);
         QVERIFY(QFile::exists(path));
-        QMutex mutex;
         QVERIFY(IFileLoader::isArchiveFile(path));
         FileLoaderArchive loader(nullptr, path, true);
         const auto pages = loader.contents();
         if (file.contains(".encrypted")) {
             for (const auto &page : pages)
-                QVERIFY(loader.getFile(page, mutex).isEmpty());
+                QVERIFY(loader.getFile(page).isEmpty());
             return;
         }
         QVERIFY(loader.isValid());
@@ -168,10 +166,10 @@ private Q_SLOTS:
         }
         if (file.startsWith("pages.")) {
             QCOMPARE(pages.size(), 12);
-            const auto first = loader.getFile(pages.first(), mutex);
+            const auto first = loader.getFile(pages.first());
             QVERIFY(!QImage::fromData(first).isNull());
-            QVERIFY(!QImage::fromData(loader.getFile(pages.last(), mutex)).isNull());
-            QCOMPARE(loader.getFile(pages.first(), mutex), first);
+            QVERIFY(!QImage::fromData(loader.getFile(pages.last())).isNull());
+            QCOMPARE(loader.getFile(pages.first()), first);
             return;
         }
         QCOMPARE(pages.size(), 1);
@@ -180,7 +178,7 @@ private Q_SLOTS:
         QFile original(fixtures.filePath("test.jpg"));
         QVERIFY(original.open(QIODevice::ReadOnly));
         const auto jpeg = original.readAll();
-        const auto bytes = loader.getFile(page, mutex);
+        const auto bytes = loader.getFile(page);
         QCOMPARE(bytes.size(), jpeg.size());
         QCOMPARE(bytes, jpeg);
         const auto decoded = QImage::fromData(bytes);
@@ -191,8 +189,8 @@ private Q_SLOTS:
         if (file.startsWith("image.tar"))
             QCOMPARE(loader.getFileModified(page).toUTC(),
                      QDateTime(QDate(2020, 6, 11), QTime(12, 0), QTimeZone::UTC));
-        QVERIFY(loader.getFile("missing.jpg", mutex).isEmpty());
-        QCOMPARE(loader.getFile(page, mutex), jpeg);
+        QVERIFY(loader.getFile("missing.jpg").isEmpty());
+        QCOMPARE(loader.getFile(page), jpeg);
     }
 
     void cachePolicy()
@@ -210,15 +208,14 @@ private Q_SLOTS:
         const auto pages = cached.contents();
         QCOMPARE(pages, uncached.contents());
         QCOMPARE(pages.size(), 12);
-        QMutex mutex;
         for (const int index : {11, 0, 7, 1, 8, 3, 11}) {
-            const auto bytes = cached.getFile(pages[index], mutex);
+            const auto bytes = cached.getFile(pages[index]);
             QVERIFY(!bytes.isEmpty());
-            QCOMPARE(bytes, uncached.getFile(pages[index], mutex));
+            QCOMPARE(bytes, uncached.getFile(pages[index]));
         }
         QVERIFY(QFile::remove(path));
-        QVERIFY(uncached.getFile(pages.first(), mutex).isEmpty());
-        QVERIFY(!cached.getFile(pages.first(), mutex).isEmpty());
+        QVERIFY(uncached.getFile(pages.first()).isEmpty());
+        QVERIFY(!cached.getFile(pages.first()).isEmpty());
     }
 
     void archiveExtensions()
@@ -255,8 +252,7 @@ private Q_SLOTS:
         file.close();
         FileLoaderArchive archive(nullptr, file.fileName());
         QCOMPARE(archive.contents(), QStringList{"a.bmp"});
-        QMutex mutex;
-        QCOMPARE(archive.getFile("a.bmp", mutex), QByteArray("latest"));
+        QCOMPARE(archive.getFile("a.bmp"), QByteArray("latest"));
         QCOMPARE(archive.getFileSize("a.bmp"), 6);
     }
 
@@ -353,9 +349,8 @@ void FileLoaderTest::solidArchive()
 
     FileLoaderArchive seven(nullptr, file.fileName(), true);
     QCOMPARE(seven.contents(), QStringList({"a.bmp", "c.bmp"}));
-    QMutex mutex;
-    QCOMPARE(seven.getFile("c.bmp", mutex), QByteArray("second image"));
-    QCOMPARE(seven.getFile("a.bmp", mutex), QByteArray("first image"));
+    QCOMPARE(seven.getFile("c.bmp"), QByteArray("second image"));
+    QCOMPARE(seven.getFile("a.bmp"), QByteArray("first image"));
 }
 
 void FileLoaderTest::zip_data()
@@ -390,8 +385,7 @@ void FileLoaderTest::zip()
 #endif
     QCOMPARE(QDir::fromNativeSeparators(files[0]), folder + "/test.bmp");
 
-    QMutex mutex;
-    const QByteArray bytes = seven.getFile(files[0], mutex);
+    const QByteArray bytes = seven.getFile(files[0]);
     QCOMPARE(bytes.size(), 1080054);
     QCOMPARE(QImage::fromData(bytes, "bmp").width(), 600);
 }
