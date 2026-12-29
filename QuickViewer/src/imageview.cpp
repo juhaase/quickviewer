@@ -13,7 +13,7 @@ ImageView::ImageView(QWidget *parent)
     , m_hoverState(Qt::AnchorHorizontalCenter)
     , m_loupeCursor(QCursor(QPixmap(":/icons/loupe_cursor"), 20, 23))
     , m_pageManager(nullptr)
-    , m_effectManager(this)
+    , m_effectManager(this, m_profile.shader)
     , m_slideshowTimer(nullptr)
     , m_loupeFactor(3.0)
     , m_isMouseDown(false)
@@ -46,12 +46,12 @@ void ImageView::setPageManager(PageManager *manager)
 {
     m_pageManager = manager;
     manager->setViewportSize(viewport()->size());
-    connect(manager, SIGNAL(pagesNolongerNeeded()), this, SLOT(on_clearImages_triggered()));
-    connect(manager, SIGNAL(readyForPaint()), this, SLOT(readyForPaint()));
-    connect(manager, SIGNAL(volumeChanged(QString)), this, SLOT(on_volumeChanged_triggered(QString)));
-    connect(manager, SIGNAL(pageAdded(ImageContent, bool)), this, SLOT(on_addImage_triggered(ImageContent, bool)));
-    connect(this, SIGNAL(slideShowStarted()), manager, SLOT(onSlideShowStarted()));
-    connect(this, SIGNAL(slideShowStopped()), manager, SLOT(onSlideShowStopped()));
+    connect(manager, &PageManager::pagesCleared, this, &ImageView::clearImages);
+    connect(manager, &PageManager::readyForPaint, this, &ImageView::readyForPaint);
+    connect(manager, &PageManager::volumeChanged, this, [this] { m_pageRotations.clear(); });
+    connect(manager, &PageManager::pageAdded, this, [this](const ImageContent &image) { addImage(image); });
+    connect(this, &ImageView::slideShowStarted, manager, &PageManager::onSlideShowStarted);
+    connect(this, &ImageView::slideShowStopped, manager, &PageManager::onSlideShowStopped);
 }
 
 void ImageView::toggleSlideShow()
@@ -89,26 +89,20 @@ void ImageView::resetBackgroundColor()
 }
 
 
-void ImageView::on_volumeChanged_triggered(QString )
+void ImageView::addImage(ImageContent image, bool append)
 {
-    m_pageRotations.clear();
-}
-
-bool ImageView::on_addImage_triggered(ImageContent ic, bool pageNext)
-{
-    if(m_pageManager == nullptr) return false;
+    if (!m_pageManager)
+        return;
     m_ptLeftTop.reset();
-    QGraphicsScene *s = scene();
-    auto &page = pageNext ? m_pages.emplace_back(this, s, std::move(ic))
-                          : m_pages.emplace_front(this, s, std::move(ic));
+    auto &page = append ? m_pages.emplace_back(scene(), std::move(image), m_profile.view.splitWide)
+                        : m_pages.emplace_front(scene(), std::move(image), m_profile.view.splitWide);
     if (m_pageBacking && page.part == PageLayout::FirstHalf)
         page.part = PageLayout::SecondHalf;
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
-    return page.Ic.Image.width() > page.Ic.Image.height();
 }
 
-void ImageView::on_clearImages_triggered()
+void ImageView::clearImages()
 {
     m_pages.clear();
 }
@@ -129,7 +123,8 @@ void ImageView::readyForPaint()
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
-            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path));
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path),
+                                                     m_profile.shader.effect, m_retouchParams);
             page.Text = m_profile.window.fullscreenSignage && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
             page.resetSignage(viewport()->rect(), position.align);
             m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());

@@ -1,6 +1,7 @@
 #include <QLocale>
 
 #include "exifdialog.h"
+#include "exif.h"
 #include "ui_exifdialog.h"
 #include "qv_init.h"
 
@@ -120,7 +121,7 @@ QString ExifDialog::generateOrientation(unsigned short orient)
 
 void ExifDialog::setExif(const ImageContent& content)
 {
-    const easyexif::EXIFInfo& info = content.Info;
+    const auto &info = content.exif();
     ui->btnClipboard->setEnabled(info.ImageWidth != 0);
     if(!info.ImageWidth) {
         m_exif.clear();

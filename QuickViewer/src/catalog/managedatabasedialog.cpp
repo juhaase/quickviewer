@@ -4,6 +4,7 @@
 #include "databasesettingdialog.h"
 #include "ui_cataloglist.h"
 #include "qc_init.h"
+#include "qvapplication.h"
 
 ManageDatabaseDialog::ManageDatabaseDialog(QWidget* parent)
     : QDialog(parent)
@@ -246,7 +247,7 @@ void ManageDatabaseDialog::onCancelButton_clicked()
     connect(m_catalogWatcher, &QFutureWatcherBase::progressRangeChanged, ui->progressBar, &QProgressBar::setRange);
     connect(m_catalogWatcher, &QFutureWatcherBase::progressValueChanged, ui->progressBar, &QProgressBar::setValue);
     connect(m_catalogWatcher, &QFutureWatcherBase::progressTextChanged, ui->volumeNameLabel, &QLabel::setText);
-    m_thumbManager->createCatalogAsync(m_makeCatalogs);
+    m_thumbManager->createCatalogAsync(m_makeCatalogs, VolumeOptions(qApp->profile()));
     progressButtonStates();
 }
 

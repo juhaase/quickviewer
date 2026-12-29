@@ -84,8 +84,8 @@ struct ViewerProfile
         bool dontShrink = false;
         bool fastDct = true;
         QString svg = QStringLiteral("imageformat");
-        bool extractSolid = true;
 
+        bool operator==(const Decode &) const = default;
         void setSvg(const QString &method)
         {
             svg = method == "qsvg" ? QStringLiteral("qtsvg") : method;
@@ -101,6 +101,7 @@ struct ViewerProfile
     struct Files {
         qvEnums::ImageSortBy order = qvEnums::SortByFileName;
         bool recursive = false;
+        bool extractSolid = true;
         bool reopenLast = false;
         QString lastPath;
         QString lastFolder;

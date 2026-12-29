@@ -1,11 +1,10 @@
 #include <QGraphicsPixmapItem>
 #include "shadermanager.h"
-#include "qvapplication.h"
 
 #ifndef QV_WITHOUT_OPENGL
 #include <QtOpenGL>
 #include <QtOpenGL/private/qgraphicsshadereffect_p.h>
-#include "pagecontent.h"
+#include "imagecontent.h"
 
 class LanczosShaderEffect : public QGraphicsShaderEffect
 {
@@ -88,24 +87,20 @@ void LanczosShaderEffect::createOffsets(int count, float width, Qt::Orientation 
 #endif
 
 
-//////////////////////////////////////////////////////
-/// \brief ImageEffectManager::ImageEffectManager
-/// \param parent
-ShaderManager::ShaderManager(QObject *parent)
+ShaderManager::ShaderManager(QObject *parent, const ViewerProfile::Shader &settings)
     : QObject(parent)
-    , m_oldEffect(qvEnums::Bilinear)
-    , pageCnt(0)
+    , m_settings(settings)
 {
 #ifndef QV_WITHOUT_OPENGL
-    loadShader(m_bicubic, qApp->getApplicationFilePath(qApp->profile().shader.bicubicPath));
-    loadShader(m_lanczos, qApp->getApplicationFilePath(qApp->profile().shader.lanczosPath));
+    loadShader(m_bicubic, settings.bicubicPath);
+    loadShader(m_lanczos, settings.lanczosPath);
 #endif
 }
 
 void ShaderManager::loadShader(QByteArray& target, QString path)
 {
     if(!QDir::isAbsolutePath(path)) {
-        path = QString("%1/%2").arg(qApp->applicationDirPath()).arg(path);
+        path = QString("%1/%2").arg(QCoreApplication::applicationDirPath()).arg(path);
     }
     QFile file(path);
     if(file.open(QIODevice::ReadOnly | QIODevice::Text)){
@@ -121,8 +116,7 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
 {
     if(!item)
         return;
-    static QSize lastSize;
-    qvEnums::ShaderEffect effect = qApp->profile().shader.effect;
+    const auto effect = m_settings.effect;
     switch(effect) {
     default: break;
     case qvEnums::CpuBicubic:
@@ -213,12 +207,10 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
         break;
 #endif
     }
-    pageCnt++;
 }
 
 void ShaderManager::prepareFinished()
 {
-    pageCnt=0;
-    m_oldEffect = qApp->profile().shader.effect;
+    m_oldEffect = m_settings.effect;
 }
 

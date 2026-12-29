@@ -88,7 +88,7 @@ void visitFields(auto &p, auto field)
     field("File/ProhibitMultipleRunning", p.ui.singleInstance);
     field("File/LastViewPath", p.files.lastPath);
     field("File/DontSavingHistory", p.files.disableHistory);
-    field("File/ExtractSolidArchiveToTemporaryDir", p.decode.extractSolid);
+    field("File/ExtractSolidArchiveToTemporaryDir", p.files.extractSolid);
     field("File/LastOpenedFolderPath", p.files.lastFolder);
 
     field("Folder/HomeFolderPath", p.folder.home);

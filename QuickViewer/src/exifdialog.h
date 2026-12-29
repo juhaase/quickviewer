@@ -2,8 +2,7 @@
 #define EXIFDIALOG_H
 
 #include <QDialog>
-#include "exif.h"
-#include "pagecontent.h"
+#include "imagecontent.h"
 
 namespace Ui {
 class ExifDialog;

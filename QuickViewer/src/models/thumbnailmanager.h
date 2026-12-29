@@ -93,7 +93,7 @@ public:
     {
         return m_catalogWatcher.isRunning() ? nullptr : &m_catalogWatcher;
     }
-    QFutureWatcher<QList<CatalogRecord>>* createCatalogAsync(QList<CatalogRecord> newers);
+    QFutureWatcher<QList<CatalogRecord>>* createCatalogAsync(QList<CatalogRecord> newers, VolumeOptions options);
     void cancelCreateCatalogAsync();
 
     bool deleteCatalog(int id);

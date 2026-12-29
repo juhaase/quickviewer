@@ -121,6 +121,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
         leaveVolume();
         m_volumes.insert(location.root, opening->future());
         m_fileVolume = newer;
+        updateRendering();
         m_currentPage = std::max(0, newer->indexOf(location.member));
         if (resort)
             newer->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
@@ -128,9 +129,10 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
         scheduleRefresh();
         // Views must size their per-page state before the first paint.
         emit volumeChanged(newer->volumePath());
-        reloadCurrentPage();
+        rebuildSpread();
+        emit pageChanged();
     });
-    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root),
+    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
                                           member = location.member, viewport = m_viewport] {
         return builder.buildForAssoc(member, viewport);
     }));
@@ -326,6 +328,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
         emit volumeChanged(volumePath());
     const int index = m_fileVolume->indexOf(selected);
     m_currentPage = index < 0 ? qMin(m_currentPage, size() - 1) : index;
+    updateRendering();
     m_fileVolume->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
     if (keepFrame)
         watchPages();
@@ -342,7 +345,7 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
     const auto &subfilename = location.member;
     const bool cached = m_volumes.contains(pathbase);
     if (!cached) {
-        VolumeManagerBuilder builder(pathbase);
+        VolumeManagerBuilder builder(pathbase, VolumeOptions(m_profile));
         if (!immediate) {
             m_volumes.insert(pathbase, QtConcurrent::run([builder, onlyCover] {
                 return builder.buildAsync(onlyCover);
@@ -396,6 +399,7 @@ bool PageManager::prevPage()
     const auto position = navigation();
     if (!position.canRetreat())
         return false;
+    updateRendering();
     int previous = position.first - 1;
     if (position.canPairAt(previous - 1)
         && (!position.wideAlone || (!m_fileVolume->getIndexedImageContent(previous).wideImage()
@@ -423,6 +427,7 @@ bool PageManager::selectPage(int index, Prefetch mode)
     const bool navigating = !m_pages.isEmpty();
     m_direction = index < m_currentPage ? Backward : Forward;
     m_currentPage = index;
+    updateRendering();
     m_fileVolume->prefetch(index, mode, m_viewport);
     rebuildSpread();
     if (navigating)
@@ -453,8 +458,15 @@ void PageManager::prevOnlyOnePage()
         selectPage(position.first - 1, Prefetch::Backward);
 }
 
+void PageManager::updateRendering()
+{
+    if (m_fileVolume)
+        m_fileVolume->setRendering(m_profile.decode, m_profile.shader.effect);
+}
+
 void PageManager::reloadCurrentPage()
 {
+    updateRendering();
     rebuildSpread();
     emit pageChanged();
 }
@@ -481,7 +493,7 @@ void PageManager::rebuildSpread()
         }
         return page;
     };
-    const auto first = readPage(0);
+    auto first = readPage(0);
     if (first.Path.isEmpty())
         return;
     const auto position = navigation();
@@ -495,27 +507,24 @@ void PageManager::rebuildSpread()
         m_readRetries = 0;
 
     clearPages();
-    addNewPage(first, true);
+    appendPage(std::move(first));
     if (!second.Path.isEmpty() && !(position.wideAlone && second.wideImage()))
-        addNewPage(second, true);
+        appendPage(std::move(second));
     watchPages();
     emit readyForPaint();
 }
 
-void PageManager::addNewPage(ImageContent ic, bool pageNext)
+void PageManager::appendPage(ImageContent page)
 {
-    ic.initialize();
-    if(pageNext)
-        m_pages.push_back(ic);
-    else
-        m_pages.push_front(ic);
-    emit pageAdded(ic, pageNext);
+    page.startAnimation();
+    const auto &visible = m_pages.emplaceBack(std::move(page));
+    emit pageAdded(visible);
 }
 
 void PageManager::clearPages()
 {
     m_pages.clear();
-    emit pagesNolongerNeeded();
+    emit pagesCleared();
 }
 
 void PageManager::bookProgress()

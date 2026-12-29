@@ -5,11 +5,8 @@
 #include <QtWidgets>
 #include <deque>
 
-#include "exif.h"
-#include "qvmovie.h"
+#include "imagecontent.h"
 #include "pagelayout.h"
-
-class ImageView;
 
 struct ImageRetouch
 {
@@ -21,58 +18,7 @@ struct ImageRetouch
     constexpr bool isDefault() const { return *this == ImageRetouch{}; }
 };
 
-/**
- * @brief The ImageContent struct
- * actual Image data and metadata
- */
-struct ImageContent
-{
-public:
-    /**
-     * @brief Image is a pixmap of the image for viewing
-     */
-    QImage Image;
-    /**
-     * @brief ResizedImage is resized to actual view size from Image
-     */
-    QImage ResizedImage;
-    /**
-     * @brief Movie will be initialized when imageReader.supportsAnimation() == true
-     */
-    QvMovie Movie;
-    /**
-     * @brief BaseSize is original size of the image
-     */
-    QSize BaseSize;
-    /**
-     * @brief ImportSize is actual size of image for viewing
-     */
-    QSize ImportSize;
-    /**
-     * @brief Path is path of the image
-     */
-    QString Path;
-    /**
-     * @brief Info is Exif Information of the image(JPEG only)
-     */
-    easyexif::EXIFInfo Info;
-
-    size_t FileLength;
-    qvEnums::ShaderEffect ResizeMode;
-
-    ImageContent():FileLength(0),ResizeMode(qvEnums::Bilinear){}
-    ImageContent(QString path, size_t length):Path(path),FileLength(length),ResizeMode(qvEnums::Bilinear){}
-    ImageContent(QImage image, QString path, QSize size, easyexif::EXIFInfo info, size_t length)
-        : Image(image), BaseSize(size), ImportSize(image.size()), Path(path), Info(info), FileLength(length),ResizeMode(qvEnums::Bilinear) {}
-    bool wideImage() const {return BaseSize.width() > BaseSize.height(); }
-    void initialize();
-    void resizeToFit(QSize viewport, qvEnums::ShaderEffect effect);
-};
-
-/**
- * @brief PageContent
- * contains the informations of a Page
- */
+// A displayed page owns its scene items and tracks pending presentation work.
 class PageContent : public QObject
 {
     Q_OBJECT
@@ -84,30 +30,30 @@ public:
     PageLayout::Part part = PageLayout::Whole;
 
     PageContent() = default;
-    PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image);
+    PageContent(QGraphicsScene *scene, ImageContent image, bool splitWide = false);
     ~PageContent() override;
 
-    PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation);
+    PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation,
+                                        qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
     void resetSignage(QRect viewport, PageLayout::Alignment align);
 signals:
     void resizeFinished();
 
 private:
-    void applyResize(int rotation, QRect full, bool loupe);
+    void applyResize(int rotation, QRect full, qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
     QSize m_target;
     qint64 m_source = 0;
     qint64 m_displayed = 0;
     bool m_pending = false;
     bool m_resizeFailed = false;
     bool initialized = false;
-    ImageView *m_imageView = nullptr;
     QGraphicsScene *Scene = nullptr;
     QGraphicsTextItem *GText = nullptr;
     QGraphicsRectItem *GTextSurface = nullptr;
     QFutureWatcher<QImage> generateWatcher;
     QImage m_retouched;
     ImageRetouch m_retouchParams;
-    QImage &applyRetouched();
+    const QImage &applyRetouched(const ImageRetouch &params);
     void checkInitialize();
 };
 

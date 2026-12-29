@@ -12,7 +12,7 @@
 #include "fileloaderdirectory.h"
 #include "futurecache.h"
 #include "volumelocation.h"
-#include "pagecontent.h"
+#include "imagedecoder.h"
 #include "qvimagemetadata.h"
 
 // Captured before starting a volume or catalog job. Directory reads and
@@ -23,13 +23,12 @@ struct VolumeOptions
     bool recursive;
     bool extractSolid;
     qvEnums::ImageSortBy order;
-    qvEnums::ShaderEffect effect;
-    int textureLimit;
-    bool shrink;
-    bool fastDct;
-    QString svg;
+    ImageDecoder decoder;
 
-    static VolumeOptions current();
+    explicit VolumeOptions(const ViewerProfile &profile)
+        : imageLimit(profile.cache.images), recursive(profile.files.recursive),
+          extractSolid(profile.files.extractSolid), order(profile.files.order),
+          decoder{profile.decode, profile.shader.effect} {}
 };
 
 // Owns the ordered file listing, loader and read cache for one volume.
@@ -40,10 +39,10 @@ class VolumeManager : public QObject
 public:
     using ImageJob = QFuture<ImageContent>;
 
-    explicit VolumeManager(std::unique_ptr<IFileLoader> loader,
-                           VolumeOptions options = VolumeOptions::current());
+    VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions options);
     ~VolumeManager();
     void enumerate();
+    void setRendering(const ViewerProfile::Decode &options, qvEnums::ShaderEffect effect);
     IFileLoader* FileLoader() { return m_loader; }
 
     ImageContent readImage(const QString &name);
@@ -80,14 +79,13 @@ public:
     ImageContent getIndexedImageContent(int idx);
 
 private:
-    void refreshOptions();
     ImageJob loadImage(const QString &name, QSize viewport);
 
     std::optional<int> m_bookmark;
-    qvEnums::ImageSortBy m_sortOrder = qvEnums::SortByFileName;
+    qvEnums::ImageSortBy m_sortOrder;
     QStringList m_filelist;
     QStringList m_randomfilelist;
-    VolumeOptions m_options;
+    ImageDecoder m_decoder;
     QMutex m_mutex;
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;

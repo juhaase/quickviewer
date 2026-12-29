@@ -52,6 +52,11 @@
 #endif
 
 namespace {
+VolumeOptions volumeOptions()
+{
+    return VolumeOptions(qApp->profile());
+}
+
 QString root()
 {
     return QCoreApplication::applicationDirPath();
@@ -276,7 +281,7 @@ class ViewerTest : public QObject
         if (!job)
             return nullptr;
         QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        if (!manager->createCatalogAsync({request}) || (finished.isEmpty() && !finished.wait(15000)))
+        if (!manager->createCatalogAsync({request}, volumeOptions()) || (finished.isEmpty() && !finished.wait(15000)))
             return nullptr;
         return job;
     }
@@ -481,6 +486,31 @@ private slots:
         }
     }
 
+    void independentPageDecoding()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QImage source(320, 160, QImage::Format_RGB32);
+        source.fill(Qt::cyan);
+        QVERIFY(source.save(directory.filePath("page.png")));
+
+        ViewerProfile profile;
+        profile.decode.textureLimit = 64;
+        profile.decode.dontShrink = false;
+        BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+        PageManager pages(nullptr, profile, progress);
+        QVERIFY(pages.loadVolume(directory.path()));
+        const auto size = [&] { return pages.currentPageContent().first().Image.size(); };
+        QCOMPARE(size(), QSize(64, 32));
+        const auto key = pages.currentPageContent().first().Image.cacheKey();
+        profile.shader.effect = qvEnums::NearestNeighbor;
+        pages.reloadCurrentPage();
+        QCOMPARE(pages.currentPageContent().first().Image.cacheKey(), key);
+        profile.decode.dontShrink = true;
+        pages.reloadCurrentPage();
+        QCOMPARE(size(), source.size());
+    }
+
     void decoderSettingsInvalidatePixels()
     {
         const int limit = qApp->profile().decode.textureLimit;
@@ -496,12 +526,15 @@ private slots:
         QVERIFY(source.save(directory.filePath("page.png")));
         qApp->profile().decode.textureLimit = 64;
         qApp->profile().decode.dontShrink = false;
-        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), volumeOptions());
         volume.enumerate();
         const auto reduced = volume.getIndexedImageContent(0);
         QCOMPARE(reduced.Image.size(), QSize(64, 32));
         QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
         qApp->profile().decode.dontShrink = true;
+        // Changing UI state cannot mutate the snapshot held by a job.
+        QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
+        volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
         QCOMPARE(volume.getIndexedImageContent(0).Image.size(), source.size());
     }
 
@@ -512,14 +545,14 @@ private slots:
         QImage original(24, 16, QImage::Format_RGB32);
         original.fill(Qt::cyan);
         QVERIFY(original.save(directory.filePath("renamed.jpg"), "PNG"));
-        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), volumeOptions());
         const auto result = volume.readImage("renamed.jpg");
         QCOMPARE(result.Image, original);
     }
 
     void truncatedJpeg()
     {
-        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, root() + "/fixtures"));
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, root() + "/fixtures"), volumeOptions());
         QElapsedTimer clock;
         clock.start();
         const auto result = volume.readImage("incomplete.jpg");
@@ -541,7 +574,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QVERIFY(writeBytes(directory.filePath("selection.svg"), svg));
-        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), volumeOptions());
         OptionsDialog options(window);
         auto *choice = options.findChild<QComboBox *>("comboBoxHowToLoadSVG");
         QVERIFY(choice);
@@ -549,6 +582,7 @@ private slots:
             choice->setCurrentText(method);
             options.reflectResults();
             QCOMPARE(qApp->profile().decode.svg, method);
+            volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
             const auto image = volume.readImage("selection.svg").Image;
             QVERIFY(!image.isNull());
             QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));
@@ -1010,7 +1044,7 @@ private slots:
         }
         if (functionalOnly) {
             // The edit, navigation and shutdown tests need a populated catalog.
-            auto *job = manager->createCatalogAsync({request});
+            auto *job = manager->createCatalogAsync({request}, volumeOptions());
             QVERIFY(job);
             QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 15000);
             QVERIFY(job->result().size() == 1 && job->result().first().created);
@@ -1038,7 +1072,7 @@ private slots:
         });
         poll.start();
         QSignalSpy finished(watcher, &QFutureWatcherBase::finished);
-        QCOMPARE(manager->createCatalogAsync({request}), watcher);
+        QCOMPARE(manager->createCatalogAsync({request}, volumeOptions()), watcher);
         QVERIFY(finished.wait(15000));
         poll.stop();
         const auto results = watcher->result();
@@ -1077,7 +1111,7 @@ private slots:
         request.name = "Cancel";
         const auto count = manager->catalogs().size();
         QSignalSpy stopped(watcher, &QFutureWatcherBase::finished);
-        QCOMPARE(manager->createCatalogAsync({request}), watcher);
+        QCOMPARE(manager->createCatalogAsync({request}, volumeOptions()), watcher);
         clock.restart();
         manager->cancelCreateCatalogAsync();
         QVERIFY(stopped.wait(15000));
@@ -1657,7 +1691,7 @@ private slots:
         QVERIFY(QFile::copy(page(2), middle));
         QVERIFY(manager->loadVolume(dir.path()));
         QTRY_COMPARE(center(), pageColor(2));
-        QSignalSpy cleared(manager, &PageManager::pagesNolongerNeeded);
+        QSignalSpy cleared(manager, &PageManager::pagesCleared);
         QVERIFY(QFile::copy(page(1), first));
         QVERIFY(QFile::copy(page(10), last));
         QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 3, 2500);
@@ -2348,7 +2382,10 @@ private slots:
         QVERIFY(dir.mkpath("."));
         QVERIFY(writeBytes(dir.filePath("camera.jpg"), taggedJpeg(orientation)));
         QVERIFY(pages->loadVolume(dir.path()));
-        QCOMPARE(pages->currentPageContent().first().Info.Orientation, orientation);
+        const auto &metadata = pages->currentPageContent().first().exif();
+        QCOMPARE(metadata.Orientation, orientation);
+        QVERIFY(!view->pages()->empty());
+        QCOMPARE(&view->pages()->front().Ic.exif(), &metadata);
         QCoreApplication::processEvents();
         const auto items = view->scene()->items();
         QVERIFY(!items.isEmpty());
@@ -2380,7 +2417,7 @@ private slots:
         QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
         QVERIFY(panel);
         const auto close = qScopeGuard([&] { if (panel) panel->close(); });
-        const auto &info = pages->currentPageContent().first().Info;
+        const auto &info = pages->currentPageContent().first().exif();
         QCOMPARE(info.ImageWidth, 96u);
         QCOMPARE(info.ImageHeight, 64u);
         QCOMPARE(info.Orientation, 3);
@@ -2595,16 +2632,16 @@ private slots:
         request.path = root() + "/fixtures/books";
         {
             ThumbnailManager manager(nullptr, path);
-            auto *empty = manager.createCatalogAsync({});
+            auto *empty = manager.createCatalogAsync({}, volumeOptions());
             QVERIFY(empty);
             QTRY_VERIFY(empty->isFinished());
             QVERIFY(empty->result().isEmpty());
             QVERIFY(manager.volumes().isEmpty());
             QVERIFY(lock.exec("BEGIN EXCLUSIVE"));
-            auto *job = manager.createCatalogAsync({request});
+            auto *job = manager.createCatalogAsync({request}, volumeOptions());
             QVERIFY(job);
             QVERIFY(!manager.idleCatalogWatcher());
-            QVERIFY(!manager.createCatalogAsync({request}));
+            QVERIFY(!manager.createCatalogAsync({request}, volumeOptions()));
             bool released = false;
             QTimer::singleShot(150, &manager, [&] { released = lock.exec("COMMIT"); });
             QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 10000);
@@ -2633,7 +2670,7 @@ private slots:
             auto *job = manager.idleCatalogWatcher();
             QVERIFY(job);
             QSignalSpy started(job, &QFutureWatcherBase::progressRangeChanged);
-            QCOMPARE(manager.createCatalogAsync(batch), job);
+            QCOMPARE(manager.createCatalogAsync(batch, volumeOptions()), job);
             active = job->future();
             QVERIFY(started.wait(15000));
             QVERIFY(job->isRunning());
@@ -2785,7 +2822,7 @@ private slots:
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
         QPointer<IFileLoader> owned;
         {
-            VolumeManagerBuilder builder(src);
+            VolumeManagerBuilder builder(src, volumeOptions());
             auto volume = builder.build(true);
             QVERIFY(volume);
             owned = volume->FileLoader();
@@ -2801,7 +2838,7 @@ private slots:
         QVERIFY(pages);
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
         QThreadPool pool;
-        auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src)] {
+        auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src, volumeOptions())] {
             return builder.buildAsync(true);
         });
         QTRY_VERIFY(future.isFinished());
@@ -2965,7 +3002,7 @@ private slots:
         for (int i = 0; i < 32; ++i) {
             {
                 const auto path = dir.filePath(i % 2 ? "pages.7z" : "pages.cbz");
-                VolumeManagerBuilder builder(path);
+                VolumeManagerBuilder builder(path, volumeOptions());
                 auto volume = builder.build(true);
                 QVERIFY(volume);
                 const int index = i % 12;
@@ -3661,7 +3698,7 @@ private slots:
         QVERIFY(folder.mkpath("."));
         const QString file = "camera." + suffix;
         QVERIFY(writeBytes(folder.filePath(file), taggedJpeg(6)));
-        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, folder.path()));
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, folder.path()), volumeOptions());
         QvImageMetadata metadata(&volume, file);
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
@@ -3674,15 +3711,15 @@ private slots:
         display.setPageManager(&pages);
         QImage source(12, 16, QImage::Format_RGB32);
         source.fill(Qt::cyan);
-        display.on_addImage_triggered(ImageContent(source, "second", source.size(), {}, 0), true);
+        display.addImage(ImageContent(source, "second", source.size(), 0), true);
         QPointer<PageContent> saved = &(*display.pages())[0];
         QSignalSpy destroyed(saved, &QObject::destroyed);
-        display.on_addImage_triggered(ImageContent(source, "first", source.size(), {}, 0), false);
+        display.addImage(ImageContent(source, "first", source.size(), 0), false);
         QCOMPARE(display.pages()->size(), 2);
         QCOMPARE(destroyed.count(), 0);
         QCOMPARE(saved.data(), &(*display.pages())[1]);
         QCOMPARE(display.scene()->items().size(), 2);
-        display.on_clearImages_triggered();
+        display.clearImages();
         QCOMPARE(destroyed.count(), 1);
         QVERIFY(!saved);
         QVERIFY(display.scene()->items().isEmpty());

@@ -1,9 +1,6 @@
 #include <QtConcurrent>
 
 #include "pagecontent.h"
-#include "qvapplication.h"
-#include "qzimg.h"
-#include "imageview.h"
 
 #ifdef QV_WITH_LUMINOR
 #  include "qluminor.h"
@@ -29,23 +26,9 @@ public:
 };
 }
 
-void ImageContent::initialize()
-{
-    if(!Movie.isNull() && !Movie.data()) {
-        Movie.load();
-        QMovie* qm = Movie.data();
-        // Start on frame zero when the page is added on the GUI thread.
-        qm->start();
-        QPixmap firstFrame = qm->currentPixmap();
-        Image = firstFrame.toImage();
-        BaseSize = ImportSize = firstFrame.size();
-    }
-}
-
-PageContent::PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image)
+PageContent::PageContent(QGraphicsScene *scene, ImageContent image, bool splitWide)
     : Ic(std::move(image))
-    , part(Ic.wideImage() && qApp->profile().view.splitWide ? PageLayout::FirstHalf : PageLayout::Whole)
-    , m_imageView(view)
+    , part(Ic.wideImage() && splitWide ? PageLayout::FirstHalf : PageLayout::Whole)
     , Scene(scene)
 {
     if (!scene)
@@ -69,7 +52,8 @@ PageContent::~PageContent()
     delete GTextSurface;
 }
 
-PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation)
+PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation,
+                                                  qvEnums::ShaderEffect effect, const ImageRetouch &adjustments)
 {
     const auto source = Ic.Image.isNull() ? QSize() : Ic.BaseSize.isEmpty() ? Ic.Image.size() : Ic.BaseSize;
     const auto position = layout.place(source, index, rotation, part);
@@ -79,7 +63,9 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
         GrItem->setPos(position.visible.topLeft());
         return position;
     }
-    applyResize(rotation, position.full, layout.loupe > 1.0);
+    if (!Ic.Movie.isNull() || layout.loupe > 1.0)
+        effect = qvEnums::Bilinear;
+    applyResize(rotation, position.full, effect, adjustments);
     // Keep a single raster for both halves without painting into the margins.
     auto *item = static_cast<PagePixmapItem *>(GrItem);
     item->pageClip = position.full == position.visible
@@ -87,38 +73,14 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
     return position;
 }
 
-static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
-{
-    switch (effect) {
-    case qvEnums::CpuBicubic: return QZimg::ResizeBicubic;
-    case qvEnums::CpuSpline16: return QZimg::ResizeSpline16;
-    case qvEnums::CpuSpline36: return QZimg::ResizeSpline36;
-    case qvEnums::CpuLanczos3: return QZimg::ResizeLanczos3;
-    case qvEnums::CpuLanczos4: return QZimg::ResizeLanczos4;
-    case qvEnums::BilinearAndCpuBicubic: return QZimg::ResizeBicubic;
-    case qvEnums::BilinearAndCpuSpline16: return QZimg::ResizeSpline16;
-    case qvEnums::BilinearAndCpuSpline36: return QZimg::ResizeSpline36;
-    case qvEnums::BilinearAndCpuLanczos: return QZimg::ResizeLanczos3;
-    default:return QZimg::ResizeBicubic;
-    }
-}
-
-
-void ImageContent::resizeToFit(QSize viewport, qvEnums::ShaderEffect effect)
-{
-    const auto target = BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
-    ResizeMode = effect;
-    ResizedImage = QZimg::scaled(Image, target, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect));
-}
-
-void PageContent::applyResize(int rotation, QRect full, bool loupe)
+void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect effect,
+                              const ImageRetouch &adjustments)
 {
     checkInitialize();
     const auto target = rotation % 180 ? full.size().transposed() : full.size();
-    const auto effect = !Ic.Movie.isNull() || loupe ? qvEnums::Bilinear : qApp->profile().shader.effect;
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
-    const QImage &source = applyRetouched();
+    const QImage &source = applyRetouched(adjustments);
     const auto key = source.cacheKey();
     if (Ic.ResizeMode != effect || Ic.ResizedImage.size() != target)
         Ic.ResizedImage = {};
@@ -131,7 +93,7 @@ void PageContent::applyResize(int rotation, QRect full, bool loupe)
 
     if (Ic.ResizedImage.isNull() && source.size() != target && !m_resizeFailed) {
         if (cpu) {
-            Ic.ResizedImage = QZimg::scaled(source, target, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect));
+            Ic.ResizedImage = ImageContent::scale(source, target, effect);
             m_resizeFailed = Ic.ResizedImage.isNull();
         } else if (hybrid && !m_pending) {
             // Coalesce changes while one worker is running. On completion a
@@ -145,8 +107,7 @@ void PageContent::applyResize(int rotation, QRect full, bool loupe)
                 }
                 emit resizeFinished();
             }, Qt::SingleShotConnection);
-            generateWatcher.setFuture(QtConcurrent::run(QZimg::scaled, source, target,
-                                                        Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect)));
+            generateWatcher.setFuture(QtConcurrent::run(ImageContent::scale, source, target, effect));
         }
     }
 
@@ -166,25 +127,19 @@ void PageContent::applyResize(int rotation, QRect full, bool loupe)
     item->setPos(full.topLeft() - transform.mapRect(bounds).topLeft());
 }
 
-QImage &PageContent::applyRetouched()
+const QImage &PageContent::applyRetouched([[maybe_unused]] const ImageRetouch &params)
 {
-#ifndef QV_WITH_LUMINOR
-    return Ic.Image;
-#else
-    auto params = m_imageView->brightness();
-    if(m_retouchParams == params) {
-        return m_retouched.isNull() ? Ic.Image : m_retouched;
+#ifdef QV_WITH_LUMINOR
+    if (m_retouchParams != params) {
+        Ic.ResizedImage = {};
+        m_retouchParams = params;
+        m_retouched = params.isDefault() ? QImage()
+            : QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
     }
-    Ic.ResizedImage = QImage();
-    m_retouchParams = params;
-    if(!params.isDefault()) {
-        m_retouched = QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
-        return m_retouched.isNull() ? Ic.Image : m_retouched;
-    } else {
-        m_retouched = QImage();
-        return Ic.Image;
-    }
+    if (!m_retouched.isNull())
+        return m_retouched;
 #endif
+    return Ic.Image;
 }
 
 void PageContent::resetSignage(QRect viewport, PageLayout::Alignment align)
