@@ -1,0 +1,337 @@
+#include "tst_viewer.h"
+#include "fileloader.h"
+#include "volumemanagerbuilder.h"
+#include <QtConcurrent>
+#include <algorithm>
+#include <atomic>
+#include <memory>
+
+using namespace ViewerFixtures;
+
+void ViewerTest::openLocation_data()
+{
+    QTest::addColumn<QString>("book");
+    QTest::addColumn<QString>("suffix");
+    QTest::addColumn<bool>("bookmark");
+    QTest::addColumn<QString>("expected");
+    QTest::newRow("bookmark") << QString("book") << QString("/second.png") << true << QString("second.png");
+    QTest::newRow("member") << QString("book") << QString("::second.png") << false << QString("second.png");
+    QTest::newRow("directory") << QString("book.png") << QString() << false << QString("first.png");
+}
+
+void ViewerTest::openLocation()
+{
+    QFETCH(QString, book);
+    QFETCH(QString, suffix);
+    QFETCH(bool, bookmark);
+    QFETCH(QString, expected);
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const bool disabled = qApp->profile().files.disableHistory;
+    const auto restore = qScopeGuard([&] { qApp->profile().files.disableHistory = disabled; });
+    qApp->profile().files.disableHistory = true;
+
+    QVERIFY(liveFolders.isValid());
+    const auto folder = liveFolders.filePath(QString("location-%1/").arg(QTest::currentDataTag()) + book);
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(QFile::copy(page(1), folder + "/first.png"));
+    QVERIFY(QFile::copy(page(2), folder + "/second.png"));
+    const auto path = folder + suffix;
+    if (bookmark) {
+        QAction action;
+        action.setData(path);
+        window->onMenuLoadBookmark_triggered(&action);
+    } else {
+        window->loadVolume(path);
+    }
+    QTRY_COMPARE(pages->currentPagePath(), QDir::toNativeSeparators(folder + "/" + expected));
+}
+
+void ViewerTest::cachedSortOrder()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto restore = qScopeGuard([&] { action("actionSortByFileName")->trigger(); });
+    QVERIFY(!pages->loadVolume(liveFolders.filePath("missing")));
+    action("actionSortByModifiedTime")->trigger();
+    QCOMPARE(qApp->profile().files.order, qvEnums::SortByModifiedTime);
+    const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
+    const auto book = liveFolders.filePath("sorted.cbz");
+    QVERIFY(QFile::copy(src, book));
+    QVERIFY(pages->loadVolume(book));
+    QTRY_COMPARE(center(), pageColor(12));
+    QVERIFY(pages->loadVolume(QFileInfo(page(0)).absolutePath()));
+    action("actionSortByFileNameDescending")->trigger();
+    QTRY_COMPARE(center(), pageColor(19));
+    action("actionSortByFileSize")->trigger();
+    QVERIFY(pages->loadVolume(book));
+    QCOMPARE(pages->currentPageName(), QString("chapter 1/page1.bmp"));
+    action("actionNextPage")->trigger();
+    QTRY_COMPARE(center(), pageColor(2));
+    action("actionSortByFileSize")->trigger();
+    QCOMPARE(pages->currentPage(), 1);
+}
+
+void ViewerTest::spreadNavigation()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    auto *label = window->findChild<QLabel *>("pageLabel");
+    QVERIFY(pages && slider && label);
+    const bool dual = qApp->profile().view.dual;
+    const bool cover = qApp->profile().view.coverAlone;
+    const bool disabled = qApp->profile().files.disableHistory;
+    const auto restore = qScopeGuard([&] {
+        qApp->profile().view.dual = dual;
+        qApp->profile().view.coverAlone = cover;
+        qApp->profile().files.disableHistory = disabled;
+    });
+    qApp->profile().files.disableHistory = true;
+    qApp->profile().view.dual = true;
+    qApp->profile().view.coverAlone = false;
+    const QDir directory(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(liveFolders.isValid() && directory.mkpath("."));
+    for (int i = 0; i < 6; ++i)
+        QVERIFY(QFile::copy(page(i), directory.filePath(QString::number(i) + ".png")));
+    QVERIFY(pages->loadVolume(directory.path()));
+    QCOMPARE(pages->currentPageCount(), 2);
+    QCOMPARE(slider->maximum(), 5);
+    QVERIFY(!pages->prevPage());
+    QVERIFY(pages->nextPage());
+    QCOMPARE(pages->currentPage(), 2);
+    pages->nextOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 3);
+    QCOMPARE(slider->maximum(), 6);
+    pages->prevOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 2);
+    QVERIFY(pages->prevPage());
+    QCOMPARE(pages->currentPage(), 0);
+    pages->fastForwardPage();
+    QCOMPARE(pages->currentPage(), 5);
+    pages->fastBackwardPage();
+    QCOMPARE(pages->currentPage(), 0);
+    qApp->profile().view.coverAlone = true;
+    pages->firstPage();
+    QCOMPARE(pages->currentPageCount(), 1);
+    QVERIFY(pages->nextPage());
+    QCOMPARE(pages->currentPage(), 1);
+
+    // A two-page spread at the end used to leave the read cursor
+    // on the last page even after returning to single-page mode.
+    pages->selectPage(4);
+    QCOMPARE(pages->currentPageCount(), 2);
+    QCOMPARE(label->text(), QString("(5-6/6)"));
+    qApp->profile().view.dual = false;
+    pages->reloadCurrentPage();
+    QCOMPARE(label->text(), QString("(5/6)"));
+    QCOMPARE(slider->maximum(), 6);
+    QCOMPARE(pages->currentPageCount(), 1);
+    QVERIFY(pages->nextPage());
+    QCOMPARE(pages->currentPage(), 5);
+    QVERIFY(!pages->nextPage());
+}
+
+void ViewerTest::volumeBoundaryActions()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const QDir root(liveFolders.filePath(QTest::currentTestFunction()));
+    for (const auto &name : {"A", "B", "C", "D"})
+        QVERIFY(root.mkpath(name));
+    for (int i = 0; i < 3; ++i) {
+        const QDir volume(root.filePath(QString(QChar('A' + i))));
+        QVERIFY(QFile::copy(page(i * 2), volume.filePath("first.png")));
+        QVERIFY(QFile::copy(page(i * 2 + 1), volume.filePath("second.png")));
+    }
+    QVERIFY(pages->loadVolume(root.filePath("A")));
+    action("actionNextPageOrVolume")->trigger();
+    QTRY_COMPARE(center(), pageColor(1));
+    action("actionNextPageOrVolume")->trigger();
+    QTRY_COMPARE(center(), pageColor(2));
+    action("actionPrevPageOrVolume")->trigger();
+    QTRY_COMPARE(center(), pageColor(1));
+    action("actionNextVolume")->trigger();
+    QTRY_COMPARE(center(), pageColor(2));
+    action("actionPrevVolume")->trigger();
+    QTRY_COMPARE(center(), pageColor(0));
+
+    QVERIFY(root.mkpath("AA"));
+    QVERIFY(QFile::copy(page(7), root.filePath("AA/inserted.png")));
+    action("actionNextVolume")->trigger();
+    QCOMPARE(pages->currentPageName(), QString("inserted.png"));
+    QTRY_COMPARE(center(), pageColor(7));
+}
+
+void ViewerTest::progressAfterJump()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto key = QFileInfo(page(0)).absolutePath();
+    QVERIFY(pages->loadVolume(key + "::01.png"));
+    pages->selectPage(8);
+    QTRY_COMPARE(center(), pageColor(8));
+    auto *books = qApp->bookshelfManager();
+    QCOMPARE(books->at(key).CurrenPage, QString("08.png"));
+    pages->nextOnlyOnePage();
+    QCOMPARE(books->at(key).Current, 9);
+    pages->prevOnlyOnePage();
+    QCOMPARE(books->at(key).Current, 8);
+    pages->lastPage();
+    QVERIFY(books->at(key).Completed);
+    QCOMPARE(books->at(key).Current, 0);
+    pages->firstPage();
+    QVERIFY(!books->at(key).Completed);
+}
+
+void ViewerTest::supersededOpen()
+{
+    // A cache hit must take precedence over a previous open whose
+    // result is still waiting for delivery on the UI thread.
+    QVERIFY(QDir().mkpath("fixtures/other"));
+    const auto other = root() + "/fixtures/other/late.png";
+    QVERIFY(QFile::copy(page(7), other));
+    auto *manager = window->findChild<PageManager *>();
+    QVERIFY(manager);
+    QSignalSpy changes(manager, &PageManager::volumeChanged);
+    window->loadVolume(other);
+    window->loadVolume(page(4));
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    QCoreApplication::processEvents();
+    QCOMPARE(changes.size(), 1);
+    QCOMPARE(manager->currentPage(), 4);
+    QCOMPARE(center(), pageColor(4));
+    QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
+}
+
+void ViewerTest::readerLifetime()
+{
+    const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
+    QPointer<IFileLoader> owned;
+    {
+        VolumeManagerBuilder builder(src, volumeOptions());
+        auto volume = builder.build(true);
+        QVERIFY(volume);
+        owned = volume->FileLoader();
+        QVERIFY(owned);
+        QCOMPARE(volume->size(), 12);
+    }
+    QVERIFY(!owned);
+}
+
+void ViewerTest::prefetchedBookOwnership()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
+    QThreadPool pool;
+    auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src, volumeOptions())] {
+        return builder.buildAsync(true);
+    });
+    QTRY_VERIFY(future.isFinished());
+    std::unique_ptr<VolumeManager> volume(future.result());
+    QVERIFY(volume);
+    QCOMPARE(volume->thread(), pages->thread());
+    QCOMPARE(volume->FileLoader()->thread(), pages->thread());
+    QCOMPARE(volume->getIndexedImageContent(0).pixels.pixelColor(0, 0), pageColor(1));
+}
+
+void ViewerTest::prefetchOrder()
+{
+    const auto check = [](Prefetch mode, int capacity, std::initializer_list<int> order) {
+        return std::ranges::equal(prefetchOffsets(mode, capacity), order);
+    };
+    QVERIFY(check(Prefetch::Normal, 6, {0, 1, 2, 3, -1, -2}));
+    QVERIFY(check(Prefetch::Forward, 10, {8, 9, 0, 1, 2, 3, 4, 5, 6, 7}));
+    QVERIFY(check(Prefetch::Backward, 10, {-7, -8, 0, 1, -1, -2, -3, -4, -5, -6}));
+    QVERIFY(check(Prefetch::Backward, 1, {0}));
+    QVERIFY(check(Prefetch::Jump, 4, {0, 1, 10, 11}));
+    QVERIFY(check(Prefetch::Cover, 12, {0, 1}));
+}
+
+void ViewerTest::imageCacheOrder()
+{
+    FutureCache<int> cache(2, false);
+    cache.insert("A", QtFuture::makeReadyValueFuture(1));
+    cache.insert("B", QtFuture::makeReadyValueFuture(2));
+    QVERIFY(!cache.retain("absent"));
+    QVERIFY(!cache.value("absent").isValid());
+    QVERIFY(!cache.contains("absent"));
+    QCOMPARE(cache.keys(), QStringList({"B", "A"}));
+    cache.retain("A");
+    cache.insert("C", QtFuture::makeReadyValueFuture(3));
+    QCOMPARE(cache.keys(), QStringList({"C", "A"}));
+    QCOMPARE(cache.value("A").result(), 1);
+    QCOMPARE(cache.keys(), QStringList({"C", "A"}));
+    cache.remove("C");
+    cache.insert("A", QtFuture::makeReadyValueFuture(4));
+    QCOMPARE(cache.keys(), QStringList({"A"}));
+    QCOMPARE(cache.value("A").result(), 4);
+}
+
+void ViewerTest::cacheReplacement()
+{
+    OwnedFutureCache<QObject> cache(1);
+    QPointer<QObject> old = new QObject(this);
+    QPointer<QObject> current = new QObject(this);
+    cache.insert("book", QtFuture::makeReadyValueFuture(old.data()));
+    cache.insert("book", QtFuture::makeReadyValueFuture(current.data()));
+    QVERIFY(!old);
+    QVERIFY(current);
+    cache.clear();
+    QVERIFY(!current);
+}
+
+void ViewerTest::cacheEviction()
+{
+    OwnedFutureCache<QObject> cache(1);
+    QPromise<QObject *> pending;
+    pending.start();
+    QPointer<QObject> first = new QObject;
+    QPointer<QObject> second = new QObject;
+    std::atomic_bool onOwner{false};
+    connect(first, &QObject::destroyed, this, [&] {
+        onOwner = QThread::currentThread() == thread();
+    }, Qt::DirectConnection);
+    cache.insert("A", pending.future());
+    cache.insert("B", QtFuture::makeReadyValueFuture(second.data()));
+    pending.addResult(first.data());
+    pending.finish();
+    cache.clear();
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    QVERIFY(onOwner);
+    QVERIFY(!first);
+    QVERIFY(!second);
+}
+
+void ViewerTest::recursiveSwitch()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto recursive = qApp->profile().files.recursive;
+    const auto restore = qScopeGuard([&] { qApp->profile().files.recursive = recursive; });
+    qApp->profile().files.recursive = true;
+    QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+    QString nested;
+    for (int i = 0; i < 32; ++i) {
+        nested += "x/";
+        QVERIFY(dir.mkpath(nested));
+        QVERIFY(QFile::copy(page(i % 20), dir.filePath(nested + "cover.png")));
+    }
+    const auto other = liveFolders.filePath("other-root");
+    QVERIFY(QDir().mkpath(other));
+    QVERIFY(QFile::copy(page(18), other + "/end.png"));
+    QVERIFY(pages->loadVolume(dir.path()));
+    QCOMPARE(pages->size(), 32);
+    for (int i = 0; i < 31; ++i)
+        QVERIFY(pages->nextPage());
+    QTRY_COMPARE(center(), pageColor(11));
+    for (int i = 0; i < 6; ++i) {
+        QVERIFY(pages->loadVolume(dir.filePath(nested + "cover.png"), false));
+        QVERIFY(pages->loadVolume(other));
+    }
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    QCoreApplication::processEvents();
+    QCOMPARE(pages->size(), 1);
+    QCOMPARE(pages->currentPageName(), QString("end.png"));
+    QTRY_COMPARE(center(), pageColor(18));
+}

@@ -1,0 +1,229 @@
+#pragma once
+
+#include <QJsonObject>
+#include <QScopeGuard>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include "mainwindow.h"
+#include "qvapplication.h"
+
+namespace ViewerFixtures {
+VolumeOptions volumeOptions();
+QString root();
+QString page(int index);
+QColor pageColor(int index);
+bool writeBytes(const QString &name, const QByteArray &data);
+QByteArray taggedJpeg(int orientation, bool dimensions = true);
+QJsonObject processSample();
+}
+
+// Qt Test runs slots in declaration order. Preserve this order across
+// source files, including fixture creation, workloads and final receipts.
+class ViewerTest final : public QObject
+{
+    Q_OBJECT
+
+    MainWindow *window = nullptr;
+    ImageView *view = nullptr;
+    int paints = 0;
+    int interimFrames = 0;
+    const bool functionalOnly = qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY");
+    QJsonObject measurements;
+    QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
+
+    Q_INVOKABLE void captureVersionUrl(QUrl url) { setProperty("versionUrl", url); }
+    QAction *action(const char *id) const;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    QColor center() const;
+    double waitForPage(int index, int before, QElapsedTimer &clock);
+    void verifyFileHandoff();
+    static CatalogWatcher *indexCatalog(ThumbnailManager *manager, const CatalogRecord &request);
+
+private slots:
+
+    // driver
+    void init();
+    void initTestCase();
+    void fixtures();
+
+    // decoding
+    void metadataFields();
+    void nativeSvg();
+    void resizing();
+    void resizingAlpha();
+    void independentPageDecoding();
+    void decoderSettingsInvalidatePixels();
+    void readerFallback();
+    void truncatedJpeg();
+    void svgOptions();
+    void bitmapAndIconFormats();
+
+    // workloads
+    void navigation();
+
+    // interaction
+    void viewActions();
+#ifdef QV_WITH_LUMINOR
+    void adjustmentPixels();
+    void adjustmentLayout_data();
+    void adjustmentLayout();
+    void adjustmentControls();
+#endif
+    void switchDockedPanels();
+#ifdef QV_WITH_LUMINOR
+    void closeAdjustmentPanel();
+#endif
+    void exif();
+    void animation();
+
+    // workloads
+    void decode();
+
+    // catalog
+    void catalogFormats();
+    void catalog();
+
+    // profiles
+    void fileAssociations();
+    void chineseZoomLabel();
+    void missingTextCatalog();
+    void missingTheme();
+    void versionHelp();
+    void languageMenu();
+    void readingProgress();
+    void idleSingleInstance();
+    void isolatedProgress();
+    void progressAtStartup();
+    void incompleteProgress();
+    void resumeByName();
+    void saveAfterIncompleteProgress();
+    void exclusiveMenuChoices();
+    void isolatedProfile();
+    void recentPaths();
+    void historyMenu();
+
+    // navigation
+    void openLocation_data();
+    void openLocation();
+    void cachedSortOrder();
+
+    // rendering
+    void lateResizeResult();
+    void fittedImage_data();
+    void fittedImage();
+    void fullscreenCaption();
+    void pageCaptions_data();
+    void pageCaptions();
+
+    // navigation
+    void spreadNavigation();
+    void volumeBoundaryActions();
+    void progressAfterJump();
+    void supersededOpen();
+
+    // files
+    void liveFolderEdits();
+    void liveFolderMembership();
+    void removedBeforeNotification();
+    void refreshedSpread();
+    void liveNestedFolder();
+    void openNewFileWithoutWaiting();
+    void partialAndRepeatedWrites();
+    void liveSizeOrder();
+    void bulkMoveAndSwitch();
+    void fillEmptyFolder();
+    void copyDisplayedFile();
+    void lockedAndRenamedPage();
+    void deleteLastPage();
+    void folderPaneChanges();
+    void archiveNavigation_data();
+    void archiveNavigation();
+    void rarAndCompressedBooks();
+    void archiveCatalog();
+
+    // decoding
+    void mismatchedExtension_data();
+    void mismatchedExtension();
+    void cameraFields();
+    void cameraOrientation_data();
+    void cameraOrientation();
+    void exifWithoutDimensions();
+
+    // interaction
+    void shortcutGroups();
+    void scrollingShortcuts();
+    void exifShortcut();
+
+    // catalog
+    void catalogTitle();
+    void catalogScan();
+    void catalogBatchSnapshots();
+    void catalogHierarchy();
+    void missingCatalogRoot();
+    void catalogSerialRollback();
+    void catalogOrderFailure();
+    void catalogShutdown();
+    void catalogDrop();
+    void pendingCatalogEdit();
+    void catalogRetry();
+    void catalogControls_data();
+    void catalogControls();
+    void catalogNavigation();
+
+    // navigation
+    void readerLifetime();
+    void prefetchedBookOwnership();
+    void prefetchOrder();
+    void imageCacheOrder();
+    void cacheReplacement();
+    void cacheEviction();
+    void recursiveSwitch();
+
+    // workloads
+    void linkedFolders();
+    void memoryDiagnostics();
+#ifdef Q_OS_WIN
+
+    // profiles
+    void programFilesLocation();
+#endif
+    void restartSession();
+    void relaunch_data();
+    void relaunch();
+
+    // rendering
+    void largePage_data();
+    void largePage();
+    void resizeAspect();
+    void viewportDimensions();
+    void pagePlacement();
+    void splitPagePixels();
+    void zoomControls_data();
+    void zoomControls();
+
+    // formats
+    void fileDialogFormats();
+    void catalogFileSuffixes();
+    void fileAssociationFormats();
+    void selectAssociations();
+    void fileMetadataSize_data();
+    void fileMetadataSize();
+
+    // rendering
+    void spreadPageLifetime();
+
+    // interaction
+    void finiteAnimation();
+    void sliderStyleLifetime();
+    void optionsLifetime();
+    void slideshowLifetime();
+    void changeSlideshowOrder();
+    void touchNavigation_data();
+    void touchNavigation();
+    void touchPinch();
+    void closeWithDetachedPanel();
+
+    // driver
+    void cleanupTestCase();
+};
