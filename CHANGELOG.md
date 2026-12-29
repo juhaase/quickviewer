@@ -1,19 +1,18 @@
 # CHANGELOG
 
-## Unreleased
+## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
+- Add **Fit to real size** using image and screen resolution. Images without
+  a known print size display at 1:1.
+- Add **Fit to height** with horizontal panning. Both commands can be
+  assigned shortcuts in **Help → Key Config**.
+- Center small images kept at 1:1 by **Fit to width**, including when
+  opening a file directly in fullscreen.
 - Add **MKS 2021**, **EWA LanczosSharp**, **EWA RobidouxSharp** and
   **Box / Area** to both Shader menus and the shortcut editor.
 - Retire Lanczos 4. Saved selections switch to Lanczos 3. Keyboard and
   mouse bindings follow unless Lanczos 3 already has an explicit binding
   for that input type.
-
-- Center small images kept at 1:1 by **Fit to width**, including when
-  opening a file directly in fullscreen.
-- Add **Fit to real size** using image and screen resolution. Images without
-  a known print size display at 1:1.
-- Add **Fit to height** with horizontal panning. Both commands can be
-  assigned shortcuts in **Help → Key Config**.
 
 ## [v1.6.0](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0)
 

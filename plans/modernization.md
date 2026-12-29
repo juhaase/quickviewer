@@ -459,7 +459,7 @@ Ask the user to pause background tasks before measurements.
 
 ### Fit modes before Phase 5
 
-- [x] Add [Fit to real size and Fit to height](../README.md#fit-modes-in-development-builds)
+- [x] Add [Fit to real size and Fit to height](../README.md#fit-modes)
   to both fit menus and the shortcut editor. Keep existing keys. Use 1:1 if
   the print size is unknown, and center wide images for the
   [upstream height request](../docs/fixed-upstream-issues.md#closed--wont-do-issues).
@@ -478,7 +478,7 @@ Ask the user to pause background tasks before measurements.
 
 ### Scaling filters before Phase 5
 
-- [x] Add [MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area](../README.md#scaling-filters-in-development-builds)
+- [x] Add [MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area](../README.md#scaling-filters)
   to both Shader menus. Apply the selection when enlarging and reducing.
   Keep Bilinear as the default. Migrate Lanczos 4 settings and bindings to
   Lanczos 3, preserving any explicit Lanczos 3 bindings.
