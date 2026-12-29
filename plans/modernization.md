@@ -1,13 +1,15 @@
 # QuickViewer modernization plan
 
-**Status** — Windows x64 builds include the Phase 2 repairs. See the
+**Status** — Phase 3 is complete on Windows x64. The viewer now builds with
+CMake and Ninja. The [Phase 3 results](../docs/phase3.md) cover the source
+budget, build matrix, packaged output, profiles and paired timings. See the
 [baseline](../docs/baseline.md), [verification procedure](../docs/verification.md),
 [combined checks](../docs/dependencies.md#combined-windows-checks) and
 [paired measurements](../docs/dependencies.md#lower-load-comparison).
 The [Phase 2 reference](../docs/phase2.md) records the verified fixes,
 source rebuild and remaining distribution checks.
 The clean Windows deployment and real installer checks below are still open.
-Native Unix and macOS builds remain unverified.
+Native Unix and macOS builds and the private OpenGL path remain unverified.
 
 **Starting point** — `b69cb43` on `master`. This includes the Windows installer changes
 after the published 1.3.0 release (`d73c3b1`). Keep both available for comparison.
@@ -70,16 +72,16 @@ and keep that fix separate from dependency, cleanup or design changes.
   can actually run, which are unverified and which already fail. Preserve working
   configurations. Missing access to a platform is not evidence that its code is dead.
 - [x] Add a PowerShell test entry point under `scripts/` that reuses the configured
-  build and runs each Qt Test project below. The root [qmake project](../QVproject.pro)
-  currently leaves these tests outside its default build. Resolve plugins and DLLs
+  build and runs each Qt Test project below. The [CMake project](../CMakeLists.txt)
+  now includes these tests in its default build. Resolve plugins and DLLs
   from the build under test and check their loaded paths. Fail on missing expected
   plugins, missing required samples or failed assertions. Report skips separately.
 
 | Existing suite | Initial checks and gaps |
 | --- | --- |
-| [File loader](../qvtest/qvtest.pro) | ZIP filename encodings, Deflate64 and out-of-order solid 7z reads. Convert test-only `Q_ASSERT` checks to Qt Test assertions that also run in Release. |
-| [JPEG XL](../qvtest/jpegxl.pro) | Plugin discovery, page reader, bare and container inputs, grayscale, high bit depth, animation, invalid input and allocation limits. |
-| [HEIF](../qvtest/heif.pro) | Use the verified samples from `install-libheif.ps1 -WithTestImages`. Cover HEIC, HEIF and AVIF stills, sequences, invalid input and allocation limits. |
+| [File loader](../qvtest/tst_fileloadertest.cpp) | ZIP filename encodings, Deflate64 and out-of-order solid 7z reads. Convert test-only `Q_ASSERT` checks to Qt Test assertions that also run in Release. |
+| [JPEG XL](../qvtest/tst_jpegxl.cpp) | Plugin discovery, page reader, bare and container inputs, grayscale, high bit depth, animation, invalid input and allocation limits. |
+| [HEIF](../qvtest/tst_heif.cpp) | Use the verified samples from `install-libheif.ps1 -WithTestImages`. Cover HEIC, HEIF and AVIF stills, sequences, invalid input and allocation limits. |
 
 - [x] Build a small, redistributable fixture set for remaining formats, archives,
   EXIF orientation, alpha, color profiles, Unicode paths, large dimensions and
@@ -115,7 +117,7 @@ or commit, decision and test result. Include the binaries in the staged installe
 
 | Batch | Components and work |
 | --- | --- |
-| Inventory | Reconcile [submodules](../.gitmodules), [shared flags](../QVproject.pri), project files, vendored trees, prebuilt libraries, scripts and actual loaded DLLs. Trace the original 14 submodules and the two new codec submodules. Check the uninitialized Exiv2, Expat, QuaZip and zlib paths against every supported configuration. |
+| Inventory | Reconcile [submodules](../.gitmodules), [shared options](../CMakeLists.txt), project files, vendored trees, prebuilt libraries, scripts and actual loaded DLLs. Trace the original 14 submodules and the two new codec submodules. Check the uninitialized Exiv2, Expat, QuaZip and zlib paths against every supported configuration. |
 | Toolchain and Qt | Check compiler, SDK, runtime redistributables, Qt modules, image plugins, SQLite driver, translation tools, `windeployqt` and NSIS. Test the compiler and Qt transitions separately where compatible. Check use of Qt private headers and version-dependent qmake conditions. |
 | Image codecs | Update [libjxl](../scripts/install-libjxl.ps1) and [libheif](../scripts/install-libheif.ps1) independently, including their color, compression and decoder libraries. Check libde265, dav1d, libaom and libsharpyuv. Verify Qt format selection with and without each plugin. |
 | Archive readers | Treat Qt7z, lib7zip, bundled 7-Zip sources, deployed `7z.dll` and UnRAR as distinct inputs. Verify runtime compatibility, names, random access, solid archives and error handling. |
@@ -242,6 +244,11 @@ documents the affected downloads, replacement build, hashes and withdrawals.
   build as the behavior reference for refactoring.
 
 ## 3. Refactor and remove obsolete code
+
+- [x] Complete the five steps on Windows x64. The
+  [source count](../docs/phase3.md#source-budget) is below the Phase 2 limit.
+  See the [final checks](../docs/phase3.md#final-windows-checks) and
+  [measurements](../docs/phase3.md#paired-measurements) before Phase 4.
 
 **Shorten the source while preserving behavior.** The final source line
 count **must not exceed** the count on `master` at the end of phase 2.
