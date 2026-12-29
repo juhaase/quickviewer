@@ -156,13 +156,15 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
 
+    int parallelPages = 0;
     for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
-        // A single JPEG XL decode already uses the shared parallel runner.
-        // Leave it the pool during an open, but overlap other image reads.
-        if (mode == Prefetch::Opening && step && name.endsWith(".jxl", Qt::CaseInsensitive))
+        // One JPEG XL neighbor can overlap the requested page's serial
+        // stages. Further decodes compete for the same worker pool.
+        if (mode == Prefetch::Opening && name.endsWith(".jxl", Qt::CaseInsensitive)
+                && ++parallelPages > 2)
             continue;
         if (mode == Prefetch::Cover) {
             m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
