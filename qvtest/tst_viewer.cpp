@@ -2698,6 +2698,11 @@ private slots:
         QVERIFY(profile.mkpath("pages"));
         const auto program = profile.filePath("tst_viewer.exe");
         QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(), program));
+        // Invoke-QtTest places the selected MSVC runtime beside the driver.
+        // Keep the same runtime for each isolated copy, including Debug.
+        const QDir driver(root());
+        for (const auto &dll : driver.entryList({"*.dll"}, QDir::Files))
+            QVERIFY(QFile::copy(driver.filePath(dll), profile.filePath(dll)));
         auto image = [&](const QString &file, int index, int rank) {
             QImage page(64 + rank * 16, 64, QImage::Format_RGB32);
             page.fill(pageColor(index));
