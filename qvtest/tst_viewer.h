@@ -165,6 +165,7 @@ private slots:
     void cameraOrientation_data();
     void cameraOrientation();
     void exifWithoutDimensions();
+    void jpegMetadataAfterOtherAppData();
 
     // interaction
     void shortcutGroups();
