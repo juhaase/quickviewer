@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Unreleased
+
+- Add **Fit to real size** using image and screen resolution. Images without
+  a known print size display at 1:1.
+- Add **Fit to height** with horizontal panning. Both commands can be
+  assigned shortcuts in **Help → Key Config**.
+
 ## [v1.6.0](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0)
 
 - Show the requested image before indexing its folder. Keep nearby images
