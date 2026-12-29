@@ -475,6 +475,10 @@ void ImageView::mouseMoveEvent(QMouseEvent *e)
 void ImageView::setupViewport(QWidget *widget)
 {
     QGraphicsView::setupViewport(widget);
+#ifndef QV_WITHOUT_OPENGL
+    // OpenGL needs a full redraw. Raster viewports retain unchanged margins.
+    setViewportUpdateMode(qobject_cast<QGLWidget *>(widget) ? FullViewportUpdate : MinimalViewportUpdate);
+#endif
     emit viewportChanged(widget);
 }
 
