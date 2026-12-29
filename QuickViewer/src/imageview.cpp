@@ -48,6 +48,13 @@ void ImageView::setPageManager(PageManager *manager)
     manager->setViewportSize(viewport()->size());
     connect(manager, &PageManager::pagesCleared, this, &ImageView::clearImages);
     connect(manager, &PageManager::readyForPaint, this, &ImageView::readyForPaint);
+    connect(manager, &PageManager::firstImageReady, this, [this] {
+        m_pageRotations.clear();
+        readyForPaint();
+        // Direct opens are rare. Present this frame before starting the
+        // folder work, without pumping unrelated events or forcing turns.
+        viewport()->repaint();
+    });
     connect(manager, &PageManager::volumeChanged, this, [this] { m_pageRotations.clear(); });
     connect(manager, &PageManager::pageAdded, this, [this](const ImageContent &image) { addImage(image); });
     connect(this, &ImageView::slideShowStarted, manager, &PageManager::onSlideShowStarted);
@@ -127,7 +134,7 @@ void ImageView::readyForPaint()
             const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().path),
                                                      m_profile.shader.effect, m_retouchParams);
             QString label;
-            if (m_profile.window.fullscreenSignage && m_isFullScreen && index < m_pageManager->currentPageCount()) {
+            if (m_profile.window.fullscreenSignage && m_isFullScreen && m_pageManager->size() && index < m_pageManager->currentPageCount()) {
                 label = m_pageManager->currentPagePath(index)
                         + QString(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
             }

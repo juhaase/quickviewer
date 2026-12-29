@@ -68,7 +68,7 @@ int PageManager::openingIndex(const VolumeLocation &location)
 
 bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
 {
-    m_latestOpen = nullptr;
+    cancelImageOpen();
     stopWatching();
     leaveVolume();
     m_fileVolume = addVolumeCache(location, coverOnly, true);
@@ -116,20 +116,53 @@ std::optional<PageManager::ImageOpen> PageManager::prepareStartupImage(const QSt
 
 PageManager::ImageOpen PageManager::beginImageOpen(const VolumeLocation &location) const
 {
-    return {location, QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
-                                         member = location.member, viewport = m_viewport] {
-        return builder.buildForAssoc(member, viewport);
-    })};
+    const auto path = QDir(location.root).absoluteFilePath(location.member);
+    const auto decoder = VolumeOptions(m_profile).decoder;
+    return {location, QtConcurrent::task([decoder, path, name = location.member] {
+        return decoder.readFile(path, name);
+    }).withPriority(2).spawn(), decoder.options};
+}
+
+void PageManager::cancelImageOpen()
+{
+    m_latestOpen = nullptr;
+    if (m_read) {
+        m_read->cancel();
+        delete std::exchange(m_read, nullptr);
+    }
 }
 
 void PageManager::watchImageOpen(ImageOpen image)
 {
-    // Only the latest request may publish pages and change the GUI cache.
+    cancelImageOpen();
     stopWatching();
+    m_read = new QFutureWatcher<DirectoryImage>(this);
+    connect(m_read, &QFutureWatcherBase::finished, this,
+            [this, location = std::move(image.location), options = std::move(image.options)] {
+        auto *read = std::exchange(m_read, nullptr);
+        read->deleteLater();
+        auto source = read->future().takeResult();
+        if (options != m_profile.decode)
+            source = {};
+        leaveVolume();
+        if (!source.page.pixels.isNull()) {
+            appendPage(source.page);
+            emit firstImageReady();
+        }
+        // The view has now painted the requested image. Only the folder
+        // worker needs a sorted listing, validation and neighboring files.
+        if (!openingImage() && !m_fileVolume)
+            openSiblings(location, std::move(source));
+    });
+    m_read->setFuture(image.job);
+}
+
+void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage source)
+{
     auto *opening = new FileOpen(this);
     m_fileOpens.insert(opening);
     m_latestOpen = opening;
-    connect(opening, &FileOpen::finished, this, [this, opening, location = std::move(image.location)] {
+    connect(opening, &FileOpen::finished, this, [this, opening, location] {
         m_fileOpens.remove(opening);
         opening->deleteLater();
         auto volume = opening->future().takeResult();
@@ -144,7 +177,6 @@ void PageManager::watchImageOpen(ImageOpen image)
         const bool resort = newer->sortOrder() != m_profile.files.order;
         if (resort)
             newer->sort(m_profile.files.order);
-        leaveVolume();
         m_volumes.insert(location.root, QtFuture::makeReadyValueFuture(volume.release()));
         m_fileVolume = newer;
         updateRendering();
@@ -153,12 +185,14 @@ void PageManager::watchImageOpen(ImageOpen image)
             newer->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
         watchDirectories();
         scheduleRefresh();
-        // Views must size their per-page state before the first paint.
         emit volumeChanged(newer->volumePath());
-        rebuildSpread();
+        rebuildSpread(true);
         emit pageChanged();
     });
-    opening->setFuture(image.job);
+    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
+                                         member = location.member, viewport = m_viewport, source = std::move(source)] {
+        return builder.buildForAssoc(member, viewport, source);
+    }));
 }
 
 
@@ -290,13 +324,13 @@ void PageManager::watchPages()
 
 void PageManager::scheduleRefresh(int delay)
 {
-    if (isFolder() && !m_latestOpen && (!m_refreshTimer.isActive() || m_refreshTimer.remainingTime() > delay))
+    if (isFolder() && !openingImage() && (!m_refreshTimer.isActive() || m_refreshTimer.remainingTime() > delay))
         m_refreshTimer.start(delay);
 }
 
 void PageManager::scanFolder()
 {
-    if (!isFolder() || m_latestOpen)
+    if (!isFolder() || openingImage())
         return;
     if (m_scan) {
         scheduleRefresh();
@@ -509,7 +543,7 @@ void PageManager::reloadCurrentPage()
     emit pageChanged();
 }
 
-void PageManager::rebuildSpread()
+void PageManager::rebuildSpread(bool opening)
 {
     QV_TRACE(Spread);
     if (!size())
@@ -545,6 +579,13 @@ void PageManager::rebuildSpread()
     else
         m_readRetries = 0;
 
+    if (opening && second.path.isEmpty() && m_pages.size() == 1
+        && first.pixels.cacheKey() == m_pages.first().pixels.cacheKey()) {
+        // Preserve the already painted page and any pending refinement.
+        watchPages();
+        emit readyForPaint();
+        return;
+    }
     clearPages();
     appendPage(std::move(first));
     if (!second.path.isEmpty() && !(position.wideAlone && second.wideImage()))
@@ -569,7 +610,7 @@ void PageManager::clearPages()
 void PageManager::bookProgress()
 {
     QV_TRACE(Progress);
-    if (m_pages.isEmpty() || currentPageName() != m_fileVolume->getIndexedFileName(m_currentPage))
+    if (!m_fileVolume || m_pages.isEmpty() || currentPageName() != m_fileVolume->getIndexedFileName(m_currentPage))
         return;
     QString path = QDir::fromNativeSeparators(m_fileVolume->volumePath());
     BookProgress book = {
@@ -598,6 +639,7 @@ void PageManager::sort(qvEnums::ImageSortBy sortBy)
 
 PageManager::~PageManager()
 {
+    cancelImageOpen();
     stopWatching();
     // Finish background builds before their PageManager goes away. Results
     // still waiting for delivery have not been transferred to the cache.

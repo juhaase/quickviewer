@@ -20,7 +20,8 @@ public:
     // Only attach a watcher once the view is ready to receive page signals.
     struct ImageOpen {
         VolumeLocation location;
-        QFuture<std::unique_ptr<VolumeManager>> job;
+        QFuture<DirectoryImage> job;
+        ViewerProfile::Decode options;
     };
     [[nodiscard]] std::optional<ImageOpen> prepareStartupImage(const QString &path) const;
     void watchImageOpen(ImageOpen image);
@@ -51,6 +52,7 @@ public:
     void bookProgress();
     void sort(qvEnums::ImageSortBy sortBy);
 
+    bool openingImage() const { return m_read || m_latestOpen; }
     int currentPageCount() const { return m_pages.size(); }
     int currentPage() const { return m_currentPage; }
     const QVector<ImageContent> &currentPageContent() const { return m_pages; }
@@ -71,6 +73,7 @@ signals:
     void pagesCleared();
     void pageAdded(const ImageContent &page);
     void readyForPaint();
+    void firstImageReady();
     void pageChanged();
     void volumeChanged(QString path);
 
@@ -84,9 +87,11 @@ private:
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
     void updateRendering();
-    void rebuildSpread();
+    void rebuildSpread(bool opening = false);
     void appendPage(ImageContent page);
     void leaveVolume();
+    void cancelImageOpen();
+    void openSiblings(const VolumeLocation &location, DirectoryImage source);
     ImageOpen beginImageOpen(const VolumeLocation &location) const;
     int openingIndex(const VolumeLocation &location);
     bool activateVolume(const VolumeLocation &location, bool coverOnly = false);
@@ -113,6 +118,7 @@ private:
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     QSize m_viewport;
 
+    QFutureWatcher<DirectoryImage> *m_read = nullptr;
     using FileOpen = QFutureWatcher<std::unique_ptr<VolumeManager>>;
     QSet<FileOpen *> m_fileOpens;
     FileOpen *m_latestOpen = nullptr;

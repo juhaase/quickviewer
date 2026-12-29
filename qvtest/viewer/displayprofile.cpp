@@ -76,6 +76,13 @@ void ViewerTest::profileDisplay()
                 QThread::usleep(250);
         }
         QVERIFY2(frame.first >= 0 && frame.final >= frame.first, qPrintable(name + "/" + effect));
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        while (pages->openingImage() && frame.clock.elapsed() < 15000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 5);
+        QVERIFY(!pages->openingImage());
+        const auto indexed = frame.launch ? processSample()["elapsedMs"].toDouble()
+                                          : frame.clock.nsecsElapsed() / 1e6;
         const auto sample = center();
         QVERIFY(qAbs(color.red() - sample.red()) <= 3 && qAbs(color.green() - sample.green()) <= 3
                 && qAbs(color.blue() - sample.blue()) <= 3);
@@ -83,6 +90,7 @@ void ViewerTest::profileDisplay()
         hashes[key] = pixelHash(view->viewport()->grab().toImage());
         measurements["firstMs/" + key] = frame.first;
         measurements["finalMs/" + key] = frame.final;
+        measurements["readyMs/" + key] = indexed;
         recordStages(name);
     };
     measure("startup", "start.png", Qt::magenta, [&] { view->viewport()->update(); });

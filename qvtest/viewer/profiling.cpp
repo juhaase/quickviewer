@@ -280,8 +280,11 @@ void ViewerTest::profileBook(const QDir &folder, const QString &type, const QStr
     options.recursive = false;
     QElapsedTimer clock;
     clock.start();
-    auto opening = QtConcurrent::run([builder = VolumeManagerBuilder(folder.absolutePath(), options), start, viewport] {
-        return builder.buildForAssoc(start, viewport);
+    const auto source = options.decoder.readFile(folder.filePath(start), start);
+    measurements["firstPage/" + type] = clock.nsecsElapsed() / 1e6;
+    QVERIFY(!source.page.pixels.isNull());
+    auto opening = QtConcurrent::run([builder = VolumeManagerBuilder(folder.absolutePath(), options), start, viewport, source] {
+        return builder.buildForAssoc(start, viewport, source);
     });
     auto volume = opening.takeResult();
     QVERIFY(volume);
@@ -296,8 +299,6 @@ void ViewerTest::profileBook(const QDir &folder, const QString &type, const QStr
         const auto elapsed = clock.nsecsElapsed() / 1e6;
         QVERIFY(!page.pixels.isNull() || !page.animation.isNull());
         QVERIFY(page.path == volume->getIndexedFileName(index));
-        if (i == 0)
-            measurements["firstPage/" + type] = elapsed;
         if (i == 1)
             measurements["twoPages/" + type] = elapsed;
     }

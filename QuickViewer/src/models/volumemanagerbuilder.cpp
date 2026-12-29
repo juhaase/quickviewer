@@ -42,30 +42,17 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
     return volume.release();
 }
 
-std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
+std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(
+        const QString &member, QSize viewport, const DirectoryImage &source) const
 {
-    // A file association supplies an exact filename. Start its read and
-    // decode before enumerating siblings or creating speculative work.
-    const auto path = QDir(m_path).absoluteFilePath(member);
-    const auto version = FileLoaderDirectory::currentVersion(path);
-    VolumeManager::ImageJob requested;
-    if (version) {
-        if (m_options.decoder.effect >= qvEnums::UsingFixedShader)
-            viewport = {};
-        requested = QtConcurrent::run([decoder = m_options.decoder, member, path, viewport] {
-            QV_TRACE(DirectoryJob);
-            return decoder.decode(member, FileLoaderDirectory::readFile(path), viewport);
-        });
-    }
+    QV_TRACE(OpenListing);
     auto volume = build(false);
-    const int index = volume && !volume->isArchive() ? volume->indexOf(member) : -1;
-    if (index < 0) {
-        if (version)
-            requested.cancel();
-        return nullptr;
-    }
-    if (version)
-        volume->adoptOpening(member, *version, std::move(requested));
+    if (!volume || volume->isArchive())
+        return {};
+    const auto index = volume->indexOf(member);
+    if (index < 0)
+        return {};
+    volume->adoptOpening(source);
     volume->prefetch(index, Prefetch::Opening, viewport);
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(index);

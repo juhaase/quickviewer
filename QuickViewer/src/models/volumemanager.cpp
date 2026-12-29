@@ -195,15 +195,24 @@ void VolumeManager::rememberPage(int index)
     }
 }
 
-void VolumeManager::adoptOpening(const QString &name, FileLoaderDirectory::Version version, ImageJob job)
+void VolumeManager::adoptOpening(const DirectoryImage &source)
 {
-    // The scan may have seen a replacement or followed a wrapper directory.
-    auto *folder = directory();
-    if (folder && folder->volumePath() == folder->realVolumePath()
-        && folder->listing().versions.value(name) == version)
-        m_imageCache.insert(name, std::move(job));
-    else
-        job.cancel();
+    // The path could have been replaced before watches were installed.
+    // Validate the actual snapshot after paint, including equal-size writes.
+    const auto &name = source.page.path;
+    if (source.bytes.isEmpty() || directory()->listing().versions.value(name).first != source.bytes.size())
+        return;
+    QFile file(getPathByFileName(name));
+    if (!FileLoaderDirectory::openImage(file))
+        return;
+    QByteArrayView remaining(source.bytes);
+    while (!remaining.isEmpty()) {
+        const auto count = qMin<qsizetype>(remaining.size(), 256 * 1024);
+        if (file.read(count) != remaining.first(count))
+            return;
+        remaining.slice(count);
+    }
+    m_imageCache.insert(name, QtFuture::makeReadyValueFuture(source.page));
 }
 
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)

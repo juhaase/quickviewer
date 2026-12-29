@@ -209,9 +209,16 @@ void ViewerTest::startupBeforeLayout()
         QVERIFY(pool->waitForDone(15000));
         QVERIFY(opening->job.isFinished());
         QSignalSpy changed(&pages, &PageManager::pageChanged);
+        QSignalSpy displayed(&pages, &PageManager::firstImageReady);
+        bool ordered = false;
+        connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+            ordered = !pages.size() && pages.currentPageName() == "second.png" && changed.isEmpty();
+        });
         pages.setViewportSize({420, 400});
         pages.watchImageOpen(std::move(*opening));
         QTRY_COMPARE(changed.count(), 1);
+        QCOMPARE(displayed.count(), 1);
+        QVERIFY(ordered);
         QCOMPARE(pages.size(), 2);
         QCOMPARE(pages.currentPage(), 1);
         QCOMPARE(pages.currentPageName(), QString("second.png"));
