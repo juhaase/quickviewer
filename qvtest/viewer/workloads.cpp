@@ -12,8 +12,33 @@ using namespace ViewerFixtures;
 void ViewerTest::navigation()
 {
     if (functionalOnly) {
+        auto *pages = window->findChild<PageManager *>();
+        auto *status = window->findChild<QLabel *>("statusLabel");
+        auto *slider = window->findChild<QSlider *>("pageSlider");
+        QVERIFY(pages && status && slider);
+        // Start without an index or page bar, like an empty window.
+        QVERIFY(!pages->loadVolume(root() + "/missing"));
+        QCoreApplication::processEvents();
+        QVERIFY(!slider->isVisible());
+        QImage preview;
+        QString caption;
+        bool interactive = false;
+        QObject observer;
+        connect(pages, &PageManager::volumeVisited, &observer, [&] {
+            if (pages->size())
+                return;
+            preview = view->viewport()->grab().toImage();
+            caption = status->text();
+            interactive = slider->isEnabled();
+        });
         window->loadVolume(page(0));
+        QTRY_VERIFY(!pages->openingImage());
         QTRY_COMPARE(center(), pageColor(0));
+        QVERIFY(slider->isVisible() && slider->isEnabled());
+        QVERIFY(!preview.isNull());
+        QCOMPARE(preview, view->viewport()->grab().toImage());
+        QCOMPARE(caption, QFileInfo(page(0)).fileName());
+        QVERIFY(!interactive);
         QVERIFY(window->grab().save("viewer.png"));
         window->loadVolume(page(8));
         QTRY_COMPARE(center(), pageColor(8));
