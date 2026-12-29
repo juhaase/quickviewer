@@ -417,6 +417,43 @@ These modes are disabled for `-ViewerChecks`. Use the normal driver for
 workload comparisons across phases. A new process or profile does not
 imply cold storage.
 
+### Scaling results on Windows
+
+The December 2026 run used the scaler at `acbee88` on an
+AMD Ryzen 9 9950X3D and NVIDIA GeForce RTX 4090 with Qt 6.12.1.
+Gigapixel was running on the same machine. Treat these as local observations.
+The table shows median milliseconds for **CPU only / GPU enabled**.
+The viewer still chooses the CPU for Box / Area and small-source MKS
+enlargement. Variation there reflects run-to-run noise.
+
+| Filter | 2× enlargement | Reduction | Fractional zoom |
+| --- | ---: | ---: | ---: |
+| Lanczos 3 | 3.33 / 3.14 | 3.33 / 2.66 | 3.90 / 3.30 |
+| MKS 2021 | 0.56 / 0.50 | 3.62 / 3.85 | 1.48 / 0.99 |
+| EWA LanczosSharp | 5.97 / 1.51 | 14.12 / 9.96 | 6.85 / 2.23 |
+| EWA RobidouxSharp | 3.71 / 1.30 | 6.52 / 6.47 | 3.69 / 1.66 |
+| Box / Area | 0.45 / 0.44 | 3.76 / 3.36 | 1.86 / 1.58 |
+
+The first two columns each use nine fresh copies of an opaque image
+from trials 2–4 of four alternating pairs. Enlargement starts at 720 × 540 and
+reduction at 4096 × 3072. Both end at 1440 × 1080. The last column
+covers 18 changes of target width from 1280 through 1600 using the
+same 720 × 540 input. Transfers and readback count toward scaling time.
+The CPU and GPU builds agreed on all 224 output hashes for these
+workloads, including alpha. Timings for transparent images varied more.
+
+With a 2980 × 4160 PNG, the four new filters had median startup
+times of 143–153 ms to the first image and 149–201 ms to the final image.
+These are offscreen observations across three repeat launches per
+filter, including process startup. EWA LanczosSharp took the longest
+to finish. The original image remains visible until then.
+
+Reproduce with the [first-paint and scaling workloads](#first-paint-and-scaling)
+and `-ViewerRuns 4`. For the CPU comparison configure a second profiling
+build with `-DQV_WITH_D3D11=OFF` and use its Scale receipt as
+`-ReferenceRun`. The local run IDs were `20261229T2300214862980Z`
+for Scale and `20261229T2301396805017Z` for Display.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build

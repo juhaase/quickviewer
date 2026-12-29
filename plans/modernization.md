@@ -480,6 +480,14 @@ Ask the user to pause background tasks before measurements.
   resampling tables across pages of the same size. Use AVX2 for EWA
   when available and keep portable C++ and Windows Direct3D paths.
   Check [pixel accuracy, zoom and page changes](../docs/verification.md#scaling-filter-checks).
+- [x] Record [Windows scaling results](../docs/verification.md#scaling-results-on-windows).
+  `8f97996` connects `QuickViewer/src`, `zimg`, the test driver and the
+  profiling script. `bcee1d8` updates the eight catalogs. `b8fadda`,
+  `e3a1ee3`, `7f5475b`, `982eaa1` and `acbee88` tune CPU and GPU work.
+  `3296902` covers older profiles with blank shortcut entries, and
+  `c8007d5` keeps the vector code independent of x64-only extraction.
+  Verified the combined Windows Release package and the CPU-only Debug
+  fallback. Other operating systems remain untested. Phase 5 is next.
 
 ## 5. Modernize the interface
 
