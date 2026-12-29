@@ -4,6 +4,7 @@
 #include "viewerprofile.h"
 #include "fileloadersubdirectory.h"
 #include "volumemanagerbuilder.h"
+#include <algorithm>
 
 PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProgressManager &progress)
     : QObject(parent)
@@ -249,7 +250,21 @@ void PageManager::watchPages()
     QStringList paths;
     for (const auto &page : std::as_const(m_pages))
         paths.append(QDir::fromNativeSeparators(m_fileVolume->getPathByFileName(page.path)));
-    if (!syncWatches(m_watcher, m_watcher.files(), paths))
+    // Keep a small window of recent watches. A turn back to a decoded
+    // page then needs no kernel watch change. The watcher is authoritative
+    // because it can drop a file on rename or deletion.
+    const auto previous = m_watcher.files();
+    if (!paths.isEmpty()) {
+        const int limit = std::clamp(m_profile.cache.images, 2, 32);
+        if (previous.size() <= limit
+            && std::ranges::all_of(paths, [&](const auto &path) { return previous.contains(path); }))
+            return;
+        for (auto it = previous.crbegin(); it != previous.crend() && paths.size() < limit; ++it) {
+            if (!paths.contains(*it))
+                paths.append(*it);
+        }
+    }
+    if (!syncWatches(m_watcher, previous, paths))
         scheduleRefresh(2000);
 }
 

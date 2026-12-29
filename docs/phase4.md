@@ -141,3 +141,18 @@ turn fell in every repeat pair (median 112.382 → 96.299 µs).
 Forward turns improved in five pairs and reverse in four. Load varied.
 Open, jump, burst and resize alerts need review on the full comparison.
 Keep the simpler time conversion.
+
+### Recent file watches
+
+The extended bulk-move test revisits an evicted page and overwrites it.
+It passed before and after the change (`p4tune/runs/20261229T1431141949922Z`
+and `p4tune/runs/20261229T1432040245506Z`). `f71a762` keeps existing
+watches when revisiting pages, bounded by the image cache and 32 paths.
+The Qt watcher remains the source of truth after moves or replacements.
+
+Compared with `fe7c022` in `p4tune/runs/20261229T1432372365611Z`, the average
+watcher cost per turn dropped from 167.966 to 13.368 µs at the median.
+The burst improved in four pairs (3.204 → 2.332 ms), jumps in five and
+reverse turns in four. Browsing handles stayed at 294. Host CPU ranged
+from 26% to 79% including warm-up. Check open and zoom again at lower
+load. Keep the bounded watches.
