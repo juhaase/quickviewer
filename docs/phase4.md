@@ -256,3 +256,104 @@ of unnecessary reads, independent of host timing. Eviction, clearing
 and replacement cancel queued value jobs. Started archive work must
 still finish before its owner goes away. Late volume objects retain
 their existing disposal path. Captures and filter results matched.
+
+### Opening large pages
+
+A fixed two-page start (`fe2ffda`, `p4tune/runs/20261229T1502454871477Z`,
+`p4tune/runs/20261229T1503233303550Z`) helped the first two pages in
+every pair. It slowed the small open from 6.733 to 8.226 ms
+and the complete six-page sequence by 19–49%. Reject this policy.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| firstPage/jxl | 198.346 → 108.425 | 300.813 → 110.927 | 5/5 |
+| twoPages/jxl | 281.489 → 245.97 | 300.856 → 256.754 | 5/5 |
+| book/jxl | 298.441 → 355.421 | 300.953 → 375.074 | 0/5 |
+| firstPage/png | 285.63 → 206.438 | 287.261 → 210.223 | 5/5 |
+| twoPages/png | 287.33 → 206.503 | 308.765 → 210.275 | 5/5 |
+| book/png | 299.455 → 445.745 | 308.965 → 465.541 | 0/5 |
+| peakMiB | 725.52 → 657.34 | 748.711 → 704.363 | 5/5 |
+
+Deferring only other JPEG XL decodes until the first is ready
+(`0969641`, `p4tune/runs/20261229T1505255217057Z`, `p4tune/runs/20261229T1506052095480Z`)
+cut the first JPEG XL from 200.744 to 114.194 ms. All six pages took
+6% longer, exceeding the 5% alert. The thread and memory peaks also
+warranted investigation. The small open median was stable, with one
+slower maximum.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| firstPage/jxl | 200.744 → 114.194 | 300.13 → 116.573 | 5/5 |
+| twoPages/jxl | 272.028 → 265.459 | 300.207 → 282.252 | 4/5 |
+| book/jxl | 291.324 → 308.85 | 300.31 → 313.757 | 0/5 |
+| firstPage/png | 275.137 → 273.628 | 297.027 → 299.697 | 3/5 |
+| book/png | 288.264 → 290.821 | 300.619 → 303.092 | 2/5 |
+| peakThreads | 46 → 53 | 47 → 69 | 1/5 |
+| peakMiB | 733.973 → 760.434 | 748.617 → 794.414 | 0/5 |
+
+The next probes kept that scheduling and changed only the helper limit.
+`e00c78f` tried 16 instead of 24 helpers (`p4tune/runs/20261229T1507548092802Z`,
+`p4tune/runs/20261229T1508224821788Z`). CPU time fell by 11% and peak threads by 17%,
+but individual JPEG XL decodes went from 77.522 to 93.71 ms, losing
+all five pairs. One launch began with 69% host load. Reject the cut.
+
+`6942b9b` tried 30 helpers (`p4tune/runs/20261229T1510287589052Z`,
+`p4tune/runs/20261229T1510589677486Z`). Three concurrent JPEG XL reads took
+6% less time. Reaching the second page took 15% longer. The median
+thread peak rose from 46 to 52, CPU time by 6%. Restore the original
+worker limit.
+
+A second concurrent JPEG XL can use the gaps between serial stages.
+`11106dc` (`p4tune/runs/20261229T1512408316729Z`, `p4tune/runs/20261229T1513155061139Z`)
+kept the requested image and one such neighbor, deferring only further
+JPEG XL decodes. CPU load was 8% → 10%. The first and second page times
+improved in every pair. The six-page maximum exceeded the alert. The
+small PNG open also showed variability with no corresponding change
+to PNG scheduling.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| firstPage/jxl | 258.343 → 157.962 | 287.424 → 195.415 | 5/5 |
+| twoPages/jxl | 275.43 → 265.802 | 287.466 → 285.987 | 5/5 |
+| book/jxl | 287.566 → 296.723 | 297 → 321.67 | 1/5 |
+| firstPage/png | 270.99 → 276.522 | 282.634 → 288.307 | 1/5 |
+| book/png | 289.534 → 284.834 | 295.072 → 293.931 | 2/5 |
+| openMs | 6.405 → 6.857 | 6.779 → 7.634 | 2/5 |
+| peakMiB | 759.285 → 700.574 | 803.832 → 783.078 | 4/5 |
+
+`aef5193` applied this rule in a single pass in
+[VolumeManager](../QuickViewer/src/models/volumemanager.cpp) to avoid
+visiting or counting a page twice (`p4tune/runs/20261229T1515251436720Z`,
+`p4tune/runs/20261229T1515588374768Z`). Host CPU was 11% → 10%. First and second
+pages improved in every pair (285 → 184 ms and 285 → 255 ms).
+The small open was stable at 6.337 → 6.263 ms. The full sequence took
+285 → 306 ms, 7% longer. The last read had to start from scratch.
+
+Keep the selected JPEG XL and one neighbor running. Other directory
+jobs can read their own bytes immediately and then wait on the selected
+job before entering the shared decoder pool. Their inputs and futures
+are owned by the workers. The loader and GUI are free of new locks.
+
+
+`7b50d13` passed the functional check at `p4tune/runs/20261229T1518336722412Z`.
+The comparison at `p4tune/runs/20261229T1519100512117Z` had median
+host load of 12 → 16%. Lower values win.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| firstPage/jxl | 297.495 → 185.07 | 311.566 → 203.206 | 5/5 |
+| twoPages/jxl | 297.541 → 267.72 | 316.679 → 283.616 | 4/5 |
+| book/jxl | 297.638 → 311.665 | 325.558 → 334.436 | 2/5 |
+| firstPage/png | 288.162 → 280.028 | 308.015 → 311.28 | 4/5 |
+| twoPages/png | 292.199 → 283.435 | 314.537 → 311.326 | 4/5 |
+| book/png | 297.346 → 292.139 | 314.747 → 313.664 | 4/5 |
+| openMs | 6.584 → 6.451 | 7.842 → 6.654 | 3/5 |
+| peakMiB | 739.234 → 723.988 | 748.859 → 746.586 | 3/5 |
+
+The first JPEG XL improved by 38%, the second by 10%. Six-page
+completion was 4.7% slower with a 2.7% higher maximum, just inside
+the alert. This favors the page being opened. It does not improve
+sustained decode throughput. CPU time and thread peaks stayed within
+limits. The page captures and functional comparisons matched.
+Times in these tables are milliseconds except for thread counts and
+MiB. Control timings are paired afresh in each comparison.
