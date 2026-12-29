@@ -239,7 +239,9 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     // read-ahead on the next turn instead of rebuilding a discarded window.
     const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
     const int limit = resuming ? std::min(2, m_imageCache.capacity()) : m_imageCache.capacity();
-    for (int step : prefetchOffsets(mode, limit)) {
+    const bool opening = mode == Prefetch::Normal && !resuming && directory();
+    auto offsets = prefetchOffsets(mode, limit, index, opening ? size() : 0);
+    for (int step : offsets) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
@@ -257,6 +259,11 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             if (image.prefit(viewport, effect))
                 m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(image)));
         }
+    }
+    // Read nearest first, but evict farthest first once movement starts.
+    if (opening) {
+        for (int step : offsets | std::views::reverse)
+            m_imageCache.retain(getIndexedFileName(index + step));
     }
 }
 
