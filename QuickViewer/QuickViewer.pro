@@ -71,7 +71,14 @@ INCLUDEPATH += ../fileloader
 INCLUDEPATH += ../zimg
 INCLUDEPATH += ../qsvgrenderer/svg-native-viewer/svgnative/include
 INCLUDEPATH += ./src ./src/catalog ./src/widgets ./src/models ./src/folderview
-INCLUDEPATH += ./src/qfullscreenframe ./src/qlanguageselector ./src/qnamedpipe ./src/qactionmanager
+INCLUDEPATH += ./src/qfullscreenframe ./src/qlanguageselector ./src/qactionmanager
+win32 {
+    QT += network
+} else {
+    INCLUDEPATH += ./src/qnamedpipe
+    SOURCES += src/qnamedpipe/qnamedpipe.cpp
+    HEADERS += src/qnamedpipe/qnamedpipe.h
+}
 
 
 LIBDIR = ../lib
@@ -166,7 +173,6 @@ SOURCES += \
     src/widgets/flowlayout.cpp \
     src/widgets/pageslider.cpp \
     src/qlanguageselector/qlanguageselector.cpp \
-    src/qnamedpipe/qnamedpipe.cpp \
     src/qfullscreenframe/qinnerframe.cpp \
     src/models/qvmovie.cpp \
     src/models/volumemanager.cpp \
@@ -210,7 +216,6 @@ HEADERS  += \
     src/widgets/flowlayout.h \
     src/widgets/pageslider.h \
     src/qlanguageselector/qlanguageselector.h \
-    src/qnamedpipe/qnamedpipe.h \
     src/qfullscreenframe/qinnerframe.h \
     src/models/qvmovie.h \
     src/models/volumemanager.h \
