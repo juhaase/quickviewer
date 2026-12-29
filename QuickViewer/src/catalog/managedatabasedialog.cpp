@@ -238,7 +238,7 @@ void ManageDatabaseDialog::onCancelButton_clicked()
     }
     if (m_makeCatalogs.isEmpty())
         return;
-    m_catalogWatcher = m_thumbManager->createCatalogAsync(m_makeCatalogs);
+    m_catalogWatcher = m_thumbManager->idleCatalogWatcher();
     if (!m_catalogWatcher)
         return;
     connect(m_thumbManager, &ThumbnailManager::catalogCreated, this, &ManageDatabaseDialog::on_catalogCreated);
@@ -246,6 +246,7 @@ void ManageDatabaseDialog::onCancelButton_clicked()
     connect(m_catalogWatcher, &QFutureWatcherBase::progressRangeChanged, ui->progressBar, &QProgressBar::setRange);
     connect(m_catalogWatcher, &QFutureWatcherBase::progressValueChanged, ui->progressBar, &QProgressBar::setValue);
     connect(m_catalogWatcher, &QFutureWatcherBase::progressTextChanged, ui->volumeNameLabel, &QLabel::setText);
+    m_thumbManager->createCatalogAsync(m_makeCatalogs);
     progressButtonStates();
 }
 
