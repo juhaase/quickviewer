@@ -242,3 +242,19 @@ window composes its title from the current status or title format.
 All four rows and existing preview and rendering checks passed in
 `brel/runs/20261229T1309337569094Z`. The normalized profiles and captures
 matched. Next, check the scene items left after removing preview pages.
+
+## Scene ownership
+
+`brel/runs/20261229T1312352561503Z` showed the right-aligned fullscreen
+label at pixel 599 after resizing the viewport to 900 pixels wide.
+`b69f962` makes the page own its graphic and one label with a painted
+background. Text, position, hiding and teardown are tested. The image
+view publishes a read-only collection of displayed pages. `5f3afa4`
+groups [scene items](../QuickViewer/src/rendering/pagecontent.cpp),
+[layout](../QuickViewer/src/rendering/pagelayout.cpp) and
+[shaders](../QuickViewer/src/rendering/shadermanager.cpp) together.
+
+`brel/runs/20261229T1314519117290Z` and `20261229T1316333491038Z` passed
+including split pages, asynchronous resizing, animation and scene item
+lifetimes. Captures and profiles matched. Next, check when precomputed
+pixels can be reused.
