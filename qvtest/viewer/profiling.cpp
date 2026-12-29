@@ -246,11 +246,14 @@ void ViewerTest::profileInactiveVolume()
         keys.append(page.pixels.cacheKey());
     }
     measurements["cacheMiB/active"] = sample() - before;
-    volume->rememberPage(0);
-    measurements["cacheMiB/inactive"] = sample() - before;
-
     QElapsedTimer clock;
     clock.start();
+    volume->rememberPage(0);
+    measurements["leaveMs/spread"] = clock.nsecsElapsed() / 1e6;
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    measurements["cacheMiB/inactive"] = sample() - before;
+
+    clock.restart();
     QCOMPARE(volume->bookmark(), std::optional<int>(0));
     volume->prefetch(0, Prefetch::Normal, {});
     for (int i = 0; i < 2; ++i) {
