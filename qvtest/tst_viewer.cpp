@@ -1419,6 +1419,65 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void spreadNavigation()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        auto *slider = window->findChild<QSlider *>("pageSlider");
+        auto *label = window->findChild<QLabel *>("pageLabel");
+        QVERIFY(pages && slider && label);
+        const bool dual = qApp->DualView();
+        const bool cover = qApp->FirstImageAsOnePageInDualView();
+        const bool disabled = qApp->DontSavingHistory();
+        const auto restore = qScopeGuard([&] {
+            qApp->setDualView(dual);
+            qApp->setFirstImageAsOnePageInDualView(cover);
+            qApp->setDontSavingHistory(disabled);
+        });
+        qApp->setDontSavingHistory(true);
+        qApp->setDualView(true);
+        qApp->setFirstImageAsOnePageInDualView(false);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        for (int i = 0; i < 6; ++i)
+            QVERIFY(QFile::copy(page(i), directory.filePath(QString::number(i) + ".png")));
+        QVERIFY(pages->loadVolume(directory.path()));
+        QCOMPARE(pages->currentPageCount(), 2);
+        QCOMPARE(slider->maximum(), 5);
+        QVERIFY(!pages->prevPage());
+        QVERIFY(pages->nextPage());
+        QCOMPARE(pages->currentPage(), 2);
+        pages->nextOnlyOnePage();
+        QCOMPARE(pages->currentPage(), 3);
+        QCOMPARE(slider->maximum(), 6);
+        pages->prevOnlyOnePage();
+        QCOMPARE(pages->currentPage(), 2);
+        QVERIFY(pages->prevPage());
+        QCOMPARE(pages->currentPage(), 0);
+        pages->fastForwardPage();
+        QCOMPARE(pages->currentPage(), 5);
+        pages->fastBackwardPage();
+        QCOMPARE(pages->currentPage(), 0);
+        qApp->setFirstImageAsOnePageInDualView(true);
+        pages->firstPage();
+        QCOMPARE(pages->currentPageCount(), 1);
+        QVERIFY(pages->nextPage());
+        QCOMPARE(pages->currentPage(), 1);
+
+        // A two-page spread at the end used to leave the read cursor
+        // on the last page even after returning to single-page mode.
+        pages->selectPage(4);
+        QCOMPARE(pages->currentPageCount(), 2);
+        QCOMPARE(label->text(), QString("(5-6/6)"));
+        qApp->setDualView(false);
+        pages->reloadCurrentPage();
+        QCOMPARE(label->text(), QString("(5/6)"));
+        QCOMPARE(slider->maximum(), 6);
+        QCOMPARE(pages->currentPageCount(), 1);
+        QVERIFY(pages->nextPage());
+        QCOMPARE(pages->currentPage(), 5);
+        QVERIFY(!pages->nextPage());
+    }
+
     void volumeBoundaryActions()
     {
         auto *pages = window->findChild<PageManager *>();
@@ -2656,6 +2715,19 @@ private slots:
         QCOMPARE(volume->thread(), pages->thread());
         QCOMPARE(volume->FileLoader()->thread(), pages->thread());
         QCOMPARE(volume->getIndexedImageContent(0).Image.pixelColor(0, 0), pageColor(1));
+    }
+
+    void prefetchOrder()
+    {
+        const auto check = [](Prefetch mode, int capacity, std::initializer_list<int> order) {
+            return std::ranges::equal(prefetchOffsets(mode, capacity), order);
+        };
+        QVERIFY(check(Prefetch::Normal, 6, {0, 1, 2, 3, -1, -2}));
+        QVERIFY(check(Prefetch::Forward, 10, {8, 9, 0, 1, 2, 3, 4, 5, 6, 7}));
+        QVERIFY(check(Prefetch::Backward, 10, {-7, -8, 0, 1, -1, -2, -3, -4, -5, -6}));
+        QVERIFY(check(Prefetch::Backward, 1, {0}));
+        QVERIFY(check(Prefetch::Jump, 4, {0, 1, 10, 11}));
+        QVERIFY(check(Prefetch::Cover, 12, {0, 1}));
     }
 
     void imageCacheOrder()

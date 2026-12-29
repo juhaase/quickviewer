@@ -4,6 +4,7 @@
 #include <QtGui>
 #include "volumemanager.h"
 #include "volumelocation.h"
+#include "pagenavigation.h"
 
 class VolumeManager;
 
@@ -36,12 +37,13 @@ public:
     bool prevPage();
     void fastForwardPage();
     void fastBackwardPage();
-    void selectPage(int pageNum, VolumeManager::CacheMode cacheMode=VolumeManager::Normal);
+    bool selectPage(int index, Prefetch mode = Prefetch::Normal);
+    PageNavigation navigation();
     void firstPage();
     void lastPage();
     void nextOnlyOnePage();
     void prevOnlyOnePage();
-    void reloadCurrentPage(bool pageNext = true);
+    void reloadCurrentPage();
     void addNewPage(ImageContent ic, bool pageNext);
     void clearPages();
     QSize viewportSize() const { return m_viewport; }
@@ -80,7 +82,6 @@ public:
     }
 
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
-    bool canDualView() const;
 
 signals:
     /**
@@ -112,6 +113,9 @@ private:
     static constexpr int pageInterval = 10;
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
+    void rebuildSpread();
+    void leaveVolume();
+    int openingIndex(const VolumeLocation &location);
     bool activateVolume(const VolumeLocation &location, bool coverOnly = false);
     VolumeManager *addVolumeCache(const VolumeLocation &location, bool onlyCover, bool immediate);
     void stopWatching();
@@ -125,12 +129,8 @@ private:
     QFutureWatcher<VolumeManager::Listing> *m_scan = nullptr;
     QSet<QString> m_modified;
     int m_readRetries = 0;
-    /**
-     * @brief younger page number
-     */
-    int m_currentPage;
-
-    bool m_wideImage;
+    int m_currentPage = 0;
+    Direction m_direction = Forward;
     bool m_prohibit2Pages;
     QVector<ImageContent> m_pages;
     OwnedFutureCache<VolumeManager> m_volumes;

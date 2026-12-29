@@ -102,8 +102,6 @@ bool VolumeManager::updateFolder(Listing listing, const QSet<QString> &dirty)
                 m_randomfilelist.append(name);
     }
     m_filelist = listing.images;
-    if (m_filelist.isEmpty())
-        m_cnt = 0;
     folder->setListing(std::move(listing));
     return changed;
 }
@@ -126,7 +124,7 @@ void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
         }
         sortImages(m_filelist, versions, sortBy);
     }
-    m_cnt = 0;
+    m_bookmark.reset();
     m_imageCache.clear();
 }
 
@@ -142,7 +140,7 @@ bool VolumeManager::setRandomOrder(bool random)
     } else {
         m_randomfilelist.clear();
     }
-    m_cnt = 0;
+    m_bookmark.reset();
     m_imageCache.clear();
     return true;
 }
@@ -163,37 +161,11 @@ int VolumeManager::indexOf(const QString &name) const
     return files.indexOf(QDir::fromNativeSeparators(name));
 }
 
-// The order also determines which reads survive the next scroll.
-static QList<int> prefetchOffsets(VolumeManager::CacheMode mode, int capacity)
-{
-    QList<int> offsets;
-    switch (mode) {
-    case VolumeManager::Normal:
-        offsets = {0, 1, 2, 3, -1, -2, 4, 5, -3, -4, 6, 7, -5, -6};
-        break;
-    case VolumeManager::NormalForward:
-        offsets = {10, 11, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7};
-        offsets.removeIf([=](int step) { return step >= capacity; });
-        break;
-    case VolumeManager::NormalBackward:
-        offsets = {-9, -10, -7, -8, 0, 1, -1, -2, -3, -4, -5, -6};
-        offsets.removeIf([=](int step) { return step < 2 - capacity; });
-        break;
-    case VolumeManager::FastForward:
-        offsets = {0, 1, 10, 11, -10, -9, 20, 21, -20, 19};
-        break;
-    case VolumeManager::CoverOnly:
-        offsets = {0, 1};
-        break;
-    }
-    return offsets.mid(0, capacity);
-}
-
-void VolumeManager::on_ready(QSize viewport)
+void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 {
     if (!m_enumerated)
         enumerate();
-    if (m_cnt < 0 || m_cnt >= size())
+    if (index < 0 || index >= size())
         return;
 
     refreshOptions();
@@ -201,11 +173,11 @@ void VolumeManager::on_ready(QSize viewport)
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
 
-    for (int step : prefetchOffsets(m_cacheMode, m_imageCache.capacity())) {
-        const auto name = getIndexedFileName(m_cnt + step);
+    for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
+        const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
-        if (m_cacheMode == CoverOnly) {
+        if (mode == Prefetch::Cover) {
             m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
             continue;
         }
@@ -231,7 +203,7 @@ void VolumeManager::on_ready(QSize viewport)
     }
 }
 
-const ImageContent VolumeManager::getIndexedImageContent(int idx)
+ImageContent VolumeManager::getIndexedImageContent(int idx)
 {
     const auto name = getIndexedFileName(idx);
     if (name.isEmpty())
@@ -251,51 +223,6 @@ const ImageContent VolumeManager::getIndexedImageContent(int idx)
     if (!m_imageCache.contains(name))
         m_imageCache.insert(name, loadImage(name, {}));
     return m_imageCache.value(name).result();
-}
-
-bool VolumeManager::nextPage(QSize viewport)
-{
-//    qDebug() << "nextPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
-    if(m_cnt >= m_filelist.size() - 1)
-        return false;
-    m_cnt++;
-    on_ready(viewport);
-    return true;
-}
-
-bool VolumeManager::prevPage(QSize viewport)
-{
-//    qDebug() << "prevPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
-    if(m_cnt <= 0 || m_filelist.isEmpty())
-        return false;
-    m_cnt--;
-    on_ready(viewport);
-    return true;
-}
-
-bool VolumeManager::findPageByIndex(int idx, QSize viewport)
-{
-    if(idx < 0 || idx >= m_filelist.size())
-        return false;
-    if(m_cnt == idx && m_imageCache.contains(getIndexedFileName(idx)))
-        return true;
-    m_cnt = idx;
-//    bool result = findImageByIndex(idx);
-    on_ready(viewport);
-    return true;
-}
-
-bool VolumeManager::findImageByIndex(int idx, QSize viewport) {
-    if(idx < 0 || idx >= m_filelist.size())
-        return false;
-    m_cnt = idx;
-    on_ready(viewport);
-    return true;
-}
-
-bool VolumeManager::findImageByName(QString name, QSize viewport) {
-    int idx = indexOf(name);
-    return findImageByIndex(idx, viewport);
 }
 
 static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
@@ -434,7 +361,7 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray 
     }
 }
 
-VolumeManager::future_image VolumeManager::loadImage(const QString &name, QSize viewport)
+VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport)
 {
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.

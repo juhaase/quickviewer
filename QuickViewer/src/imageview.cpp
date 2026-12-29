@@ -553,7 +553,6 @@ void ImageView::on_dualView_triggered(bool viewdual)
     qApp->setDualView(viewdual);
 
     m_pageManager->reloadCurrentPage();
-    readyForPaint();
 }
 
 void ImageView::on_rightSideBook_triggered(bool rightSideBook)
@@ -579,14 +578,12 @@ void ImageView::on_wideImageAsOneView_triggered(bool wideImage)
 {
     qApp->setWideImageAsOnePageInDualView(wideImage);
     m_pageManager->reloadCurrentPage();
-    readyForPaint();
 }
 
 void ImageView::on_firstImageAsOneView_triggered(bool firstImage)
 {
     qApp->setFirstImageAsOnePageInDualView(firstImage);
     m_pageManager->reloadCurrentPage();
-    readyForPaint();
 }
 
 void ImageView::on_dontEnlargeSmallImagesOnFitting(bool enable)
