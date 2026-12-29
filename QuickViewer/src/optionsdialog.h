@@ -9,6 +9,8 @@
 #define IRFANVIEW_STATUSBAR_FORMAT   "%s %n %m %f / %b %2| %s %m %f / %b"
 
 
+class SamplePageContent;
+
 namespace Ui {
 class OptionsDialog;
 }
@@ -38,7 +40,8 @@ public slots:
     void onCheckBoxDontShrinkForLargeImage_clicked(bool enabled);
 
 private:
-    Ui::OptionsDialog *ui;
+    QScopedPointer<Ui::OptionsDialog> ui;
+    QScopedPointer<SamplePageContent> m_sample;
 
     int m_slideShowWait;
     int m_maxVolumesCache;
