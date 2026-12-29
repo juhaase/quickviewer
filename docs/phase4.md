@@ -244,3 +244,15 @@ as the whole folder. Separate traces also show that UI setup takes
 94.91 ms of the 97.93 ms spent constructing the window. Across 380
 turns the probe sees 760 viewport paints (including captures) and
 2,660 layout requests. These are potential sources of work to avoid.
+
+### Discarded reads
+
+A blocked single worker makes the queue order deterministic.
+[The regression](../qvtest/viewer/navigation.cpp) at `601b544`
+ran four reads when only one remained in the cache
+(`p4tune/runs/20261229T1500496261385Z`). With `a12b5f1`, just that one
+ran (`p4tune/runs/20261229T1501358354535Z`, 239 passes). This is a count
+of unnecessary reads, independent of host timing. Eviction, clearing
+and replacement cancel queued value jobs. Started archive work must
+still finish before its owner goes away. Late volume objects retain
+their existing disposal path. Captures and filter results matched.
