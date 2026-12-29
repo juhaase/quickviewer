@@ -180,14 +180,19 @@ The small timing differences under load do not establish a speed change.
 
 ## Archive readers
 
+This section records Phase 1. Phase 2 replaced these readers in all active
+qmake targets. See the [replacement archive dependencies](archive-reader.md)
+and [published installer review](archive-release-review.md). Links to the
+retired inputs below refer to the preserved 1.4.1 source.
+
 | Input | Baseline → selection | Source, terms and decision |
 | --- | --- | --- |
-| [Qt7z](../Qt7z/Qt7z/Qt7z.pri) | Local tree `95c93232274f18de7f9935ffe8e9fcd4fd576a05` → updated project file | The qmake target builds lib7zip and two support sources. QuickViewer's stream and file handling lives in [fileloader](../fileloader/fileloader7zarchive.cpp). The separate Qt7z CMake example and classes are outside this path. Retain the local integration under the project license. |
+| [Qt7z](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/Qt7z.pri) | Local tree `95c93232274f18de7f9935ffe8e9fcd4fd576a05` → updated project file | The qmake target builds lib7zip and two support sources. QuickViewer's stream and file handling lives in [fileloader](https://github.com/juhaase/quickviewer/blob/v1.4.1/fileloader/fileloader7zarchive.cpp). The separate Qt7z CMake example and classes are outside this path. Retain the local integration under the project license. |
 | [lib7zip](https://github.com/kanryu/lib7zip/commit/e768a07d9ac182cd37007e2088e0c278f2d7485d) | 3.0 fork, `e768a07` → same | MPL-2.0. The fork tip loads from the executable directory. Preserve that behavior when comparing with [stonewell](https://github.com/stonewell/lib7zip). Test another wrapper only if the fork can no longer use a supported SDK. |
-| [7-Zip SDK](https://github.com/ip7z/7zip/releases/tag/26.06) | 19.00 → 26.06 for MSVC | LGPL and component-specific terms. [Install the verified source](../scripts/install-7zip.ps1) for current COM headers, MyWindows and PropVariant. Keep the 19.00 tree `c074f9b74b252fb6f6290b1f5081c57d2e33f5c0` for fallback, MinGW and the separate CMake path until tested there. The historic FileIO patch is outside the qmake source list. |
-| [7z.dll](https://www.7-zip.org/download.html) | 19.00 developer copy → 26.06, matching the published x64 installer | Verified x64 and x86 DLLs from the official release. [Runtime terms](../Qt7z/Qt7z/windll/License.txt) include LGPL, BSD and unRAR restrictions. Only x64 was executed. Packaging defaults to the tested DLL. |
+| [7-Zip SDK](https://github.com/ip7z/7zip/releases/tag/26.06) | 19.00 → 26.06 for MSVC | LGPL and component-specific terms. [Install the verified source](https://github.com/juhaase/quickviewer/blob/v1.4.1/scripts/install-7zip.ps1) for current COM headers, MyWindows and PropVariant. Keep the 19.00 tree `c074f9b74b252fb6f6290b1f5081c57d2e33f5c0` for fallback, MinGW and the separate CMake path until tested there. The historic FileIO patch is outside the qmake source list. |
+| [7z.dll](https://www.7-zip.org/download.html) | 19.00 developer copy → 26.06, matching the published x64 installer | Verified x64 and x86 DLLs from the official release. [Runtime terms](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/windll/License.txt) include LGPL, BSD and unRAR restrictions. Only x64 was executed. Packaging defaults to the tested DLL. |
 | [p7zip](https://github.com/p7zip-project/p7zip/releases/tag/v17.05) | 17.04 → tag v17.05, `a45b8830cafda25e76d7120b0462daa82c382a7a` | Unix sources, LGPL with component-specific terms. The upstream header still says beta. Compared all 1,605 vendored files, preserving the two local StdAfx includes and trimming one new trailing space. The native `7z.so` or `lib7z.so` is external. Verify its ABI on Unix before switching to official 7-Zip or shipping. |
-| [UnRAR](https://www.rarlab.com/rar_add.htm) | 7.20 beta 2 → 7.30 final | [Verified source archive](../unrar/UNRAR_VERSION.txt), [extraction license](../unrar/unrar/license.txt). The old text file incorrectly said 5.5.2. Compared all 159 files with the release, then restored the [file sharing patch](../unrar/unrar_file.cpp.patch). |
+| [UnRAR](https://www.rarlab.com/rar_add.htm) | 7.20 beta 2 → 7.30 final | [Verified source archive](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/UNRAR_VERSION.txt), [extraction license](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar/license.txt). The old text file incorrectly said 5.5.2. Compared all 159 files with the release, then restored the [file sharing patch](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar_file.cpp.patch). |
 
 The official release assets `7z2606-x64.exe` and `7z2606.exe` had SHA-256
 `9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec` and
@@ -195,7 +200,7 @@ The official release assets `7z2606-x64.exe` and `7z2606.exe` had SHA-256
 The SDK uses the separate source archive. A direct SDK swap failed to compile
 the old COM declarations in `probe-7zip-upstream/build.log`. After mapping
 those declarations the untyped time properties were ambiguous. The
-[compatibility header](../Qt7z/Qt7z/lib7zip-compat.h) and an adapted copy
+[compatibility header](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/lib7zip-compat.h) and an adapted copy
 of one callback source passed in `probe-7zip-compat3`. Revisit both changes
 when lib7zip supports the new interfaces directly. The SDK installer also
 rejected a damaged archive without replacing a working SDK.
@@ -482,7 +487,7 @@ standalone libraries and compiled the disabled loader translation unit.
 With Latin-1 forced as the fallback encoding, the test opened
 [deflate-utf8.zip](../qvtest/data/deflate-utf8.zip), located
 `サンプルフォルダ/test.bmp`, decoded 600×600 pixels from 1,080,054 bytes
-and checked the status on close. Active archive tests exercise Qt7z.
+and checked the status on close. The Phase 1 archive tests exercised Qt7z.
 
 A clean clone at `9f7bba6` fetched all 14 pinned commits from the listed
 upstreams and built the SDKs from a fresh extraction of verified archives.

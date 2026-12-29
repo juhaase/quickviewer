@@ -1,4 +1,4 @@
-# Standalone legacy target. QuickViewer uses Qt7z for ZIP files.
+# Standalone legacy target. The reader SDK and Deflate64 adapter use the submodule directly.
 TARGET = zlib
 TEMPLATE = lib
 CONFIG -= qt
