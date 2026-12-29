@@ -118,6 +118,8 @@ private slots:
 
     // rendering
     void lateResizeResult();
+    void progressiveResize();
+    void decodedBeforePrefit();
     void fittedImage_data();
     void fittedImage();
     void fullscreenCaption();
@@ -128,6 +130,8 @@ private slots:
     void spreadNavigation();
     void volumeBoundaryActions();
     void progressAfterJump();
+    void startupBeforeLayout();
+    void fileReplacedDuringOpen();
     void supersededOpen();
 
     // files

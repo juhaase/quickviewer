@@ -95,13 +95,13 @@ void ViewerTest::spreadNavigation()
         QVERIFY(QFile::copy(page(i), directory.filePath(QString::number(i) + ".png")));
     QVERIFY(pages->loadVolume(directory.path()));
     QCOMPARE(pages->currentPageCount(), 2);
-    QCOMPARE(slider->maximum(), 5);
+    QTRY_COMPARE(slider->maximum(), 5);
     QVERIFY(!pages->prevPage());
     QVERIFY(pages->nextPage());
     QCOMPARE(pages->currentPage(), 2);
     pages->nextOnlyOnePage();
     QCOMPARE(pages->currentPage(), 3);
-    QCOMPARE(slider->maximum(), 6);
+    QTRY_COMPARE(slider->maximum(), 6);
     pages->prevOnlyOnePage();
     QCOMPARE(pages->currentPage(), 2);
     QVERIFY(pages->prevPage());
@@ -120,7 +120,7 @@ void ViewerTest::spreadNavigation()
     // on the last page even after returning to single-page mode.
     pages->selectPage(4);
     QCOMPARE(pages->currentPageCount(), 2);
-    QCOMPARE(label->text(), QString("(5-6/6)"));
+    QTRY_COMPARE(label->text(), QString("(5-6/6)"));
     qApp->profile().view.dual = false;
     pages->reloadCurrentPage();
     QCOMPARE(label->text(), QString("(5/6)"));
@@ -171,20 +171,112 @@ void ViewerTest::progressAfterJump()
     pages->selectPage(8);
     QTRY_COMPARE(center(), pageColor(8));
     auto *books = qApp->bookshelfManager();
-    QCOMPARE(books->at(key).CurrenPage, QString("08.png"));
+    QTRY_COMPARE(books->at(key).CurrenPage, QString("08.png"));
+    // Selection changes immediately. Record a bookmark only for a frame
+    // that reached the viewport. The intermediate turns must coalesce.
+    QSignalSpy controls(pages, &PageManager::pageChanged);
     pages->nextOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 9);
+    view->viewport()->repaint();
+    QCOMPARE(center(), pageColor(9));
+    // The paint handler itself must return before touching the bookshelf.
+    QCOMPARE(books->at(key).Current, 8);
+    QCOMPARE(controls.count(), 0);
+    QTRY_COMPARE(controls.count(), 1);
     QCOMPARE(books->at(key).Current, 9);
     pages->prevOnlyOnePage();
-    QCOMPARE(books->at(key).Current, 8);
+    QTRY_COMPARE(books->at(key).Current, 8);
+    controls.clear();
+    pages->firstPage();
+    pages->nextOnlyOnePage();
     pages->lastPage();
+    QCOMPARE(books->at(key).Current, 8);
+    QTRY_COMPARE(controls.count(), 1);
     QVERIFY(books->at(key).Completed);
     QCOMPARE(books->at(key).Current, 0);
     pages->firstPage();
-    QVERIFY(!books->at(key).Completed);
+    QTRY_VERIFY(!books->at(key).Completed);
+}
+
+void ViewerTest::startupBeforeLayout()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto selected = directory.filePath("second.png");
+    QVERIFY(QFile::copy(page(2), selected));
+    QVERIFY(QFile::copy(page(1), directory.filePath("first.png")));
+    auto *pool = QThreadPool::globalInstance();
+    QVERIFY(pool->waitForDone(15000));
+    const auto count = pool->maxThreadCount();
+    pool->setMaxThreadCount(1);
+    const auto restore = qScopeGuard([&] { pool->setMaxThreadCount(count); });
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
+                               qvEnums::CpuLanczos3, qvEnums::CpuLanczos4, qvEnums::Bilinear}) {
+        profile.shader.effect = effect;
+        PageManager pages(nullptr, profile, progress);
+        QVERIFY(!pages.prepareStartupImage(directory.path()));
+        auto opening = pages.prepareStartupImage(selected);
+        QVERIFY(opening);
+        // No viewport exists yet. Require a completed source decode on
+        // a single worker without pumping the GUI event loop.
+        QVERIFY(pool->waitForDone(15000));
+        QVERIFY(opening->job.isFinished());
+        QSignalSpy changed(&pages, &PageManager::pageChanged);
+        QSignalSpy displayed(&pages, &PageManager::firstImageReady);
+        bool ordered = false;
+        connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+            ordered = !pages.size() && pages.currentPageName() == "second.png" && changed.isEmpty();
+        });
+        pages.setViewportSize({420, 400});
+        pages.watchImageOpen(std::move(*opening));
+        QTRY_COMPARE(changed.count(), 1);
+        QCOMPARE(displayed.count(), 1);
+        QVERIFY(ordered);
+        QCOMPARE(pages.size(), 2);
+        QCOMPARE(pages.currentPage(), 1);
+        QCOMPARE(pages.currentPageName(), QString("second.png"));
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(2));
+        QVERIFY(pages.prevPage());
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(1));
+    }
+}
+
+void ViewerTest::fileReplacedDuringOpen()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    const auto path = directory.filePath("page.bmp");
+    QImage original(300, 240, QImage::Format_RGB32);
+    original.fill(Qt::red);
+    QVERIFY(original.save(path));
+    const auto size = QFileInfo(path).size();
+    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(10, 10), QColor(Qt::red));
+        original.fill(Qt::blue);
+        QVERIFY(original.save(path));
+        QCOMPARE(QFileInfo(path).size(), size);
+        QVERIFY(QFile::copy(page(1), directory.filePath("after.png")));
+    });
+    QSignalSpy indexed(&pages, &PageManager::pageChanged);
+    QVERIFY(pages.loadVolume(path));
+    QTRY_VERIFY(!indexed.isEmpty());
+    QCOMPARE(pages.size(), 2);
+    QCOMPARE(pages.currentPageName(), QString("page.bmp"));
+    QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(10, 10), QColor(Qt::blue));
 }
 
 void ViewerTest::supersededOpen()
 {
+    std::stop_source cancelled;
+    cancelled.request_stop();
+    VolumeManagerBuilder builder(QFileInfo(page(0)).absolutePath(), volumeOptions());
+    QVERIFY(!builder.buildForAssoc(QFileInfo(page(0)).fileName(), {}, {}, cancelled.get_token()));
+
     // A cache hit must take precedence over a previous open whose
     // result is still waiting for delivery on the UI thread.
     QVERIFY(QDir().mkpath("fixtures/other"));
@@ -200,7 +292,7 @@ void ViewerTest::supersededOpen()
     QCOMPARE(changes.size(), 1);
     QCOMPARE(manager->currentPage(), 4);
     QCOMPARE(center(), pageColor(4));
-    QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
+    QTRY_VERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
 }
 
 void ViewerTest::readerLifetime()
@@ -240,7 +332,6 @@ void ViewerTest::prefetchOrder()
     const auto check = [](Prefetch mode, int capacity, std::initializer_list<int> order) {
         return std::ranges::equal(prefetchOffsets(mode, capacity), order);
     };
-    QVERIFY(check(Prefetch::Opening, 6, {0, 1, 2, 3, -1, -2}));
     QVERIFY(check(Prefetch::Normal, 6, {0, 1, 2, 3, -1, -2}));
     QVERIFY(check(Prefetch::Forward, 10, {8, 9, 0, 1, 2, 3, 4, 5, 6, 7}));
     QVERIFY(check(Prefetch::Backward, 10, {-7, -8, 0, 1, -1, -2, -3, -4, -5, -6}));

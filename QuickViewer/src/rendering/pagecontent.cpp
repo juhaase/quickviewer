@@ -1,5 +1,3 @@
-#include <QtConcurrent>
-
 #include "pagecontent.h"
 #include "viewertrace.h"
 
@@ -96,18 +94,24 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
     auto &fitted = m_image.fitted;
     const FittedRaster::Key key{source.cacheKey(), target, effect};
     if (fitted.prepare(key) && source.size() != target) {
-        if (cpu) {
+        // Keep the requested pixels visible while a large raster is
+        // filtered. The existing watcher coalesces changes and rejects
+        // stale completions by source, size and effect.
+        const bool large = source.sizeInBytes() >= 8 * 1024 * 1024
+                || qint64(target.width()) * target.height() >= 2 * 1024 * 1024;
+        if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);
-        } else if (hybrid && !m_pending) {
+        } else if ((cpu || hybrid) && !m_pending) {
             // Coalesce changes while one worker is running. On completion a
             // fresh layout either consumes this raster or requests the latest.
             m_pending = true;
             connect(&m_resizeWatcher, &QFutureWatcher<QImage>::finished, this, [this, key] {
                 m_pending = false;
-                m_image.fitted.finish(key, m_resizeWatcher.result());
+                if (!m_resizeWatcher.isCanceled())
+                    m_image.fitted.finish(key, m_resizeWatcher.result());
                 emit resizeFinished();
             }, Qt::SingleShotConnection);
-            m_resizeWatcher.setFuture(QtConcurrent::run(FittedRaster::scale, source, key));
+            m_resizeWatcher.setFuture(fitted.request(source, 1));
         }
     }
 

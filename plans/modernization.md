@@ -418,15 +418,16 @@ Ask the user to pause background tasks before measurements.
   separately to the final-quality frame. Include large folders, archives,
   different formats, dimensions, scaling filters, cache misses and rapid
   changes of request. Check the requested content at paint time.
-- [ ] Start reading the requested file as early as possible. Overlap decode,
-  directory enumeration and UI construction even with CPU scaling enabled.
-  Avoid delaying the first frame for speculative reads or nonessential UI.
-  Preserve sort order, navigation, live changes and error handling.
-- [ ] Prioritize the visible page or spread over read-ahead. Cancel obsolete
-  work and test single-worker, superseded request and shutdown paths.
-  Compare time to the next uncached page and the full sequence.
-- [ ] Make expensive scaling responsive. Evaluate an immediate preview
-  followed by background refinement. Reject stale results after changes
+- [x] Start the requested file during UI construction. For a direct image,
+  present the requested pixels before listing, sorting and checking the
+  folder for edits. Preserve sort order, navigation and error handling.
+- [x] Give page turns the same priority. Resolve and draw only the visible
+  spread, then handle progress, controls, read-ahead and file watching.
+  Coalesce rapid input and cancel obsolete work. Test single-worker,
+  superseded request, replacement and shutdown paths. Recheck the
+  [cost to full sequences](../docs/phase4b.md#turning-pages) after tuning.
+- [x] Show an immediate preview during expensive scaling. Share matching
+  background fits with the cache and reject stale results after changes
   to the page, viewport, filter, rotation, adjustments or file contents.
 - [ ] Compare nearest neighbor, bilinear, bicubic, Spline16, Spline36,
   Lanczos3 and Lanczos4. Evaluate reusable filter coefficients and scratch

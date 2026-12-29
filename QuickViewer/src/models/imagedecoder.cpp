@@ -1,4 +1,5 @@
 #include "imagedecoder.h"
+#include "fileloaderdirectory.h"
 #include "viewertrace.h"
 
 #include <QSvgRenderer>
@@ -24,6 +25,14 @@ static void parseExifTextExtents(const QImage &img, easyexif::EXIFInfo &info)
     info.Flash = img.text("Flash").toInt();
     info.ImageWidth = img.text("ImageWidth").toInt();
     info.ImageHeight = img.text("ImageHeight").toInt();
+}
+
+DirectoryImage ImageDecoder::readFile(const QString &path, const QString &name) const
+{
+    QV_TRACE(DirectoryJob);
+    auto bytes = FileLoaderDirectory::readFile(path);
+    auto page = decode(name, bytes);
+    return {std::move(page), std::move(bytes)};
 }
 
 ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize viewport) const
@@ -146,7 +155,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         }
         ic = ImageContent(std::move(src), path, baseSize, bytes.length(), std::move(info));
         if (!viewport.isEmpty())
-            ic.resizeToFit(viewport, effect);
+            ic.prefit(viewport, effect);
         return ic;
     }
 }

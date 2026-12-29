@@ -26,7 +26,7 @@ public:
  * @brief The BookshelfManager class
  * a manager contains the page progress of volumes, that saved into some local file(currently ./bookshelf.ini)
  */
-class BookProgressManager : QObject
+class BookProgressManager : public QObject
 {
     Q_OBJECT
 public:
@@ -40,6 +40,9 @@ public:
     bool contains(const QString &path) { return books().contains(path); }
     BookProgress at(const QString &path) { return books().value(path); }
     void insert(const QString &path, const BookProgress &value) { books().insert(path, value); }
+
+signals:
+    void aboutToSave();
 
 private:
     BookProgressMap &books();

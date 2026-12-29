@@ -63,11 +63,20 @@ void ViewerTest::profileDisplay()
     QVERIFY(folder.exists("0700.jpg"));
     auto *slider = window->findChild<QSlider *>("pageSlider");
     QVERIFY(slider);
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
     QJsonObject hashes;
     const auto measure = [&](QString name, QString file, QColor color, auto request) {
         Frame frame{{}, file, color, name == "startup"};
         observed = &frame;
         const auto clear = qScopeGuard([] { observed = nullptr; });
+        double indexed = -1;
+        QObject observer;
+        connect(pages, &PageManager::pageChanged, &observer, [&] {
+            if (indexed < 0 && !pages->openingImage() && pages->size())
+                indexed = frame.launch ? processSample()["elapsedMs"].toDouble()
+                                       : frame.clock.nsecsElapsed() / 1e6;
+        });
         frame.clock.start();
         request();
         while (frame.final < 0 && frame.clock.elapsed() < 15000) {
@@ -76,6 +85,12 @@ void ViewerTest::profileDisplay()
                 QThread::usleep(250);
         }
         QVERIFY2(frame.first >= 0 && frame.final >= frame.first, qPrintable(name + "/" + effect));
+        while (indexed < 0 && frame.clock.elapsed() < 15000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 5);
+        QVERIFY(!pages->openingImage());
+        QVERIFY(indexed >= 0);
+        if (frame.launch || name == "folder")
+            QVERIFY(frame.first <= indexed);
         const auto sample = center();
         QVERIFY(qAbs(color.red() - sample.red()) <= 3 && qAbs(color.green() - sample.green()) <= 3
                 && qAbs(color.blue() - sample.blue()) <= 3);
@@ -83,6 +98,7 @@ void ViewerTest::profileDisplay()
         hashes[key] = pixelHash(view->viewport()->grab().toImage());
         measurements["firstMs/" + key] = frame.first;
         measurements["finalMs/" + key] = frame.final;
+        measurements["readyMs/" + key] = indexed;
         recordStages(name);
     };
     measure("startup", "start.png", Qt::magenta, [&] { view->viewport()->update(); });

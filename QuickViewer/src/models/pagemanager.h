@@ -2,6 +2,8 @@
 #define PAGEMANAGER_H
 
 #include <QtGui>
+#include <functional>
+#include <stop_token>
 #include "volumemanager.h"
 #include "volumelocation.h"
 #include "pagenavigation.h"
@@ -20,7 +22,8 @@ public:
     // Only attach a watcher once the view is ready to receive page signals.
     struct ImageOpen {
         VolumeLocation location;
-        QFuture<std::unique_ptr<VolumeManager>> job;
+        QFuture<DirectoryImage> job;
+        ViewerProfile::Decode options;
     };
     [[nodiscard]] std::optional<ImageOpen> prepareStartupImage(const QString &path) const;
     void watchImageOpen(ImageOpen image);
@@ -49,8 +52,10 @@ public:
     QSize viewportSize() const { return m_viewport; }
     void setViewportSize(QSize size) { m_viewport = size; }
     void bookProgress();
+    void pagePainted();
     void sort(qvEnums::ImageSortBy sortBy);
 
+    bool openingImage() const { return m_read || m_latestOpen; }
     int currentPageCount() const { return m_pages.size(); }
     int currentPage() const { return m_currentPage; }
     const QVector<ImageContent> &currentPageContent() const { return m_pages; }
@@ -71,6 +76,7 @@ signals:
     void pagesCleared();
     void pageAdded(const ImageContent &page);
     void readyForPaint();
+    void firstImageReady();
     void pageChanged();
     void volumeChanged(QString path);
 
@@ -84,9 +90,20 @@ private:
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
     void updateRendering();
-    void rebuildSpread();
+    void rebuildSpread(bool opening = false, std::optional<Prefetch> turn = {});
+    void finishTurn();
+    void commitPaintedProgress();
+    struct Turn {
+        Prefetch mode;
+        bool saveProgress;
+        bool painted = false;
+    };
+    std::optional<Turn> m_turn;
+    bool m_finishQueued = false;
     void appendPage(ImageContent page);
     void leaveVolume();
+    void cancelImageOpen();
+    void openSiblings(const VolumeLocation &location, DirectoryImage source);
     ImageOpen beginImageOpen(const VolumeLocation &location) const;
     int openingIndex(const VolumeLocation &location);
     bool activateVolume(const VolumeLocation &location, bool coverOnly = false);
@@ -113,7 +130,20 @@ private:
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     QSize m_viewport;
 
-    using FileOpen = QFutureWatcher<std::unique_ptr<VolumeManager>>;
+    // Only commands received while the selected file has no index yet.
+    bool deferNavigation(auto command, auto... args)
+    {
+        if (!openingImage())
+            return false;
+        m_afterOpen.append(std::bind_front(command, this, args...));
+        return true;
+    }
+    QList<std::function<void()>> m_afterOpen;
+    QFutureWatcher<DirectoryImage> *m_read = nullptr;
+    struct FileOpen final : QFutureWatcher<std::unique_ptr<VolumeManager>> {
+        using QFutureWatcher::QFutureWatcher;
+        std::stop_source stop;
+    };
     QSet<FileOpen *> m_fileOpens;
     FileOpen *m_latestOpen = nullptr;
 };

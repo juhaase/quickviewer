@@ -1,4 +1,5 @@
 #include "volumemanagerbuilder.h"
+#include "viewertrace.h"
 #include "fileloadersubdirectory.h"
 #include "fileloaderarchive.h"
 
@@ -41,17 +42,22 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
     return volume.release();
 }
 
-std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
+std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(
+        const QString &member, QSize viewport, const DirectoryImage &source, std::stop_token stop) const
 {
-    auto volume = create(m_path);
-    if (!volume || volume->isArchive())
-        return nullptr;
-    volume->enumerate();
+    QV_TRACE(OpenListing);
+    if (stop.stop_requested())
+        return {};
+    auto volume = build(false);
+    if (stop.stop_requested() || !volume || volume->isArchive())
+        return {};
     const auto index = volume->indexOf(member);
     if (index < 0)
-        return nullptr;
-    volume->prefetch(index, Prefetch::Opening, viewport);
-    // Finish the requested page before handing it to the GUI.
+        return {};
+    volume->prefetchOpening(index, viewport, source);
+    if (stop.stop_requested())
+        return {};
+    // Finish any replacement read before handing the volume to the GUI.
     volume->getIndexedImageContent(index);
     volume->moveToThread(m_owner);
     return volume;

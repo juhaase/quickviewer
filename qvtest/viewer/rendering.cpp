@@ -31,6 +31,69 @@ void ViewerTest::lateResizeResult()
     QVERIFY(cache.prepare(changed));
 }
 
+void ViewerTest::progressiveResize()
+{
+    QImage original(2400, 1440, QImage::Format_RGB32);
+    original.fill(Qt::cyan);
+    QPainter painter(&original);
+    painter.fillRect(20, 10, 620, 334, Qt::darkMagenta);
+    painter.end();
+    QGraphicsScene scene;
+    PageContent page(scene, ImageContent(original, "photo", original.size(), 0));
+    PageLayout layout{{800, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    QSignalSpy finished(&page, &PageContent::resizeFinished);
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuLanczos4, {});
+    QVERIFY(page.image().fitted.pixels().isNull());
+    QCOMPARE(page.pixmapItem()->pixmap().size(), original.size());
+    // Change the key while the first result is still in flight. Its
+    // completion must never replace a newer request, even momentarily.
+    layout.viewport = {600, 360};
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+    QVERIFY(page.image().fitted.pixels().isNull());
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 10000);
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
+    QCOMPARE(page.image().fitted.pixels(),
+             FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
+}
+
+void ViewerTest::decodedBeforePrefit()
+{
+    auto *pool = QThreadPool::globalInstance();
+    const int threads = pool->maxThreadCount();
+    pool->setMaxThreadCount(1);
+    auto gate = std::make_shared<QSemaphore>();
+    pool->start([gate] { gate->acquire(); });
+    const auto release = qScopeGuard([&] {
+        gate->release();
+        pool->setMaxThreadCount(threads);
+    });
+
+    auto decoder = volumeOptions().decoder;
+    decoder.effect = qvEnums::CpuSpline36;
+    QFile file(page(0));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const PageLayout layout{{240, 360}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    auto next = decoder.decode(file.fileName(), file.readAll(), layout.viewport);
+    QVERIFY(!next.pixels.isNull());
+    QVERIFY(next.fitted.pixels().isNull());
+
+    QGraphicsScene scene;
+    PageContent item(scene, next);
+    QSignalSpy finished(&item, &PageContent::resizeFinished);
+    item.setPageLayout(layout, 0, 0, decoder.effect, {});
+    QCOMPARE(item.pixmapItem()->pixmap().size(), next.pixels.size());
+    gate->release();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+    QVERIFY(!item.image().fitted.pixels().isNull());
+    // Another visit reuses the same completed work owned by the cache.
+    PageContent revisit(scene, next);
+    revisit.setPageLayout(layout, 0, 0, decoder.effect, {});
+    QCOMPARE(revisit.image().fitted.pixels().cacheKey(), item.image().fitted.pixels().cacheKey());
+}
+
 void ViewerTest::fittedImage_data()
 {
     QTest::addColumn<bool>("replace");
@@ -46,7 +109,8 @@ void ViewerTest::fittedImage()
     source.fill(Qt::red);
     ImageContent image(source, "test", source.size(), 0);
     const PageLayout layout{{80, 60}, qvEnums::FitToRect, 1, 1, false, false, false, false};
-    image.resizeToFit(layout.viewport, qvEnums::CpuBicubic);
+    QVERIFY(image.fitted.prepare({source.cacheKey(), layout.viewport, qvEnums::CpuBicubic}));
+    image.fitted.resize(source);
     QCOMPARE(image.fitted.pixels().size(), layout.viewport);
     const auto prefetched = image.fitted.pixels().cacheKey();
     if (replace)
@@ -132,16 +196,16 @@ void ViewerTest::pageCaptions()
     QCOMPARE(pages->currentPageCount(), 2);
     const auto suffix = " - " + qApp->applicationName();
     if (literal) {
-        QCOMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
     } else if (format.contains("%Q")) {
         const auto paths = (rtl ? right : left) + " | " + (rtl ? left : right);
-        QCOMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
+        QTRY_COMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
     } else {
-        QCOMPARE(window->windowTitle(), "title 1-2/2" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "title 1-2/2" + suffix);
         status->trigger();
         QCOMPARE(window->windowTitle(), "status 1-2/2" + suffix);
         QVERIFY(pages->selectPage(1));
-        QCOMPARE(window->windowTitle(), "status 2/2" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "status 2/2" + suffix);
         status->trigger();
         QCOMPARE(window->windowTitle(), "title 2/2" + suffix);
     }
@@ -308,13 +372,18 @@ void ViewerTest::smallerPageRepaintsMargins()
 
     // Check the actual repaint region before a grab can force a fresh paint.
     struct Repaint final : QObject {
+        explicit Repaint(ImageView *view) : view(view) {}
+        ImageView *view;
         QRegion area;
         bool eventFilter(QObject *, QEvent *event) override {
-            if (event->type() == QEvent::Paint)
+            // The folder may still be attaching. Count only a genuine
+            // paint of the requested second image, never its predecessor.
+            if (event->type() == QEvent::Paint && !view->pages().empty()
+                && view->pages().front().image().path == "2.png")
                 area |= static_cast<QPaintEvent *>(event)->region();
             return false;
         }
-    } repaint;
+    } repaint(view);
     viewport->installEventFilter(&repaint);
     action("actionNextPage")->trigger();
     QTRY_VERIFY(repaint.area.contains(edge));

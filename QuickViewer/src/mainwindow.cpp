@@ -354,7 +354,8 @@ void MainWindow::loadVolume(const QString &path, bool allowSpread)
 {
     QV_TRACE(OpenRequest);
     if (m_pageManager.loadVolume(path, allowSpread)) {
-        changeFolderPath(m_pageManager.volumePath());
+        if (!m_pageManager.openingImage())
+            changeFolderPath(m_pageManager.volumePath());
         return;
     }
 

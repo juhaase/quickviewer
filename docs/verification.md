@@ -332,7 +332,9 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   observes completed viewport paints, checks the expected page and
   center color and hashes the final viewport. `firstMs` and `finalMs`
   include launch overhead for the startup case. Other cases start at
-  the request. The fixture creation and hashes are outside the intervals.
+  the request. `readyMs` records when indexed navigation was available.
+  Direct file opens must draw the selected page before that signal.
+  The fixture creation and hashes are outside the measured intervals.
 - `-ProfileFocus Scale` uses identical 4096 × 3072 RGB and alpha patterns
   at a 1440 × 1080 target for all five CPU filters. `scale` measures the
   first request and `repeatScaleMs` measures five more. The reader checks

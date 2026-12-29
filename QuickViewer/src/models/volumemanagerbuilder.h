@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <stop_token>
 #include "volumemanager.h"
 
 // A worker gets its own request and a snapshot of the viewer's preferences.
@@ -13,7 +14,8 @@ public:
 
     std::unique_ptr<VolumeManager> build(bool onlyCover) const;
     VolumeManager *buildAsync(bool onlyCover) const;
-    std::unique_ptr<VolumeManager> buildForAssoc(const QString &member, QSize viewport) const;
+    std::unique_ptr<VolumeManager> buildForAssoc(const QString &member, QSize viewport,
+                                                 const DirectoryImage &source, std::stop_token stop = {}) const;
     ImageContent thumbnail() const;
 
 private:
