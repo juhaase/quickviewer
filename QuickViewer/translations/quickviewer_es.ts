@@ -1675,6 +1675,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>Ajustar a la altura</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>Mostrar a tamaño real</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>Mostrar el tamaño de impresión en esta pantalla o usar la escala 1:1 si se desconoce la resolución.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>Tamaño de impresión desconocido — escala 1:1</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation type="unfinished"></translation>

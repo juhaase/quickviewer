@@ -1675,6 +1675,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>Προσαρμογή στο ύψος</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>Προβολή σε πραγματικό μέγεθος</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>Εμφάνιση στο μέγεθος εκτύπωσης σε αυτήν την οθόνη ή σε αναλογία 1:1 αν η ανάλυση είναι άγνωστη.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>Άγνωστο μέγεθος εκτύπωσης — προβολή 1:1</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation type="unfinished"></translation>

@@ -1639,6 +1639,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>Fit to height</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>Fit to real size</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>Show the print size on this display, or 1:1 if the resolution is unknown.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>Print size unavailable — showing 1:1</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="1205"/>
         <source>Fit to window</source>
         <translation type="unfinished"></translation>

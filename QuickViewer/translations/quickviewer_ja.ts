@@ -1675,6 +1675,26 @@
         <translation>ウィンドウの幅に合わせる</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>ウィンドウの高さに合わせる</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>実寸で表示</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>この画面で印刷時の大きさで表示します。解像度が不明な場合は等倍で表示します。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>印刷サイズが不明なため等倍（1:1）で表示しています</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation>画像の操作</translation>
