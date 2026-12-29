@@ -364,7 +364,7 @@ The [reader](../scripts/measure-viewer.ps1) reports individual trial
 medians with `-ByTrial`, or separate first and repeat samples by default.
 
 - `-ProfileFocus Display -LargeStartup` opens a patterned 2980 × 4160
-  PNG in a fresh profile for each of the seven menu filters. The same
+  PNG in a fresh profile for each of the ten menu filters. The same
   viewer opens the requested image among 1,024 entries, jumps outside
   the six-image cache to a 3600 × 2400 JPEG and opens a CBZ. The driver
   observes completed viewport paints, checks the expected page and
@@ -373,9 +373,10 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   the request. `readyMs` records when indexed navigation was available.
   Direct file opens must draw the selected page before that signal.
   The fixture creation and hashes are outside the measured intervals.
-- `-ProfileFocus Scale` uses identical 4096 × 3072 RGB and alpha patterns
-  at a 1440 × 1080 target for all five CPU filters. `scale` measures the
-  first request and `repeatScaleMs` measures five more. `newImageMs`
+- `-ProfileFocus Scale` reduces a 4096 × 3072 pattern and enlarges a
+  720 × 540 crop to 1440 × 1080 with all eight resamplers, each in RGB
+  and straight alpha. Enlargement keys include `/up/`. `scale` measures
+  the first request and `repeatScaleMs` measures five more. `newImageMs`
   measures three source changes of the same size, including any
   transfers. `changingSizeMs` measures six new target sizes with
   unchanged input. The first filter rotates across warm trials and
@@ -383,7 +384,9 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   The reader checks hashes across runs, including changing sizes when
   both drivers supply them. Inspect `viewer.json` under `gpu` for the
   adapter, completed frames, uploads and retained texture bytes on
-  Direct3D builds. Fresh opens should need zero uploads.
+  Direct3D builds. Separable filters wait for repeated requests before
+  preparing an upload. EWA can warm the device in the background on the
+  first request and use it immediately for later pages.
 
 These modes are disabled for `-ViewerChecks`. Use the normal driver for
 workload comparisons across phases. A new process or profile does not

@@ -37,6 +37,22 @@ under **Help → Key Config**. Both start without a shortcut.
   **Image → Don't enlarge small images on Fitting**. This option has no
   effect on physical print size.
 
+### Scaling filters in development builds
+
+Choose a filter under **Shader** in the menu bar or the right-click menu.
+It applies to both zoom directions. Assign a shortcut under **Help → Key Config**.
+
+| Filter | When to try it |
+| --- | --- |
+| Magic Kernel Sharp 2021 (MKS 2021) | Fine detail and crisp edges. High-contrast edges can show faint rings. |
+| EWA LanczosSharp | Detailed photographs and diagonal textures. The elliptical filter can ring near sharp edges. |
+| EWA RobidouxSharp | Curves and outlines where you prefer less ringing. |
+| Box / Area | Pixel art at whole-number zoom levels or an exact area average when shrinking. |
+
+EWA uses a weighted ellipse of source pixels. On larger images you can
+navigate while the final image is rendering. Lanczos 4 selections become
+Lanczos 3 on load. The default stays Bilinear.
+
 ### Original author's notice
 
 [This project has been discontinued due to my fatal illness.](https://github.com/kanryu/quickviewer/discussions/206) If you wish to continue this project, please create a new repository and form a new team.
@@ -159,7 +175,8 @@ Hidden bars are displayed automatically upon hovering over the top or bottom of 
     - ~~Lanczos~~ (obsolete since v0.9.3)
     - Bicubic by CPU
     - Lanczos3 by CPU (since 1.0.9)
-    - Lanczos4 by CPU (since 1.0.9)
+    - Spline16 and Spline36
+    - MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area (development builds)
 - Catalog (since v0.6.0)
     - Database for your digital books, can manage thousands of volumes: quick view and search
 - File Associations (since v0.8.3)

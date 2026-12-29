@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add **MKS 2021**, **EWA LanczosSharp**, **EWA RobidouxSharp** and
+  **Box / Area** to both Shader menus and the shortcut editor.
+- Retire Lanczos 4. Saved selections switch to Lanczos 3. Keyboard and
+  mouse bindings follow unless Lanczos 3 already has an explicit binding
+  for that input type.
+
 - Add **Fit to real size** using image and screen resolution. Images without
   a known print size display at 1:1.
 - Add **Fit to height** with horizontal panning. Both commands can be

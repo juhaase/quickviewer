@@ -257,7 +257,8 @@ Thanks for reviewers! :)
     - ~~Bicubic interpolation (by GPU, obsoleted since v0.9.3)~~
     - ~~Lanczos interpolation (obsoleted since v0.9.3)~~
     - Lanczos3 by CPU (since 1.0.9)
-    - Lanczos4 by CPU (since 1.0.9)
+    - Spline16 and Spline36
+    - MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area (development builds)
 - Keyboard/Mouse Config Setting
 
 ### Normal Viewing(One Page View)
