@@ -72,6 +72,14 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->actionCheckVersion->setMenuRole(QAction::ApplicationSpecificRole);
 #endif
 
+    // A first file opened in an empty window needs the same viewport
+    // before and after indexing. Resolve only the missing layout first.
+    connect(&m_pageManager, &PageManager::firstImageReady, this, [this] {
+        if (ui->pageFrame->isHidden() && m_profile.window.showPageBar && !isFullScreen()) {
+            ui->pageFrame->show();
+            ui->verticalLayout->activate();
+        }
+    });
     ui->graphicsView->setPageManager(&m_pageManager);
     setAcceptDrops(true);
 
@@ -167,7 +175,11 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->actionShowMenuBar->setChecked(m_profile.window.showMenuBar);
     if(!m_profile.window.showMenuBar)
         menuBar()->hide();
-    ui->pageFrame->hide();
+    // Lay out a direct launch at its final size, before the first fit.
+    if (!startup)
+        ui->pageFrame->hide();
+    else
+        ui->pageSlider->setEnabled(false);
 
     // Build these lists from the current profile only when requested.
     connect(ui->menuHistory, &QMenu::aboutToShow, this, &MainWindow::makeHistoryMenu);
@@ -238,6 +250,14 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     connect(&m_pageManager, &PageManager::volumeVisited, this, [this](const QString &path) {
         if (!m_profile.files.disableHistory)
             m_profile.history.remember(path);
+        if (!m_pageManager.size()) {
+            // The requested image has been painted but the count and
+            // position are unknown until the folder worker finishes.
+            ui->pageLabel->clear();
+            ui->pageSlider->setEnabled(false);
+            setPageCaption(m_pageManager.currentPageName());
+            setWindowTitle(m_pageCaption + " - " + QCoreApplication::applicationName());
+        }
     });
     connect(&m_pageManager, &PageManager::volumeChanged, this, &MainWindow::onPageManager_volumeChanged);
     connect(ui->graphicsView, SIGNAL(scrollModeChanged(bool)), this, SLOT(onScrollModeChanged(bool)));
@@ -822,6 +842,7 @@ void MainWindow::onPageManager_volumeChanged(QString path)
         on_pageNolongerNeeded_triggered();
         return;
     }
+    ui->pageSlider->setEnabled(true);
     if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();
 }

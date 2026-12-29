@@ -47,6 +47,13 @@ foreach ($dir in $RunDir) {
         Add-Measurement "$prefix.peakMiB" ($closed.peakBytes / 1MB)
         Add-Measurement "$prefix.closedMiB" ($closed.workingSetBytes / 1MB)
         Add-Measurement "$prefix.closedHandles" $closed.handles
+        foreach ($phase in 'beforeGpuCheck','afterGpuCheck') {
+            if (!$data.ContainsKey($phase)) { continue }
+            $point = $data[$phase]
+            Add-Measurement "$prefix.$phase.workingMiB" ($point.workingSetBytes / 1MB)
+            Add-Measurement "$prefix.$phase.peakMiB" ($point.peakBytes / 1MB)
+            Add-Measurement "$prefix.$phase.handles" $point.handles
+        }
         foreach ($point in $data.resources) {
             Add-Measurement "$prefix.browsingMiB" ($point.workingSetBytes / 1MB)
             Add-Measurement "$prefix.browsingHandles" $point.handles

@@ -487,3 +487,167 @@ after the requested image appears. The combined check at
 `fgpu/runs/20261229T1830582400882Z` matched all eight normalized
 Phase 4 profiles and 1,387 values. Repeat the Windows checks on the
 corrected sources before taking final measurements.
+
+## Balanced scaling comparisons
+
+The `27c4390` builds used the final filter implementation with parallel tap
+generation. All measurements here are milliseconds unless a different unit
+is shown. Parentheses give the number of faster warm pairs out of five.
+Each set includes one additional warm-up. The
+[measurement reader](../scripts/measure-viewer.ps1) checked the saved pixel
+hashes. The subsequent page-bar correction did not change the scaling code.
+
+### Parallel CPU
+
+At `fcpu/runs/20261229T1850080358055Z`, the CPU build compared with the
+starting profile `fbase/runs/20261229T1646338536568Z` at 8 → 6% median host
+CPU. The first request of each filter was 76–83% faster. Below are the
+repeated requests for a 4096 × 3072 image reduced to 1440 × 1080. All ten
+combinations improved by 87–91% and won all five pairs. Peak process memory
+was 169.637 → 215.188 MiB. The newer driver also exercises changing inputs
+and sizes.
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 11.088 → 1.473 (5) | 16.404 → 1.742 (5) |
+| Spline16 | 10.945 → 1.411 (5) | 16.54 → 1.72 (5) |
+| Spline36 | 13.845 → 1.679 (5) | 19.721 → 2.212 (5) |
+| Lanczos3 | 14.621 → 1.692 (5) | 21.533 → 2.121 (5) |
+| Lanczos4 | 16.801 → 1.786 (5) | 26.419 → 2.412 (5) |
+
+### Resident GPU scaling
+
+At `fgpu/runs/20261229T1850523602098Z`, the CPU and automatic GPU builds
+used the same balanced driver at 7 → 10% median host CPU. Each GPU process
+completed 103–105 reductions on two uploads to the RTX 4090, with 105.5 MiB
+allocated for the final texture set. Peak process memory was 215.496 →
+303.164 MiB.
+
+**Repeated requests**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 1.526 → 1.111 (4) | 1.883 → 1.194 (4) |
+| Spline16 | 1.472 → 1.093 (4) | 1.84 → 1.111 (5) |
+| Spline36 | 1.745 → 1.246 (5) | 2.075 → 1.176 (4) |
+| Lanczos3 | 1.891 → 1.233 (4) | 2.129 → 1.179 (4) |
+| Lanczos4 | 1.848 → 1.267 (4) | 2.375 → 1.208 (4) |
+
+**Six target sizes with the same input**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 2.373 → 2.214 (4) | 2.798 → 2.09 (5) |
+| Spline16 | 2.441 → 2.105 (5) | 2.893 → 2.121 (5) |
+| Spline36 | 3.017 → 2.356 (5) | 3.55 → 2.283 (5) |
+| Lanczos3 | 3.427 → 2.75 (5) | 3.901 → 2.843 (4) |
+| Lanczos4 | 3.854 → 3.244 (4) | 4.804 → 3.203 (5) |
+
+All ten combinations crossed the median threshold and won at least four
+pairs for both kinds of reuse. Some tails rose. The p95 for repeated alpha
+bicubic went from 2.269 to 2.537 ms. Changing-size p95 went from 3.184 to
+4.036 ms for RGB bicubic and from 4.440 to 4.718 ms for alpha Lanczos3.
+
+**Fresh images between repeated resizes**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 1.658 → 1.747 (0) | 1.979 → 2.176 (0) |
+| Spline16 | 1.629 → 1.709 (1) | 2.048 → 2.068 (3) |
+| Spline36 | 1.962 → 1.998 (2) | 2.481 → 2.471 (4) |
+| Lanczos3 | 1.963 → 1.995 (2) | 2.279 → 2.396 (2) |
+| Lanczos4 | 1.94 → 2.108 (0) | 2.483 → 3.014 (0) |
+
+These fresh images took the CPU path. All ten p95s increased (14–93%) and
+five medians exceeded their alert thresholds. The CPU-only control could
+reuse the previous filter plan while the hybrid driver sometimes had to
+rebuild it. Device initialization could also overlap CPU work. This
+comparison includes switches between sizes and filters. Keep one-off pages
+on the CPU and reserve GPU setup for demonstrated reuse.
+
+## Navigation after prioritizing the first frame
+
+The `fgpu/runs/20261229T1852374712528Z` run compared the profiling build
+with Phase 4 at `p4tune/runs/20261229T1548579849960Z` and 10 → 13% median
+host CPU. The first three rows for each file type are cumulative decode
+availability in the same six-file directory, beginning at the requested
+file. The two right columns report p95 and paired wins. The two trace rows
+use per-process means.
+
+| Workload | Median | p95 | Faster pairs |
+| --- | ---: | ---: | ---: |
+| PNG first | 281.325 → 186.583 | 299.207 → 188.211 | 5/5 |
+| PNG second | 291.207 → 456.75 | 299.252 → 460.559 | 0/5 |
+| PNG six files | 293.518 → 462.44 | 299.374 → 467.654 | 0/5 |
+| JXL first | 127.402 → 106.706 | 197.466 → 113.251 | 5/5 |
+| JXL second | 265.628 → 351.317 | 268.035 → 361.349 | 0/5 |
+| JXL six files | 293.64 → 362.882 | 318.73 → 372.658 | 0/5 |
+| Active cache (MiB) | 383.852 → 383.824 | 383.977 → 383.965 | 3/5 |
+| Inactive cache (MiB) | 95.828 → 95.805 | 95.953 → 95.945 | 3/5 |
+| CBZ batch | 1.176 → 1.157 | 5.809 → 5.238 | 1/5 |
+| 7z batch | 0.466 → 0.489 | 0.596 → 0.614 | 2/5 |
+| CBZ turn | 0.543 → 0.587 | 0.863 → 2.824 | 2/5 |
+| 7z turn | 0.556 → 0.555 | 0.82 → 0.688 | 2/5 |
+| Resume spread | 0.147 → 0.16 | 0.233 → 0.232 | 2/5 |
+| Leave spread | 0.066 → 0.066 | 0.073 → 0.077 | 1/5 |
+| Select page (µs) | 149.557 → 28.364 | 155.403 → 32.799 | 5/5 |
+| Resolve pixels (µs) | 74.604 → 1.859 | 77.971 → 1.93 | 5/5 |
+
+Moving the directory work after the requested decode saved 95 ms on the
+first PNG and 21 ms on the first JXL. It gave up overlap with other
+decoders. That delayed the next ready file and the complete sequence even
+with validation running concurrently with read-ahead. This is the cost of
+the requested ordering. In a separate turn through already decoded pages,
+the median page selection work fell by 81%. The CBZ turn p95 rose from
+0.863 to 2.824 ms while direct batch reads were similar. Recheck that tail
+when working on archive navigation.
+
+## First window and controls
+
+The earlier seven-filter comparison at `fgpu/runs/20261229T1851353865585Z`
+showed zero GPU uploads on all 42 launches. The Lanczos4 first paint took
+195.456 → 127.472 ms and its first full-quality fit took 195.456 → 138.062
+ms. The page-bar check below ensures that the first fit uses the final
+viewport.
+
+The five clean configurations, fallback, CTest, package, staged viewer,
+both profiling builds and independent source rebuild passed at `27c4390`.
+The paired comparisons with Phase 4 at
+`fbrelease/runs/20261229T1854078973624Z` and
+`fbrelease/runs/20261229T1902360527404Z` matched all 96 normalized profiles
+across the twelve pairs. The first file opened in 5.965 → 4.305 and 6.054 →
+4.295 ms. Eight-page bursts took 1.147 → 0.864 and 1.364 → 0.803 ms. Both
+won all ten warm pairs. The first comparison flagged individual jumps
+(+14.5%) and catalog completion (+12%). Their median changes reversed in
+the repeat (−8.1% and −4.1%). One repeat launch took 1,031.454 ms with 54%
+host CPU before launch. The sample remains in the results. The Phase 0
+comparison at `fbrelease/runs/20261229T1858417826158Z` and the two
+100-cycle runs at `fbrelease/runs/20261229T1901380498206Z` also passed.
+
+The initial window capture differed from Phase 4 on every measured launch.
+The image was correct, but the page bar had yet to appear. The viewport
+shrank from 1024 × 654 to 1024 × 633 after indexing, costing a second fit
+and moving the image. The regression test in `36ae61d` reproduced this at
+`fgpu/runs/20261229T1911518209831Z`. Two subsequent image tests also failed
+because the assertion prevented the driver from reaching their starting
+page.
+
+`da7bc47` and `8890714` reserve the space during startup or the first
+direct open in an empty window. The
+[window](../QuickViewer/src/mainwindow.cpp) shows the filename after paint
+and enables the slider when its range is known. The
+[functional test](../qvtest/viewer/workloads.cpp) compares the actual
+preview with the settled viewport. `68b89f5` also checks the viewport
+dimensions across every focused measurement. The driver preserves
+`opening.png` at first paint and captures `viewer.png` when the navigation
+cycle returns to page zero. It never waits for indexing before measuring
+the first turn.
+
+Both initial comparisons also flagged higher peak and shutdown resources.
+Unlike Phase 4, the expanded verification suite forces a Direct3D device to
+start even during a CPU-only browsing session. `7d2811f` records the cost
+of this test separately. The [reader](../scripts/measure-viewer.ps1) still
+projects the original receipts. The combined check at
+`fgpu/runs/20261229T1916110504996Z` passed all 249 tests and matched the
+reference images and profiles. Repeat the affected display and application
+measurements on the corrected build.
