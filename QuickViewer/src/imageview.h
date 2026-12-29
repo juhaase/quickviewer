@@ -10,6 +10,8 @@
 #include "models/shadermanager.h"
 #include "models/pagecontent.h"
 
+class ViewerShortcuts;
+
 class SavedPoint : public QPoint
 {
 public:
@@ -45,6 +47,7 @@ class ImageView : public QGraphicsView, public PageContentProtocol
 public:
     explicit ImageView(QWidget *parent = Q_NULLPTR);
     void setPageManager(PageManager* manager);
+    void setViewerShortcuts(ViewerShortcuts &shortcuts) { m_shortcuts = &shortcuts; }
     Qt::AnchorPoint hoverState() const { return m_hoverState; }
     void skipRisizeEvent(bool skipped) { m_skipResizeEvent = skipped; }
     bool isSlideShow() const { return m_slideshowTimer != nullptr; }
@@ -147,6 +150,7 @@ private:
     QCursor m_loupeCursor;
 
     PageManager* m_pageManager;
+    ViewerShortcuts *m_shortcuts = nullptr;
     ShaderManager m_effectManager;
     QTimer* m_slideshowTimer;
 

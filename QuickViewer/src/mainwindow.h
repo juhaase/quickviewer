@@ -5,6 +5,7 @@
 #include "models/volumemanager.h"
 #include "imageview.h"
 #include "imagestring.h"
+#include "viewershortcuts.h"
 #include "qlanguageselector.h"
 
 namespace Ui {
@@ -36,7 +37,7 @@ public:
     void setThumbnailManager(ThumbnailManager* manager);
     void resetVolumeCaption();
     void setPageCaption(const QString &caption);
-    void resetShortCut(const QString name, const QString shortcuttext, bool removed);
+    ViewerShortcuts &shortcuts() { return m_shortcuts; }
 
     void closeAllDockedWindow();
 
@@ -186,6 +187,7 @@ private:
 
 protected:
     Ui::MainWindow *ui;
+    ViewerShortcuts m_shortcuts;
     bool m_viewerWindowStateMaximized;
     bool m_onWindowClosing;
 

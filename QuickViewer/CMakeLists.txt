@@ -2,7 +2,7 @@ set(src "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(assoc "${PROJECT_SOURCE_DIR}/AssociateFilesWithQuickViewer")
 set(languages src/qlanguageselector/qlanguageselector.cpp src/qlanguageselector/qtexttranslator.cpp)
 set(viewer_sources
-    src/main.cpp src/mainwindow.cpp src/imageview.cpp src/qv_init.h
+    src/main.cpp src/mainwindow.cpp src/imageview.cpp src/viewershortcuts.cpp src/qv_init.h
     src/brightnesswindow.cpp src/exifdialog.cpp src/optionsdialog.cpp src/renamedialog.cpp
     src/catalog/catalogwindow.cpp src/catalog/databasesettingdialog.cpp
     src/catalog/managedatabasedialog.cpp src/catalog/volumeitemmodel.cpp

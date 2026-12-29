@@ -28,9 +28,9 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , m_onWindowClosing(false)
+    , m_shortcuts(qApp->getFilePathOfApplicationSetting(APP_INI))
     , m_viewerWindowStateMaximized(false)
-//    , contextMenu(this)
+    , m_onWindowClosing(false)
     , m_pageManager(this)
     , m_folderWindow(nullptr)
     , m_catalogWindow(nullptr)
@@ -60,8 +60,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->graphicsView->setPageManager(&m_pageManager);
     setAcceptDrops(true);
 
-    // Mapping to Key-Action Table and Key Config Dialog
-    qApp->registActions(ui);
+    m_shortcuts.bind(*ui);
+    ui->graphicsView->setViewerShortcuts(m_shortcuts);
     resetShortcutKeys();
 
     // Context menus(independent from menuBar)
@@ -271,27 +271,14 @@ MainWindow::~MainWindow()
         QString path = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
         qApp->setLastViewPath(path);
     }
+    m_shortcuts.save();
     delete ui;
     qApp->saveSettings();
 }
 
 void MainWindow::resetShortcutKeys()
 {
-    QMap<QString, QAction*>& actions = qApp->keyActions().actions();
-    QMap<QString, QKeySequence> & seqMap = qApp->keyActions().keyMaps();
-    foreach(const QString& name, actions.keys()) {
-        auto a = actions[name];
-        QKeySequence seq = seqMap[name];
-//        a->setShortcut(seq);
-
-        QList<QKeySequence> seqlist;
-        for(int i = 0; i < seq.count(); i++) {
-            seqlist << QKeySequence(seq[i]);
-        }
-        a->setShortcuts(seqlist);
-//        a->setShortcutContext(Qt::ApplicationShortcut);
-    }
-    onScrollModeChanged(ui->graphicsView->isScrollMode());
+    m_shortcuts.apply(ui->graphicsView->isScrollMode());
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent *e)
@@ -321,7 +308,7 @@ void MainWindow::wheelEvent(QWheelEvent *e)
     int delta_y = e->angleDelta().y();
     int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
     QMouseValue mv(QKeySequence(e->modifiers()), e->buttons(), delta);
-    QAction* action = qApp->mouseActions().getActionByValue(mv);
+    QAction* action = m_shortcuts.actionFor(mv);
     if(e->buttons() & Qt::RightButton)
         needContextMenu = false;
     if(action == ui->actionZoomIn || action == ui->actionZoomOut) {
@@ -368,7 +355,7 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
         }
     }
 
-    QAction* action = qApp->keyActions().getActionByKey(seq);
+    QAction* action = m_shortcuts.actionFor(seq);
     if(action) {
         action->trigger();
         event->accept();
@@ -454,7 +441,7 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
             // If isScrollMode () is enabled, priority is given to screen drag scroll
             if(mv.Key == "+::LeftButton" && ui->graphicsView->isScrollMode())
                 break;
-            QAction* action = qApp->mouseActions().getActionByValue(mv);
+            QAction* action = m_shortcuts.actionFor(mv);
             if(action) {
                 action->trigger();
                 return true;
@@ -467,7 +454,7 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
 //            QContextMenuEvent *contextMenuEvent = dynamic_cast<QContextMenuEvent*>(event);
 //            qDebug() << contextMenuEvent;
             QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), Qt::RightButton, 0);
-            QAction* action = qApp->mouseActions().getActionByValue(mv);
+            QAction* action = m_shortcuts.actionFor(mv);
             if(action && needContextMenu) {
                 action->trigger();
                 needContextMenu = false;
@@ -642,32 +629,9 @@ void MainWindow::onGraphicsView_anchorHovered(Qt::AnchorPoint anchor)
     ui->graphicsView->readyForPaint();
 }
 
-void MainWindow::onScrollModeChanged(bool scrolled)
+void MainWindow::onScrollModeChanged(bool scrolling)
 {
-    QStringList cusors = {"Left", "Right", "Up", "Down"};
-    // enable/disable cursor key shortcuts
-    foreach(const QString& c, cusors) {
-        auto key = QKeySequence(c);
-        QString name = qApp->keyActions().getNameByKey(key);
-        if(!name.isEmpty())
-            resetShortCut(name, c, scrolled);
-    }
-}
-
-void MainWindow::resetShortCut(const QString name, const QString shortcuttext, bool removed)
-{
-    QMap<QString, QAction*>& actions = qApp->keyActions().actions();
-    QMap<QString, QKeySequence> & seqMap = qApp->keyActions().keyMaps();
-    auto a = actions[name];
-    QKeySequence seq = seqMap[name];
-
-    QList<QKeySequence> seqlist;
-    for(int i = 0; i < seq.count(); i++) {
-        seqlist << QKeySequence(seq[i]);
-    }
-    if(removed)
-        seqlist.removeOne(QKeySequence(shortcuttext));
-    a->setShortcuts(seqlist);
+    m_shortcuts.apply(scrolling);
 }
 
 void MainWindow::placePanel(QWidget *panel, bool docked, int width)
@@ -1340,20 +1304,20 @@ void MainWindow::onActionShowMenuBar_triggered(bool showMenuBar)
 
 void MainWindow::onActionOpenKeyConfig_triggered()
 {
-    KeyConfigDialog dialog(qApp->keyActions(), this);
+    KeyConfigDialog dialog(m_shortcuts.keys, this);
     int result = dialog.exec();
     if(result == QDialog::Accepted) {
-        qApp->keyActions() = dialog.keyActions();
+        m_shortcuts.keys = dialog.keyActions();
         resetShortcutKeys();
     }
 }
 
 void MainWindow::onActionOpenMouseConfig_triggered()
 {
-    MouseConfigDialog dialog(qApp->mouseActions(), this);
+    MouseConfigDialog dialog(m_shortcuts.mouse, this);
     int result = dialog.exec();
     if(result == QDialog::Accepted) {
-        qApp->mouseActions() = dialog.mouseActions();
+        m_shortcuts.mouse = dialog.mouseActions();
     }
 }
 

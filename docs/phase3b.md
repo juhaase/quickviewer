@@ -77,3 +77,21 @@ that run for comparison. The label assertions passed in
 `20261229T1157475441117Z`. The two other captures, rendered pixels,
 filters and shortcuts matched Phase 3. Next, bind actions in the UI and
 separate preferences from application startup.
+
+## Shortcuts
+
+In `brel/runs/20261229T1201143866137Z`, scrolling left one plain arrow
+bound when two were associated with the same action. In `7640203`,
+[ViewerShortcuts](../QuickViewer/src/viewershortcuts.cpp) applies each
+action's full list once. MainWindow owns the bindings. The form object
+names match the saved IDs and the translation context is unchanged.
+Lookup definitions live outside the shared header to avoid premature
+template instantiation in the pinned action library (`20261229T1204076063618Z`).
+The scrolling case passed in `20261229T1207579925031Z`.
+
+The group check in `20261229T1209004965332Z` counted 86 rows for 83 actions
+in the Windows build. `d6fc3d0` keeps Show Toolbar in View and removes
+three duplicate registrations in Context Menu. Both editors have one row
+per action. In `brel/runs/20261229T1209481752526Z`, the functional suites,
+captures and shortcut dump passed. All eight INI files matched the first
+run after normalizing temporary paths. Next, isolate the preferences.

@@ -141,23 +141,6 @@ void QVApplication::transferSettings(ProfileMode mode)
     field("Catalog/SaveCatalogViewWidth", m_saveCatalogViewWidth, false);
     field("Catalog/CatalogViewWidth", m_catalogViewWidth, 200);
 
-    auto bindings = [&](const QString &group, auto &actions) {
-        profile.beginGroup(group);
-        const auto &map = actions.keyMaps();
-        if (load) {
-            using Sequence = typename std::decay_t<decltype(map)>::mapped_type;
-            const auto keys = profile.childKeys();
-            for (const auto &name : keys)
-                actions.updateKey(name, Sequence(profile.value(name).toString()), true);
-        } else {
-            for (auto it = map.cbegin(); it != map.cend(); ++it)
-                profile.setValue(it.key(), it.value().toString());
-        }
-        profile.endGroup();
-    };
-    bindings("KeyConfig", m_keyActions);
-    bindings("MouseConfig", m_mouseActions);
-
     field("Shader/Effect", m_effect, "Bilinear");
     field("Shader/BicubicShaderPath", m_bicubicShaderPath, "shaders/bicubic.frag");
     field("Shader/LanczosShaderPath", m_lanczosShaderPath, "shaders/lanczos.frag");

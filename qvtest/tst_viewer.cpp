@@ -2320,12 +2320,41 @@ private slots:
         QCOMPARE(info.Orientation, 3);
     }
 
+    void shortcutGroups()
+    {
+        auto &bindings = window->shortcuts();
+        const auto &groups = bindings.keys.nameByGroups();
+        // Both configuration dialogs should offer one row per action.
+        QCOMPARE(groups.size(), bindings.keys.actions().size());
+        QCOMPARE(bindings.mouse.nameByGroups(), groups);
+        const auto names = groups.values();
+        for (auto *item : std::as_const(bindings.keys.actions()))
+            QCOMPARE(names.count(item->objectName()), 1);
+    }
+
+    void scrollingShortcuts()
+    {
+        auto &keys = window->shortcuts().keys;
+        auto saved(keys);
+        auto *rotate = action("actionRotate");
+        const auto restore = qScopeGuard([&] {
+            keys = saved;
+            window->resetShortcutKeys();
+        });
+        const QKeySequence alternate("Ctrl+Shift+R");
+        keys.updateKey("actionRotate", QKeySequence("Left, Right, Ctrl+Shift+R"));
+        window->onScrollModeChanged(true);
+        QCOMPARE(rotate->shortcuts(), QList<QKeySequence>{alternate});
+        window->onScrollModeChanged(false);
+        QCOMPARE(rotate->shortcuts().size(), 3);
+    }
+
     void exifShortcut()
     {
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
         auto *open = action("actionOpenExif");
-        auto &keys = qApp->keyActions();
+        auto &keys = window->shortcuts().keys;
         const auto previous = keys.getKey("actionOpenExif");
         const auto restore = qScopeGuard([&] {
             if (window->isFullScreen())
@@ -2946,8 +2975,8 @@ private slots:
             QCOMPARE(qApp->TitleTextFormat(), QString("Album %f"));
             QCOMPARE(qApp->MaxHistoryCount(), 17);
             QCOMPARE(qApp->Bookmarks(), QStringList({"one.cbz", "two.7z"}));
-            QCOMPARE(qApp->keyActions().keyMaps().value("actionRotate"), QKeySequence("Ctrl+Shift+R"));
-            QCOMPARE(qApp->mouseActions().keyMaps().value("actionNextPage").toString(),
+            QCOMPARE(window->shortcuts().keys.keyMaps().value("actionRotate"), QKeySequence("Ctrl+Shift+R"));
+            QCOMPARE(window->shortcuts().mouse.keyMaps().value("actionNextPage").toString(),
                      QString("Alt+::WheelDown"));
             return;
         }

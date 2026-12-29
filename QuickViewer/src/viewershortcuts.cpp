@@ -1,0 +1,166 @@
+#include "viewershortcuts.h"
+
+#include "qvapplication.h"
+#include "ui_mainwindow.h"
+
+ViewerShortcuts::ViewerShortcuts(QString profilePath)
+    : m_profilePath(std::move(profilePath))
+{
+    keys.addDefaultKey("actionExitApplicationOrFullscreen", QKeySequence("Esc"));
+    keys.addDefaultKey("actionNextPage", QKeySequence("L, Right, Space"));
+    keys.addDefaultKey("actionPrevPage", QKeySequence("H, Left, Backspace"));
+    keys.addDefaultKey("actionFastForward", QKeySequence("Shift+L, Num+3"));
+    keys.addDefaultKey("actionFastBackward", QKeySequence("Shift+H, Num+1"));
+    keys.addDefaultKey("actionLastPage", QKeySequence("Ctrl+L, End"));
+    keys.addDefaultKey("actionFirstPage", QKeySequence("Ctrl+H, Home"));
+    keys.addDefaultKey("actionNextVolume", QKeySequence("Ctrl+J, PgDown, X"));
+    keys.addDefaultKey("actionPrevVolume", QKeySequence("Ctrl+K, PgUp, Z"));
+    keys.addDefaultKey("actionZoomIn", QKeySequence("K, Num++"));
+    keys.addDefaultKey("actionZoomOut", QKeySequence("J, Num+-"));
+    keys.addDefaultKey("actionRenameImageFile", QKeySequence("F2"));
+    keys.addDefaultKey("actionShowFolder", QKeySequence("F4"));
+    keys.addDefaultKey("actionShowCatalog", QKeySequence("Ctrl+/, F6"));
+    keys.addDefaultKey("actionSlideShow", QKeySequence("F7"));
+    keys.addDefaultKey("actionStayOnTop", QKeySequence("F8"));
+    keys.addDefaultKey("actionShowMenuBar", QKeySequence("F9"));
+    keys.addDefaultKey("actionDualView", QKeySequence("Y, F10"));
+    keys.addDefaultKey("actionFullscreen", QKeySequence("F11"));
+    keys.addDefaultKey("actionFitting", QKeySequence("M, F12, Num+*"));
+    keys.addDefaultKey("actionRotate", QKeySequence("R"));
+    keys.addDefaultKey("actionRecyclePage", QKeySequence("Del"));
+    keys.addDefaultKey("actionDeletePage", QKeySequence("Shift+Del"));
+    keys.addDefaultKey("actionCopyPage", QKeySequence("Ctrl+C"));
+    keys.addDefaultKey("actionCopyFile", QKeySequence("Ctrl+Shift+C"));
+    keys.addDefaultKey("actionLoadBookmark", QKeySequence("Q"));
+    keys.addDefaultKey("actionSaveBookmark", QKeySequence("W"));
+    keys.addDefaultKey("actionMaximizeOrNormal", QKeySequence("Return, Num+Enter"));
+    mouse.addDefaultKey("actionNextPage", QMouseSequence("+::WheelDown, +::ForwardButton"));
+    mouse.addDefaultKey("actionPrevPage", QMouseSequence("+::WheelUp, +::BackButton"));
+    mouse.addDefaultKey("actionContextMenu", QMouseSequence("+::RightButton"));
+    mouse.addDefaultKey("actionFitting", QMouseSequence("+::RightButton+MiddleButton, Ctrl+::MiddleButton"));
+    mouse.addDefaultKey("actionZoomIn", QMouseSequence("+::RightButton+WheelUp, Ctrl+::WheelUp"));
+    mouse.addDefaultKey("actionZoomOut", QMouseSequence("+::RightButton+WheelDown, Ctrl+::WheelDown"));
+    mouse.addDefaultKey("actionFullscreen", QMouseSequence("+::MiddleButton"));
+
+    QSettings profile(m_profilePath, QSettings::IniFormat);
+    auto read = [&](const QString &group, auto &actions) {
+        using Sequence = typename std::decay_t<decltype(actions.keyMaps())>::mapped_type;
+        profile.beginGroup(group);
+        const auto names = profile.childKeys();
+        for (const auto &name : names)
+            actions.updateKey(name, Sequence(profile.value(name).toString()), true);
+        profile.endGroup();
+    };
+    read("KeyConfig", keys);
+    read("MouseConfig", mouse);
+}
+
+void ViewerShortcuts::save()
+{
+    QSettings profile(m_profilePath, QSettings::IniFormat);
+    auto write = [&](const QString &group, auto &actions) {
+        profile.beginGroup(group);
+        const auto &map = actions.keyMaps();
+        for (auto it = map.cbegin(); it != map.cend(); ++it)
+            profile.setValue(it.key(), it.value().toString());
+        profile.endGroup();
+    };
+    write("KeyConfig", keys);
+    write("MouseConfig", mouse);
+}
+
+void ViewerShortcuts::bind(Ui::MainWindow &ui)
+{
+    // The form's object names are also the persisted shortcut IDs.
+    auto group = [this](const QString &label, std::initializer_list<QAction *> actions) {
+        for (auto *action : actions)
+            keys.registAction(action->objectName(), action, label);
+    };
+    group(QVApplication::tr("File", "File Action Group"), {
+        ui.actionOpenFolder, ui.actionClearHistory, ui.actionAutoLoaded, ui.actionExit,
+    });
+    group(QVApplication::tr("Bookmark", "Bookmark Action Group"), {
+        ui.actionClearBookmarks, ui.actionLoadBookmark, ui.actionSaveBookmark,
+    });
+    group(QVApplication::tr("Navigation", "Navigation Action Group"), {
+        ui.actionNextPage, ui.actionPrevPage, ui.actionNextPageOrVolume, ui.actionPrevPageOrVolume,
+        ui.actionTurnPageOnLeft, ui.actionTurnPageOnRight, ui.actionFastForward,
+        ui.actionFastBackward, ui.actionLastPage, ui.actionFirstPage, ui.actionNextVolume,
+        ui.actionPrevVolume, ui.actionNextOnePage, ui.actionPrevOnePage, ui.actionSlideShow,
+    });
+    group(QVApplication::tr("Folder", "Folder Action Group"), {
+        ui.actionShowFolder, ui.actionShowSubfolders,
+    });
+    group(QVApplication::tr("Catalog", "Catalog Action Group"), {
+        ui.actionShowCatalog, ui.actionSearchTitleWithOptions, ui.actionCatalogTitleWithoutOptions,
+        ui.actionCatalogIconLongText,
+    });
+    group(QVApplication::tr("Image", "Image Action Group"), {
+        ui.actionRotate, ui.actionFitting, ui.actionFitToWindow, ui.actionFitToWidth,
+        ui.actionZoomIn, ui.actionZoomOut, ui.actionDontEnlargeSmallImagesOnFitting,
+        ui.actionScrollWithCursorWhenZooming, ui.actionLoupeTool,
+    });
+    group(QVApplication::tr("Dual View", "Dual View Action Group"), {
+        ui.actionDualView, ui.actionRightSideBook, ui.actionWideImageAsOneView,
+        ui.actionFirstImageAsOneView, ui.actionSeparatePagesWhenWideImage,
+    });
+    group(QVApplication::tr("View", "View Action Group"), {
+        ui.actionLargeToolbarIcons, ui.actionShowToolBar, ui.actionShowStatusBar,
+        ui.actionShowPageBar, ui.actionShowMenuBar, ui.actionShowFullscreenSignage,
+        ui.actionRestoreWindowState, ui.actionFullscreen, ui.actionExitApplicationOrFullscreen,
+        ui.actionMaximizeOrNormal, ui.actionShowPanelSeparateWindow, ui.actionStayOnTop,
+        ui.actionHideMouseCursorInFullscreen, ui.actionSortByFileName,
+        ui.actionSortByFileNameDescending, ui.actionSortByFileSize,
+        ui.actionSortByFileSizeDescending, ui.actionSortByModifiedTime,
+        ui.actionSortByModifiedTimeDescending,
+    });
+    group(QVApplication::tr("ContextMenu", "ContextMenu Action Group"), {
+        ui.actionContextMenu, ui.actionOpenFiler, ui.actionOpenExif, ui.actionCopyPage,
+        ui.actionCopyFile, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
+        ui.actionRenameImageFile,
+    });
+    group(QVApplication::tr("Shader", "Shader Action Group"), {
+        ui.actionShaderBilinear,
+#ifndef QV_WITHOUT_OPENGL
+        ui.actionShaderBicubic, ui.actionShaderLanczos,
+#endif
+        ui.actionShaderCpuBicubic, ui.actionShaderCpuSpline16, ui.actionShaderCpuSpline36,
+        ui.actionShaderCpuLanczos3, ui.actionShaderCpuLanczos4, ui.actionShaderNearestNeighbor,
+    });
+    group(QVApplication::tr("Help", "Help Action Group"), {
+        ui.actionOpenKeyConfig, ui.actionOpenMouseConfig, ui.actionOpenOptionsDialog,
+        ui.actionProjectWeb, ui.actionCheckVersion, ui.actionAppVersion,
+    });
+    mouse.actions() = keys.actions();
+    mouse.nameByGroups() = keys.nameByGroups();
+}
+
+QAction *ViewerShortcuts::actionFor(QKeySequence key)
+{
+    return keys.actions().value(keys.getNameByKey(key));
+}
+
+QAction *ViewerShortcuts::actionFor(QMouseValue event)
+{
+    return mouse.actions().value(mouse.getNameByValue(event));
+}
+
+void ViewerShortcuts::apply(bool scrolling)
+{
+    const auto &actions = keys.actions();
+    for (auto it = actions.cbegin(); it != actions.cend(); ++it) {
+        // Preserve empty entries for unbound actions in existing INI files.
+        const auto &sequence = keys.keyMaps()[it.key()];
+        QList<QKeySequence> shortcuts;
+        for (int i = 0; i < sequence.count(); ++i) {
+            const auto combo = sequence[i];
+            if (scrolling && combo.keyboardModifiers() == Qt::NoModifier
+                    && (combo.key() == Qt::Key_Left || combo.key() == Qt::Key_Right
+                        || combo.key() == Qt::Key_Up || combo.key() == Qt::Key_Down))
+                continue;
+            shortcuts.append(QKeySequence(combo));
+        }
+        if (it.value()->shortcuts() != shortcuts)
+            it.value()->setShortcuts(shortcuts);
+    }
+}

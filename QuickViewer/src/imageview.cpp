@@ -4,6 +4,7 @@
 #endif
 
 #include "imageview.h"
+#include "viewershortcuts.h"
 #include "qvapplication.h"
 
 ImageView::ImageView(QWidget *parent)
@@ -482,7 +483,7 @@ void ImageView::wheelEvent(QWheelEvent *event)
     int delta_y = event->angleDelta().y();
     int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
     QMouseValue mv(QKeySequence(event->modifiers()), event->buttons(), delta);
-    QAction *action = qApp->mouseActions().getActionByValue(mv);
+    QAction *action = m_shortcuts ? m_shortcuts->actionFor(mv) : nullptr;
     if (action && (action->objectName() == "actionZoomIn" || action->objectName() == "actionZoomOut")) {
         action->trigger();
         event->accept();
