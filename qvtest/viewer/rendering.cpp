@@ -596,7 +596,7 @@ void ViewerTest::splitPagePixels()
 void ViewerTest::zoomControls_data()
 {
     QTest::addColumn<QString>("check");
-    for (auto mode : {"center", "fit", "wheel", "percent", "elide"})
+    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print"})
         QTest::newRow(mode) << QString(mode);
 }
 
@@ -634,6 +634,10 @@ void ViewerTest::zoomControls()
     const QSize original = check == "percent" ? QSize(60, 45) : QSize(1500, 900);
     QImage source(original, QImage::Format_RGB32);
     source.fill(Qt::cyan);
+    if (check == "print") {
+        source.setDotsPerMeterX(11811); // 300 DPI, five inches wide
+        source.setDotsPerMeterY(11811);
+    }
     QVERIFY(source.save(name));
     auto *manager = window->findChild<PageManager *>();
     QVERIFY(manager && manager->loadVolume(name, false));
@@ -653,6 +657,44 @@ void ViewerTest::zoomControls()
             };
             QTRY_COMPARE(status->text(), expected());
         }
+        return;
+    }
+
+    if (check == "height" || check == "print") {
+        const auto id = check == "height" ? "actionFitToHeight" : "actionFitToRealSize";
+        auto &keys = window->shortcuts().keys;
+        auto *fit = keys.actions().value(id);
+        QVERIFY2(fit, id);
+        const auto previous = keys.keyMaps().value(id);
+        const auto restoreMode = qScopeGuard([&] {
+            keys.updateKey(id, previous);
+            window->resetShortcutKeys();
+            action("actionFitToWindow")->trigger();
+        });
+        keys.updateKey(id, QKeySequence("Ctrl+Shift+F6"));
+        window->resetShortcutKeys();
+        action("actionZoomIn")->trigger();
+        QTest::keyClick(view, Qt::Key_F6, Qt::ControlModifier | Qt::ShiftModifier);
+        QTRY_VERIFY(fit->isChecked() && action("actionFitting")->isChecked());
+        QVERIFY(!action("actionFitToWindow")->isChecked());
+        for (const int width : {840, 720}) {
+            window->resize(width, 620);
+            if (check == "height") {
+                QTRY_COMPARE(qRound(page.bounds().height()), view->viewport()->height());
+                QVERIFY(page.bounds().width() > view->viewport()->width());
+                QVERIFY(view->horizontalScrollBar()->maximum() > 0);
+                QCOMPARE(view->verticalScrollBar()->maximum(), 0);
+            } else {
+                const auto *screen = view->screen();
+                const QSize expected(qRound(5 * screen->physicalDotsPerInchX() * screen->devicePixelRatio()),
+                                     qRound(3 * screen->physicalDotsPerInchY() * screen->devicePixelRatio()));
+                QTRY_COMPARE(page.bounds().size().toSize(), expected);
+            }
+        }
+        action("actionZoomIn")->trigger();
+        QVERIFY(!qApp->profile().view.fitting);
+        fit->trigger();
+        QVERIFY(fit->isChecked() && qApp->profile().view.fitting);
         return;
     }
 
