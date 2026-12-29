@@ -7,8 +7,8 @@
 #include "volumemanager.h"
 #include "exifdialog.h"
 #include "models/pagemanager.h"
-#include "models/shadermanager.h"
-#include "models/pagecontent.h"
+#include "rendering/shadermanager.h"
+#include "rendering/pagecontent.h"
 
 struct ViewerProfile;
 
@@ -60,7 +60,7 @@ public:
     bool isScrollMode() const { return m_scrollMode; }
     bool scrollsManually() const;
     bool isLoupeActive() const { return m_loupeEnable; }
-    DisplayPages *pages() { return &m_pages; }
+    const DisplayPages &pages() const { return m_pages; }
     void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
     void setCursor(const QCursor& cursor);

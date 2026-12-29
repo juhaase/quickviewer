@@ -1519,6 +1519,32 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void fullscreenCaption()
+    {
+        QGraphicsScene scene;
+        {
+            const QImage image(10, 10, QImage::Format_RGB32);
+            PageContent page(scene, ImageContent(image, "sample", image.size(), 0));
+            page.setSignage("sample (1/2)", {0, 0, 600, 400}, PageLayout::Right);
+            QPointer<QGraphicsTextItem> label;
+            for (auto *item : scene.items()) {
+                if (auto *text = qgraphicsitem_cast<QGraphicsTextItem *>(item))
+                    label = text;
+            }
+            QVERIFY(label);
+            QCOMPARE(label->toPlainText(), QString("sample (1/2)"));
+            QCOMPARE(qRound(label->sceneBoundingRect().right()), 599);
+            page.setSignage("sample (1/2)", {0, 0, 900, 600}, PageLayout::Right);
+            QCOMPARE(qRound(label->sceneBoundingRect().right()), 899);
+            page.setSignage("sample (1/123)", {0, 0, 900, 600}, PageLayout::Left);
+            QCOMPARE(label->toPlainText(), QString("sample (1/123)"));
+            QCOMPARE(qRound(label->sceneBoundingRect().left()), 0);
+            page.setSignage({}, {0, 0, 900, 600}, PageLayout::Left);
+            QVERIFY(!label);
+        }
+        QVERIFY(scene.items().isEmpty());
+    }
+
     void pageCaptions_data()
     {
         QTest::addColumn<QString>("format");
@@ -2447,8 +2473,8 @@ private slots:
         QVERIFY(pages->loadVolume(dir.path()));
         const auto &metadata = pages->currentPageContent().first().exif();
         QCOMPARE(metadata.Orientation, orientation);
-        QVERIFY(!view->pages()->empty());
-        QCOMPARE(&view->pages()->front().Ic.exif(), &metadata);
+        QVERIFY(!view->pages().empty());
+        QCOMPARE(&view->pages().front().image().exif(), &metadata);
         QCoreApplication::processEvents();
         const auto items = view->scene()->items();
         QVERIFY(!items.isEmpty());
@@ -3594,10 +3620,10 @@ private slots:
         qApp->profile().view.scrollWithCursor = false;
         qApp->profile().shader.effect = qvEnums::Bilinear;
         QVERIFY(manager->loadVolume(file, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.BaseSize == original);
-        auto &page = view->pages()->front();
-        const auto &decoded = page.Ic.Image;
-        QCOMPARE(page.Ic.ImportSize, decoded.size());
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().BaseSize == original);
+        auto &page = view->pages().front();
+        const auto &decoded = page.image().Image;
+        QCOMPARE(page.image().ImportSize, decoded.size());
         QVERIFY(!decoded.isNull());
         if (keep)
             QCOMPARE(decoded.size(), original);
@@ -3613,25 +3639,25 @@ private slots:
             view->readyForPaint();
             const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
             if (filter == qvEnums::BilinearAndCpuBicubic)
-                QTRY_COMPARE(page.Ic.ResizedImage.size(), fit);
-            const auto bounds = page.GrItem->sceneBoundingRect();
+                QTRY_COMPARE(page.image().ResizedImage.size(), fit);
+            const auto bounds = page.bounds();
             QCOMPARE(bounds.size().toSize(), fit);
             const auto middle = view->mapToScene(view->viewport()->rect().center());
             QVERIFY(QLineF(middle, bounds.center()).length() <= 2);
-            QVERIFY(qAbs(page.DrawScale - qreal(fit.width()) / original.width()) < 0.001);
+            QVERIFY(qAbs(page.scale() - qreal(fit.width()) / original.width()) < 0.001);
             QVERIFY(center().green() > 240);
         }
         qApp->profile().shader.effect = qvEnums::Bilinear;
-        for (int i = 0; i < 10 && (qApp->profile().view.fitting || page.DrawScale < 1); ++i)
+        for (int i = 0; i < 10 && (qApp->profile().view.fitting || page.scale() < 1); ++i)
             action("actionZoomIn")->trigger();
-        QCOMPARE(page.DrawScale, 1.0);
-        QTRY_COMPARE(page.GrItem->sceneBoundingRect().size().toSize(), original);
+        QCOMPARE(page.scale(), 1.0);
+        QTRY_COMPARE(page.bounds().size().toSize(), original);
         QCOMPARE(view->sceneRect().size().toSize(), original);
         QCOMPARE(view->horizontalScrollBar()->maximum(), original.width() - view->viewport()->width());
         QCOMPARE(view->verticalScrollBar()->maximum(), original.height() - view->viewport()->height());
         action("actionRotate")->trigger();
-        QTRY_COMPARE(page.GrItem->sceneBoundingRect().size().toSize(), original.transposed());
-        QCOMPARE(page.GrItem->sceneBoundingRect().topLeft().toPoint(), QPoint());
+        QTRY_COMPARE(page.bounds().size().toSize(), original.transposed());
+        QCOMPARE(page.bounds().topLeft().toPoint(), QPoint());
     }
 
     void resizeAspect()
@@ -3727,12 +3753,12 @@ private slots:
         window->resize(720, 880);
         qApp->profile().shader.effect = qvEnums::BilinearAndCpuSpline36;
         view->readyForPaint();
-        auto &page = view->pages()->front();
-        QTRY_VERIFY(!page.Ic.ResizedImage.isNull());
-        QCOMPARE(page.Ic.ResizeMode, qvEnums::BilinearAndCpuSpline36);
-        const auto expected = QZimg::scaled(source, page.Ic.ResizedImage.size(),
+        auto &page = view->pages().front();
+        QTRY_VERIFY(!page.image().ResizedImage.isNull());
+        QCOMPARE(page.image().ResizeMode, qvEnums::BilinearAndCpuSpline36);
+        const auto expected = QZimg::scaled(source, page.image().ResizedImage.size(),
                                             Qt::IgnoreAspectRatio, QZimg::ResizeSpline36);
-        QCOMPARE(page.Ic.ResizedImage, expected);
+        QCOMPARE(page.image().ResizedImage, expected);
         QCOMPARE(center(), QColor(Qt::blue));
         qApp->profile().view.rightToLeft = true;
         view->readyForPaint();
@@ -3788,8 +3814,8 @@ private slots:
         QVERIFY(source.save(name));
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager && manager->loadVolume(name, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == check + ".png");
-        auto &page = view->pages()->front();
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().Path == check + ".png");
+        auto &page = view->pages().front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
         QVERIFY(status);
         QVERIFY(qApp->profile().view.fitting);
@@ -3828,14 +3854,14 @@ private slots:
                 QVERIFY(action("actionFitting")->isChecked());
                 const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
                 const int width = qApp->profile().view.fitMode == qvEnums::FitToRect ? fit.width() : view->viewport()->width();
-                QCOMPARE(qRound(page.GrItem->sceneBoundingRect().width()), width);
+                QCOMPARE(qRound(page.bounds().width()), width);
                 action("actionZoomIn")->trigger();
             }
             return;
         }
 
         if (check == "wheel") {
-            const auto before = page.DrawScale;
+            const auto before = page.scale();
             const auto p = view->viewport()->rect().center();
             const auto global = view->viewport()->mapToGlobal(p);
             auto &mouse = window->shortcuts().mouse;
@@ -3872,9 +3898,9 @@ private slots:
                     QApplication::sendEvent(view->viewport(), &event);
                     QVERIFY(event.isAccepted());
                     if (direction > 0)
-                        QVERIFY(page.DrawScale > before);
+                        QVERIFY(page.scale() > before);
                 }
-                QCOMPARE(page.DrawScale, before);
+                QCOMPARE(page.scale(), before);
             }
             release();
             QCOMPARE(clicked.size(), 2); // A right-button wheel gesture consumes the click.
@@ -3882,7 +3908,7 @@ private slots:
         }
 
         const auto middle = [&] {
-            const auto rect = page.GrItem->sceneBoundingRect();
+            const auto rect = page.bounds();
             const auto p = view->mapToScene(view->viewport()->rect().center()) - rect.topLeft();
             return QPointF(p.x() / rect.width(), p.y() / rect.height());
         };
@@ -4023,12 +4049,12 @@ private slots:
         QImage source(12, 16, QImage::Format_RGB32);
         source.fill(Qt::cyan);
         display.addImage(ImageContent(source, "second", source.size(), 0), true);
-        QPointer<PageContent> saved = &(*display.pages())[0];
+        QPointer<const PageContent> saved = &display.pages()[0];
         QSignalSpy destroyed(saved, &QObject::destroyed);
         display.addImage(ImageContent(source, "first", source.size(), 0), false);
-        QCOMPARE(display.pages()->size(), 2);
+        QCOMPARE(display.pages().size(), 2);
         QCOMPARE(destroyed.count(), 0);
-        QCOMPARE(saved.data(), &(*display.pages())[1]);
+        QCOMPARE(saved.data(), &display.pages()[1]);
         QCOMPARE(display.scene()->items().size(), 2);
         display.clearImages();
         QCOMPARE(destroyed.count(), 1);
@@ -4055,8 +4081,8 @@ private slots:
         QCOMPARE(reader.imageCount(), 2);
         QCOMPARE(reader.loopCount(), 0);
         window->loadVolume(file);
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == "play-once.gif");
-        QPointer<QMovie> movie = view->pages()->front().Ic.Movie.data();
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().Path == "play-once.gif");
+        QPointer<QMovie> movie = view->pages().front().image().Movie.data();
         QVERIFY(movie);
         QCOMPARE(movie->currentFrameNumber(), 0);
         QCOMPARE(center(), QColor(Qt::red));

@@ -4,6 +4,7 @@
 #include <QtCore>
 #include <QtWidgets>
 #include <deque>
+#include <memory>
 
 #include "imagecontent.h"
 #include "pagelayout.h"
@@ -23,38 +24,40 @@ class PageContent : public QObject
 {
     Q_OBJECT
 public:
-    ImageContent Ic;
-    QGraphicsItem *GrItem = nullptr;
-    QString Text;
-    qreal DrawScale = 1.0;
-    PageLayout::Part part = PageLayout::Whole;
+    PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part = PageLayout::Whole);
 
-    PageContent() = default;
-    PageContent(QGraphicsScene *scene, ImageContent image, bool splitWide = false);
-    ~PageContent() override;
+    const ImageContent &image() const { return m_image; }
+    qreal scale() const { return m_scale; }
+    QRectF bounds() const { return m_item->sceneBoundingRect(); }
+    void setCursor(const QCursor &cursor) { m_item->setCursor(cursor); }
+    QGraphicsPixmapItem *pixmapItem() {
+        return m_image.Image.isNull() ? nullptr : static_cast<QGraphicsPixmapItem *>(m_item.get());
+    }
+    bool turnHalf(bool backward);
 
     PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation,
                                         qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
-    void resetSignage(QRect viewport, PageLayout::Alignment align);
+    void setSignage(const QString &text, QRect viewport, PageLayout::Alignment align);
 signals:
     void resizeFinished();
 
 private:
+    // The view destroys its pages before the scene. Each item detaches itself.
+    ImageContent m_image;
+    PageLayout::Part m_part;
+    qreal m_scale = 1.0;
+    std::unique_ptr<QGraphicsItem> m_item;
+    std::unique_ptr<QGraphicsTextItem> m_signage;
     void applyResize(int rotation, QRect full, qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
     QSize m_target;
     qint64 m_source = 0;
     qint64 m_displayed = 0;
     bool m_pending = false;
     bool m_resizeFailed = false;
-    bool initialized = false;
-    QGraphicsScene *Scene = nullptr;
-    QGraphicsTextItem *GText = nullptr;
-    QGraphicsRectItem *GTextSurface = nullptr;
-    QFutureWatcher<QImage> generateWatcher;
+    QFutureWatcher<QImage> m_resizeWatcher;
     QImage m_retouched;
     ImageRetouch m_retouchParams;
     const QImage &applyRetouched(const ImageRetouch &params);
-    void checkInitialize();
 };
 
 // Inserting either half of a spread must preserve all existing QObject

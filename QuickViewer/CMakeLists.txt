@@ -12,8 +12,8 @@ set(viewer_sources
     src/models/catalog/catalogfilter.cpp src/models/catalog/catalogstore.cpp src/models/catalog/catalogtitle.cpp
     src/models/catalog/catalogwriter.cpp src/models/catalog/volumescan.cpp
     src/models/imagecontent.cpp src/models/imagedecoder.cpp src/models/imagestring.cpp
-    src/models/pagecontent.cpp src/models/pagelayout.cpp src/models/pagemanager.cpp src/models/qvapplication.cpp
-    src/models/qvimagemetadata.cpp src/models/qvmovie.cpp src/models/shadermanager.cpp
+    src/models/pagemanager.cpp src/models/qvapplication.cpp src/models/qvimagemetadata.cpp src/models/qvmovie.cpp
+    src/rendering/pagecontent.cpp src/rendering/pagelayout.cpp src/rendering/shadermanager.cpp
     src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumelocation.cpp src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
     src/widgets/flowlayout.cpp src/widgets/pageslider.cpp

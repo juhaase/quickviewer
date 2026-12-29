@@ -173,7 +173,7 @@ handles the two halves of a wide page. The new check passed in
 `20261229T1044405397938Z`.
 
 `24c1d7c` moved zoom steps, rotation, spread alignment and clipping bounds
-to [PageLayout](../QuickViewer/src/models/pagelayout.cpp). Each view owns
+to [PageLayout](../QuickViewer/src/rendering/pagelayout.cpp). Each view owns
 its viewport. Captions and drawing use the same scale. In
 `20261229T1047138958845Z` all 131 functional viewer checks passed and
 the PNGs, pixel results, filters and shortcut list matched 1.5.0. Next,
