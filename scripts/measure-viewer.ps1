@@ -2,7 +2,7 @@
 # Project raw viewer samples into a table or pipe to Export-Csv. Treat the first
 # launch separately. A new process does not imply a cold OS filesystem cache.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string[]]$RunDir)
+param([Parameter(Mandatory)][string[]]$RunDir, [switch]$ByTrial)
 
 $ErrorActionPreference = 'Stop'
 foreach ($dir in $RunDir) {
@@ -27,7 +27,8 @@ foreach ($dir in $RunDir) {
         $path = "$dir/$name"
         $data = Get-Content -LiteralPath "$path/viewer.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         $closed = Get-Content -LiteralPath "$path/closed.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-        $prefix = $side + $(if ($index.Split('-')[-1] -eq '1') { 'first' } else { 'repeat' })
+        $trial = $index.Split('-')[-1]
+        $prefix = $side + $(if ($ByTrial) { $trial } elseif ($trial -eq '1') { 'first' } else { 'repeat' })
         Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
         Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
         # Earlier drivers timed the first progress message, even for an empty root.
