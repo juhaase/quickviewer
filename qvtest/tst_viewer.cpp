@@ -2511,6 +2511,56 @@ private slots:
         QVERIFY(!open->isChecked());
     }
 
+    void catalogBatchSnapshots()
+    {
+        QTemporaryDir rootDir;
+        QVERIFY(rootDir.isValid());
+        const QDir root(rootDir.path());
+        const QString first = "[Studio(Mai)] 空 (Travel)";
+        const QString last = "# [Daily] [Press(Sam)] Part 2 (Digital)";
+        QVERIFY(root.mkpath(first));
+        QVERIFY(root.mkpath(last));
+        auto request = [&](const QString &name) {
+            CatalogRecord record{};
+            record.name = name;
+            record.path = root.filePath(name);
+            return record;
+        };
+        ThumbnailManager manager(nullptr, root.filePath("catalog.db"));
+        QVERIFY(manager.volumes().isEmpty());
+        auto *job = manager.idleCatalogWatcher();
+        QVERIFY(job);
+        QSignalSpy created(&manager, &ThumbnailManager::catalogCreated);
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QCOMPARE(manager.createCatalogAsync({request(first), request("missing"), request(last)}, volumeOptions()), job);
+        manager.volumes(); // An intermediate snapshot must not mask either commit.
+        QVERIFY(!finished.isEmpty() || finished.wait(15000));
+        const auto batch = job->result();
+        QCOMPARE(batch.size(), 3);
+        QVERIFY(batch.at(0).created && !batch.at(1).created && batch.at(2).created);
+        QCOMPARE(created.size(), 2);
+        QCOMPARE(job->progressValue(), job->progressMaximum());
+        const auto snapshot = manager.volumes();
+        QCOMPARE(snapshot.size(), 2);
+        QMap<QString, QString> titles;
+        QMap<QString, int> tags;
+        for (const auto &volume : snapshot) {
+            titles.insert(volume.realname, volume.name);
+            for (const auto &tag : manager.getTagsFromVolumeId(volume.id))
+                tags.insert(tag.name, tag.type_id);
+        }
+        QCOMPARE(titles.value(first), QString("[Studio(Mai)] 空"));
+        QCOMPARE(titles.value(last), QString("[Press(Sam)] Part 2"));
+        const QMap<QString, int> expected{{"Studio", 2}, {"Mai", 3}, {"Studio(Mai)", 1}, {"Travel", 0},
+                                          {"Daily", 0}, {"Press", 2}, {"Sam", 3}, {"Press(Sam)", 1}, {"Digital", 0}};
+        QCOMPARE(tags, expected);
+        QVERIFY(manager.deleteCatalog(batch.first().id));
+        QCOMPARE(manager.volumes().size(), 1);
+        QCOMPARE(snapshot.size(), 2);
+        QVERIFY(manager.deleteAllCatalogs());
+        QVERIFY(manager.volumes().isEmpty());
+    }
+
     void catalogHierarchy()
     {
         auto *manager = window->findChild<ThumbnailManager *>();
