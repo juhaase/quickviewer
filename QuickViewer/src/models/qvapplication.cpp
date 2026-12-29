@@ -1,19 +1,18 @@
 #include <QtGui>
 
 #include "qvapplication.h"
-#include "qv_init.h"
+
+namespace {
+constexpr char forceTextKey[] = "Others/ForceUseText";
+}
 
 QVApplication::QVApplication(int &argc, char **argv)
     : QApplication(argc, argv)
-    , m_innerFrameShowing(false)
-    , m_bookshelfManager(nullptr)
     , m_languageSelector("quickviewer_", getTranslationPath())
     , m_qtbaseLanguageSelector("qt_", getTranslationPath())
 {
     setApplicationVersion(APP_VERSION);
     setApplicationName(APP_NAME);
-    //setOrganizationName(APP_ORGANIZATION);
-//    qDebug() << "TranslationsPath" << QLibraryInfo::location(QLibraryInfo::TranslationsPath);
 
 #ifdef Q_OS_WIN
     m_settingsDirectory = settingsDirectory(applicationDirPath());
@@ -29,7 +28,10 @@ QVApplication::QVApplication(int &argc, char **argv)
             language.TextFile.clear();
     }
     connect(&m_languageSelector, SIGNAL(languageChanged(QString)), &m_qtbaseLanguageSelector, SLOT(resetTranslator(QString)));
-    transferSettings(ProfileMode::Load);
+    const QSettings settings(getFilePathOfApplicationSetting(APP_INI), QSettings::IniFormat);
+    m_profile = ViewerProfile::read(settings, primaryScreen()->geometry().width());
+    m_languageSelector.setForceUseText(settings.value(forceTextKey, m_languageSelector.ForceUseText()).toBool());
+    setUiTheme(m_profile.ui.theme);
     m_bookshelfManager = new BookProgressManager(this, getFilePathOfApplicationSetting(PROGRESS_INI));
 
     // Qt6 has a limit on loading large images, but this is inconvenient,
@@ -86,10 +88,10 @@ QString QVApplication::getTranslationPath()
     return QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 }
 
-QString QVApplication::CatalogDatabasePath()
+QString QVApplication::catalogDatabasePath()
 {
-    if (!m_catalogDatabasePath.isEmpty())
-        return getFilePathOfApplicationSetting(m_catalogDatabasePath);
+    if (!m_profile.catalog.databasePath.isEmpty())
+        return getFilePathOfApplicationSetting(m_profile.catalog.databasePath);
 #ifdef Q_OS_WIN
     return getFilePathOfApplicationSetting(m_settingsDirectory == applicationDirPath() ? "database/" QV_THUMBNAILS : QV_THUMBNAILS);
 #else
@@ -99,39 +101,10 @@ QString QVApplication::CatalogDatabasePath()
 
 void QVApplication::myInstallTranslator()
 {
-    m_languageSelector.resetTranslator(UiLanguage());
-    // It is "" when it is started for the first time,
-    // but it is better to set the value in order to cause unnecessary processing
-    if(m_uiLanguage.isEmpty())
-        setUiLanguage(m_languageSelector.language());
+    m_languageSelector.resetTranslator(m_profile.ui.language);
+    if (m_profile.ui.language.isEmpty())
+        m_profile.ui.language = m_languageSelector.language();
 }
-
-void QVApplication::addHistory(QString path)
-{
-    const QString unixpath = QDir::fromNativeSeparators(path);
-    if(m_history.contains(unixpath)) {
-        m_history.removeOne(unixpath);
-    }
-    m_history.push_front(unixpath);
-    while(m_history.size() > m_maxHistoryCount)
-        m_history.pop_back();
-}
-
-void QVApplication::addBookMark(QString path, bool canDumplication)
-{
-    const QString unixpath = QDir::fromNativeSeparators(path);
-    if(canDumplication) {
-        m_bookmarks.push_front(unixpath);
-        return;
-    }
-    if(m_bookmarks.contains(unixpath)) {
-        m_bookmarks.removeOne(unixpath);
-    }
-    m_bookmarks.push_front(unixpath);
-    while(m_bookmarks.size() > m_maxBookmarkCount)
-        m_bookmarks.pop_back();
-}
-
 
 void QVApplication::setUiTheme(QString name)
 {
@@ -142,13 +115,16 @@ void QVApplication::setUiTheme(QString name)
         if (!file.open(QFile::ReadOnly))
             return;
     }
-    m_uiTheme = name;
+    m_profile.ui.theme = name;
     setStyleSheet(QString::fromUtf8(file.readAll()));
 }
 
 void QVApplication::saveSettings()
 {
-    transferSettings(ProfileMode::Save);
-    if (SaveReadProgress())
+    QSettings settings(getFilePathOfApplicationSetting(APP_INI), QSettings::IniFormat);
+    m_profile.write(settings);
+    settings.setValue(forceTextKey, m_languageSelector.ForceUseText());
+    settings.sync();
+    if (m_profile.files.saveProgress)
         m_bookshelfManager->save();
 }

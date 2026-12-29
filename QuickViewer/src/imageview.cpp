@@ -9,6 +9,7 @@
 
 ImageView::ImageView(QWidget *parent)
     : QGraphicsView(parent)
+    , m_profile(qApp->profile())
     , m_hoverState(Qt::AnchorHorizontalCenter)
     , m_loupeCursor(QCursor(QPixmap(":/icons/loupe_cursor"), 20, 23))
     , m_pageManager(nullptr)
@@ -31,7 +32,7 @@ ImageView::ImageView(QWidget *parent)
 #ifdef QV_WITHOUT_OPENGL
     setViewport(new QWidget);
 #else
-    if (qApp->Effect() > qvEnums::UsingFixedShader)
+    if (m_profile.shader.effect > qvEnums::UsingFixedShader)
         setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
 #endif
 
@@ -65,22 +66,22 @@ void ImageView::toggleSlideShow()
     }
     m_slideshowTimer = new QTimer(this);
     connect(m_slideshowTimer, SIGNAL(timeout()), this, SLOT(on_slideShowChanging_triggered()));
-    m_slideshowTimer->start(qApp->SlideShowWait());
+    m_slideshowTimer->start(m_profile.slideshow.intervalMs);
     emit slideShowStarted();
 }
 
 void ImageView::resetBackgroundColor()
 {
-//    QColor bg = qApp->BackgroundColor();
+//    QColor bg = m_profile.view.background;
 //    setStyleSheet(QString("background-color:") + bg.name(QColor::HexArgb));
-    if(!qApp->UseCheckeredPattern()) {
-        setBackgroundBrush(QBrush(qApp->BackgroundColor(), Qt::SolidPattern));
+    if(!m_profile.view.checkered) {
+        setBackgroundBrush(QBrush(m_profile.view.background, Qt::SolidPattern));
         return;
     }
     QPixmap pix(16, 16);
-    pix.fill(qApp->BackgroundColor());
+    pix.fill(m_profile.view.background);
     QPainter paint(&pix);
-    QBrush brush2(qApp->BackgroundColor2(), Qt::SolidPattern);
+    QBrush brush2(m_profile.view.alternateBackground, Qt::SolidPattern);
     paint.fillRect(QRect(0, 0, 8, 8), brush2);
     paint.fillRect(QRect(8, 8, 8, 8), brush2);
     QBrush brush(pix);
@@ -115,21 +116,21 @@ void ImageView::on_clearImages_triggered()
 void ImageView::readyForPaint()
 {
 #ifndef QV_WITHOUT_OPENGL
-    if (qApp->Effect() > qvEnums::UsingFixedShader && !qobject_cast<QGLWidget *>(viewport()))
+    if (m_profile.shader.effect > qvEnums::UsingFixedShader && !qobject_cast<QGLWidget *>(viewport()))
         setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
 #endif
     if (!m_pages.empty()) {
         const PageLayout layout{
             viewport()->size() * m_lastScreenPixelRatio,
-            qApp->Fitting() ? qApp->ImageFitMode() : qvEnums::NoFitting,
+            m_profile.view.fitting ? m_profile.view.fitMode : qvEnums::NoFitting,
             m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
-            qApp->RightSideBook(), qApp->SeparatePagesWhenWideImage(), qApp->DontEnlargeSmallImagesOnFitting()
+            m_profile.view.rightToLeft, m_profile.view.splitWide, m_profile.view.dontEnlargeSmall
         };
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
             const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path));
-            page.Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
+            page.Text = m_profile.window.fullscreenSignage && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
             page.resetSignage(viewport()->rect(), position.align);
             m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());
             sceneRect = sceneRect.united(position.visible);
@@ -140,7 +141,7 @@ void ImageView::readyForPaint()
     }
     // QGraphicsView updates the cursor internally,
     // but QV cannot trap this event, so it forcibly clears the cursor.
-    if(m_isFullScreen && qApp->HideMouseCursorInFullscreen())
+    if(m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen)
         setCursor(Qt::BlankCursor);
     m_effectManager.prepareFinished();
 }
@@ -173,14 +174,14 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
             setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setDragMode(QGraphicsView::NoDrag);
             scrollOnLoupeMode();
-        } else if(qApp->ScrollWithCursorWhenZooming()) {
+        } else if(m_profile.view.scrollWithCursor) {
             setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setDragMode(QGraphicsView::NoDrag);
             scrollOnZoomMode();
         } else {
             // Since Qt :: ScrollBarAsNeeded does not work correctly, judge the display state on its own and switch.
-            bool willBeHide = m_isFullScreen && qApp->HideScrollBarInFullscreen();
+            bool willBeHide = m_isFullScreen && m_profile.window.hideScrollBarInFullscreen;
             setHorizontalScrollBarPolicy(!willBeHide && size().width() < sceneRect.width()+verticalScrollBar()->width() ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff );
             setVerticalScrollBarPolicy(!willBeHide && size().height() < sceneRect.height()+horizontalScrollBar()->height() ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff );
             setDragMode(QGraphicsView::ScrollHandDrag);
@@ -199,7 +200,7 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
     if (outer && !m_pages.empty()) {
         const qreal scale = m_pages.front().DrawScale;
         zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
-        if (zoomChanged && !qApp->Fitting() && !qApp->ScrollWithCursorWhenZooming()
+        if (zoomChanged && !m_profile.view.fitting && !m_profile.view.scrollWithCursor
                 && !m_loupeEnable && !afterLoupe && !oldPage.isEmpty()) {
             const QPointF offset = center - oldPage.topLeft();
             centerOn(m_sceneRect.left() + offset.x() * m_sceneRect.width() / oldPage.width(),
@@ -266,7 +267,7 @@ void ImageView::setCursor(const QCursor &cursor)
 {
     // QGraphicsView is made up of layers of widgets, views, and items, all of which have setCursor()
     QGraphicsView::setCursor(cursor);
-    if (m_isFullScreen && qApp->HideMouseCursorInFullscreen()){
+    if (m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen){
         viewport()->setCursor(cursor);
         for (auto& page : m_pages) {
             if(page.GrItem != nullptr){
@@ -310,7 +311,7 @@ void ImageView::resizeEvent(QResizeEvent *event)
 void ImageView::turnPage(PageManager::Direction direction, bool crossVolumes)
 {
     const bool back = direction == PageManager::Backward;
-    if (!m_pages.empty() && qApp->SeparatePagesWhenWideImage()) {
+    if (!m_pages.empty() && m_profile.view.splitWide) {
         auto &half = m_pages.front().part;
         if (half == (back ? PageLayout::SecondHalf : PageLayout::FirstHalf)) {
             half = back ? PageLayout::FirstHalf : PageLayout::SecondHalf;
@@ -379,7 +380,7 @@ void ImageView::on_rotatePage_triggered()
 
 void ImageView::on_showSubfolders_triggered(bool enable)
 {
-    qApp->setShowSubfolders(enable);
+    m_profile.files.recursive = enable;
     if(m_pageManager->isFolder()) {
         m_pageManager->reloadVolumeAfterRemoveImage();
     }
@@ -408,13 +409,13 @@ void ImageView::on_prevVolume_triggered()
 
 void ImageView::onActionShowFullscreenSignage_triggered(bool enable)
 {
-    qApp->setShowFullscreenSignage(enable);
+    m_profile.window.fullscreenSignage = enable;
     readyForPaint();
 }
 
 void ImageView::onActionHideMouseCursorInFullscreen_triggered(bool enable)
 {
-    qApp->setHideMouseCursorInFullscreen(enable);
+    m_profile.window.hideMouseCursorInFullscreen = enable;
 }
 
 #define HOVER_BORDER 20
@@ -423,14 +424,14 @@ void ImageView::onActionHideMouseCursorInFullscreen_triggered(bool enable)
 void ImageView::mouseMoveEvent(QMouseEvent *e)
 {
     QGraphicsView::mouseMoveEvent(e);
-//    qDebug() << "qApp->HideMouseCursorInFullscreen()" << qApp->HideMouseCursorInFullscreen();
+//    qDebug() << "m_profile.window.hideMouseCursorInFullscreen" << m_profile.window.hideMouseCursorInFullscreen;
     int NOT_HOVER_AREA = width() / 3;
-    int hover_border = qApp->LargeToolbarIcons() ? 3 * HOVER_BORDER : HOVER_BORDER;
+    int hover_border = m_profile.window.largeToolbarIcons ? 3 * HOVER_BORDER : HOVER_BORDER;
     if(e->pos().x() < hover_border && e->pos().y() < height()- hover_border) {
         if(m_hoverState != Qt::AnchorLeft)
             emit anchorHovered(Qt::AnchorLeft);
         m_hoverState = Qt::AnchorLeft;
-        if(m_isFullScreen && qApp->HideMouseCursorInFullscreen())
+        if(m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen)
             setCursor(Qt::BlankCursor);
         else
             setCursor(Qt::PointingHandCursor);
@@ -440,24 +441,24 @@ void ImageView::mouseMoveEvent(QMouseEvent *e)
         if(m_hoverState != Qt::AnchorRight)
             emit anchorHovered(Qt::AnchorRight);
         m_hoverState = Qt::AnchorRight;
-        if(m_isFullScreen && qApp->HideMouseCursorInFullscreen())
+        if(m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen)
             setCursor(Qt::BlankCursor);
         else
             setCursor(Qt::PointingHandCursor);
 
         return;
     }
-    if(m_isFullScreen && qApp->HideMouseCursorInFullscreen())
+    if(m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen)
         setCursor(Qt::BlankCursor);
-    else if(qApp->LoupeTool()) {
+    else if(m_profile.view.loupe) {
         setCursor(m_loupeCursor);
     } else {
         setCursor(Qt::ArrowCursor);
     }
-//    qDebug() << qApp->ScrollWithCursorWhenZooming() << scene()->sceneRect() << size();
+//    qDebug() << m_profile.view.scrollWithCursor << scene()->sceneRect() << size();
     if(m_loupeEnable)
         scrollOnLoupeMode();
-    else if(qApp->ScrollWithCursorWhenZooming() && (scene()->sceneRect().width() > width() || scene()->sceneRect().height() > height())) {
+    else if(m_profile.view.scrollWithCursor && (scene()->sceneRect().width() > width() || scene()->sceneRect().height() > height())) {
         scrollOnZoomMode();
     }
 
@@ -497,7 +498,7 @@ void ImageView::wheelEvent(QWheelEvent *event)
         readyForPaint();
         return;
     }
-    if (qApp->ScrollWithCursorWhenZooming() && action) {
+    if (m_profile.view.scrollWithCursor && action) {
         action->trigger();
         event->accept();
         return;
@@ -507,7 +508,7 @@ void ImageView::wheelEvent(QWheelEvent *event)
 
 void ImageView::mousePressEvent(QMouseEvent *event)
 {
-    if(!qApp->LoupeTool() || (event->buttons() != Qt::LeftButton)) {
+    if(!m_profile.view.loupe || (event->buttons() != Qt::LeftButton)) {
         QGraphicsView::mousePressEvent(event);
         return;
     }
@@ -517,7 +518,7 @@ void ImageView::mousePressEvent(QMouseEvent *event)
 
 void ImageView::mouseReleaseEvent(QMouseEvent *event)
 {
-    if(!qApp->LoupeTool() || (event->buttons() & Qt::LeftButton)) {
+    if(!m_profile.view.loupe || (event->buttons() & Qt::LeftButton)) {
         QGraphicsView::mouseReleaseEvent(event);
         return;
     }
@@ -528,8 +529,8 @@ void ImageView::mouseReleaseEvent(QMouseEvent *event)
 void ImageView::on_fitting_triggered(bool enable)
 {
     if (enable) {
-        qApp->setFitting(true);
-        emit fittingChanged(qApp->ImageFitMode());
+        m_profile.view.fitting = true;
+        emit fittingChanged(m_profile.view.fitMode);
         readyForPaint();
     } else {
         // When turning off fitting mode, use the scale up event handler instead.
@@ -539,26 +540,26 @@ void ImageView::on_fitting_triggered(bool enable)
 
 void ImageView::on_fitToWindow_triggered(bool)
 {
-    qApp->setImageFitMode(qvEnums::FitToRect);
+    m_profile.view.fitMode = qvEnums::FitToRect;
     on_fitting_triggered(true);
 }
 
 void ImageView::on_fitToWidth_triggered(bool)
 {
-    qApp->setImageFitMode(qvEnums::FitToWidth);
+    m_profile.view.fitMode = qvEnums::FitToWidth;
     on_fitting_triggered(true);
 }
 
 void ImageView::on_dualView_triggered(bool viewdual)
 {
-    qApp->setDualView(viewdual);
+    m_profile.view.dual = viewdual;
 
     m_pageManager->reloadCurrentPage();
 }
 
 void ImageView::on_rightSideBook_triggered(bool rightSideBook)
 {
-    qApp->setRightSideBook(rightSideBook);
+    m_profile.view.rightToLeft = rightSideBook;
     readyForPaint();
 }
 
@@ -566,42 +567,42 @@ void ImageView::changeZoom(bool increase)
 {
     if (m_pages.empty())
         return;
-    const bool fitted = qApp->Fitting();
+    const bool fitted = m_profile.view.fitting;
     m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().DrawScale : m_zoom, increase);
     if (fitted) {
-        qApp->setFitting(false);
-        emit fittingChanged(qApp->ImageFitMode());
+        m_profile.view.fitting = false;
+        emit fittingChanged(m_profile.view.fitMode);
     }
     readyForPaint();
 }
 
 void ImageView::on_wideImageAsOneView_triggered(bool wideImage)
 {
-    qApp->setWideImageAsOnePageInDualView(wideImage);
+    m_profile.view.wideAlone = wideImage;
     m_pageManager->reloadCurrentPage();
 }
 
 void ImageView::on_firstImageAsOneView_triggered(bool firstImage)
 {
-    qApp->setFirstImageAsOnePageInDualView(firstImage);
+    m_profile.view.coverAlone = firstImage;
     m_pageManager->reloadCurrentPage();
 }
 
 void ImageView::on_dontEnlargeSmallImagesOnFitting(bool enable)
 {
-    qApp->setDontEnlargeSmallImagesOnFitting(enable);
+    m_profile.view.dontEnlargeSmall = enable;
     readyForPaint();
 }
 
 void ImageView::onActionSeparatePagesWhenWideImage_triggered(bool enable)
 {
-    qApp->setSeparatePagesWhenWideImage(enable);
+    m_profile.view.splitWide = enable;
     readyForPaint();
 }
 
 void ImageView::onActionLoupe_triggered(bool enable)
 {
-    qApp->setLoupeTool(enable);
+    m_profile.view.loupe = enable;
     if(!enable) {
         m_loupeEnable = false;
         readyForPaint();
@@ -610,7 +611,7 @@ void ImageView::onActionLoupe_triggered(bool enable)
 
 void ImageView::onActionScrollWithCursorWhenZooming_triggered(bool enable)
 {
-    qApp->setScrollWithCursorWhenZooming(enable);
+    m_profile.view.scrollWithCursor = enable;
     readyForPaint();
 }
 

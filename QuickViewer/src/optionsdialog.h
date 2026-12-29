@@ -9,6 +9,7 @@
 #define IRFANVIEW_STATUSBAR_FORMAT   "%s %n %m %f / %b %2| %s %m %f / %b"
 
 
+struct ViewerProfile;
 class SamplePageContent;
 
 namespace Ui {
@@ -38,6 +39,7 @@ public slots:
     void onCheckBoxShowUsage_clicked(bool enabled);
 
 private:
+    ViewerProfile &m_profile;
     QScopedPointer<Ui::OptionsDialog> ui;
     QScopedPointer<SamplePageContent> m_sample;
 

@@ -95,3 +95,25 @@ three duplicate registrations in Context Menu. Both editors have one row
 per action. In `brel/runs/20261229T1209481752526Z`, the functional suites,
 captures and shortcut dump passed. All eight INI files matched the first
 run after normalizing temporary paths. Next, isolate the preferences.
+
+## Preferences and recent paths
+
+The path-order checks passed before the move. History menu actions held
+no path in `brel/runs/20261229T1211410829258Z`. The selection handler
+parsed the visible label. `ebc1e2e` stores the path separately, escapes
+ampersands and leaves entries beyond the shortcut alphabet unnumbered.
+The menu and recent-path checks passed in `20261229T1213185207390Z`.
+
+In `0661d56`, [ViewerProfile](../QuickViewer/src/models/viewerprofile.h)
+owns typed preferences, history and bookmarks. The application owns that
+profile, applies translations and styles, and resolves paths. A single
+[mapping](../QuickViewer/src/models/viewerprofile.cpp) reads and writes
+the existing keys. The language selector still owns its text preference.
+PageManager takes the profile and progress store by reference. Fullscreen
+callbacks capture the frame pointer by value.
+
+`brel/runs/20261229T1216433867522Z` passed after switching callers.
+`20261229T1218371505963Z` also covered an isolated INI with unrecognized
+colors and enum names, negative list limits and unrelated keys. All eight
+saved profiles, shortcuts, filters and pixel checks still matched. Next,
+use explicit rendering inputs throughout the image pipeline.

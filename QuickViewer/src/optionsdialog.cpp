@@ -38,43 +38,45 @@ private:
 
 OptionsDialog::OptionsDialog(QWidget *parent)
     : QDialog(parent)
+    , m_profile(qApp->profile())
     , ui(new Ui::OptionsDialog)
     , m_sample(new SamplePageContent)
+    , m_imageString(m_profile)
 {
     ui->setupUi(this);
     m_imageString.initialize(m_sample.data(), m_sample.data());
 #ifndef Q_OS_WIN
     ui->checkBoxUseDirect2D->setVisible(false);
 #endif
-    m_slideShowWait = qApp->SlideShowWait();
-    m_maxVolumesCache = qApp->MaxVolumesCache();
-    m_backgroundColor = qApp->BackgroundColor();
-    m_backgroundColor2 = qApp->BackgroundColor2();
-    m_useCheckeredPattern = qApp->UseCheckeredPattern();
+    m_slideShowWait = m_profile.slideshow.intervalMs;
+    m_maxVolumesCache = m_profile.cache.volumes;
+    m_backgroundColor = m_profile.view.background;
+    m_backgroundColor2 = m_profile.view.alternateBackground;
+    m_useCheckeredPattern = m_profile.view.checkered;
 
     ui->spinSlideshow->setValue(m_slideShowWait);
     ui->spinVolumes->setValue(m_maxVolumesCache);
-    ui->spinImages->setValue(qApp->MaxImagesCache());
-    ui->spinMaxTextureSize->setValue(qApp->MaxTextureSize());
+    ui->spinImages->setValue(m_profile.cache.images);
+    ui->spinMaxTextureSize->setValue(m_profile.decode.textureLimit);
     ui->checkBoxCheckeredPattern->setChecked(m_useCheckeredPattern);
-    ui->checkBoxUseFastDctForJPEG->setChecked(qApp->UseFastDCTForJPEG());
-    ui->checkBoxExtractSolidToTemporary->setChecked(qApp->ExtractSolidArchiveToTemporaryDir());
-    ui->checkBoxProhibitMultipleRunning->setChecked(qApp->ProhibitMultipleRunning());
-    ui->checkBoxUseDirect2D->setChecked(qApp->UseDirect2D());
-    ui->checkBoxSlideshowRandomly->setChecked(qApp->SlideShowRandomly());
+    ui->checkBoxUseFastDctForJPEG->setChecked(m_profile.decode.fastDct);
+    ui->checkBoxExtractSolidToTemporary->setChecked(m_profile.decode.extractSolid);
+    ui->checkBoxProhibitMultipleRunning->setChecked(m_profile.ui.singleInstance);
+    ui->checkBoxUseDirect2D->setChecked(m_profile.ui.direct2D);
+    ui->checkBoxSlideshowRandomly->setChecked(m_profile.slideshow.random);
 
-    ui->checkBoxHideMenuBarParmanently->setChecked(qApp->HideMenuBarParmanently());
-    ui->checkBoxHideToolBarParmanently->setChecked(qApp->HideToolBarParmanently());
-    ui->checkBoxHidePageBarParmanently->setChecked(qApp->HidePageBarParmanently());
+    ui->checkBoxHideMenuBarParmanently->setChecked(m_profile.window.hideMenuBarPermanently);
+    ui->checkBoxHideToolBarParmanently->setChecked(m_profile.window.hideToolBarPermanently);
+    ui->checkBoxHidePageBarParmanently->setChecked(m_profile.window.hidePageBarPermanently);
 
-    ui->checkBoxHideMenuBarInFullscreen->setChecked(qApp->HideMenuBarInFullscreen());
-    ui->checkBoxHideToolBarInFullscreen->setChecked(qApp->HideToolBarInFullscreen());
-    ui->checkBoxHidePageBarInFullscreen->setChecked(qApp->HidePageBarInFullscreen());
-    ui->checkBoxHideScrollBarInFullscreen->setChecked(qApp->HideScrollBarInFullscreen());
-    ui->checkBoxDontShrinkForLargeImage->setChecked(qApp->DontShrinkForLargeImage());
+    ui->checkBoxHideMenuBarInFullscreen->setChecked(m_profile.window.hideMenuBarInFullscreen);
+    ui->checkBoxHideToolBarInFullscreen->setChecked(m_profile.window.hideToolBarInFullscreen);
+    ui->checkBoxHidePageBarInFullscreen->setChecked(m_profile.window.hidePageBarInFullscreen);
+    ui->checkBoxHideScrollBarInFullscreen->setChecked(m_profile.window.hideScrollBarInFullscreen);
+    ui->checkBoxDontShrinkForLargeImage->setChecked(m_profile.decode.dontShrink);
 
-    ui->checkBoxTopWindowWhenRunWithAssoc->setChecked(qApp->TopWindowWhenRunWithAssoc());
-    ui->checkBoxTopWindowWhenDropped->setChecked(qApp->TopWindowWhenDropped());
+    ui->checkBoxTopWindowWhenRunWithAssoc->setChecked(m_profile.window.raiseOnOpen);
+    ui->checkBoxTopWindowWhenDropped->setChecked(m_profile.window.raiseOnDrop);
 
     resetColorButton(ui->btnColorSelect, m_backgroundColor);
     resetColorButton(ui->btnColorSelect2, m_backgroundColor2);
@@ -84,11 +86,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     ui->labelFormatUsage->setText(m_imageString.getFormatUsage());
     ui->labelFormatUsage->setVisible(false);
 
-    ui->lineEditWindowTitleUserStyle->setText(qApp->TitleTextFormat());
-    ui->labelWindowTitleSample->setText(m_imageString.formatString(qApp->TitleTextFormat()));
-    if(qApp->TitleTextFormat() == QV_WINDOWTITLE_FORMAT) {
+    ui->lineEditWindowTitleUserStyle->setText(m_profile.window.titleFormat);
+    ui->labelWindowTitleSample->setText(m_imageString.formatString(m_profile.window.titleFormat));
+    if(m_profile.window.titleFormat == QV_WINDOWTITLE_FORMAT) {
         ui->radioButtonWindowTitleNormalStyle->setChecked(true);
-    } else if(qApp->TitleTextFormat() == IRFANVIEW_WINDOWTITLE_FORMAT) {
+    } else if(m_profile.window.titleFormat == IRFANVIEW_WINDOWTITLE_FORMAT) {
         ui->radioButtonWindowTitleIrfanViewStyle->setChecked(true);
     } else {
         ui->radioButtonWindowTitleUserDefined->setChecked(true);
@@ -96,11 +98,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     if(!ui->radioButtonWindowTitleUserDefined->isChecked())
         ui->lineEditWindowTitleUserStyle->setEnabled(false);
 
-    ui->lineEditStatusBarUserStyle->setText(qApp->StatusTextFormat());
-    ui->labelStatusBarSample->setText(m_imageString.formatString(qApp->StatusTextFormat()));
-    if(qApp->StatusTextFormat() == QV_STATUSBAR_FORMAT)
+    ui->lineEditStatusBarUserStyle->setText(m_profile.window.statusFormat);
+    ui->labelStatusBarSample->setText(m_imageString.formatString(m_profile.window.statusFormat));
+    if(m_profile.window.statusFormat == QV_STATUSBAR_FORMAT)
         ui->radioButtonStatusBarNormalStyle->setChecked(true);
-    else if(qApp->StatusTextFormat() == IRFANVIEW_STATUSBAR_FORMAT)
+    else if(m_profile.window.statusFormat == IRFANVIEW_STATUSBAR_FORMAT)
         ui->radioButtonStatusBarIrfanViewStyle->setChecked(true);
     else
         ui->radioButtonStatusBarUserDefined->setChecked(true);
@@ -108,55 +110,55 @@ OptionsDialog::OptionsDialog(QWidget *parent)
         ui->lineEditStatusBarUserStyle->setEnabled(false);
 
 
-    ui->comboBoxHowToLoadSVG->setCurrentText(qApp->HowToLoadSVG());
-    ui->comboBoxThemeSelector->setCurrentText(qApp->UiTheme());
+    ui->comboBoxHowToLoadSVG->setCurrentText(m_profile.decode.svg);
+    ui->comboBoxThemeSelector->setCurrentText(m_profile.ui.theme);
 }
 
 OptionsDialog::~OptionsDialog() = default;
 
 void OptionsDialog::reflectResults()
 {
-    qApp->setSlideShowWait(ui->spinSlideshow->value());
-    qApp->setMaxVolumesCache(ui->spinVolumes->value());
-    qApp->setMaxImagesCache(ui->spinImages->value());
-    qApp->setMaxTextureSize(ui->spinMaxTextureSize->value());
-    qApp->setBackgroundColor(m_backgroundColor);
-    qApp->setBackgroundColor2(m_backgroundColor2);
-    qApp->setUseCheckeredPattern(m_useCheckeredPattern);
-    qApp->setUseFastDCTForJPEG(ui->checkBoxUseFastDctForJPEG->isChecked());
-    qApp->setExtractSolidArchiveToTemporaryDir(ui->checkBoxExtractSolidToTemporary->isChecked());
-    qApp->setProhibitMultipleRunning(ui->checkBoxProhibitMultipleRunning->isChecked());
-    qApp->setUseDirect2D(ui->checkBoxUseDirect2D->isChecked());
-    qApp->setSlideShowRandomly(ui->checkBoxSlideshowRandomly->isChecked());
+    m_profile.slideshow.intervalMs = ui->spinSlideshow->value();
+    m_profile.cache.volumes = ui->spinVolumes->value();
+    m_profile.cache.images = ui->spinImages->value();
+    m_profile.decode.textureLimit = ui->spinMaxTextureSize->value();
+    m_profile.view.background = m_backgroundColor;
+    m_profile.view.alternateBackground = m_backgroundColor2;
+    m_profile.view.checkered = m_useCheckeredPattern;
+    m_profile.decode.fastDct = ui->checkBoxUseFastDctForJPEG->isChecked();
+    m_profile.decode.extractSolid = ui->checkBoxExtractSolidToTemporary->isChecked();
+    m_profile.ui.singleInstance = ui->checkBoxProhibitMultipleRunning->isChecked();
+    m_profile.ui.direct2D = ui->checkBoxUseDirect2D->isChecked();
+    m_profile.slideshow.random = ui->checkBoxSlideshowRandomly->isChecked();
 
-    qApp->setHideMenuBarParmanently(ui->checkBoxHideMenuBarParmanently->isChecked());
-    qApp->setHideToolBarParmanently(ui->checkBoxHideToolBarParmanently->isChecked());
-    qApp->setHidePageBarParmanently(ui->checkBoxHidePageBarParmanently->isChecked());
+    m_profile.window.hideMenuBarPermanently = ui->checkBoxHideMenuBarParmanently->isChecked();
+    m_profile.window.hideToolBarPermanently = ui->checkBoxHideToolBarParmanently->isChecked();
+    m_profile.window.hidePageBarPermanently = ui->checkBoxHidePageBarParmanently->isChecked();
 
-    qApp->setHideMenuBarInFullscreen(ui->checkBoxHideMenuBarInFullscreen->isChecked());
-    qApp->setHideToolBarInFullscreen(ui->checkBoxHideToolBarInFullscreen->isChecked());
-    qApp->setHidePageBarInFullscreen(ui->checkBoxHidePageBarInFullscreen->isChecked());
-    qApp->setHideScrollBarInFullscreen(ui->checkBoxHideScrollBarInFullscreen->isChecked());
-    qApp->setDontShrinkForLargeImage(ui->checkBoxDontShrinkForLargeImage->isChecked());
+    m_profile.window.hideMenuBarInFullscreen = ui->checkBoxHideMenuBarInFullscreen->isChecked();
+    m_profile.window.hideToolBarInFullscreen = ui->checkBoxHideToolBarInFullscreen->isChecked();
+    m_profile.window.hidePageBarInFullscreen = ui->checkBoxHidePageBarInFullscreen->isChecked();
+    m_profile.window.hideScrollBarInFullscreen = ui->checkBoxHideScrollBarInFullscreen->isChecked();
+    m_profile.decode.dontShrink = ui->checkBoxDontShrinkForLargeImage->isChecked();
 
-    qApp->setTopWindowWhenRunWithAssoc(ui->checkBoxTopWindowWhenRunWithAssoc->isChecked());
-    qApp->setTopWindowWhenDropped(ui->checkBoxTopWindowWhenDropped->isChecked());
+    m_profile.window.raiseOnOpen = ui->checkBoxTopWindowWhenRunWithAssoc->isChecked();
+    m_profile.window.raiseOnDrop = ui->checkBoxTopWindowWhenDropped->isChecked();
 
     if(ui->radioButtonWindowTitleNormalStyle->isChecked())
-        qApp->setTitleTextFormat(QV_WINDOWTITLE_FORMAT);
+        m_profile.window.titleFormat = QV_WINDOWTITLE_FORMAT;
     else if(ui->radioButtonWindowTitleIrfanViewStyle->isChecked())
-        qApp->setTitleTextFormat(IRFANVIEW_WINDOWTITLE_FORMAT);
+        m_profile.window.titleFormat = IRFANVIEW_WINDOWTITLE_FORMAT;
     else
-        qApp->setTitleTextFormat(ui->lineEditWindowTitleUserStyle->text());
+        m_profile.window.titleFormat = ui->lineEditWindowTitleUserStyle->text();
 
     if(ui->radioButtonStatusBarNormalStyle->isChecked())
-        qApp->setStatusTextFormat(QV_STATUSBAR_FORMAT);
+        m_profile.window.statusFormat = QV_STATUSBAR_FORMAT;
     else if(ui->radioButtonStatusBarIrfanViewStyle->isChecked())
-        qApp->setStatusTextFormat(IRFANVIEW_STATUSBAR_FORMAT);
+        m_profile.window.statusFormat = IRFANVIEW_STATUSBAR_FORMAT;
     else
-        qApp->setStatusTextFormat(ui->lineEditStatusBarUserStyle->text());
+        m_profile.window.statusFormat = ui->lineEditStatusBarUserStyle->text();
 
-    qApp->setHowToLoadSVG(ui->comboBoxHowToLoadSVG->currentText());
+    m_profile.decode.setSvg(ui->comboBoxHowToLoadSVG->currentText());
     qApp->setUiTheme(ui->comboBoxThemeSelector->currentText());
 }
 

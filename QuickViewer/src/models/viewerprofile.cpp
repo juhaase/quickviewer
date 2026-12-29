@@ -1,7 +1,19 @@
-#include "qvapplication.h"
+#include "viewerprofile.h"
+
 #include <type_traits>
 
+void RecentPaths::remember(const QString &path)
+{
+    const auto normalized = QDir::fromNativeSeparators(path);
+    items.removeAll(normalized);
+    items.prepend(normalized);
+    if (items.size() > limit)
+        items.resize(qMax(0, limit));
+}
+
 namespace {
+constexpr char catalogPath[] = "Catalog/CatalogDatabasePath";
+
 QString defaultPictureFolder()
 {
 #ifdef Q_OS_WIN
@@ -11,148 +23,152 @@ QString defaultPictureFolder()
     return QStringLiteral("~/");
 #endif
 }
+
+// Preserve the established INI keys, including legacy spellings.
+// Both directions use the same mapping. Missing values retain typed defaults.
+void visitFields(auto &p, auto field)
+{
+    field("View/ImageSortBy", p.files.order);
+    field("View/Fitting", p.view.fitting);
+    field("View/ImageFitMode", p.view.fitMode);
+    field("View/DualView", p.view.dual);
+    field("View/StayOnTop", p.window.stayOnTop);
+    field("View/RightSideBook", p.view.rightToLeft);
+    field("View/WideImageAsOnePageInDualView", p.view.wideAlone);
+    field("View/FirstImageAsOnePageInDualView", p.view.coverAlone);
+    field("View/SeparatePagesWhenWideImage", p.view.splitWide);
+    field("View/ShowToolBar", p.window.showToolBar);
+    field("View/ShowSliderBar", p.window.showPageBar);
+    field("View/ShowStatusBar", p.window.showStatusBar);
+    field("View/ShowMenuBar", p.window.showMenuBar);
+    field("View/ShowSubfolders", p.files.recursive);
+    field("View/SlideShowWait", p.slideshow.intervalMs);
+    field("View/MaxTextureSize", p.decode.textureLimit);
+    field("View/MaxVolumesCache", p.cache.volumes);
+    field("View/MaxImagesCache", p.cache.images);
+    field("View/BackgroundColor", p.view.background);
+    field("View/BackgroundColor2", p.view.alternateBackground);
+    field("View/UseCheckeredPattern", p.view.checkered);
+    field("View/DontEnlargeSmallImagesOnFitting", p.view.dontEnlargeSmall);
+    field("View/ShowFullscreenSignage", p.window.fullscreenSignage);
+    field("View/DontShrinkForLargeImage", p.decode.dontShrink);
+    field(ViewerProfile::direct2DKey, p.ui.direct2D);
+    field("View/UseFastDCTForJPEG", p.decode.fastDct);
+    field("View/HowToLoadSVG", p.decode.svg);
+    field("View/ShowPanelSeparateWindow", p.window.separatePanels);
+    field("View/LargeToolbarIcons", p.window.largeToolbarIcons);
+    field("View/HideMenuBarParmanently", p.window.hideMenuBarPermanently);
+    field("View/HideToolBarParmanently", p.window.hideToolBarPermanently);
+    field("View/HidePageBarParmanently", p.window.hidePageBarPermanently);
+    field("View/HideMenuBarInFullscreen", p.window.hideMenuBarInFullscreen);
+    field("View/HideToolBarInFullscreen", p.window.hideToolBarInFullscreen);
+    field("View/HidePageBarInFullscreen", p.window.hidePageBarInFullscreen);
+    field("View/HideScrollBarInFullscreen", p.window.hideScrollBarInFullscreen);
+    field("View/HideMouseCursorInFullscreen", p.window.hideMouseCursorInFullscreen);
+    field("View/TitleTextFormat", p.window.titleFormat);
+    field("View/StatusTextFormat", p.window.statusFormat);
+    field("View/TopWindowWhenRunWithAssoc", p.window.raiseOnOpen);
+    field("View/TopWindowWhenDropped", p.window.raiseOnDrop);
+    field("View/LoupeTool", p.view.loupe);
+    field("View/ScrollWithCursorWhenZooming", p.view.scrollWithCursor);
+    field("View/ShowOptionViewOnStartup", p.window.startupPanel);
+    field("View/SlideShowOnNormalWindow", p.slideshow.windowed);
+    field("View/SlideshowRandomly", p.slideshow.random);
+
+    field("WindowState/RestoreWindowState", p.window.restore);
+    field("WindowState/WindowGeometry", p.window.geometry);
+    field("WindowState/WindowState", p.window.state);
+    field("WindowState/BeginAsFullscreen", p.window.startFullscreen);
+
+    field("File/AutoLoaded", p.files.reopenLast);
+    field("File/History", p.history.items);
+    field("File/MaxHistoryCount", p.history.limit);
+    field("File/Bookmarks", p.bookmarks.items);
+    field("File/MaxBookmarkCount", p.bookmarks.limit);
+    field("File/ProhibitMultipleRunning", p.ui.singleInstance);
+    field("File/LastViewPath", p.files.lastPath);
+    field("File/DontSavingHistory", p.files.disableHistory);
+    field("File/ExtractSolidArchiveToTemporaryDir", p.decode.extractSolid);
+    field("File/LastOpenedFolderPath", p.files.lastFolder);
+
+    field("Folder/HomeFolderPath", p.folder.home);
+    field("Folder/FolderSortMode", p.folder.order);
+    field("Folder/OpenVolumeWithProgress", p.files.resumeReading);
+    field("Folder/ShowReadProgress", p.folder.showProgress);
+    field("Folder/SaveReadProgress", p.files.saveProgress);
+    field("Folder/SaveFolderViewWidth", p.folder.saveWidth);
+    field("Folder/FolderViewWidth", p.folder.width);
+
+    field("Catalog/CatalogViewModeSetting", p.catalog.viewMode);
+    field("Catalog/MaxSearchByCharChanged", p.catalog.maxSearchByCharChanged);
+    field("Catalog/MaxShowFrontpage", p.catalog.maxShowFrontpage);
+    field("Catalog/TitleWithoutOptions", p.catalog.titleWithoutOptions);
+    field("Catalog/SearchTitleWithOptions", p.catalog.searchTitleWithOptions);
+    field("Catalog/ShowTagBar", p.catalog.showTagBar);
+    field("Catalog/IconLongText", p.catalog.iconLongText);
+    field("Catalog/SaveCatalogViewWidth", p.catalog.saveWidth);
+    field("Catalog/CatalogViewWidth", p.catalog.width);
+
+    field("Shader/Effect", p.shader.effect);
+    field("Shader/BicubicShaderPath", p.shader.bicubicPath);
+    field("Shader/LanczosShaderPath", p.shader.lanczosPath);
+
+    field("Others/UiLanguage", p.ui.language);
+    field("Others/ConfirmDeletePage", p.files.confirmDelete);
+
+    field("Appearance/UiTheme", p.ui.theme);
+}
 }
 
-void QVApplication::transferSettings(ProfileMode mode)
+ViewerProfile ViewerProfile::read(const QSettings &settings, int screenWidth)
 {
-    QSettings profile(getFilePathOfApplicationSetting(APP_INI), QSettings::IniFormat);
-    const bool load = mode == ProfileMode::Load;
+    ViewerProfile result;
+    result.folder.home = defaultPictureFolder();
+    if (screenWidth >= 2048)
+        result.decode.textureLimit = int(screenWidth * 2.1);
+    result.catalog.databasePath = settings.value(catalogPath).toString();
 
-    // One entry per persisted preference. Keep enum names and hexadecimal
-    // colors compatible with existing INI files, including legacy key spellings.
-    auto field = [&](const QString &key, auto &value, const QVariant &fallback) {
-        using T = std::decay_t<decltype(value)>;
+    visitFields(result, [&]<typename T>(const QString &key, T &value) {
+        const auto stored = settings.value(key);
+        if (!stored.isValid())
+            return;
         if constexpr (std::is_enum_v<T>) {
-            const auto meta = QMetaEnum::fromType<T>();
-            if (load)
-                value = static_cast<T>(meta.keysToValue(profile.value(key, fallback).toString().toLatin1()));
-            else
-                profile.setValue(key, QString::fromLatin1(meta.valueToKey(value)));
+            bool valid = false;
+            const auto code = QMetaEnum::fromType<T>().keyToValue(stored.toByteArray(), &valid);
+            if (valid)
+                value = static_cast<T>(code);
         } else if constexpr (std::is_same_v<T, QColor>) {
-            if (load)
-                value = QColor(profile.value(key, fallback).toString().toUInt(nullptr, 16));
-            else
-                profile.setValue(key, QString::number(value.rgb(), 16));
-        } else if (load) {
-            value = profile.value(key, fallback).value<T>();
+            bool valid = false;
+            const auto rgb = stored.toString().toUInt(&valid, 16);
+            if (valid)
+                value = QColor(rgb);
         } else {
-            profile.setValue(key, QVariant::fromValue(value));
+            value = stored.value<T>();
         }
-    };
+    });
+    result.decode.setSvg(result.decode.svg);
+    result.decode.textureLimit = qMax(1024, result.decode.textureLimit);
+    result.cache.volumes = qMax(1, result.cache.volumes);
+    result.cache.images = qMax(4, result.cache.images);
+    result.history.limit = qMax(0, result.history.limit);
+    result.bookmarks.limit = qMax(0, result.bookmarks.limit);
+    return result;
+}
 
-    field("View/ImageSortBy", m_imageSortBy, "SortByFileName");
-    field("View/Fitting", m_fitting, true);
-    field("View/ImageFitMode", m_fitMode, "FitToRect");
-    field("View/DualView", m_dualView, false);
-    field("View/StayOnTop", m_stayOnTop, false);
-    field("View/RightSideBook", m_rightSideBook, QLocale::system().language() == QLocale::Japanese);
-    field("View/WideImageAsOnePageInDualView", m_wideImageAsOnePageInDualView, true);
-    field("View/FirstImageAsOnePageInDualView", m_firstImageAsOnePageInDualView, false);
-    field("View/SeparatePagesWhenWideImage", m_separatePagesWhenWideImage, false);
-    field("View/ShowToolBar", m_showToolBar, true);
-    field("View/ShowSliderBar", m_showSliderBar, true);
-    field("View/ShowStatusBar", m_showStatusBar, true);
-    field("View/ShowMenuBar", m_showMenuBar, true);
-    field("View/ShowSubfolders", m_showSubfolders, false);
-    field("View/SlideShowWait", m_slideShowWait, 5000);
-
-    const int width = load ? primaryScreen()->geometry().width() : 0;
-#ifdef Q_PROCESSOR_X86_64
-    constexpr int defaultVolumes = 5, defaultImages = 22;
-#else
-    constexpr int defaultVolumes = 1, defaultImages = 6;
-#endif
-    field("View/MaxTextureSize", m_maxTextureSize, width < 2048 ? 4096 : int(width * 2.1));
-    field("View/MaxVolumesCache", m_maxVolumesCache, defaultVolumes);
-    field("View/MaxImagesCache", m_maxImagesCache, defaultImages);
-    if (load) {
-        // Match the options dialog's minimums for manually edited settings.
-        m_maxTextureSize = qMax(1024, m_maxTextureSize);
-        m_maxVolumesCache = qMax(1, m_maxVolumesCache);
-        m_maxImagesCache = qMax(4, m_maxImagesCache);
-    }
-
-    field("View/BackgroundColor", m_backgroundColor, "0x797979");
-    field("View/BackgroundColor2", m_backgroundColor2, "0x5e5e5e");
-    field("View/UseCheckeredPattern", m_useCheckeredPattern, true);
-    field("View/DontEnlargeSmallImagesOnFitting", m_dontEnlargeSmallImagesOnFitting, true);
-    field("View/ShowFullscreenSignage", m_showFullscreenSignage, false);
-    field("View/DontShrinkForLargeImage", m_dontShrinkForLargeImage, false);
-    field(direct2DKey, m_useDirect2D, false);
-    field("View/UseFastDCTForJPEG", m_useFastDCTForJPEG, true);
-    field("View/HowToLoadSVG", m_howToLoadSVG, "imageformat");
-    if (load)
-        setHowToLoadSVG(m_howToLoadSVG);
-    field("View/ShowPanelSeparateWindow", m_showPanelSeparateWindow, false);
-    field("View/LargeToolbarIcons", m_largeToolbarIcons, false);
-    field("View/HideMenuBarParmanently", m_hideMenuBarParmanently, false);
-    field("View/HideToolBarParmanently", m_hideToolBarParmanently, false);
-    field("View/HidePageBarParmanently", m_hidePageBarParmanently, false);
-    field("View/HideMenuBarInFullscreen", m_hideMenuBarInFullscreen, false);
-    field("View/HideToolBarInFullscreen", m_hideToolBarInFullscreen, false);
-    field("View/HidePageBarInFullscreen", m_hidePageBarInFullscreen, false);
-    field("View/HideScrollBarInFullscreen", m_hideScrollBarInFullscreen, true);
-    field("View/HideMouseCursorInFullscreen", m_hideMouseCursorInFullscreen, false);
-    field("View/TitleTextFormat", m_titleTextFormat, QV_WINDOWTITLE_FORMAT);
-    field("View/StatusTextFormat", m_statusTextFormat, QV_STATUSBAR_FORMAT);
-    field("View/TopWindowWhenRunWithAssoc", m_topWindowWhenRunWithAssoc, true);
-    field("View/TopWindowWhenDropped", m_topWindowWhenDropped, true);
-    field("View/LoupeTool", m_loupeTool, false);
-    field("View/ScrollWithCursorWhenZooming", m_scrollWithCursorWhenZooming, true);
-    field("View/ShowOptionViewOnStartup", m_showOptionViewOnStartup, "FolderStartup");
-    field("View/SlideShowOnNormalWindow", m_slideShowOnNormalWindow, true);
-    field("View/SlideshowRandomly", m_slideShowRandomly, false);
-
-    field("WindowState/RestoreWindowState", m_restoreWindowState, false);
-    field("WindowState/WindowGeometry", m_windowGeometry, QByteArray());
-    field("WindowState/WindowState", m_windowState, QByteArray());
-    field("WindowState/BeginAsFullscreen", m_beginAsFullscreen, false);
-    field("File/AutoLoaded", m_autoLoaded, false);
-    field("File/History", m_history, QStringList());
-    field("File/MaxHistoryCount", m_maxHistoryCount, 36);
-    field("File/Bookmarks", m_bookmarks, QStringList());
-    field("File/MaxBookmarkCount", m_maxBookmarkCount, 20);
-    field("File/ProhibitMultipleRunning", m_prohibitMultipleRunning, false);
-    field("File/LastViewPath", m_lastViewPath, "");
-    field("File/DontSavingHistory", m_dontSavingHistory, false);
-    field("File/ExtractSolidArchiveToTemporaryDir", m_extractSolidArchiveToTemporaryDir, true);
-    field("File/LastOpenedFolderPath", m_lastOpenedFolderPath, "");
-
-    field("Folder/HomeFolderPath", m_homeFolderPath, load ? defaultPictureFolder() : QString());
-    field("Folder/FolderSortMode", m_folderSortMode, "OrderByName");
-    field("Folder/OpenVolumeWithProgress", m_openVolumeWithProgress, true);
-    field("Folder/ShowReadProgress", m_showReadProgress, true);
-    field("Folder/SaveReadProgress", m_saveReadProgress, true);
-    field("Folder/SaveFolderViewWidth", m_saveFolderViewWidth, false);
-    field("Folder/FolderViewWidth", m_folderViewWidth, 200);
-
-    field("Catalog/CatalogViewModeSetting", m_catalogViewModeSetting, "Icon");
+void ViewerProfile::write(QSettings &settings) const
+{
     // Only explicit choices persist. Portable and roaming defaults differ.
-    if (!load && m_catalogDatabasePath.isEmpty())
-        profile.remove("Catalog/CatalogDatabasePath");
+    if (catalog.databasePath.isEmpty())
+        settings.remove(catalogPath);
     else
-        field("Catalog/CatalogDatabasePath", m_catalogDatabasePath, QString());
-    field("Catalog/MaxSearchByCharChanged", m_maxSearchByCharChanged, 10000);
-    field("Catalog/MaxShowFrontpage", m_maxShowFrontpage, 1000);
-    field("Catalog/TitleWithoutOptions", m_titleWithoutOptions, false);
-    field("Catalog/SearchTitleWithOptions", m_searchTitleWithOptions, false);
-    field("Catalog/ShowTagBar", m_showTagBar, true);
-    field("Catalog/IconLongText", m_iconLongText, false);
-    field("Catalog/SaveCatalogViewWidth", m_saveCatalogViewWidth, false);
-    field("Catalog/CatalogViewWidth", m_catalogViewWidth, 200);
+        settings.setValue(catalogPath, catalog.databasePath);
 
-    field("Shader/Effect", m_effect, "Bilinear");
-    field("Shader/BicubicShaderPath", m_bicubicShaderPath, "shaders/bicubic.frag");
-    field("Shader/LanczosShaderPath", m_lanczosShaderPath, "shaders/lanczos.frag");
-    field("Others/UiLanguage", m_uiLanguage, "");
-    auto forceText = m_languageSelector.ForceUseText();
-    field("Others/ForceUseText", forceText, forceText);
-    field("Others/ConfirmDeletePage", m_confirmDeletePage, true);
-    field("Appearance/UiTheme", m_uiTheme, "Default");
-    if (load) {
-        m_languageSelector.setForceUseText(forceText);
-        setUiTheme(m_uiTheme);
-    } else {
-        profile.sync();
-    }
+    visitFields(*this, [&]<typename T>(const QString &key, const T &value) {
+        if constexpr (std::is_enum_v<T>)
+            settings.setValue(key, QString::fromLatin1(QMetaEnum::fromType<T>().valueToKey(value)));
+        else if constexpr (std::is_same_v<T, QColor>)
+            settings.setValue(key, QString::number(value.rgb(), 16));
+        else
+            settings.setValue(key, QVariant::fromValue(value));
+    });
 }

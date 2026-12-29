@@ -1,12 +1,15 @@
 #include "pagemanager.h"
-#include "qvapplication.h"
+#include "bookprogressmanager.h"
+#include "viewerprofile.h"
 #include "fileloadersubdirectory.h"
 #include "volumemanagerbuilder.h"
 
-PageManager::PageManager(QObject* parent)
+PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProgressManager &progress)
     : QObject(parent)
+    , m_profile(profile)
+    , m_progress(progress)
     , m_prohibit2Pages(false)
-    , m_volumes(qApp->MaxVolumesCache())
+    , m_volumes(m_profile.cache.volumes)
     , m_fileVolume(nullptr)
 {
     m_refreshTimer.setSingleShot(true);
@@ -22,7 +25,7 @@ PageManager::PageManager(QObject* parent)
         m_readRetries = 0;
         scheduleRefresh();
     });
-    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive)
             scheduleRefresh();
     });
@@ -48,9 +51,8 @@ int PageManager::openingIndex(const VolumeLocation &location)
 
     // Only the GUI owner resolves saved progress. Prefer the filename
     // because new pages may have been inserted since the last session.
-    auto *shelf = qApp->bookshelfManager();
-    if (qApp->OpenVolumeWithProgress() && shelf->contains(location.root)) {
-        const auto book = shelf->at(location.root);
+    if (m_profile.files.resumeReading && m_progress.contains(location.root)) {
+        const auto book = m_progress.at(location.root);
         if (!book.Completed) {
             const int index = m_fileVolume->indexOf(book.CurrenPage);
             if (index >= 0)
@@ -89,7 +91,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
     const auto location = VolumeLocation::parse(path);
     if (!location.imageFile)
         return activateVolume(location);
-    if (m_volumes.contains(location.root) || (allowSpread && qApp->DualView())) {
+    if (m_volumes.contains(location.root) || (allowSpread && m_profile.view.dual)) {
         const QScopedValueRollback guard(m_prohibit2Pages, !allowSpread);
         return activateVolume(location);
     }
@@ -113,9 +115,9 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
             activateVolume(location);
             return;
         }
-        const bool resort = newer->sortOrder() != qApp->ImageSortBy();
+        const bool resort = newer->sortOrder() != m_profile.files.order;
         if (resort)
-            newer->sort(qApp->ImageSortBy());
+            newer->sort(m_profile.files.order);
         leaveVolume();
         m_volumes.insert(location.root, opening->future());
         m_fileVolume = newer;
@@ -139,7 +141,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
 void PageManager::onSlideShowStarted()
 {
     if (!size()) return;
-    if (m_fileVolume->setRandomOrder(qApp->SlideShowRandomly()))
+    if (m_fileVolume->setRandomOrder(m_profile.slideshow.random))
         firstPage();
 }
 
@@ -191,7 +193,7 @@ void PageManager::reloadVolumeAfterRemoveImage()
 {
     if (!isFolder())
         return;
-    if (m_fileVolume->hasSubDirectories() != qApp->ShowSubfolders())
+    if (m_fileVolume->hasSubDirectories() != m_profile.files.recursive)
         activateVolume({QDir::fromNativeSeparators(volumePath()), currentPageName()});
     else
         scheduleRefresh(0);
@@ -261,13 +263,13 @@ void PageManager::scanFolder()
         scheduleRefresh();
         return;
     }
-    const auto order = qApp->ImageSortBy();
+    const auto order = m_profile.files.order;
     m_scan = new QFutureWatcher<VolumeManager::Listing>(this);
     connect(m_scan, &QFutureWatcherBase::finished, this, [this, order] {
         auto *scan = m_scan;
         m_scan = nullptr;
         scan->deleteLater();
-        if (order != qApp->ImageSortBy()) {
+        if (order != m_profile.files.order) {
             scheduleRefresh(0);
             return;
         }
@@ -302,7 +304,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
 
     // In single-page mode a new neighbor only changes the page number
     // and prefetch range. Preserve the current zoom, pan and animation.
-    const bool keepFrame = m_pages.size() == 1 && !qApp->DualView() && selected == currentPageName()
+    const bool keepFrame = m_pages.size() == 1 && !m_profile.view.dual && selected == currentPageName()
             && !m_modified.contains(selected)
             && listing.versions.value(selected) == m_fileVolume->directory()->listing().versions.value(selected);
     const bool changed = m_fileVolume->updateFolder(std::move(listing), m_modified);
@@ -362,7 +364,7 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
     // The operating system can forward an open before the directory
     // notification arrives. Never ignore a new name in a cached listing.
     if (cached && newer->directory() &&
-            (qApp->ShowSubfolders() != newer->hasSubDirectories()
+            (m_profile.files.recursive != newer->hasSubDirectories()
              || (!subfilename.isEmpty() && newer->indexOf(subfilename) < 0))) {
         m_volumes.remove(pathbase);
         return addVolumeCache(location, onlyCover, immediate);
@@ -370,8 +372,8 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
     m_volumes.retain(pathbase);
 
     // An inactive or prefetched book may still have the previous menu order.
-    if (immediate && newer->sortOrder() != qApp->ImageSortBy())
-        newer->sort(qApp->ImageSortBy());
+    if (immediate && newer->sortOrder() != m_profile.files.order)
+        newer->sort(m_profile.files.order);
 
     return newer;
 }
@@ -379,8 +381,8 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
 PageNavigation PageManager::navigation()
 {
     return {.first = m_currentPage, .shown = currentPageCount(), .total = size(),
-            .dual = qApp->DualView(), .coverAlone = qApp->FirstImageAsOnePageInDualView(),
-            .wideAlone = qApp->WideImageAsOnePageInDualView()};
+            .dual = m_profile.view.dual, .coverAlone = m_profile.view.coverAlone,
+            .wideAlone = m_profile.view.wideAlone};
 }
 
 bool PageManager::nextPage()
@@ -533,7 +535,7 @@ void PageManager::bookProgress()
         book.Completed = true;
         book.Current = 0;
     }
-    qApp->bookshelfManager()->insert(path, book);
+    m_progress.insert(path, book);
 }
 
 void PageManager::sort(qvEnums::ImageSortBy sortBy)

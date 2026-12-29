@@ -6,6 +6,8 @@
 #include "pagecontent.h"
 #include "pagemanager.h"
 
+struct ViewerProfile;
+
 /**
  * @brief The ImageString class
  * Return outline information of the currently displayed image as text.
@@ -17,7 +19,7 @@ class ImageString : QObject
 {
     Q_OBJECT
 public:
-    ImageString();
+    explicit ImageString(const ViewerProfile &profile) : m_profile(profile) {}
     void initialize(PageManagerProtocol* pm, PageContentProtocol* view);
 
     QString getTitleBarText();
@@ -26,8 +28,9 @@ public:
     QString formatString(QString fmt);
 
 private:
-    PageManagerProtocol* m_pageManager;
-    const DisplayPages *m_pages;
+    const ViewerProfile &m_profile;
+    PageManagerProtocol *m_pageManager = nullptr;
+    const DisplayPages *m_pages = nullptr;
 };
 
 

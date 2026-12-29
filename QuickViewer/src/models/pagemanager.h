@@ -6,7 +6,8 @@
 #include "volumelocation.h"
 #include "pagenavigation.h"
 
-class VolumeManager;
+class BookProgressManager;
+struct ViewerProfile;
 
 class PageManagerProtocol
 {
@@ -21,7 +22,7 @@ class PageManager : public QObject, public PageManagerProtocol
 {
     Q_OBJECT
 public:
-    PageManager(QObject* parent);
+    PageManager(QObject *parent, const ViewerProfile &profile, BookProgressManager &progress);
     ~PageManager() override;
 
     // Volumes
@@ -124,6 +125,8 @@ private:
     void scheduleRefresh(int delay = 100);
     void scanFolder();
     void applyListing(VolumeManager::Listing listing);
+    const ViewerProfile &m_profile;
+    BookProgressManager &m_progress;
     QFileSystemWatcher m_watcher;
     QTimer m_refreshTimer;
     QFutureWatcher<VolumeManager::Listing> *m_scan = nullptr;

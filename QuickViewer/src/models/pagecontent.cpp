@@ -44,7 +44,7 @@ void ImageContent::initialize()
 
 PageContent::PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image)
     : Ic(std::move(image))
-    , part(Ic.wideImage() && qApp->SeparatePagesWhenWideImage() ? PageLayout::FirstHalf : PageLayout::Whole)
+    , part(Ic.wideImage() && qApp->profile().view.splitWide ? PageLayout::FirstHalf : PageLayout::Whole)
     , m_imageView(view)
     , Scene(scene)
 {
@@ -115,7 +115,7 @@ void PageContent::applyResize(int rotation, QRect full, bool loupe)
 {
     checkInitialize();
     const auto target = rotation % 180 ? full.size().transposed() : full.size();
-    const auto effect = !Ic.Movie.isNull() || loupe ? qvEnums::Bilinear : qApp->Effect();
+    const auto effect = !Ic.Movie.isNull() || loupe ? qvEnums::Bilinear : qApp->profile().shader.effect;
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
     const QImage &source = applyRetouched();

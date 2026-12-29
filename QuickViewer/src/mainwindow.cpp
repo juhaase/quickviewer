@@ -28,10 +28,12 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
+    , m_profile(qApp->profile())
     , m_shortcuts(qApp->getFilePathOfApplicationSetting(APP_INI))
     , m_viewerWindowStateMaximized(false)
     , m_onWindowClosing(false)
-    , m_pageManager(this)
+    , m_pageManager(this, m_profile, *qApp->bookshelfManager())
+    , m_imageString(m_profile)
     , m_folderWindow(nullptr)
     , m_catalogWindow(nullptr)
     , m_brightnessWindow(nullptr)
@@ -69,8 +71,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_contextMenu = ui->menuContextMenu;
 
     // setup checkable menus
-    ui->actionFitting->setChecked(qApp->Fitting());
-    ui->graphicsView->on_fitting_triggered(qApp->Fitting());
+    ui->actionFitting->setChecked(m_profile.view.fitting);
+    ui->graphicsView->on_fitting_triggered(m_profile.view.fitting);
     auto bindChoices = [this](auto current, std::initializer_list<std::pair<QAction *, decltype(current)>> choices,
                               auto apply) {
         auto *group = new QActionGroup(this);
@@ -81,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
             connect(action, &QAction::triggered, this, [apply, value = choice.second] { apply(value); });
         }
     };
-    bindChoices(qApp->ImageSortBy(), {
+    bindChoices(m_profile.files.order, {
         {ui->actionSortByFileName, qvEnums::SortByFileName},
         {ui->actionSortByFileNameDescending, qvEnums::SortByFileNameDescending},
         {ui->actionSortByFileSize, qvEnums::SortByFileSize},
@@ -89,22 +91,22 @@ MainWindow::MainWindow(QWidget *parent)
         {ui->actionSortByModifiedTime, qvEnums::SortByModifiedTime},
         {ui->actionSortByModifiedTimeDescending, qvEnums::SortByModifiedTimeDescending},
     }, [this](qvEnums::ImageSortBy order) {
-        if (qApp->ImageSortBy() != order) {
-            qApp->setImageSortBy(order);
+        if (m_profile.files.order != order) {
+            m_profile.files.order = order;
             m_pageManager.sort(order);
         }
     });
-    switch(qApp->ImageFitMode()) {
+    switch(m_profile.view.fitMode) {
     case qvEnums::FitToRect: ui->actionFitToWindow->setChecked(true); break;
     case qvEnums::FitToWidth: ui->actionFitToWidth->setChecked(true); break;
     default:break;
     }
 
-    ui->actionDualView->setChecked(qApp->DualView());
-    ui->graphicsView->on_dualView_triggered(qApp->DualView());
+    ui->actionDualView->setChecked(m_profile.view.dual);
+    ui->graphicsView->on_dualView_triggered(m_profile.view.dual);
 
-    ui->actionStayOnTop->setChecked(qApp->StayOnTop());
-    setWindowFlag(Qt::WindowStaysOnTopHint, qApp->StayOnTop());
+    ui->actionStayOnTop->setChecked(m_profile.window.stayOnTop);
+    setWindowFlag(Qt::WindowStaysOnTopHint, m_profile.window.stayOnTop);
 
     m_fullscreenButton = new QToolButton(this);
     m_fullscreenButton->setToolTip(tr("&Fullscreen"));
@@ -114,30 +116,29 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->actionFullscreen, SIGNAL(toggled(bool)), m_fullscreenButton, SLOT(setChecked(bool)));
     ui->menuBar->setCornerWidget(m_fullscreenButton);
 
-    ui->actionLargeToolbarIcons->setChecked(qApp->LargeToolbarIcons());
-    ui->actionLargeToolbarIcons->triggered(qApp->LargeToolbarIcons());
+    ui->actionLargeToolbarIcons->setChecked(m_profile.window.largeToolbarIcons);
+    ui->actionLargeToolbarIcons->triggered(m_profile.window.largeToolbarIcons);
 
-    ui->graphicsView->on_rightSideBook_triggered(qApp->RightSideBook());
-    ui->actionRightSideBook->setChecked(qApp->RightSideBook());
-    ui->actionLoupeTool->setChecked(qApp->LoupeTool());
-    ui->actionScrollWithCursorWhenZooming->setChecked(qApp->ScrollWithCursorWhenZooming());
+    ui->graphicsView->on_rightSideBook_triggered(m_profile.view.rightToLeft);
+    ui->actionRightSideBook->setChecked(m_profile.view.rightToLeft);
+    ui->actionLoupeTool->setChecked(m_profile.view.loupe);
+    ui->actionScrollWithCursorWhenZooming->setChecked(m_profile.view.scrollWithCursor);
 
-    ui->actionWideImageAsOneView->setChecked(qApp->WideImageAsOnePageInDualView());
-    ui->actionFirstImageAsOneView->setChecked(qApp->FirstImageAsOnePageInDualView());
-    ui->actionSeparatePagesWhenWideImage->setChecked(qApp->SeparatePagesWhenWideImage());
+    ui->actionWideImageAsOneView->setChecked(m_profile.view.wideAlone);
+    ui->actionFirstImageAsOneView->setChecked(m_profile.view.coverAlone);
+    ui->actionSeparatePagesWhenWideImage->setChecked(m_profile.view.splitWide);
 
-    ui->actionShowSubfolders->setChecked(qApp->ShowSubfolders());
+    ui->actionShowSubfolders->setChecked(m_profile.files.recursive);
 
-    ui->actionAutoLoaded->setChecked(qApp->AutoLoaded());
-    ui->actionSavingHistory->setChecked(qApp->DontSavingHistory());
+    ui->actionAutoLoaded->setChecked(m_profile.files.reopenLast);
+    ui->actionSavingHistory->setChecked(m_profile.files.disableHistory);
 
-    ui->actionDontEnlargeSmallImagesOnFitting->setChecked(qApp->DontEnlargeSmallImagesOnFitting());
-    ui->actionRestoreWindowState->setChecked(qApp->RestoreWindowState());
-    ui->actionBeginAsFullscreen->setChecked(qApp->BeginAsFullscreen());
-    ui->actionShowFullscreenSignage->setChecked(qApp->ShowFullscreenSignage());
-    ui->actionShowPanelSeparateWindow->setChecked(qApp->ShowPanelSeparateWindow());
-    ui->actionHideMouseCursorInFullscreen->setChecked(qApp->HideMouseCursorInFullscreenForMenu());
-//    ui->actionShowFullscreenTitleBar->setChecked(qApp->ShowFullscreenTitleBar());
+    ui->actionDontEnlargeSmallImagesOnFitting->setChecked(m_profile.view.dontEnlargeSmall);
+    ui->actionRestoreWindowState->setChecked(m_profile.window.restore);
+    ui->actionBeginAsFullscreen->setChecked(m_profile.window.startFullscreen);
+    ui->actionShowFullscreenSignage->setChecked(m_profile.window.fullscreenSignage);
+    ui->actionShowPanelSeparateWindow->setChecked(m_profile.window.separatePanels);
+    ui->actionHideMouseCursorInFullscreen->setChecked(m_profile.window.hideMouseCursorInFullscreen);
 
     // Languages
     qApp->languageSelector()->initializeMenu(ui->menuChange_Language);
@@ -145,14 +146,14 @@ MainWindow::MainWindow(QWidget *parent)
     connect(qApp->languageSelector(), SIGNAL(openTextEditorForLanguage(LanguageInfo)), this, SLOT(onLanguageSelector_openTextEditorForLanguage(LanguageInfo)));
 
     // ToolBar/PageBar/StatusBar/MenuBar
-    ui->actionShowToolBar->setChecked(qApp->ShowToolBar());
-    ui->actionShowToolBar->triggered(qApp->ShowToolBar());
-    ui->actionShowPageBar->setChecked(qApp->ShowSliderBar());
-    ui->actionShowPageBar->triggered(qApp->ShowSliderBar());
-    ui->actionShowStatusBar->setChecked(qApp->ShowStatusBar());
-    ui->actionShowStatusBar->triggered(qApp->ShowStatusBar());
-    ui->actionShowMenuBar->setChecked(qApp->ShowMenuBar());
-    if(!qApp->ShowMenuBar())
+    ui->actionShowToolBar->setChecked(m_profile.window.showToolBar);
+    ui->actionShowToolBar->triggered(m_profile.window.showToolBar);
+    ui->actionShowPageBar->setChecked(m_profile.window.showPageBar);
+    ui->actionShowPageBar->triggered(m_profile.window.showPageBar);
+    ui->actionShowStatusBar->setChecked(m_profile.window.showStatusBar);
+    ui->actionShowStatusBar->triggered(m_profile.window.showStatusBar);
+    ui->actionShowMenuBar->setChecked(m_profile.window.showMenuBar);
+    if(!m_profile.window.showMenuBar)
         menuBar()->hide();
     ui->pageFrame->hide();
 
@@ -166,24 +167,24 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->menuLoadBookmark, SIGNAL(triggered(QAction*)), this, SLOT(onMenuLoadBookmark_triggered(QAction*)) );
 
     // Folders
-    ui->actionOpenVolumeWithProgress->setChecked(qApp->OpenVolumeWithProgress());
-    ui->actionShowReadProgress->setChecked(qApp->ShowReadProgress());
-    ui->actionSaveReadProgress->setChecked(qApp->SaveReadProgress());
-    ui->actionSaveFolderViewWidth->setChecked(qApp->SaveFolderViewWidth());
+    ui->actionOpenVolumeWithProgress->setChecked(m_profile.files.resumeReading);
+    ui->actionShowReadProgress->setChecked(m_profile.folder.showProgress);
+    ui->actionSaveReadProgress->setChecked(m_profile.files.saveProgress);
+    ui->actionSaveFolderViewWidth->setChecked(m_profile.folder.saveWidth);
 
     // Catalogs
-    ui->actionCatalogIconLongText->setChecked(qApp->IconLongText());
-    ui->actionSearchTitleWithOptions->setChecked(qApp->SearchTitleWithOptions());
-    ui->actionCatalogTitleWithoutOptions->setChecked(qApp->TitleWithoutOptions());
-    ui->actionShowTagBar->setChecked(qApp->ShowTagBar());
-    ui->actionSaveCatalogViewWidth->setChecked(qApp->SaveCatalogViewWidth());
+    ui->actionCatalogIconLongText->setChecked(m_profile.catalog.iconLongText);
+    ui->actionSearchTitleWithOptions->setChecked(m_profile.catalog.searchTitleWithOptions);
+    ui->actionCatalogTitleWithoutOptions->setChecked(m_profile.catalog.titleWithoutOptions);
+    ui->actionShowTagBar->setChecked(m_profile.catalog.showTagBar);
+    ui->actionSaveCatalogViewWidth->setChecked(m_profile.catalog.saveWidth);
 
-    bindChoices(qApp->CatalogViewModeSetting(), {
+    bindChoices(m_profile.catalog.viewMode, {
         {ui->actionCatalogViewList, qvEnums::List},
         {ui->actionCatalogViewIcon, qvEnums::Icon},
         {ui->actionCatalogViewIconNoText, qvEnums::IconNoText},
     }, [this](qvEnums::CatalogViewMode mode) {
-        qApp->setCatalogViewModeSetting(mode);
+        m_profile.catalog.viewMode = mode;
         if (m_catalogWindow)
             m_catalogWindow->resetVolumes();
     });
@@ -199,7 +200,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->actionShaderBicubic->setVisible(false);
     ui->actionShaderLanczos->setVisible(false);
 #endif
-    bindChoices(qApp->Effect(), {
+    bindChoices(m_profile.shader.effect, {
         {ui->actionShaderNearestNeighbor, qvEnums::NearestNeighbor},
         {ui->actionShaderBilinear, qvEnums::Bilinear},
 #ifndef QV_WITHOUT_OPENGL
@@ -213,7 +214,7 @@ MainWindow::MainWindow(QWidget *parent)
         {ui->actionShaderCpuLanczos3, qvEnums::CpuLanczos3},
         {ui->actionShaderCpuLanczos4, qvEnums::CpuLanczos4},
     }, [this](qvEnums::ShaderEffect effect) {
-        qApp->setEffect(effect);
+        m_profile.shader.effect = effect;
         ui->graphicsView->readyForPaint();
     });
 #ifndef QV_WITH_LUMINOR
@@ -232,13 +233,13 @@ MainWindow::MainWindow(QWidget *parent)
 
     setWindowTitle(QString("%1 v%2").arg(qApp->applicationName()).arg(qApp->applicationVersion()));
     // WindowState Restoreing
-    if(qApp->BeginAsFullscreen()) {
-        if(qApp->HideMouseCursorInFullscreen())
+    if(m_profile.window.startFullscreen) {
+        if(m_profile.window.hideMouseCursorInFullscreen)
             ui->graphicsView->setCursor(Qt::BlankCursor);
         showFullScreen();
-    } else if(qApp->RestoreWindowState()) {
-        restoreGeometry(qApp->WindowGeometry());
-        restoreState(qApp->WindowState());
+    } else if(m_profile.window.restore) {
+        restoreGeometry(m_profile.window.geometry);
+        restoreState(m_profile.window.state);
     }
     if(isFullScreen()) {
         menuBar()->hide();
@@ -253,12 +254,12 @@ MainWindow::MainWindow(QWidget *parent)
     // when drop a folder/archive icon to this app
     if(qApp->arguments().length() >= 2) {
         loadVolume(qApp->arguments().last());
-        setWindowTop(!qApp->TopWindowWhenRunWithAssoc());
+        setWindowTop(!m_profile.window.raiseOnOpen);
         return;
     }
     // auto restore
-    if(qApp->AutoLoaded() && !qApp->LastViewPath().isEmpty()) {
-        QString bookmark = qApp->LastViewPath();
+    if(m_profile.files.reopenLast && !m_profile.files.lastPath.isEmpty()) {
+        QString bookmark = m_profile.files.lastPath;
         loadVolume(bookmark, true);
         makeBookmarkMenu();
     }
@@ -267,9 +268,9 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    if(qApp->AutoLoaded() && m_pageManager.currentPageCount() > 0) {
+    if(m_profile.files.reopenLast && m_pageManager.currentPageCount() > 0) {
         QString path = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
-        qApp->setLastViewPath(path);
+        m_profile.files.lastPath = path;
     }
     m_shortcuts.save();
     delete ui;
@@ -296,7 +297,7 @@ void MainWindow::dropEvent(QDropEvent *e)
         for (int i = 0; i < 1; i++) {
             QUrl url = urlList[i];
             loadVolume(QDir::toNativeSeparators(url.toLocalFile()));
-            if(qApp->TopWindowWhenDropped())
+            if(m_profile.window.raiseOnDrop)
                 setWindowTop(false);
         }
     }
@@ -316,7 +317,7 @@ void MainWindow::wheelEvent(QWheelEvent *e)
         e->accept();
         return;
     }
-    if(ui->graphicsView->isScrollMode() && !qApp->ScrollWithCursorWhenZooming())
+    if(ui->graphicsView->isScrollMode() && !m_profile.view.scrollWithCursor)
         return;
     if(action) {
         action->trigger();
@@ -336,7 +337,7 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
 
     if(this->focusWidget() != ui->graphicsView)
         return;
-    if(ui->graphicsView->isScrollMode() && !qApp->ScrollWithCursorWhenZooming()) {
+    if(ui->graphicsView->isScrollMode() && !m_profile.view.scrollWithCursor) {
         if(seq.toString()=="Left") {
             ui->graphicsView->horizontalScrollBar()->setValue(ui->graphicsView->horizontalScrollBar()->value()-300);
             return;
@@ -366,8 +367,8 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     m_onWindowClosing = true;
-    qApp->setWindowGeometry(saveGeometry());
-    qApp->setWindowState(saveState());
+    m_profile.window.geometry = saveGeometry();
+    m_profile.window.state = saveState();
     onFolderWindow_closed();
     onCatalogWindow_closed();
     onBrightnessWindow_closed();
@@ -496,33 +497,36 @@ void MainWindow::loadVolume(const QString &path, bool allowSpread)
 }
 
 
+static QString pathMenuText(qsizetype index, QString label)
+{
+    static constexpr QLatin1StringView shortcuts("1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    label.replace('&', "&&");
+    if (index >= shortcuts.size())
+        return label;
+    return QString("&%1: %2").arg(shortcuts.at(index)).arg(label);
+}
+
 void MainWindow::makeHistoryMenu()
 {
-    static const QString shortcuts = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     ui->menuHistory->clear();
-    QStringList history = qApp->History();
-    for(int i = 0; i < history.size(); i++) {
-        QString text = QString("&%1: %2").arg(shortcuts.mid(i, 1)).arg(history.at(i));
-        ui->menuHistory->addAction(text);
+    const auto &history = m_profile.history.items;
+    for (qsizetype i = 0; i < history.size(); ++i) {
+        const auto &path = history.at(i);
+        ui->menuHistory->addAction(pathMenuText(i, path))->setData(path);
     }
 }
 
 void MainWindow::makeBookmarkMenu()
 {
-    static const QString shortcuts = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     ui->menuLoadBookmark->clear();
-    QStringList bookmarks = qApp->Bookmarks();
-    if(!bookmarks.size())
+    const auto &bookmarks = m_profile.bookmarks.items;
+    if (bookmarks.isEmpty())
         return;
-    for(int i = 0; i < bookmarks.size(); i++) {
-        QString path = bookmarks[i];
-        QFileInfo info(path);
-        QString text = QString("&%1: %2 - %3")
-                .arg(shortcuts.mid(i, 1))
-                .arg(info.fileName())
-                .arg(info.dir().dirName());
-        QAction* action = ui->menuLoadBookmark->addAction(text);
-        action->setData(path);
+    for (qsizetype i = 0; i < bookmarks.size(); ++i) {
+        const auto &path = bookmarks.at(i);
+        const QFileInfo info(path);
+        const auto label = info.fileName() + " - " + info.dir().dirName();
+        ui->menuLoadBookmark->addAction(pathMenuText(i, label))->setData(path);
     }
     ui->menuLoadBookmark->addSeparator();
     ui->menuLoadBookmark->addAction(ui->actionClearBookmarks);
@@ -532,11 +536,11 @@ void MainWindow::setThumbnailManager(ThumbnailManager *manager)
 {
     m_thumbManager = manager;
 
-    switch(qApp->ShowOptionViewOnStartup()) {
+    switch(m_profile.window.startupPanel) {
     case qvEnums::NoViewStartup: break;
-    case qvEnums::FolderStartup: createFolderWindow(!qApp->ShowPanelSeparateWindow()); break;
-    case qvEnums::CatalogStartup: createCatalogWindow(!qApp->ShowPanelSeparateWindow()); break;
-    case qvEnums::RetouchStartup: createBrightnessWindow(!qApp->ShowPanelSeparateWindow()); break;
+    case qvEnums::FolderStartup: createFolderWindow(!m_profile.window.separatePanels); break;
+    case qvEnums::CatalogStartup: createCatalogWindow(!m_profile.window.separatePanels); break;
+    case qvEnums::RetouchStartup: createBrightnessWindow(!m_profile.window.separatePanels); break;
     }
 }
 
@@ -549,26 +553,26 @@ void MainWindow::onActionExit_triggered()
 
 void MainWindow::onSavingHistory_triggered(bool enable)
 {
-    qApp->setDontSavingHistory(enable);
+    m_profile.files.disableHistory = enable;
 }
 
 void MainWindow::onActionClearHistory_triggered()
 {
-    qApp->clearHistory();
+    m_profile.history.items.clear();
     makeHistoryMenu();
 }
 
 void MainWindow::onGraphicsView_anchorHovered(Qt::AnchorPoint anchor)
 {
     bool fullscreen = isFullScreen();
-    bool showMenubar = fullscreen ? !qApp->HideMenuBarInFullscreen() : (!qApp->ShowMenuBar()   && !qApp->HideMenuBarParmanently());
-    bool showToolbar = fullscreen ? !qApp->HideToolBarInFullscreen() : (!qApp->ShowToolBar()   && !qApp->HideToolBarParmanently());
-    bool showPageBar = fullscreen ? !qApp->HidePageBarInFullscreen() : (!qApp->ShowSliderBar() && !qApp->HidePageBarParmanently());
+    bool showMenubar = fullscreen ? !m_profile.window.hideMenuBarInFullscreen : (!m_profile.window.showMenuBar   && !m_profile.window.hideMenuBarPermanently);
+    bool showToolbar = fullscreen ? !m_profile.window.hideToolBarInFullscreen : (!m_profile.window.showToolBar   && !m_profile.window.hideToolBarPermanently);
+    bool showPageBar = fullscreen ? !m_profile.window.hidePageBarInFullscreen : (!m_profile.window.showPageBar && !m_profile.window.hidePageBarPermanently);
     if(!showToolbar && !showMenubar && !showPageBar)
         return;
     if(anchor == Qt::AnchorTop && (showMenubar || showToolbar)) {
         QInnerFrame *innerFrame = new QInnerFrame(ui->graphicsView);
-        connect(innerFrame, &QInnerFrame::init, this, [=]{
+        connect(innerFrame, &QInnerFrame::init, this, [this, innerFrame, showMenubar, showToolbar] {
             if(showMenubar) {
                 innerFrame->layout()->addWidget(ui->menuBar);
                 ui->menuBar->setVisible(true);
@@ -579,46 +583,41 @@ void MainWindow::onGraphicsView_anchorHovered(Qt::AnchorPoint anchor)
             }
             ui->menuBar->setCursor(Qt::ArrowCursor);
             ui->mainToolBar->setCursor(Qt::ArrowCursor);
-            qApp->setInnerFrameShowing(true);
         });
-        connect(innerFrame, &QInnerFrame::deinit, this, [=]{
-//            qDebug() << showToolbar << showMenubar << fullscreen;
+        connect(innerFrame, &QInnerFrame::deinit, this, [this, showToolbar, showMenubar] {
             bool fullscreen2 = isFullScreen();
             if(showToolbar || fullscreen2) {
                 ui->mainToolBar->setVisible(false);
                 addToolBar(ui->mainToolBar);
-                if(!fullscreen2 && qApp->ShowToolBar())
+                if(!fullscreen2 && m_profile.window.showToolBar)
                     ui->mainToolBar->setVisible(true);
             }
             if(showMenubar || fullscreen2) {
                 ui->menuBar->setVisible(false);
                 setMenuBar(ui->menuBar);
-                if(!fullscreen2 && qApp->ShowMenuBar())
+                if(!fullscreen2 && m_profile.window.showMenuBar)
                     ui->menuBar->setVisible(true);
             }
-            qApp->setInnerFrameShowing(false);
         });
         connect(this, SIGNAL(changingFullscreen(bool)), innerFrame, SLOT(close()));
-        connect(innerFrame, &QInnerFrame::closed, this, [=]{
+        connect(innerFrame, &QInnerFrame::closed, this, [innerFrame] {
             delete innerFrame;
         });
         innerFrame->showWithoutTitleBar();
     }
-    if(anchor == Qt::AnchorBottom && !qApp->HidePageBarParmanently() && (showPageBar || fullscreen)) {
-        QInnerFrame *innerFrame = new QInnerFrame(ui->graphicsView, Qt::AnchorBottom, qApp->LargeToolbarIcons() ? 60 : 30);
-        connect(innerFrame, &QInnerFrame::init, this, [&]{
+    if(anchor == Qt::AnchorBottom && !m_profile.window.hidePageBarPermanently && (showPageBar || fullscreen)) {
+        QInnerFrame *innerFrame = new QInnerFrame(ui->graphicsView, Qt::AnchorBottom, m_profile.window.largeToolbarIcons ? 60 : 30);
+        connect(innerFrame, &QInnerFrame::init, this, [this, innerFrame] {
             innerFrame->layout()->addWidget(ui->pageFrame);
             ui->pageFrame->show();
-            qApp->setInnerFrameShowing(true);
             ui->pageFrame->setCursor(Qt::ArrowCursor);
         });
-        connect(innerFrame, &QInnerFrame::deinit, this, [&]{
+        connect(innerFrame, &QInnerFrame::deinit, this, [this] {
             ui->pageFrame->hide();
             ui->verticalViewPage->layout()->addWidget(ui->pageFrame);
-            qApp->setInnerFrameShowing(false);
         });
         connect(this, SIGNAL(changingFullscreen(bool)), innerFrame, SLOT(close()));
-        connect(innerFrame, &QInnerFrame::closed, this, [=]{
+        connect(innerFrame, &QInnerFrame::closed, this, [innerFrame] {
             delete innerFrame;
         });
         innerFrame->showWithoutTitleBar();
@@ -661,10 +660,10 @@ void MainWindow::retirePanel(QWidget *panel, QAction *action, qvEnums::OptionVie
         panel->setParent(this);
     panel->deleteLater();
     action->setChecked(false);
-    if (!m_onWindowClosing && choice != qvEnums::NoViewStartup && choice == qApp->ShowOptionViewOnStartup()) {
-        qApp->setShowOptionViewOnStartup(m_folderWindow ? qvEnums::FolderStartup :
+    if (!m_onWindowClosing && choice != qvEnums::NoViewStartup && choice == m_profile.window.startupPanel) {
+        m_profile.window.startupPanel = m_folderWindow ? qvEnums::FolderStartup :
                                        m_catalogWindow ? qvEnums::CatalogStartup :
-                                       m_brightnessWindow ? qvEnums::RetouchStartup : qvEnums::NoViewStartup);
+                                       m_brightnessWindow ? qvEnums::RetouchStartup : qvEnums::NoViewStartup;
     }
 }
 
@@ -688,7 +687,7 @@ void MainWindow::onActionShowFolder_triggered()
         onFolderWindow_closed();
         return;
     }
-    createFolderWindow(!qApp->ShowPanelSeparateWindow());
+    createFolderWindow(!m_profile.window.separatePanels);
 }
 
 void MainWindow::onFolderWindow_closed()
@@ -713,7 +712,7 @@ void MainWindow::createFolderWindow(bool docked, QString path)
     if(oldpath.isEmpty()) {
         oldpath = m_pageManager.volumePath();
         if(oldpath.isEmpty())
-            oldpath = qApp->HomeFolderPath();
+            oldpath = m_profile.folder.home;
     }
     if (docked)
         closeAllDockedWindow();
@@ -722,12 +721,12 @@ void MainWindow::createFolderWindow(bool docked, QString path)
     connect(m_folderWindow, &FolderWindow::closed, this, &MainWindow::onFolderWindow_closed);
     connect(m_folderWindow, &FolderWindow::openVolume, this, &MainWindow::onFolderWindow_openVolume);
     connect(&m_pageManager, &PageManager::volumeChanged, m_folderWindow, &FolderWindow::onPageManager_volumeChanged);
-    placePanel(m_folderWindow, docked, qApp->SaveFolderViewWidth() ? qApp->FolderViewWidth() : 200);
+    placePanel(m_folderWindow, docked, m_profile.folder.saveWidth ? m_profile.folder.width : 200);
     if (docked)
         m_folderWindow->setAsInnerWidget();
     else
         m_folderWindow->setAsToplevelWindow();
-    qApp->setShowOptionViewOnStartup(qvEnums::FolderStartup);
+    m_profile.window.startupPanel = qvEnums::FolderStartup;
     ui->actionShowFolder->setChecked(true);
 }
 
@@ -748,7 +747,7 @@ void MainWindow::onActionShowCatalog_triggered()
         onCatalogWindow_closed();
         return;
     }
-    createCatalogWindow(!qApp->ShowPanelSeparateWindow());
+    createCatalogWindow(!m_profile.window.separatePanels);
 }
 
 void MainWindow::onCatalogWindow_closed()
@@ -770,12 +769,12 @@ void MainWindow::createCatalogWindow(bool docked)
     m_catalogWindow->setThumbnailManager(m_thumbManager);
     connect(m_catalogWindow, &CatalogWindow::closed, this, &MainWindow::onCatalogWindow_closed);
     connect(m_catalogWindow, &CatalogWindow::openVolume, this, &MainWindow::onCatalogWindow_openVolume);
-    placePanel(m_catalogWindow, docked, qApp->SaveCatalogViewWidth() ? qApp->CatalogViewWidth() : 200);
+    placePanel(m_catalogWindow, docked, m_profile.catalog.saveWidth ? m_profile.catalog.width : 200);
     if (docked)
         m_catalogWindow->setAsInnerWidget();
     else
         m_catalogWindow->setAsToplevelWindow();
-    qApp->setShowOptionViewOnStartup(qvEnums::CatalogStartup);
+    m_profile.window.startupPanel = qvEnums::CatalogStartup;
     ui->actionShowCatalog->setChecked(true);
 }
 
@@ -788,7 +787,7 @@ void MainWindow::onActionShowBrightnessWindow_triggered(bool)
         onBrightnessWindow_closed();
         return;
     }
-    createBrightnessWindow(!qApp->ShowPanelSeparateWindow());
+    createBrightnessWindow(!m_profile.window.separatePanels);
 
 }
 
@@ -811,7 +810,7 @@ void MainWindow::createBrightnessWindow(bool docked)
     connect(m_brightnessWindow, &BrightnessWindow::brightnessChanged, ui->graphicsView, &ImageView::onBrightness_valueChanged);
     m_brightnessWindow->setImageView(ui->graphicsView);
     placePanel(m_brightnessWindow, docked, 200);
-    qApp->setShowOptionViewOnStartup(qvEnums::RetouchStartup);
+    m_profile.window.startupPanel = qvEnums::RetouchStartup;
     ui->actionShowRetouchWindow->setChecked(true);
 }
 
@@ -858,13 +857,13 @@ void MainWindow::onActionFullscreen_triggered()
         emit changingFullscreen(false);
         ui->graphicsView->setWillFullscreen(false);
         ui->graphicsView->skipRisizeEvent(true);
-        if(qApp->ShowMenuBar())
+        if(m_profile.window.showMenuBar)
             menuBar()->show();
-        if(qApp->ShowToolBar())
+        if(m_profile.window.showToolBar)
             ui->mainToolBar->show();
-        if(qApp->ShowSliderBar())
+        if(m_profile.window.showPageBar)
             ui->pageFrame->show();
-        if(qApp->ShowStatusBar())
+        if(m_profile.window.showStatusBar)
             statusBar()->show();
         ui->actionFullscreen->setChecked(false);
         ui->graphicsView->skipRisizeEvent(false);
@@ -875,14 +874,14 @@ void MainWindow::onActionFullscreen_triggered()
         } else {
             showNormal();
         }
-        if(!qApp->SlideShowOnNormalWindow() && ui->graphicsView->isSlideShow())
+        if(!m_profile.slideshow.windowed && ui->graphicsView->isSlideShow())
             ui->graphicsView->toggleSlideShow();
     } else {
         emit changingFullscreen(true);
         ui->graphicsView->setWillFullscreen(true);
         ui->graphicsView->skipRisizeEvent(true);
         m_viewerWindowStateMaximized = isMaximized();
-        if(qApp->HideMouseCursorInFullscreen())
+        if(m_profile.window.hideMouseCursorInFullscreen)
             ui->graphicsView->setCursor(Qt::BlankCursor);
 
         menuBar()->hide();
@@ -897,7 +896,7 @@ void MainWindow::onActionFullscreen_triggered()
 
 void MainWindow::onActionStayOnTop_triggered(bool top)
 {
-    qApp->setStayOnTop(top);
+    m_profile.window.stayOnTop = top;
     // Qt's StayOnTop mechanism is not working correctly in Windows.
     // so win32api calling manually
 //    if(setStayOnTop(top))
@@ -921,7 +920,7 @@ void MainWindow::onActionStayOnTop_triggered(bool top)
 
 void MainWindow::onGraphicsView_fittingChanged(qvEnums::FitMode mode)
 {
-    ui->actionFitting->setChecked(qApp->Fitting());
+    ui->actionFitting->setChecked(m_profile.view.fitting);
     ui->actionFitToWindow->setChecked(mode == qvEnums::FitToRect);
     ui->actionFitToWidth->setChecked(mode == qvEnums::FitToWidth);
 }
@@ -962,9 +961,9 @@ void MainWindow::onPageManager_volumeChanged(QString path)
         on_pageNolongerNeeded_triggered();
         return;
     }
-    if(!qApp->DontSavingHistory())
-        qApp->addHistory(path);
-    if(!isFullScreen() && qApp->ShowSliderBar())
+    if(!m_profile.files.disableHistory)
+        m_profile.history.remember(path);
+    if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();
 
     resetVolumeCaption();
@@ -1004,7 +1003,7 @@ void MainWindow::onActionAppVersion_triggered()
 
 void MainWindow::onLanguageSelector_languageChanged(QString language)
 {
-    qApp->setUiLanguage(language);
+    m_profile.ui.language = language;
     ui->retranslateUi(this);
     ui->menuLoadBookmark->setTitle(QApplication::translate("MainWindow", "LoadBookmark", Q_NULLPTR));
 }
@@ -1049,13 +1048,12 @@ void MainWindow::onActionContextMenu_triggered()
 
 void MainWindow::onActionAutoLoaded_triggered(bool autoloaded)
 {
-    qApp->setAutoLoaded(autoloaded);
+    m_profile.files.reopenLast = autoloaded;
 }
 
 void MainWindow::onMenuHistory_triggered(QAction *action)
 {
-    //qDebug() << action;
-    loadVolume(action->text().mid(4));
+    loadVolume(action->data().toString());
 }
 
 
@@ -1147,12 +1145,12 @@ void MainWindow::touchEvent(QTouchEvent *event)
 
 void MainWindow::onActionOpenVolumeWithProgress_triggered(bool enabled)
 {
-    qApp->setOpenVolumeWithProgress(enabled);
+    m_profile.files.resumeReading = enabled;
 }
 
 void MainWindow::onActionShowReadProgress_triggered(bool enabled)
 {
-    qApp->setShowReadProgress(enabled);
+    m_profile.folder.showProgress = enabled;
     if(m_folderWindow) {
         m_folderWindow->reset();
     }
@@ -1160,12 +1158,12 @@ void MainWindow::onActionShowReadProgress_triggered(bool enabled)
 
 void MainWindow::onActionSaveReadProgress_triggered(bool enable)
 {
-    qApp->setSaveReadProgress(enable);
+    m_profile.files.saveProgress = enable;
 }
 
 void MainWindow::onActionSaveFolderViewWidth_triggered(bool enable)
 {
-    qApp->setSaveFolderViewWidth(enable);
+    m_profile.folder.saveWidth = enable;
 }
 
 void MainWindow::resetVolumeCaption()
@@ -1183,45 +1181,45 @@ void MainWindow::onCatalogWindow_openVolume(QString path)
 void MainWindow::loadVolumeWithAssoc(QString path)
 {
     loadVolume(path);
-    setWindowTop(!qApp->TopWindowWhenRunWithAssoc());
+    setWindowTop(!m_profile.window.raiseOnOpen);
 }
 
 void MainWindow::onActionSearchTitleWithOptions_triggered(bool enable)
 {
-    qApp->setSearchTitleWithOptions(enable);
+    m_profile.catalog.searchTitleWithOptions = enable;
     if(m_catalogWindow)
         m_catalogWindow->resetVolumes();
 }
 
 void MainWindow::onActionCatalogTitleWithoutOptions_triggered(bool enable)
 {
-    qApp->setTitleWithoutOptions(enable);
+    m_profile.catalog.titleWithoutOptions = enable;
     if(m_catalogWindow)
         m_catalogWindow->searchByWord(true);
 }
 
 void MainWindow::onActionShowTagBar_triggered(bool enable)
 {
-    qApp->setShowTagBar(enable);
+    m_profile.catalog.showTagBar = enable;
     if(m_catalogWindow)
         m_catalogWindow->on_showTagBar_triggered(enable);
 }
 
 void MainWindow::onActionCatalogIconLongText_triggered(bool enable)
 {
-    qApp->setIconLongText(enable);
+    m_profile.catalog.iconLongText = enable;
     if(m_catalogWindow)
         m_catalogWindow->resetViewMode();
 }
 
 void MainWindow::onActionSaveCatalogViewWidth_triggered(bool enable)
 {
-    qApp->setSaveCatalogViewWidth(enable);
+    m_profile.catalog.saveWidth = enable;
 }
 
 void MainWindow::onActionTurnPageOnLeft_triggered()
 {
-    if(qApp->RightSideBook())
+    if(m_profile.view.rightToLeft)
         ui->actionNextPage->trigger();
     else
         ui->actionPrevPage->trigger();
@@ -1229,7 +1227,7 @@ void MainWindow::onActionTurnPageOnLeft_triggered()
 
 void MainWindow::onActionTurnPageOnRight_triggered()
 {
-    if(qApp->RightSideBook())
+    if(m_profile.view.rightToLeft)
         ui->actionPrevPage->trigger();
     else
         ui->actionNextPage->trigger();
@@ -1244,7 +1242,7 @@ void MainWindow::onActionOpenfolder_triggered()
     QString folder = QFileDialog::getOpenFileName(
                 this,
                 tr("Please select the image or archive", "Title of the dialog displayed when opening a file with OpenFileFolder"),
-                qApp->LastOpenedFolderPath(),
+                m_profile.files.lastFolder,
                 filter);
 //    QFileDialog dialog = QFileDialog(this, tr("Open a image folder"));
 //    if(dialog.exec()) {
@@ -1254,7 +1252,7 @@ void MainWindow::onActionOpenfolder_triggered()
 //        if(dir.exists())
 //            loadVolume(folder);
         loadVolume(folder);
-        qApp->setLastOpenedFolderPath(folder);
+        m_profile.files.lastFolder = folder;
     }
 }
 
@@ -1264,7 +1262,7 @@ void MainWindow::onActionShowToolBar_triggered(bool showToolBar)
         ui->mainToolBar->show();
     else
         ui->mainToolBar->hide();
-    qApp->setShowToolBar(showToolBar);
+    m_profile.window.showToolBar = showToolBar;
 }
 
 void MainWindow::onActionShowPageBar_triggered(bool showSliderBar)
@@ -1273,7 +1271,7 @@ void MainWindow::onActionShowPageBar_triggered(bool showSliderBar)
         ui->pageFrame->show();
     else
         ui->pageFrame->hide();
-    qApp->setShowSliderBar(showSliderBar);
+    m_profile.window.showPageBar = showSliderBar;
 }
 
 void MainWindow::onActionShowStatusBar_triggered(bool showStatusBar)
@@ -1286,19 +1284,19 @@ void MainWindow::onActionShowStatusBar_triggered(bool showStatusBar)
         ui->statusBar->hide();
         setWindowTitle(m_pageCaption);
     }
-    qApp->setShowStatusBar(showStatusBar);
+    m_profile.window.showStatusBar = showStatusBar;
 }
 
 void MainWindow::onActionShowMenuBar_triggered(bool showMenuBar)
 {
     if(showMenuBar) {
-        if(qApp->ShowToolBar()) ui->mainToolBar->hide();
+        if(m_profile.window.showToolBar) ui->mainToolBar->hide();
         menuBar()->show();
-        if(qApp->ShowToolBar()) ui->mainToolBar->show();
+        if(m_profile.window.showToolBar) ui->mainToolBar->show();
     }
     else
         menuBar()->hide();
-    qApp->setShowMenuBar(showMenuBar);
+    m_profile.window.showMenuBar = showMenuBar;
 
 }
 
@@ -1324,16 +1322,16 @@ void MainWindow::onActionOpenMouseConfig_triggered()
 void MainWindow::onActionOpenOptionsDialog_triggered()
 {
     OptionsDialog dialog(this);
-    QColor back = qApp->BackgroundColor();
-    QColor back2 = qApp->BackgroundColor2();
-    bool checkered = qApp->UseCheckeredPattern();
+    QColor back = m_profile.view.background;
+    QColor back2 = m_profile.view.alternateBackground;
+    bool checkered = m_profile.view.checkered;
     if(dialog.exec() == QDialog::Accepted) {
         dialog.reflectResults();
         if(m_pageManager.size() > 0)
             onPageManager_pageChanged();
-        if(back != qApp->BackgroundColor()
-           || back2 != qApp->BackgroundColor2()
-           || checkered != qApp->UseCheckeredPattern()) {
+        if(back != m_profile.view.background
+           || back2 != m_profile.view.alternateBackground
+           || checkered != m_profile.view.checkered) {
             ui->graphicsView->resetBackgroundColor();
         }
     }
@@ -1341,16 +1339,16 @@ void MainWindow::onActionOpenOptionsDialog_triggered()
 
 void MainWindow::onActionBeginAsFullscreen_triggered(bool enable)
 {
-    qApp->setBeginAsFullscreen(enable);
+    m_profile.window.startFullscreen = enable;
 }
 
 void MainWindow::onActionShowPanelSeparateWindow_triggered(bool enable)
 {
-    qApp->setShowPanelSeparateWindow(enable);
+    m_profile.window.separatePanels = enable;
     if(m_folderWindow)
-        createFolderWindow(!qApp->ShowPanelSeparateWindow());
+        createFolderWindow(!m_profile.window.separatePanels);
     if(m_catalogWindow)
-        createCatalogWindow(!qApp->ShowPanelSeparateWindow());
+        createCatalogWindow(!m_profile.window.separatePanels);
     if (m_brightnessWindow)
         createBrightnessWindow(!enable);
 }
@@ -1369,7 +1367,7 @@ static void setMenuAndSubmenuFont(MenuTypePtr parent, QFont font)
 
 void MainWindow::onActionLargeToolbarIcons_triggered(bool enable)
 {
-    qApp->setLargeToolbarIcons(enable);
+    m_profile.window.largeToolbarIcons = enable;
     ui->mainToolBar->setIconSize(
         enable ? QSize(qvEnums::Large2Icon, qvEnums::Large2Icon)
                : QSize(qvEnums::NormalIcon, qvEnums::NormalIcon));
@@ -1394,11 +1392,6 @@ void MainWindow::onActionLargeToolbarIcons_triggered(bool enable)
 		ui->pageSlider->setMinimumHeight(0);
     }
 }
-
-//void MainWindow::onActionShowFullscreenTitleBar_triggered(bool enable)
-//{
-//    qApp->setShowFullscreenTitleBar(enable);
-//}
 
 void MainWindow::onActionProjectWeb_triggered()
 {
@@ -1446,7 +1439,7 @@ void MainWindow::onActionRenameImageFile_triggered()
 
 void MainWindow::onActionConfirmDeletePage_triggered(bool enable)
 {
-    qApp->setConfirmDeletePage(enable);
+    m_profile.files.confirmDelete = enable;
 }
 
 void MainWindow::onActionRecyclePage_triggered()
@@ -1466,7 +1459,7 @@ void MainWindow::removeCurrentPage(bool recycle)
     const auto path = m_pageManager.currentPagePath();
     if (path.isEmpty())
         return;
-    if (qApp->ConfirmDeletePage()) {
+    if (m_profile.files.confirmDelete) {
         QMessageBox box(this);
         box.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
         box.setDefaultButton(QMessageBox::Cancel);
@@ -1504,14 +1497,14 @@ void MainWindow::onActionMaximizeOrNormal_triggered()
 
 void MainWindow::onActionRestoreWindowState_triggered(bool saveState)
 {
-    qApp->setRestoreWindowState(saveState);
+    m_profile.window.restore = saveState;
 }
 
 void MainWindow::onActionSlideShow_triggered(bool)
 {
     if(m_pageManager.size() == 0)
         return;
-    if(!qApp->SlideShowOnNormalWindow() && !isFullScreen())
+    if(!m_profile.slideshow.windowed && !isFullScreen())
         ui->actionFullscreen->trigger();
     ui->graphicsView->toggleSlideShow();
 }
@@ -1525,15 +1518,14 @@ void MainWindow::onActionSaveBookmark_triggered()
 {
     if(!m_pageManager.currentPageCount())
         return;
-    QString path = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
-    qApp->addBookMark(path);
+    m_profile.bookmarks.remember(m_pageManager.currentPagePath());
     makeBookmarkMenu();
     ui->statusBar->showMessage(tr("Bookmark Saved."));
 }
 
 void MainWindow::onActionClearBookmarks_triggered()
 {
-    qApp->clearBookmarks();
+    m_profile.bookmarks.items.clear();
     makeBookmarkMenu();
 }
 

@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
             const auto directory = QFileInfo(QString::fromWCharArray(program.data(), int(length))).absolutePath();
             const auto path = QDir(QVApplication::settingsDirectory(directory)).filePath(APP_INI);
             QSettings settings(path, QSettings::IniFormat);
-            if (settings.value(QVApplication::direct2DKey).toBool())
+            if (settings.value(ViewerProfile::direct2DKey).toBool())
                 qputenv("QT_QPA_PLATFORM", "direct2d");
         }
     }
@@ -81,11 +81,11 @@ int main(int argc, char *argv[])
             ? QFileInfo(args.last()).absoluteFilePath().toUtf8() : QByteArray("b");
 #ifdef Q_OS_WIN
         QLocalServer server;
-        if (app.ProhibitMultipleRunning() && forwardOrListen(server, request))
+        if (app.profile().ui.singleInstance && forwardOrListen(server, request))
             return 0;
         MainWindowForWindows w;
 #else
-        QNamedPipe pipe(app.applicationName(), app.ProhibitMultipleRunning());
+        QNamedPipe pipe(app.applicationName(), app.profile().ui.singleInstance);
         if (!pipe.isServerMode()) {
             pipe.send(request);
             return 0;
@@ -93,7 +93,7 @@ int main(int argc, char *argv[])
         pipe.waitAsync();
         MainWindow w;
 #endif
-        QString dbpath = app.CatalogDatabasePath();
+        QString dbpath = app.catalogDatabasePath();
         ThumbnailManager manager(&w, dbpath);
         w.setThumbnailManager(&manager);
         const auto receive = [&w](const QByteArray &bytes) {
@@ -116,7 +116,7 @@ int main(int argc, char *argv[])
 #else
         QObject::connect(&pipe, &QNamedPipe::received, &w, receive);
 #endif
-        if(app.BeginAsFullscreen()){
+        if(app.profile().window.startFullscreen){
             w.showFullScreen();
         } else {
             w.show();

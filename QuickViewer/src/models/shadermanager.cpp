@@ -97,8 +97,8 @@ ShaderManager::ShaderManager(QObject *parent)
     , pageCnt(0)
 {
 #ifndef QV_WITHOUT_OPENGL
-    loadShader(m_bicubic, qApp->BicubicShaderPath());
-    loadShader(m_lanczos, qApp->LanczosShaderPath());
+    loadShader(m_bicubic, qApp->getApplicationFilePath(qApp->profile().shader.bicubicPath));
+    loadShader(m_lanczos, qApp->getApplicationFilePath(qApp->profile().shader.lanczosPath));
 #endif
 }
 
@@ -122,7 +122,7 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
     if(!item)
         return;
     static QSize lastSize;
-    qvEnums::ShaderEffect effect = qApp->Effect();
+    qvEnums::ShaderEffect effect = qApp->profile().shader.effect;
     switch(effect) {
     default: break;
     case qvEnums::CpuBicubic:
@@ -219,6 +219,6 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
 void ShaderManager::prepareFinished()
 {
     pageCnt=0;
-    m_oldEffect = qApp->Effect();
+    m_oldEffect = qApp->profile().shader.effect;
 }
 
