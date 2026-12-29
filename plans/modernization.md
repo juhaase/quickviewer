@@ -1,6 +1,7 @@
 # QuickViewer modernization plan
 
-**Status** — Phase 3 is complete on Windows x64. The viewer now builds with
+**Status** — [Phase 3b](#3b-architectural-cleanup) is in progress on Windows x64.
+The viewer now builds with
 CMake and Ninja. The [Phase 3 results](../docs/phase3.md) cover the source
 budget, build matrix, packaged output, profiles and paired timings. See the
 [baseline](../docs/baseline.md), [verification procedure](../docs/verification.md),
@@ -51,6 +52,7 @@ with the phase 0 build and test inventory when implementation is requested.
 | 1. Dependencies | Updated, pinned build and runtime components | Every dependency has a recorded disposition and the packaged viewer works on a clean machine |
 | 2. Review and repair | Review all open upstream issues, then the full codebase | Every reproducible Windows bug from the issue review is fixed and listed, critical defects are resolved and remaining findings have a recorded disposition |
 | 3. Refactoring | Migrate to CMake and Ninja, then shorten the source | Behavior matches phase 2, the build matrix passes and source lines excluding the build system do not increase |
+| 3b. Architecture | Separate navigation, rendering, application state and catalog responsibilities | Behavior and source budget are preserved, and performance work has a verified reference |
 | 4. Performance | Measured improvements to viewer responsiveness | Gains repeat on representative workloads without material regressions |
 | 5. Interface | Modernized Qt Widgets experience | Usability, accessibility, compatibility and performance checks pass |
 | 6. Release | Validated packages, migration results and release notes | A clean deployment and supported upgrade paths pass the release checklist |
@@ -292,9 +294,48 @@ Compare output, stored profiles, test results and representative timings with
 the pre-refactor build. Avoid introducing a framework or rewriting a subsystem
 unless a concrete maintenance or performance problem warrants it.
 
+## 3b. Architectural cleanup
+
+Start from [Phase 3](../docs/phase3.md). Keep the same source counter,
+Phase 2 ceiling, Windows kit and observable behavior. Keep the Qt Widgets
+interface, existing profiles, bookmark paths, keyboard and mouse bindings,
+translation contexts, image pixels and catalog schema compatible. Leave
+measured tuning and UI redesign to the following phases.
+
+- [ ] **Modern C++ and build boundaries.** Use the newest language mode
+  supported by the pinned compiler for first-party code. Prefer standard
+  value types, algorithms and scoped lifetimes where they simplify the code.
+  Keep vendor requirements separate. Document the portable minimum.
+- [ ] **Viewport and decoding.** Send viewport dimensions and decode
+  options to the work that needs them. Remove back-pointers from volumes
+  to the page manager and from the manager to widgets. Keep worker inputs
+  independent of GUI lifetime. Check resize and decoder invalidation.
+- [ ] **Navigation.** Give the page manager one description of the visible
+  spread. Derive forward and backward moves, jumps, one-page shifts and
+  slider bounds from the same rules. Separate page selection from cache
+  prefetch. Cover first and last pages, wide images, reading direction,
+  live folder changes and transitions between books.
+- [ ] **Application and presentation.** Bind Qt actions in the UI. Keep
+  persisted action IDs stable. Separate profile data, history and bookmarks
+  from application startup and translation. Prefer explicit inputs over
+  global lookups. Keep each preference and its default in one place.
+- [ ] **Catalog.** Isolate title and tag parsing, volume scanning and cover
+  generation from SQLite writes. Keep one connection per owning thread.
+  Make progress, cancellation, rollback, shutdown and snapshot refresh
+  explicit, with tests for the transitions.
+- [ ] **Extension points.** Keep location parsing and file-versus-archive
+  decisions in one place. Make prefetch order testable separately from
+  scheduling. Keep hot paths free of unnecessary copies and abstractions.
+  Introduce a new type only when it owns a rule, a resource or state.
+- [ ] **Verify and preserve the result.** Add characterization tests before
+  moving behavior. Repeat the clean build matrix, package checks and source
+  rebuild. Compare captures, profiles and paired Release measurements with
+  Phase 3 and the original baseline. Ask before running benchmarks. Record
+  the final count and evidence in the [Phase 3b report](../docs/phase3b.md).
+
 ## 4. Optimize for speed
 
-Use the same workloads in phases 0, 1, 3, 4, 5 and 6. Measure user-visible
+Use the same workloads in phases 0, 1, 3, 3b, 4, 5 and 6. Measure user-visible
 latency separately from time spent in the decoder. Compare the candidate with
 both its immediate predecessor and the original baseline.
 
