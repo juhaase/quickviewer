@@ -244,8 +244,10 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             ImageJob after;
             if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2)
                 after = m_imageCache.value(getIndexedFileName(index));
-            m_imageCache.insert(name, loadImage(name, viewport, std::move(after)));
-        } else if (!viewport.isEmpty() && job.isFinished()) {
+            // A miss on the selected page must not wait for a speculative
+            // fit. Keep pre-scaling the other pages in their decode jobs.
+            m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, std::move(after)));
+        } else if (step && !viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
             if (image.prepareFit(viewport, effect)) {
                 m_imageCache.insert(name, QtConcurrent::run([image = std::move(image)]() mutable {
