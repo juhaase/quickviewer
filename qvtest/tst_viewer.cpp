@@ -2772,6 +2772,20 @@ private slots:
                      mode == "renderer-explicit" ? QString("offscreen") : QString("direct2d"));
             return;
         }
+        if (mode.startsWith("custom-profile")) {
+            QCOMPARE(qApp->ImageFitMode(), qvEnums::FitToWidth);
+            QCOMPARE(qApp->BackgroundColor(), QColor(0x33, 0x66, 0x99));
+            QCOMPARE(qApp->HowToLoadSVG(), QString("qtsvg"));
+            QVERIFY(qApp->HideMenuBarParmanently());
+            QVERIFY(qApp->SlideShowRandomly());
+            QCOMPARE(qApp->TitleTextFormat(), QString("Album %f"));
+            QCOMPARE(qApp->MaxHistoryCount(), 17);
+            QCOMPARE(qApp->Bookmarks(), QStringList({"one.cbz", "two.7z"}));
+            QCOMPARE(qApp->keyActions().keyMaps().value("actionRotate"), QKeySequence("Ctrl+Shift+R"));
+            QCOMPARE(qApp->mouseActions().keyMaps().value("actionNextPage").toString(),
+                     QString("Alt+::WheelDown"));
+            return;
+        }
         if (mode == "limits") {
             QVERIFY(qApp->MaxVolumesCache() >= 1);
             QVERIFY(qApp->MaxImagesCache() >= 4);
@@ -2848,6 +2862,7 @@ private slots:
         QTest::newRow("window-and-sort") << QStringList{"set-window", "by-time", "by-size", "by-size-again"};
         QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
         QTest::newRow("invalid-settings") << QStringList{"limits"};
+        QTest::newRow("custom-profile") << QStringList{"custom-profile", "custom-profile-again"};
         QTest::newRow("renderer") << QStringList{"renderer-explicit", "renderer-auto"};
         QTest::newRow("text-translation") << QStringList{"select-text", "reload-text"};
         QTest::newRow("empty-catalog") << QStringList{"empty-db"};
@@ -2901,6 +2916,14 @@ private slots:
             QVERIFY(writeBytes(profile.filePath("custom/empty.db"), {}));
             settings += "[Catalog]\nCatalogDatabasePath=custom/empty.db\n";
         }
+        const bool custom = steps.first() == "custom-profile";
+        if (custom) {
+            settings += "ImageFitMode=FitToWidth\nBackgroundColor=ff336699\nHowToLoadSVG=qsvg\n"
+                        "HideMenuBarParmanently=true\nSlideshowRandomly=true\nTitleTextFormat=Album %f\n"
+                        "[KeyConfig]\nactionRotate=Ctrl+Shift+R\n[MouseConfig]\nactionNextPage=Alt+::WheelDown\n"
+                        "[Extra]\nKeepMe=custom\n";
+            settings.replace("[File]\n", "[File]\nMaxHistoryCount=17\nBookmarks=one.cbz, two.7z\n");
+        }
         QVERIFY(writeBytes(ini, settings));
         for (const auto &step : steps) {
             QProcess child;
@@ -2932,6 +2955,12 @@ private slots:
             }
             QVERIFY2(child.exitStatus() == QProcess::NormalExit && !child.exitCode(),
                      qPrintable("Check " + profile.filePath(step + ".log")));
+            if (custom) {
+                QSettings saved(ini, QSettings::IniFormat);
+                QCOMPARE(saved.value("View/HowToLoadSVG").toString(), QString("qtsvg"));
+                QCOMPARE(saved.value("Extra/KeepMe").toString(), QString("custom"));
+                QVERIFY(!saved.contains("Catalog/CatalogDatabasePath"));
+            }
         }
     }
 
