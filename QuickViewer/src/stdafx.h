@@ -20,7 +20,6 @@
 #include "qvapplication.h"
 #include "bookprogressmanager.h"
 #include "qmousesequence.h"
-#include "qnamedpipe.h"
 #include "shadermanager.h"
 #include "timeorderdcache.h"
 #include "fileloader.h"

@@ -134,9 +134,10 @@ test replaces the first image with the second using temporary copies.
 Each invocation with viewer trials also runs an isolated `viewer-routing-1`
 trial. Only the routing profiles enable single-instance mode. The driver
 and its client share a fresh pipe name through a process-local `USERNAME`.
-The client is a copy of the real viewer from the selected runtime.
-The receiving window must announce the new folder before painting its
-pages, then display the requested Unicode path. A page timeout saves
+Copies of the real viewer forward an absolute Unicode path and a relative
+filename from a different working directory. The receiver must announce
+the new folder before painting its pages, display both requested images
+and release the global image workers while waiting for another launch. A page timeout saves
 `unexpected-page.png` alongside the XML log. To stress the handoff, set
 `-ViewerRuns 1 -RoutingRuns 30`. Routing trials use separate profiles and
 are excluded from the measurement summary. The regular trial also checks

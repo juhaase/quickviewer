@@ -409,8 +409,8 @@ try {
                 Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
         }
-        # The pipe listener holds a global worker. Keep this trial separate
-        # from timed launches and from the catalog worker drain assertion.
+        # Additional client processes have their own trial and profile.
+        # Keep their startup cost outside the navigation measurements.
         for ($i = 1; $i -le $RoutingRuns; $i++) {
             Invoke-ViewerTrial "viewer-routing-$i" "$buildPath/bin/tst_viewer.exe" $environment "routing-$i"
         }

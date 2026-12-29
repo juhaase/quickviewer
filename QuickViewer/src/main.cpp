@@ -3,11 +3,42 @@
 #include "qv_init.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
-#include "qnamedpipe.h"
 
 #if defined(Q_OS_WIN)
+  #include <QLocalServer>
+  #include <QLocalSocket>
   #include "mainwindowforwindows.h"
+
+// Windows permits multiple listeners with the same name. Only serialize
+// the decision to connect or listen, never the lifetime of the viewer.
+static bool forwardOrListen(QLocalServer &server, const QByteArray &request)
+{
+    const auto name = qEnvironmentVariable("USERNAME") + '-' + QCoreApplication::applicationName();
+    QLockFile startup(QDir::temp().filePath(name + ".lock"));
+    if (!startup.tryLock(2000))
+        return false;
+
+    QLocalSocket client;
+    client.connectToServer(name);
+    if (!client.waitForConnected(1000)) {
+        server.setSocketOptions(QLocalServer::UserAccessOption);
+        if (!server.listen(name))
+            qWarning() << "Cannot listen for viewer requests" << server.errorString();
+        return false;
+    }
+
+    // Only the launching client waits. If forwarding fails, open locally.
+    if (client.write(request) != request.size())
+        return false;
+    QDeadlineTimer deadline(2000);
+    while (client.bytesToWrite() && !deadline.hasExpired()) {
+        if (!client.waitForBytesWritten(int(deadline.remainingTime())))
+            return false;
+    }
+    return client.bytesToWrite() == 0;
+}
 #else
+  #include "qnamedpipe.h"
   #include "mainwindow.h"
 #endif
 
@@ -42,34 +73,47 @@ int main(int argc, char *argv[])
     app.myInstallTranslator();
     int result = 0;
     {
-        QNamedPipe pipe(app.applicationName(), qApp->ProhibitMultipleRunning());
-        if(!pipe.isServerMode()) {
-            qDebug() << app.arguments();
-            if(app.arguments().length() > 1) {
-                pipe.send(app.arguments()[1].toUtf8());
-            } else
-                pipe.send("b");
+        // The receiving viewer may have a different working directory.
+        const auto args = app.arguments();
+        const auto request = args.size() > 1
+            ? QFileInfo(args.last()).absoluteFilePath().toUtf8() : QByteArray("b");
+#ifdef Q_OS_WIN
+        QLocalServer server;
+        if (app.ProhibitMultipleRunning() && forwardOrListen(server, request))
+            return 0;
+        MainWindowForWindows w;
+#else
+        QNamedPipe pipe(app.applicationName(), app.ProhibitMultipleRunning());
+        if (!pipe.isServerMode()) {
+            pipe.send(request);
             return 0;
         }
         pipe.waitAsync();
-
-#ifdef Q_OS_WIN
-        MainWindowForWindows w;
-#else
         MainWindow w;
 #endif
         QString dbpath = app.CatalogDatabasePath();
         ThumbnailManager manager(&w, dbpath);
         w.setThumbnailManager(&manager);
-        w.connect(&pipe, &QNamedPipe::received, &w, [&](QByteArray bytes) {
-            if(bytes.size() == 1) {
+        const auto receive = [&w](const QByteArray &bytes) {
+            if (bytes.size() == 1)
                 w.setWindowTop(false);
-            }
-            else if(bytes.size() > 0) {
-                auto string = QString::fromUtf8(bytes);
-                w.loadVolumeWithAssoc(string);
+            else if (!bytes.isEmpty())
+                w.loadVolumeWithAssoc(QString::fromUtf8(bytes));
+        };
+#ifdef Q_OS_WIN
+        // A client sends one request and closes. Read the complete UTF-8
+        // path even when Qt received it in multiple chunks.
+        QObject::connect(&server, &QLocalServer::newConnection, &w, [&server, &w, receive] {
+            while (auto *client = server.nextPendingConnection()) {
+                QObject::connect(client, &QLocalSocket::readChannelFinished, &w, [client, receive] {
+                    client->deleteLater();
+                    receive(client->readAll());
+                });
             }
         });
+#else
+        QObject::connect(&pipe, &QNamedPipe::received, &w, receive);
+#endif
         if(app.BeginAsFullscreen()){
             w.showFullScreen();
         } else {

@@ -227,24 +227,35 @@ class ViewerTest : public QObject
         QVERIFY(qEnvironmentVariable("USERNAME").startsWith("QV-verify-"));
         const auto forwarded = root() + QStringLiteral("/fixtures/\u6b21\u306e\u30da\u30fc\u30b8 07.png");
         QVERIFY(QFile::copy(page(7), forwarded));
-        QProcess client;
-        client.setProgram(root() + "/QuickViewer.exe");
-        client.setArguments({QDir::toNativeSeparators(forwarded)});
-        client.setWorkingDirectory(root());
-        const int before = paints;
-        client.start();
-        QVERIFY2(client.waitForStarted(5000), qPrintable(client.errorString()));
-        if (!client.waitForFinished(10000)) {
-            client.kill();
-            client.waitForFinished(5000);
-            QFAIL("A second viewer remained open instead of forwarding its file");
+        const auto relative = root() + QStringLiteral("/fixtures/relative/名前 08.png");
+        QVERIFY(QDir().mkpath(QFileInfo(relative).absolutePath()));
+        QVERIFY(QFile::copy(page(8), relative));
+        for (const bool fromOtherFolder : {false, true}) {
+            const QFileInfo target(fromOtherFolder ? relative : forwarded);
+            QProcess client;
+            client.setProgram(root() + "/QuickViewer.exe");
+            client.setArguments({fromOtherFolder ? target.fileName() : QDir::toNativeSeparators(forwarded)});
+            client.setWorkingDirectory(fromOtherFolder ? target.absolutePath() : root());
+            const int before = paints;
+            client.start();
+            QVERIFY2(client.waitForStarted(5000), qPrintable(client.errorString()));
+            // The receiver processes launches on its event loop.
+            QDeadlineTimer deadline(10000);
+            while (client.state() != QProcess::NotRunning && !deadline.hasExpired())
+                QTest::qWait(10);
+            if (client.state() != QProcess::NotRunning) {
+                client.kill();
+                client.waitForFinished(5000);
+                QFAIL(qPrintable("A second viewer remained open for " + target.fileName()
+                                 + ": " + QString::fromLocal8Bit(client.readAllStandardError())));
+            }
+            QCOMPARE(client.exitStatus(), QProcess::NormalExit);
+            QCOMPARE(client.exitCode(), 0);
+            QElapsedTimer clock;
+            clock.start();
+            QVERIFY(waitForPage(fromOtherFolder ? 8 : 7, before, clock) >= 0);
+            QVERIFY(window->windowTitle().contains(target.fileName()));
         }
-        QCOMPARE(client.exitStatus(), QProcess::NormalExit);
-        QCOMPARE(client.exitCode(), 0);
-        QElapsedTimer clock;
-        clock.start();
-        QVERIFY(waitForPage(7, before, clock) >= 0);
-        QVERIFY(window->windowTitle().contains(QFileInfo(forwarded).fileName()));
     }
 
 private slots:
@@ -1135,6 +1146,12 @@ private slots:
 
         if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
             verifyFileHandoff();
+    }
+
+    void idleSingleInstance()
+    {
+        // Waiting for another launch must not reserve an image worker.
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(3000));
     }
 
     void progressAtStartup()
@@ -3454,7 +3471,7 @@ static void startVerification()
         if (qEnvironmentVariableIsSet("QV_TEST_RESTART"))
             args << "restartSession";
         else if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
-            args << "fixtures" << "readingProgress";
+            args << "fixtures" << "readingProgress" << "idleSingleInstance";
         const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);
         QApplication::closeAllWindows();
