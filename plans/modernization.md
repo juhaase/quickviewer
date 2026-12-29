@@ -1,7 +1,10 @@
 # QuickViewer modernization plan
 
-**Status** — [Phase 4](#4-optimize-for-speed) is in progress on Windows x64.
-The [performance report](../docs/phase4.md) records the regression limits.
+**Status** — [Phase 4](#4-optimize-for-speed) is complete for the Windows x64
+raster viewer. The [report](../docs/phase4.md#results-at-a-glance) covers
+the optimizations, [paired measurements](../docs/phase4.md#paired-measurements)
+and [final checks](../docs/phase4.md#final-windows-checks).
+[Phase 5](#5-modernize-the-interface) is next.
 [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
@@ -368,7 +371,7 @@ comparison. Ask the user to pause background tasks before timing.
 | Animate and resize | Frame pacing, missed frames, zoom and resize latency, output quality |
 | Long session | Peak and steady memory, handles, CPU use, thread counts and retained resources after closing volumes |
 
-- [ ] Use matched Release builds, identical files and ordering, display settings,
+- [x] Use matched Release builds, identical files and ordering, display settings,
   storage and power mode. Warm up separately. Alternate old and new builds in
   paired runs. Start with five paired runs and collect enough navigation events
   to report median and p95. Report sample counts, spread and background load.
@@ -377,14 +380,29 @@ comparison. Ask the user to pause background tasks before timing.
 - [x] Profile before optimizing. Inspect image copies, full-resolution work for
   thumbnails, blocking waits, archive reads and contention between QtConcurrent,
   the JXL decode pool and HEIF grid or codec threads.
-- [ ] Test one hypothesis per change. Prioritize visible pages, cancel obsolete
+- [x] Test one hypothesis per change. Prioritize visible pages, cancel obsolete
   work, tune prefetch and memory budgets, and evaluate scaling or GPU paths only
   where measurements justify them. Retain a working fallback for optional acceleration.
 - [x] Set workload-specific regression limits from baseline variance before
   tuning.
-- [ ] Keep changes that reliably improve the target metric while preserving
+- [x] Keep changes that reliably improve the target metric while preserving
   output quality, memory bounds, startup, tail latency and correctness elsewhere.
   Record rejected experiments to avoid repeating them.
+
+The [Windows comparisons](../docs/phase4.md#what-changed) at `897c108`
+showed repeatable gains over Phase 3b for navigation, usable thumbnails
+and indexing. Phase 0 remains quicker on cached turns. Large JPEG XL
+opens favor the first page at a small cost to whole-book completion.
+The [inactive cache](../docs/phase4.md#inactive-books) trades some
+read-ahead for a smaller working set. Ordinary zoom, resize and open
+tail latency were variable. The [raster experiments](../docs/phase4.md#raster-painting)
+record which alternatives were rejected.
+
+First launches used fresh profiles and an unknown OS cache state.
+Power policy was left unchanged and was not recorded. Offscreen tests
+observe correct paints and animation intervals. Disk-cold startup and
+physical display timing remain unverified. Use the
+[Phase 4 reference](../docs/phase4.md#next-comparison) for the next phase.
 
 ## 5. Modernize the interface
 
