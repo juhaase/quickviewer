@@ -14,7 +14,7 @@ public:
     bool hasSubDirectories() override { return true; }
     QStringList contents() override { return m_images; }
     QStringList subArchives() override { return m_books; }
-    QByteArray getFile(QString name, QMutex &mutex) override;
+    QByteArray getFile(QString name) override;
     quint64 getFileSize(QString name) override { return m_entries.value(name).size; }
     QDateTime getFileModified(QString name) override { return m_entries.value(name).modified; }
     InflateCacheMode getCacheMode() override { return m_cachePath.isEmpty() ? InflateNoCached : InflateCached; }
@@ -31,6 +31,7 @@ private:
     bool scanSolidRar();
     void addEntry(const QString &name, const Entry &entry);
 
+    QSemaphore m_readers{1};
     QString m_path;
     QStringList m_parts;
     QStringList m_images, m_books;

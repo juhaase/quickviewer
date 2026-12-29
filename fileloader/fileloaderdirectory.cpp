@@ -102,7 +102,7 @@ FileLoaderDirectory::Listing FileLoaderDirectory::scan(const QString &path, bool
     return listing;
 }
 
-QByteArray FileLoaderDirectory::getFile(QString name, QMutex &)
+QByteArray FileLoaderDirectory::getFile(QString name)
 {
     return readFile(m_directory.absoluteFilePath(name));
 }

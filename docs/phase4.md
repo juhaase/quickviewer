@@ -515,3 +515,61 @@ releasing 288 MiB per such dormant book. Time to the third page after
 return depends on decoding it again. The soft limit counts completed
 source and fitted rasters, excluding decoder scratch, compressed
 animation data and in-flight work. It is not a process memory cap.
+
+### ZIP readers
+
+[FileLoaderArchive](../fileloader/fileloaderarchive.cpp) opens a separate
+reader with its own file handle, decompressor and central directory on
+each ZIP request. Previously even two unrelated members had to wait for
+each other. Test bounded concurrency inside the loader, keeping other
+uncached formats serial and solid-cache reads independent.
+
+Four slots at `0b74080` (`p4tune/runs/20261229T1544426903329Z`,
+`p4tune/runs/20261229T1545233199288Z`) improved median batch time from 1.569 to
+1.037 ms in five of five pairs. The CBZ page-turn p95 rose from 0.825
+to 0.966 ms (17%), above the alert. Test two slots against the original
+single reader.
+
+`35023b2` passed the functional check at `p4tune/runs/20261229T1546298812861Z`.
+The comparison at `p4tune/runs/20261229T1547057391559Z` had median
+host load of 5 → 8%. Lower values win.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| archiveMs/pages.cbz | 1.556 → 1.182 | 5.433 → 4.965 | 4/5 |
+| turns/pages.cbz | 0.531 → 0.501 | 0.834 → 0.927 | 3/5 |
+| archiveMs/pages.7z | 0.474 → 0.469 | 0.585 → 0.527 | 3/5 |
+| turns/pages.7z | 0.507 → 0.499 | 0.736 → 0.658 | 3/5 |
+| peakMiB | 517.762 → 518.234 | 518.051 → 519.004 | 1/5 |
+
+The repeat (`p4tune/runs/20261229T1548063246774Z`) with both sides at 9% median CPU load reduced the ZIP
+batch median by 9.7% relative to the single reader.
+Both sets favored two readers in four of five pairs. CBZ page turns
+were similar, 0.512 → 0.520 ms on repeat, p95 0.929 → 0.918 ms.
+7z reads use the unchanged disk cache, with variable maxima in both
+directions across the two sets. Keep two ZIP slots for batch throughput.
+No claim of faster individual archive turns.
+
+### Combined profile
+
+`p4tune/runs/20261229T1548579849960Z` compared `35023b2` with the original
+file-open probe `46675bf` on the same six private images. The runs
+had 12% median host CPU on both sides. Compare common intervals only,
+since the later driver also exercises inactive caches and archive batches.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| firstPage/jxl | 202.931 → 181.172 | 280.525 → 189.063 | 5/5 |
+| twoPages/jxl | 271.8 → 263.475 | 289.317 → 272.75 | 4/5 |
+| book/jxl | 285.694 → 296.886 | 289.461 → 303.468 | 0/5 |
+| firstPage/png | 274.988 → 266.564 | 304.927 → 273.317 | 5/5 |
+| twoPages/png | 275.036 → 273.424 | 304.979 → 281.281 | 3/5 |
+| book/png | 284.932 → 283.103 | 319.7 → 293.112 | 5/5 |
+| openMs | 7.227 → 5.88 | 7.823 → 6.178 | 5/5 |
+| startupMs | 122.221 → 123.977 | 124.228 → 128.99 | 2/5 |
+
+The first JPEG XL improved in every pair, with a smaller median
+benefit here (11%) and a 33% lower maximum. Six-page completion was
+3.9% slower with a 4.8% higher maximum. Retain the foreground priority
+within the stated limits. Both runs had 100% ready pages and zero interim
+frames. The original driver already included the AVX2 conversion.

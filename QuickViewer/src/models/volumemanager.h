@@ -74,7 +74,7 @@ public:
     void rememberPage(int index);
     std::optional<int> bookmark() const { return m_bookmark; }
     void prefetch(int index, Prefetch mode, QSize viewport);
-    QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name, m_mutex); }
+    QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name); }
     int size() const { return m_filelist.size(); }
     ImageContent getIndexedImageContent(int idx);
 
@@ -86,7 +86,6 @@ private:
     QStringList m_filelist;
     QStringList m_randomfilelist;
     ImageDecoder m_decoder;
-    QMutex m_mutex;
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;
     bool m_enumerated = false;
