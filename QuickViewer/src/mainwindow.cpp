@@ -1363,14 +1363,10 @@ void MainWindow::onActionTurnPageOnRight_triggered()
 
 void MainWindow::onActionOpenfolder_triggered()
 {
-    QString filter = tr("All Files( *.* );;Images ( *.jpg *.jpeg *.png *.tif *.tiff *.ico);;Archives( *.zip *.7z *.rar)", "Text that specifies the file extension to be displayed when opening a file with OpenFileFolder");
-    const auto formats = QImageReader::supportedImageFormats();
-    QString patterns = "*.jpeg";
-    for (const QByteArray extension : {"jxl", "heic", "heif", "avif"}) {
-        if (formats.contains(extension))
-            patterns += " *." + QString::fromLatin1(extension);
-    }
-    filter.replace("*.jpeg", patterns);
+    const auto filter = tr("All Files (*.*);;Images (%1);;Archives (%2)",
+                           "The two placeholders contain image and archive filename patterns")
+        .arg("*." + IFileLoader::imageExtensions().join(" *."),
+             "*." + IFileLoader::archiveExtensions().join(" *."));
     QString folder = QFileDialog::getOpenFileName(
                 this,
                 tr("Please select the image or archive", "Title of the dialog displayed when opening a file with OpenFileFolder"),

@@ -1757,9 +1757,9 @@
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="1382"/>
-        <source>All Files( *.* );;Images ( *.jpg *.jpeg *.png *.tif *.tiff *.ico);;Archives( *.zip *.7z *.rar)</source>
-        <comment>Text that specifies the file extension to be displayed when opening a file with OpenFileFolder</comment>
-        <translation>全文件( *.* );;图像 (*.jpg *.jpeg *.png *.tif *.tiff *.ico);;档案( *.zip *.7z *.rar)</translation>
+        <source>All Files (*.*);;Images (%1);;Archives (%2)</source>
+        <comment>The two placeholders contain image and archive filename patterns</comment>
+        <translation>所有文件 (*.*);;图像 (%1);;压缩文件 (%2)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="274"/>
