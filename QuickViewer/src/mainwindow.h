@@ -55,6 +55,7 @@ public:
     void makeBookmarkMenu();
     void setThumbnailManager(ThumbnailManager* manager);
     void resetVolumeCaption();
+    void setPageCaption(const QString &caption);
     void resetShortCut(const QString name, const QString shortcuttext, bool removed);
 
     void closeAllDockedWindow();

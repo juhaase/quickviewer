@@ -47,6 +47,7 @@ ImageView::ImageView(QWidget *parent)
 
     QGraphicsScene* scene = new QGraphicsScene(this);
     setScene(scene);
+    setResizeAnchor(QGraphicsView::AnchorViewCenter);
 //    setTransformationAnchor(AnchorUnderMouse);
 //    setDragMode(ScrollHandDrag);
 //    setViewportUpdateMode(FullViewportUpdate);
@@ -223,29 +224,26 @@ void ImageView::readyForPaint() {
     m_effectManager.prepareFinished();
 }
 
-static bool s_lastLoupeMode;
-
 void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
 {
-    // readyForPaint() and setSceneRectMode() may be called multiple times, and the scroll value from the second time onwards will not be accurate.
-    // Therefore, the original scroll value is traced the first time, and the scroll value is corrected when the last call is completed.
-    int sx = horizontalScrollBar()->value();
-    int sy = verticalScrollBar()->value();
-    m_readyStack++;
-
-    if(!m_loupeEnable) {
-        m_sceneRect = sceneRect;
-    }
-    bool afterLoupe = !m_loupeEnable && s_lastLoupeMode;
-    if(m_loupeEnable && !s_lastLoupeMode) {
+    // Remember the point inside the previous page, including any margins.
+    const auto oldPage = m_sceneRect;
+    const auto center = mapToScene(viewport()->rect().center());
+    ++m_readyStack;
+    const bool outer = m_readyStack == 1;
+    const bool afterLoupe = !m_loupeEnable && m_lastLoupeMode;
+    if (m_loupeEnable && !m_lastLoupeMode)
         m_scrollBaseValues = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
-    }
-    s_lastLoupeMode = m_loupeEnable;
-    // if Size of Image overs Size of View, use Image's size
-    bool newMode = scrolled && (size().width() < sceneRect.width() || size().height() < sceneRect.height());
-    QRectF oldrect = scene()->sceneRect();
-    QRectF newrect = newMode ? QRectF(QPoint(qMin(0, sceneRect.left()), 0), QSize(qMax(size().width(), sceneRect.width()), qMax(size().height(), sceneRect.height())))
-                             : QRectF(QPoint(), size());
+    m_lastLoupeMode = m_loupeEnable;
+    if (!m_loupeEnable)
+        m_sceneRect = sceneRect;
+
+    const auto available = maximumViewportSize() * m_lastScreenPixelRatio;
+    const bool newMode = scrolled && (available.width() < sceneRect.width() || available.height() < sceneRect.height());
+    const auto oldrect = scene()->sceneRect();
+    const auto newrect = newMode ? QRectF(QPoint(qMin(0, sceneRect.left()), 0),
+                                         sceneRect.size().expandedTo(viewport()->size() * m_lastScreenPixelRatio))
+                                 : QRectF(QPoint(), available);
     scene()->setSceneRect(newrect);
     if(newMode) {
         if(m_loupeEnable) {
@@ -271,30 +269,27 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
             }
         }
     } else {
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         setDragMode(QGraphicsView::NoDrag);
     }
 
-    // Correct the scroll bar so that it keep at the center of the viewport
-    // when the image display magnification is changed.
-    if (m_readyStack == 1 && !m_pages.isEmpty()) {
-        qreal newScale = m_pages[0].DrawScale;
-        if(!qApp->Fitting()) {
-            if (!m_loupeEnable && m_beforeScale > 0 && m_beforeScale != newScale) {
-                int vw = 0.5*viewport()->width();
-                int vh = 0.5*viewport()->height();
-                int sx2 = (sx+vw)/m_beforeScale*newScale-vw;
-                int sy2 = (sy+vh)/m_beforeScale*newScale-vh;
-
-                horizontalScrollBar()->setValue(sx2);
-                verticalScrollBar()->setValue(sy2);
-            }
+    bool zoomChanged = false;
+    if (outer && !m_pages.isEmpty()) {
+        const qreal scale = m_pages.constFirst().DrawScale;
+        zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
+        if (zoomChanged && !qApp->Fitting() && !qApp->ScrollWithCursorWhenZooming()
+                && !m_loupeEnable && !afterLoupe && !oldPage.isEmpty()) {
+            const QPointF offset = center - oldPage.topLeft();
+            centerOn(m_sceneRect.left() + offset.x() * m_sceneRect.width() / oldPage.width(),
+                     m_sceneRect.top() + offset.y() * m_sceneRect.height() / oldPage.height());
         }
-        m_beforeScale = newScale;
+        m_beforeScale = scale;
     }
 
     if(m_scrollMode != newMode)
         emit scrollModeChanged(m_scrollMode = newMode);
-    if(oldrect != newrect)
+    if (zoomChanged || oldrect != newrect)
         emit zoomingChanged();
 
     m_readyStack--;
@@ -399,7 +394,9 @@ void ImageView::setCursor(const QCursor &cursor)
 void ImageView::resizeEvent(QResizeEvent *event)
 {
     static int resizeCount = 0;
-    if(scene() && !m_isFullScreen) {
+    // A scrollbar can resize the viewport while zooming. Keep the current
+    // scene bounds until the next layout so the scroll position survives.
+    if (scene() && m_pages.isEmpty() && !m_isFullScreen) {
         scene()->setSceneRect(QRect(QPoint(), event->size()));
     }
     QGraphicsView::resizeEvent(event);
@@ -637,15 +634,12 @@ void ImageView::wheelEvent(QWheelEvent *event)
 {
     int delta_y = event->angleDelta().y();
     int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
-    QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), event->buttons(), delta);
-    QAction* action = qApp->mouseActions().getActionByValue(mv);
-    if(action != nullptr) {
-        QString text = action->objectName();
-        if (text == "actionZoomIn" || text == "actionZoomIn") {
-            action->trigger();
-            event->accept();
-            return;
-        }
+    QMouseValue mv(QKeySequence(event->modifiers()), event->buttons(), delta);
+    QAction *action = qApp->mouseActions().getActionByValue(mv);
+    if (action && (action->objectName() == "actionZoomIn" || action->objectName() == "actionZoomOut")) {
+        action->trigger();
+        event->accept();
+        return;
     }
     if(m_loupeEnable) {
         if(delta_y < 0)
@@ -655,14 +649,9 @@ void ImageView::wheelEvent(QWheelEvent *event)
         readyForPaint();
         return;
     }
-    if(qApp->ScrollWithCursorWhenZooming()) {
-        QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), event->buttons(), delta);
-        QAction* action = qApp->mouseActions().getActionByValue(mv);
-        if(action) {
-            action->trigger();
-            event->accept();
-            return;
-        }
+    if (qApp->ScrollWithCursorWhenZooming() && action) {
+        action->trigger();
+        event->accept();
         return;
     }
     QGraphicsView::wheelEvent(event);
@@ -691,7 +680,8 @@ void ImageView::mouseReleaseEvent(QMouseEvent *event)
 void ImageView::on_fitting_triggered(bool enable)
 {
     if (enable) {
-        qApp->setFitting(enable);
+        qApp->setFitting(true);
+        emit fittingChanged(qApp->ImageFitMode());
         readyForPaint();
     } else {
         // When turning off fitting mode, use the scale up event handler instead.
@@ -699,26 +689,16 @@ void ImageView::on_fitting_triggered(bool enable)
     }
 }
 
-void ImageView::on_fitToWindow_triggered(bool enable)
+void ImageView::on_fitToWindow_triggered(bool)
 {
-    if(!enable) {
-        return;
-    }
     qApp->setImageFitMode(qvEnums::FitToRect);
-    emit fittingChanged(qvEnums::FitToRect);
-    qApp->setFitting(true);
-    readyForPaint();
+    on_fitting_triggered(true);
 }
 
-void ImageView::on_fitToWidth_triggered(bool enable)
+void ImageView::on_fitToWidth_triggered(bool)
 {
-    if(!enable) {
-        return;
-    }
     qApp->setImageFitMode(qvEnums::FitToWidth);
-    emit fittingChanged(qvEnums::FitToWidth);
-    qApp->setFitting(true);
-    readyForPaint();
+    on_fitting_triggered(true);
 }
 
 void ImageView::on_dualView_triggered(bool viewdual)
@@ -745,7 +725,7 @@ void ImageView::on_scaleUp_triggered()
         qreal scale = m_pages[0].DrawScale;
         viewSizeIdx = 0;
         qDebug() << viewSizeIdx << (viewSizeList.size()-1) << scale << getZoomScale();
-        while(viewSizeIdx < viewSizeList.size()-1 && getZoomScale() < scale)
+        while (viewSizeIdx < viewSizeList.size()-1 && getZoomScale() <= scale)
             viewSizeIdx++;
         readyForPaint();
         return;
@@ -764,7 +744,7 @@ void ImageView::on_scaleDown_triggered()
         emit fittingChanged(qApp->ImageFitMode());
         qreal scale = m_pages[0].DrawScale;
         viewSizeIdx = viewSizeList.size()-1;
-        while(viewSizeIdx > 0 && getZoomScale() > scale)
+        while (viewSizeIdx > 0 && getZoomScale() >= scale)
             viewSizeIdx--;
         readyForPaint();
         return;
