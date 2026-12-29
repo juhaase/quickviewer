@@ -5,6 +5,7 @@ SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "nsDialogs.nsh"
+!include "ViewerFiles.nsh"
 !define AppKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\QuickViewer"
 
 Name "QuickViewer ${APPVERSION}"
@@ -323,19 +324,14 @@ Section
     MessageBox MB_OK|MB_ICONSTOP "Choose All users to install in Program Files." /SD IDOK
     Abort
   ${EndIf}
-  SetOutPath "$INSTDIR"
-  File /r /x thumbnail.sqlite3.db "${SrcDir}\*"
+  !insertmacro InstallViewerFiles
   ${If} $MachineInstall != 1
     ${If} ${Silent}
       Call FindProfile
     ${EndIf}
     Call ApplyProfile
   ${EndIf}
-  SetOutPath "$INSTDIR\database"
-  SetOverwrite off
-  File "${SrcDir}\database\thumbnail.sqlite3.db"
-  SetOverwrite on
-  SetOutPath "$INSTDIR"
+  !insertmacro SeedViewerDatabase
   ClearErrors
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\QuickViewer.lnk" "$INSTDIR\QuickViewer.exe"

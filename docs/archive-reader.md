@@ -85,3 +85,16 @@ tests cover simultaneous cached and uncached 7z readers, source removal
 after opening, out-of-order access, cache ownership, and part filtering.
 The follow-up `20261228T2358000715350Z` passed both viewer sessions and
 the loader, codec and single-instance suites.
+
+## Package checks
+
+On 2026-12-29 UTC, [the archive gate](../scripts/archive-checks.ps1) rejected
+the earlier private build and its DLL folder. The first replacement installer
+passed the staged tests (`p2la/runs/20261229T0004470445758Z`) and seven
+launches from its extracted payload (`package-checks/20261229T0004187673467Z`).
+The [isolated file test](../scripts/test-viewer-files.ps1) passed clean
+installation, upgrades of each of the three [affected releases](archive-release-review.md)
+and file removal (`file-checks/20261229T0004284629034Z`). The production file
+macros removed the earlier runtime and four obsolete notices. Personal
+data survived. The [remaining installer checks](verification.md) need
+a disposable, interactive Windows system. No published assets changed.

@@ -163,7 +163,8 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
         }
     }
     foreach ($key in (@($run.inputs.Keys) + @($old.inputs.Keys) | Sort-Object -Unique)) {
-        # Loader-only samples are hashed for the archive suite and never opened by the viewer.
+        # Reader checks run separately from the timed viewer workloads.
+        # Old reference builds used a different private loader corpus.
         if ($key -match '^(fixtures/|reference/|loader/)|\.(exe|dll)$') { continue }
         if ($run.inputs[$key] -ne $old.inputs[$key]) { throw "Workload differs: $key" }
     }
@@ -289,14 +290,15 @@ try {
     if ($Build -or $Rebuild) {
         Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
     }
+    . "$PSScriptRoot/archive-checks.ps1"
+    Assert-ArchiveBuild $buildPath
+    Assert-ArchivePayload $bin
     Add-RunInput 'QuickViewer.exe' "$bin/QuickViewer.exe"
     foreach ($inputFile in Get-ChildItem -LiteralPath $bin -File -Recurse -Filter '*.dll') {
         $relative = [IO.Path]::GetRelativePath($bin, $inputFile.FullName).Replace('\', '/')
         Add-RunInput $relative $inputFile.FullName
     }
-    foreach ($name in 'archive.dll', 'unarr.dll', 'QSVGNative0.dll') {
-        if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
-    }
+    if (!$run.inputs['QSVGNative0.dll']) { throw "Missing $bin/QSVGNative0.dll" }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
         Add-RunInput $zip.Name $zip.FullName
     }

@@ -8,6 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/archive-checks.ps1"
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $stage = (Resolve-Path -LiteralPath $Stage).Path
 $installer = (Resolve-Path -LiteralPath $Installer).Path
@@ -84,7 +85,8 @@ function Test-ViewerFile([string]$Image, [string]$Expected, [string[]]$Modules) 
         } while ($clock.Elapsed.TotalSeconds -lt 20)
         if (!$launch.title.Contains($Expected)) { throw "Expected $Expected in title '$($launch.title)'" }
         foreach ($module in $p.Modules) {
-            if ($module.ModuleName -match '^(Qt6|qwindows|qsvg|qjxl|qheif|qsqlite|7z\.|jxl|heif\.|dav1d|libde265|aom\.|brotli|libsharpyuv|msvcp140|vcruntime140)') {
+            if ($module.ModuleName -match $obsoleteArchiveName) { throw "Obsolete archive module $($module.ModuleName)" }
+            if ($module.ModuleName -match '^(Qt6|qwindows|qsvg|qjxl|qheif|qsqlite|archive\.|unarr\.|jxl|heif\.|dav1d|libde265|aom\.|brotli|libsharpyuv|msvcp140|vcruntime140)') {
                 $path = [IO.Path]::GetRelativePath($runtime, $module.FileName)
                 if ($path.StartsWith('..') -or [IO.Path]::IsPathRooted($path)) { throw "External module: $path" }
                 $launch.loaded[$module.ModuleName] = $path
@@ -108,6 +110,7 @@ try {
     & $SevenZip x $installer "-o$runtime" -y *> "$work/extract.log"
     $rc = $LASTEXITCODE
     if ($rc) { throw "7-Zip extraction failed ($rc)" }
+    Assert-ArchivePayload $runtime -WithNotices
     foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
         $relative = [IO.Path]::GetRelativePath($stage, $file.FullName)
         $copy = Join-Path $runtime $relative
@@ -149,12 +152,20 @@ ProhibitMultipleRunning=false
     $jxl = [Convert]::FromBase64String('/woAcBBQXAgIAAEAVABLGIsVwglsnILvAiEAKPnNTSX4rAA=')
     [IO.File]::WriteAllBytes("$images/small.jxl", $jxl)
     Copy-Item "$root/qvtest/data/deflate-utf8.zip" $images
-    $common = @('Qt6Core.dll', 'Qt6Widgets.dll', 'qwindows.dll', 'qsqlite.dll', '7z.dll',
+    $common = @('Qt6Core.dll', 'Qt6Widgets.dll', 'qwindows.dll', 'qsqlite.dll', 'archive.dll', 'unarr.dll',
                 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
     Test-ViewerFile "$images/example.heic" 'example.heic 1280x854' ($common + 'qheif.dll','heif.dll','libde265.dll')
     Test-ViewerFile "$images/example.avif" 'example.avif 800x533' ($common + 'qheif.dll','heif.dll','dav1d.dll')
     Test-ViewerFile "$images/small.jxl" 'small.jxl 2x1' ($common + 'qjxl.dll','jxl.dll')
     Test-ViewerFile "$images/deflate-utf8.zip" 'test.bmp 600x600' $common
+    $fixtures = "$work/archive-tests"
+    & "$PSScriptRoot/prepare-archive-fixtures.ps1" -Destination $fixtures
+    Add-Type -AssemblyName System.Drawing
+    $sample = [Drawing.Image]::FromFile("$fixtures/test.jpg")
+    try { $expected = "test.jpg $($sample.Width)x$($sample.Height)" } finally { $sample.Dispose() }
+    foreach ($name in 'Rar.solid.rar','書籍.cbr','image.tar.xz') {
+        Test-ViewerFile "$fixtures/$name" $expected $common
+    }
     $record.result = 'passed'
 } catch {
     $record.result = 'failed'

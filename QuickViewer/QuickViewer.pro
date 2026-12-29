@@ -329,7 +329,11 @@ win32 : !CONFIG(debug, debug|release) {
             $$OUT_PWD/$$DESTDIR/QuickViewer.exe \
             $$OUT_PWD/$$DESTDIR/AssociateFilesWithQuickViewer.exe \
             $$OUT_PWD/$$LIBDIR/QSVGNative0.dll \
-            $$ARCHIVE_RUNTIME \
+            $$ARCHIVE_RUNTIME
+        install_archive_licenses.path = $$MY_DEFAULT_INSTALL/licenses/archive
+        install_archive_licenses.files = $$ARCHIVE_LICENSES
+        INSTALLS += install_archive_licenses
+        install_nsis.depends += install_install_archive_licenses
 
         install_qrawspeed.path = $${MY_DEFAULT_INSTALL}/imageformats
         install_qrawspeed.files = \
@@ -429,7 +433,7 @@ win32 : !CONFIG(debug, debug|release) {
     # The x64 installer packages the viewer, association helper and both codec plugins.
     win32-msvc*:equals(QT_ARCH, x86_64):!qv_without_jxl:!qv_without_heif {
         install_nsis.path = $$MY_DEFAULT_INSTALL/..
-        install_nsis.commands = powershell.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
+        install_nsis.commands = pwsh.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
         install_nsis.depends += install_install_target install_install_db install_install_deploy_files
         INSTALLS += install_nsis
     }

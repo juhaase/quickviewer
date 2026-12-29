@@ -233,10 +233,10 @@ shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
 the binary SPDX files under `sbom/`. The packaging script compiles the
 application translations into the stage and includes the Qt notices for
 Base, SVG, Image Formats and Translations. It uses the
-MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
-`7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
-The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
-QuickViewer 1.4.1 uses Qt 6.12.1, MSVC 2026, NSIS 3.13 and 7-Zip 26.06.
+MSVC redistributable DLLs from `VCToolsRedistDir` and both
+[archive readers](docs/archive-reader.md) from the tested build. Their
+digests must match the SDK. Packaging checks the viewer's link inputs,
+static library members, DLL imports and staged files.
 See the [dependency inventory](docs/dependencies.md) for the source pins,
 [codec comparison](docs/dependencies.md#codec-comparison) and platform checks.
 
@@ -251,10 +251,8 @@ Pop-Location
 & .\scripts\package-windows.ps1 -BuildDir build/release-x64
 ```
 
-Optional overrides include `-MakeNSIS` for the path to `makensis.exe`,
-`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder and
-`-SevenZipDir` for a different `7z.dll` and its `License.txt`. Retest the
-staged archive reader if you supply a different runtime.
+Optional overrides include `-MakeNSIS` for the path to `makensis.exe` and
+`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder.
 The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.
