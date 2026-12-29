@@ -59,6 +59,9 @@ private slots:
 
     // decoding
     void metadataFields();
+    void printResolution();
+    void exifPrintResolution();
+    void containerPrintResolution();
     void nativeSvg();
     void resizing();
     void resizingAlpha();

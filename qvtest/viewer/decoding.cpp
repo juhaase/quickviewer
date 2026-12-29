@@ -5,6 +5,7 @@
 #include "optionsdialog.h"
 #include "qzimg.h"
 #include "pixelrows.h"
+#include "printresolution.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
 #include <QSvgRenderer>
@@ -27,6 +28,116 @@ void ViewerTest::metadataFields()
     QCOMPARE(int(info.Flash), 1);
     QCOMPARE(info.FlashReturnedLight, 3);
     QCOMPARE(info.FlashMode, 1);
+}
+
+static QByteArray printTiff(QDataStream::ByteOrder order, quint16 units, quint32 divisor = 2)
+{
+    QByteArray bytes = order == QDataStream::LittleEndian ? "II" : "MM";
+    QDataStream out(&bytes, QIODevice::Append);
+    out.setByteOrder(order);
+    out << quint16(42) << quint32(8) << quint16(4);
+    const auto tag = [&](quint16 id, quint16 format) { out << id << format << quint32(1); };
+    constexpr quint32 data = 8 + 2 + 4 * 12 + 4;
+    tag(0x0112, 3);
+    out << quint16(6) << quint16(0); // Rotate 90 degrees on read.
+    tag(0x011a, 5);
+    out << data;
+    tag(0x011b, 5);
+    out << quint32(data + 8);
+    tag(0x0128, 3);
+    out << units << quint16(0);
+    out << quint32(0) << quint32(600) << divisor << quint32(150) << quint32(1);
+    return bytes;
+}
+
+void ViewerTest::exifPrintResolution()
+{
+    using namespace PrintResolution;
+    for (auto order : {QDataStream::LittleEndian, QDataStream::BigEndian}) {
+        const auto tiff = printTiff(order, 2);
+        QCOMPARE(fromTiff(tiff), QSizeF(300, 150));
+        QCOMPARE(fromTiff(printTiff(order, 3)), QSizeF(762, 381));
+        QVERIFY(fromTiff(printTiff(order, 1)).isEmpty());
+        QVERIFY(fromTiff(printTiff(order, 2, 0)).isEmpty());
+        for (int length = 0; length < tiff.size(); ++length)
+            QVERIFY(fromTiff(QByteArrayView(tiff).first(length)).isEmpty());
+    }
+}
+
+void ViewerTest::containerPrintResolution()
+{
+    const auto tiff = printTiff(QDataStream::BigEndian, 2);
+    const QImage untagged(1, 1, QImage::Format_RGB32);
+    QVERIFY(PrintResolution::fromImage({}, untagged).isEmpty());
+    // Unitless pHYs describes proportions only. An eXIf chunk may follow IDAT.
+    QByteArray png = QByteArray::fromHex("89504e470d0a1a0a000000097048597300000048000000480000000000"
+                                         "00000001494441540000000000");
+    QVERIFY(PrintResolution::fromImage(png, untagged).isEmpty());
+    QByteArray webp = QByteArray::fromHex("52494646640000005745425056503820010000000000");
+    for (auto *bytes : {&png, &webp}) {
+        QDataStream out(bytes, QIODevice::Append);
+        if (bytes == &png) {
+            out << quint32(tiff.size());
+            out.writeRawData("eXIf", 4);
+        } else {
+            out.setByteOrder(QDataStream::LittleEndian);
+            out.writeRawData("EXIF", 4);
+            out << quint32(tiff.size());
+        }
+        out.writeRawData(tiff.constData(), tiff.size());
+        if (bytes == &png)
+            out << quint32(0);
+        QCOMPARE(PrintResolution::fromImage(*bytes, untagged), QSizeF(300, 150));
+        bytes->chop(1);
+        QVERIFY(PrintResolution::fromImage(*bytes, untagged).isEmpty());
+    }
+}
+
+void ViewerTest::printResolution()
+{
+    QImage source(600, 150, QImage::Format_RGB32);
+    source.fill(Qt::red);
+    source.setDotsPerMeterX(11811);
+    source.setDotsPerMeterY(5906);
+    auto decoder = volumeOptions().decoder;
+    decoder.options.dontShrink = false;
+    decoder.options.textureLimit = 120;
+    for (auto format : {"png", "bmp", "jpg"}) {
+        QBuffer buffer;
+        QVERIFY(buffer.open(QIODevice::WriteOnly));
+        QVERIFY(source.save(&buffer, format));
+        const auto path = QStringLiteral("print.") + format;
+        auto bytes = buffer.data();
+        const auto image = decoder.decode(path, bytes);
+        QCOMPARE(image.originalSize, source.size());
+        QCOMPARE(image.pixels.size(), QSize(120, 30));
+        if (path.endsWith("jpg")) {
+            const auto jfif = bytes.indexOf("JFIF");
+            QVERIFY(jfif >= 0);
+            bytes.replace(jfif + 7, 5, QByteArray::fromHex("0100480048"));
+            QCOMPARE(decoder.decode(path, bytes).printDpi, QSizeF(72, 72));
+            bytes[jfif + 7] = 2;
+            QCOMPARE(decoder.decode(path, bytes).printDpi, QSizeF(182.88, 182.88));
+            bytes[jfif + 7] = 0;
+            QVERIFY(decoder.decode(path, bytes).printDpi.isEmpty());
+
+            // Explicit EXIF overrides JFIF. Auto-orientation swaps the original
+            // dimensions and their densities together, before decoder reduction.
+            bytes[jfif + 7] = 1;
+            const auto exif = QByteArray("Exif\0\0", 6) + printTiff(QDataStream::LittleEndian, 2);
+            QByteArray header;
+            QDataStream stream(&header, QIODevice::WriteOnly);
+            stream << quint16(0xffe1) << quint16(exif.size() + 2);
+            bytes.insert(2, header + exif);
+            const auto rotated = decoder.decode(path, bytes);
+            QCOMPARE(rotated.exif().Orientation, 6);
+            QCOMPARE(rotated.originalSize, QSize(150, 600));
+            QCOMPARE(rotated.printDpi, QSizeF(150, 300));
+            QCOMPARE(rotated.pixels.size(), QSize(30, 120));
+        } else {
+            QCOMPARE(image.printDpi, QSizeF(11811 * 0.0254, 5906 * 0.0254));
+        }
+    }
 }
 
 void ViewerTest::nativeSvg()
