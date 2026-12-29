@@ -117,7 +117,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     group(QVApplication::tr("ContextMenu", "ContextMenu Action Group"), {
         ui.actionContextMenu, ui.actionOpenFiler, ui.actionOpenExif, ui.actionCopyPage,
         ui.actionCopyFile, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
-        ui.actionRenameImageFile, ui.actionShowToolBar, ui.actionShowToolBar, ui.actionShowToolBar,
+        ui.actionRenameImageFile,
     });
     group(QVApplication::tr("Shader", "Shader Action Group"), {
         ui.actionShaderBilinear,

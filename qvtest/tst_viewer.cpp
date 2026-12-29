@@ -2320,6 +2320,18 @@ private slots:
         QCOMPARE(info.Orientation, 3);
     }
 
+    void shortcutGroups()
+    {
+        auto &bindings = window->shortcuts();
+        const auto &groups = bindings.keys.nameByGroups();
+        // Both configuration dialogs should offer one row per action.
+        QCOMPARE(groups.size(), bindings.keys.actions().size());
+        QCOMPARE(bindings.mouse.nameByGroups(), groups);
+        const auto names = groups.values();
+        for (auto *item : std::as_const(bindings.keys.actions()))
+            QCOMPARE(names.count(item->objectName()), 1);
+    }
+
     void scrollingShortcuts()
     {
         auto &keys = window->shortcuts().keys;
