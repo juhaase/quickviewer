@@ -37,6 +37,7 @@
 #include "folderwindow.h"
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
+#include "pageslider.h"
 #include "renamedialog.h"
 #include "volumemanager.h"
 #include "volumemanagerbuilder.h"
@@ -3191,6 +3192,30 @@ private slots:
         QTRY_VERIFY(!movie);
     }
 
+    void sliderStyleLifetime()
+    {
+        QPointer<QStyle> shared = qApp->style();
+        QObject *owner = shared->parent();
+        for (int i = 0; i < 3; ++i) {
+            QPointer<QStyle> local;
+            {
+                PageSlider slider(nullptr);
+                slider.setOrientation(Qt::Horizontal);
+                slider.setLayoutDirection(Qt::LeftToRight);
+                slider.setRange(0, 100);
+                slider.resize(400, 40);
+                local = slider.style();
+                QVERIFY(local != shared);
+                QCOMPARE(shared->parent(), owner);
+                QTest::mouseClick(&slider, Qt::LeftButton, Qt::NoModifier, QPoint(300, 20));
+                QVERIFY(slider.value() > 65 && slider.value() < 85);
+                QTest::mouseClick(&slider, Qt::RightButton, Qt::NoModifier, QPoint(100, 20));
+                QVERIFY(slider.value() > 15 && slider.value() < 35);
+            }
+            QVERIFY(local.isNull());
+            QVERIFY(shared && qApp->style() == shared);
+        }
+    }
 
     void closeWithDetachedPanel()
     {
