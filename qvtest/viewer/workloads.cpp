@@ -108,6 +108,11 @@ void ViewerTest::navigation()
     // outside the measured intervals for comparison with older versions.
     QTRY_COMPARE(slider->value(), 1);
     QVERIFY(window->grab().save("viewer.png"));
+#ifdef QV_PROFILE_VIEWER
+    profileSingleTurns();
+    if (QTest::currentTestFailed())
+        return;
+#endif
     QJsonArray jumps;
     for (int index : {14, 6, 18, 3, 10, 0}) {
         before = paints;

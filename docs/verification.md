@@ -306,6 +306,10 @@ file. They share the original timer with `openMs`, `forwardMs` and
 `reverseMs`, which include the rest of that event-loop pass. The driver
 checks that the paint precedes the original sample, then verifies the page
 color as before. Use the original metrics to compare with older drivers.
+The separate `singleTurns` interval measures ten turns each way, starting
+each request after the preceding page's slider has caught up. It reports
+`singlePaintMs/` and `singleMs/` for the same two endpoints. The wait for
+controls falls outside both measurements.
 
 Add `-WorkloadDir` for the optional local PNG and JXL workload. After
 the parallel decode test, `book-png` and `book-jxl` trace the association

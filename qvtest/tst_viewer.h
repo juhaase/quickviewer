@@ -34,6 +34,7 @@ class ViewerTest final : public QObject
     QJsonObject stages;
     void recordStages(const QString &name);
     void profileArchiveReads(const QString &path);
+    void profileSingleTurns();
     void profileInactiveVolume();
     void profileBook(const QDir &folder, const QString &type, const QString &start);
 #endif

@@ -1,5 +1,6 @@
 #include "tst_viewer.h"
 #include "viewertrace.h"
+#include "viewermetrics.h"
 #include "pixelrows.h"
 #include "volumemanagerbuilder.h"
 #include <algorithm>
@@ -201,6 +202,39 @@ void ViewerTest::profileSources()
             profileBook(files, type, names.front());
         }
     }
+}
+
+void ViewerTest::profileSingleTurns()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    QVERIFY(pages && slider);
+    // Every request starts with the previous page's controls up to date.
+    // Time only the request, exactly like the continuous scrolling test.
+    QSignalSpy details(pages, &PageManager::pageChanged);
+    QElapsedTimer clock;
+    ViewerMetrics::PagePaint paint{clock};
+    for (bool forward : {true, false}) {
+        QJsonArray first, elapsed;
+        for (int step = 1; step <= 10; ++step) {
+            const int index = forward ? step : 10 - step;
+            details.clear();
+            paint.expect(QFileInfo(page(index)).fileName());
+            const int before = paints;
+            clock.start();
+            action(forward ? "actionNextPage" : "actionPrevPage")->trigger();
+            const auto time = waitForPage(index, before, clock);
+            QVERIFY(paint.ms >= 0 && paint.ms <= time);
+            first.append(paint.ms);
+            elapsed.append(time);
+            QVERIFY(!details.isEmpty() || details.wait());
+            QCOMPARE(slider->value(), index + 1);
+        }
+        const QString direction = forward ? "forward" : "reverse";
+        measurements["singlePaintMs/" + direction] = first;
+        measurements["singleMs/" + direction] = elapsed;
+    }
+    recordStages("singleTurns");
 }
 
 void ViewerTest::profileArchiveReads(const QString &path)
