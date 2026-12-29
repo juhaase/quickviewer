@@ -155,6 +155,7 @@ void VolumeManager::rememberPage(int index)
     m_imageCache.retain(first);
     qint64 remaining = 64 * 1024 * 1024;
     QList<QImage> retired;
+    QList<ImageJob> pending;
     for (const auto &name : m_imageCache.keys()) {
         const bool resume = name == first || name == second;
         const auto job = m_imageCache.value(name);
@@ -162,6 +163,8 @@ void VolumeManager::rememberPage(int index)
             // Evicting a running archive read here could block the UI.
             if (directory() && !resume)
                 m_imageCache.remove(name);
+            else
+                pending.append(job);
             continue;
         }
         const auto image = job.result();
@@ -172,6 +175,14 @@ void VolumeManager::rememberPage(int index)
         } else {
             remaining -= cost;
         }
+    }
+    if (!pending.isEmpty()) {
+        // Account for late rasters only if the volume is still inactive.
+        // A resumed or re-sorted volume has already cleared its bookmark.
+        QtFuture::whenAll(pending.cbegin(), pending.cend()).then(this, [this](const QList<ImageJob> &) {
+            if (m_bookmark)
+                rememberPage(*m_bookmark);
+        });
     }
     // Returning large raster allocations to the OS can take milliseconds.
     // Keep only pixel storage alive for the worker. Movies stay on the GUI.
