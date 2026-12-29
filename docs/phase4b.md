@@ -651,3 +651,277 @@ projects the original receipts. The combined check at
 `fgpu/runs/20261229T1916110504996Z` passed all 249 tests and matched the
 reference images and profiles. Repeat the affected display and application
 measurements on the corrected build.
+
+## Measurements after the layout fix
+
+The corrected viewer at `d9c29450502e3ed99fb19289db3d1791f5d8aa57` keeps
+the viewport stable, but ordinary cached turns still trail the
+[original](baseline.md). Prioritize a single image opened in a folder and
+the next or previous image in that folder for the follow-up. Rapid bursts
+and scaling provide useful context, but neither proves an individual turn
+is faster.
+
+### First paint and selected quality
+
+The [display test](../qvtest/viewer/displayprofile.cpp) at
+`fgpu/runs/20261229T1934475356311Z` alternated `71a93b6` and the new build
+on Qt 6.12.1. Both sides had 6% median host CPU before the warm launches.
+Launch and folder use a 2980 × 4160 PNG. The folder contains 1,024 entries.
+The jump requests an uncached 3600 × 2400 JPEG. Each cell gives the
+baseline, the first correct paint and, where different, the paint at the
+selected quality. Times are milliseconds. Each filter has one warm-up and
+five warm pairs.
+
+**Warm medians**
+
+| Filter | Launch | Folder | Jump | CBZ |
+| --- | ---: | ---: | ---: | ---: |
+| Bilinear | 126.601 → 126.812 | 46.113 → 40.831 | 26.123 → 25.907 | 3.501 → 3.127 |
+| Nearest neighbor | 127.123 → 125.544 | 45.334 → 40.659 | 26.17 → 25.809 | 3.58 → 3.041 |
+| Bicubic | 177.019 → 127.809 → 132.255 | 51.048 → 40.866 → 43.919 | 31.72 → 24.989 → 27.1 | 3.828 → 3.188 |
+| Spline16 | 180.728 → 128.003 → 132.849 | 51.024 → 40.85 → 44.183 | 31.935 → 24.816 → 26.717 | 3.725 → 3.236 |
+| Spline36 | 183.453 → 127.989 → 132.542 | 53.233 → 40.727 → 43.57 | 33.508 → 24.599 → 29.776 | 3.901 → 3.337 |
+| Lanczos3 | 187.414 → 129.793 → 134.553 | 54.238 → 40.783 → 44.078 | 34.027 → 24.721 → 30.089 | 4.127 → 3.329 |
+| Lanczos4 | 194.74 → 126.541 → 131.125 | 58.115 → 41.423 → 44.555 | 35.469 → 24.692 → 28.91 | 3.893 → 3.185 |
+
+**Warm p95 (maximum of five)**
+
+| Filter | Launch | Folder | Jump | CBZ |
+| --- | ---: | ---: | ---: | ---: |
+| Bilinear | 128.462 → 129.721 | 48.214 → 41.138 | 31.75 → 26.058 | 3.617 → 3.306 |
+| Nearest neighbor | 131.042 → 127.247 | 45.362 → 40.788 | 26.831 → 25.996 | 3.883 → 3.175 |
+| Bicubic | 178.874 → 135.084 → 139.389 | 51.684 → 41.642 → 45.047 | 32.155 → 25.345 → 27.375 | 3.916 → 3.414 |
+| Spline16 | 183.462 → 140.646 → 145.189 | 51.145 → 45.822 → 49.046 | 33.051 → 25.089 → 26.931 | 3.95 → 3.366 |
+| Spline36 | 184.689 → 129.45 → 134.125 | 53.915 → 41.246 → 44.102 | 33.713 → 24.751 → 29.931 | 4.364 → 3.426 |
+| Lanczos3 | 189.619 → 135.136 → 139.637 | 55.506 → 44.613 → 48.004 | 34.668 → 27.55 → 32.778 | 4.772 → 3.577 |
+| Lanczos4 | 199.078 → 130.818 → 135.704 | 58.87 → 41.538 → 45.072 | 35.819 → 25.957 → 29.83 | 4.097 → 3.73 |
+
+The five advanced filters won all five pairs on each workload, including
+final quality. Launch to first paint fell by 28–35%, direct opening by
+20–29% and the uncached jump by 21–30%. Nearest neighbor and bilinear
+gained 10–12% on folder opens. Their launch and jump medians stayed within
+the alert limits. In total, 23 of 28 comparisons cleared the
+[criteria](#criteria) for both first and final paint. No first or final
+median or p95 crossed a regression limit.
+
+The [driver](../qvtest/viewer/displayprofile.cpp) checked content, final
+pixels and first and last viewport sizes. The Lanczos4 folder index was
+ready at 45.864 ms, after the first and final paints at the median. No
+candidate process initialized Direct3D or uploaded an image in any of the
+42 launches. Across filters the median process peak rose from 176.945 to
+196.973 MiB. The p95 on both sides was about 213 MiB.
+
+### First page and later pages
+
+The [source profile](../qvtest/viewer/profiling.cpp) at
+`fgpu/runs/20261229T1935503674240Z` compared `35023b2` with the corrected
+build. Host CPU rose from 18 to 27% at the median. File rows show
+cumulative milliseconds to decoded pixels, separate from the viewport
+measurements. Page selection and result rows show per-process mean work on
+cached turns. The archive rows cover 55 turns each.
+
+| Workload | Median | p95 | Faster pairs |
+| --- | ---: | ---: | ---: |
+| PNG first | 311.46 → 186.896 | 316.862 → 190.056 | 5/5 |
+| PNG second | 315.052 → 397.158 | 317.336 → 480.912 | 0/5 |
+| PNG all six | 315.207 → 477.313 | 317.7 → 497.647 | 0/5 |
+| JPEG XL first | 160.848 → 110.885 | 209.147 → 115.596 | 5/5 |
+| JPEG XL second | 274.551 → 377.334 | 291.689 → 383.129 | 0/5 |
+| JPEG XL all six | 314.786 → 380.349 | 346.08 → 402.361 | 0/5 |
+| Select page (µs) | 151.751 → 28.687 | 173.169 → 40.848 | 5/5 |
+| Resolve pixels (µs) | 72.771 → 1.688 | 85.461 → 1.948 | 5/5 |
+| CBZ page | 0.665 → 0.681 | 1.104 → 3.123 | 2/5 |
+| 7z page | 0.638 → 0.628 | 0.776 → 0.835 | 3/5 |
+| Active cache (MiB) | 383.887 → 383.906 | 383.949 → 383.914 | 3/5 |
+| Inactive cache (MiB) | 95.863 → 95.887 | 95.926 → 95.895 | 3/5 |
+
+First PNG and JPEG XL availability improved in all five pairs. Giving the
+selected page exclusive priority delayed completion of all six files by
+51.4% and 20.8%, respectively. Selection work fell by 81.1%, but it
+accounts for only part of a turn.
+
+For CBZ the very first turn after opening was the slowest in all five runs
+on both sides. Its median rose from 1.104 to 3.123 ms. The next 50 turns
+had medians of 0.655 and 0.668 ms. The
+[earlier comparison](#navigation-after-prioritizing-the-first-frame) had
+the same pattern. Read-ahead now starts after painting. The first immediate
+turn has less opportunity to overlap with decoding.
+
+## Release comparisons after the layout fix
+
+The [Release driver](verification.md#measurement-protocol) ran the same 600
+× 900 startup and folder workload on Windows x64 build 26300, Ryzen 9
+9950X3D, 32 logical processors, MSVC 19.53, 96 DPI and a 3840 × 1600
+desktop. Each comparison matched 35 input hashes. Power settings were left
+alone and were not recorded. Both sides used fresh profiles, with unknown
+disk cache state.
+
+- `fbready/runs/20261229T1942064578420Z` paired the viewer with
+  [Phase 0](baseline.md) at `8c26445` and Qt 6.9.0. That archived receipt
+  records local runner and reader edits. Its 53 runtime and driver hashes
+  matched.
+- `fbready/runs/20261229T1937180902008Z` used
+  [Phase 4](phase4.md#next-comparison) at `897c108` with Qt 6.12.1 on both
+  sides. All 25 runtime and driver hashes matched the reference receipt.
+
+### Initial launches
+
+Single observations in milliseconds, except host CPU.
+
+| Measurement | Phase 0 | Phase 4b paired with 0 | Phase 4 | Phase 4b paired with 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 27 | 31 | 30 | 32 |
+| Startup | 165.673 | 132.469 | 192.887 | 176.504 |
+| Open | 20.63 | 7.938 | 7.84 | 4.809 |
+| First usable thumbnail | — | 32.027 | 30.249 | 34.173 |
+| Catalog | 36.761 | 31.471 | 29.769 | 33.659 |
+
+### Warm folder and application results
+
+Each cell gives the median and nearest-rank p95, in milliseconds unless
+marked. Five repeats per side cover 950 turns per direction, 30 jumps, 30
+animation intervals, 50 browsing samples and 15 extra decodes per format.
+Other rows contain five values per side. Phase 0 could report progress for
+an empty root before any thumbnail existed.
+
+| Measurement | Phase 0 | Phase 4b paired with 0 | Phase 4 | Phase 4b paired with 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 36 / 37 | 30 / 34 | 31 / 37 | 34 / 37 |
+| Startup | 166.68 / 176.793 | 132.334 / 135.345 | 191.94 / 200.714 | 194.988 / 209.962 |
+| Open | 18.606 / 21.424 | 8.077 / 8.316 | 7.271 / 8.122 | 7.738 / 8.276 |
+| Next page | 0.693 / 0.99 | 0.831 / 1.123 | 0.926 / 1.301 | 0.916 / 1.335 |
+| Previous page | 0.682 / 0.941 | 0.815 / 1.007 | 0.913 / 1.137 | 0.896 / 1.296 |
+| Jump | 0.683 / 0.907 | 0.93 / 1.238 | 0.883 / 1.303 | 1.015 / 1.339 |
+| Eight-page burst | 0.929 / 1.034 | 0.896 / 0.942 | 1.566 / 2.43 | 0.961 / 1.011 |
+| Zoom | 3.226 / 3.635 | 2.602 / 3.356 | 2.532 / 3.043 | 2.85 / 3.694 |
+| Resize | 3.132 / 3.667 | 2.374 / 2.426 | 2.376 / 2.528 | 2.278 / 2.743 |
+| Frame interval | 110.373 / 220.913 | 110.365 / 110.956 | 108.768 / 110.908 | 109.749 / 113.894 |
+| First progress message | 1.204 / 1.242 | 8.577 / 9.488 | 13.365 / 16.386 | 11.323 / 17.561 |
+| First usable thumbnail | — | 36.905 / 38.624 | 40.395 / 41.857 | 36.085 / 44.21 |
+| Catalog | 36.205 / 39.096 | 36.444 / 38.024 | 39.706 / 41.389 | 35.461 / 43.461 |
+| Covers per second | 331.449 / 339.16 | 329.275 / 410.443 | 302.223 / 387.457 | 338.398 / 339.991 |
+| Longest catalog event gap | 1.56 / 1.648 | 1.588 / 2.151 | 1.605 / 1.704 | 1.578 / 1.693 |
+| Cancel indexing | 4.297 / 6.396 | 3.843 / 5.859 | 4.109 / 4.322 | 3.921 / 4.965 |
+| Pages ready (%) | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| Interim frames (count) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Browsing (MiB) | 87.703 / 87.91 | 84.012 / 84.211 | 86.07 / 86.117 | 83.941 / 84.008 |
+| Browsing handles (count) | 305 / 306 | 288 / 288 | 294 / 294 | 288 / 288 |
+| Private JXL decode | 89.627 / 94.063 | 92.092 / 96.122 | 88.189 / 95.231 | 88.921 / 102.902 |
+| Private PNG decode | 193.077 / 219.226 | 202.928 / 228.039 | 170.087 / 231.844 | 190.172 / 217.284 |
+| Peak threads (count) | 47 / 48 | 98 / 98 | 88 / 89 | 97 / 98 |
+| Process CPU time | 9593.75 / 9671.875 | 17468.75 / 18046.875 | 16906.25 / 17609.375 | 17984.375 / 18750 |
+| Peak working set (MiB) | 296.945 / 297.223 | 367.148 / 367.977 | 340.129 / 340.555 | 367.199 / 368.496 |
+| After close (MiB) | 177.102 / 179.684 | 162.289 / 165.945 | 118.414 / 119.008 | 162.43 / 165.402 |
+| After close (handles) | 372 / 373 | 694 / 694 | 533 / 554 | 661 / 694 |
+
+Phase 4b reduced eight-page burst time by 38.6% against Phase 4 and won
+every warm pair. Per-pair savings ranged from 19.9 to 63.7%. The 600 × 900
+startup was mixed. The small open exceeded its alert by median, with
+individual changes from −40.5% to +22.1%. The
+[original timer](../qvtest/tst_viewer.cpp) samples after a pass through
+Qt's event loop. This can include the controls and indexing after paint.
+The two fastest warm opens had only the filename when captured, while the
+other three already had the index. Host load was higher than in the two
+[earlier comparisons](#first-window-and-controls).
+
+Next and previous medians were close to Phase 4. Both were slower than
+Phase 0 in all five warm pairs. Jumps also took longer. Other Phase 4
+alerts include previous-page, zoom, resize, covers, cancellation and JPEG
+XL tails, PNG median and whole-process totals. The profiles cover different
+amounts of work. The original viewer passed 12 cases, Phase 4 passed 167
+and this build passed 175. The totals do not establish normal browsing CPU
+or peak memory.
+
+All 28 initial and settled captures across both comparisons and the two
+long sessions matched the reference through the bottom of the 1024 × 633
+viewport. In 3 initial captures only the controls below the image were
+still updating. Final captures and shortcuts matched. The Phase 4 pairs
+matched on 48 normalized profiles and 8,322 settings, image filters,
+adjustments, resize results and folder junctions.
+
+### Resources and sustained navigation
+
+The forced GPU test in the Phase 4 comparison raised the working set by a
+median of 34.308 MiB across paired before/after samples (32.875–35.887 MiB)
+and added 140 handles each time. It did not raise the process high-water
+mark at that point. Larger tests run later. Leave the observed increases to
+peak and shutdown resources in the record. The retained cost matters for
+actual GPU use too.
+
+Two fresh processes at `fbready/runs/20261229T1945075826493Z` each ran 100
+navigation cycles and 32 archive open/close cycles. All 7,600 turns had
+ready pages and zero interim frames. The first and last browsing samples
+and archive samples at cycles 8 and 32 show stable handle counts.
+
+| Process | Browsing MiB | Handles | Archive MiB | Handles |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 84.02 → 84.055 | 288 → 288 | 108.695 → 108.73 | 469 → 469 |
+| 2 | 83.965 → 83.992 | 288 → 288 | 109.07 → 108.152 | 469 → 469 |
+
+## Windows checks after the layout fix
+
+All configurations below use `d9c2945`. The totals include 51 loader
+checks. Functional mode skips 4 timing cases in the Release and Debug
+builds and 7 in the profiling builds. The Direct3D comparison is compiled
+only when enabled. The first six builds and the separate source rebuild
+started in empty build directories. The Debug result is the rerun described
+below.
+
+| Configuration | Viewer | JPEG XL | HEIF | Forwarding | Total | Receipt |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Release | 171 | 10 | 12 | 5 | 249 | `fbready/runs/20261229T1918428823395Z` |
+| Debug | 171 | 10 | 12 | 5 | 249 | `fbdebug3/runs/20261229T1924594042803Z` |
+| Neither optional codec | 171 | off | off | 5 | 227 | `fbmin3/runs/20261229T1927197839141Z` |
+| JPEG XL only | 171 | 10 | off | 5 | 237 | `fbjxl3/runs/20261229T1928504407251Z` |
+| HEIF only | 171 | off | 12 | 5 | 239 | `fbheif3/runs/20261229T1930247474018Z` |
+| CPU fallback | 170 | 10 | 12 | 5 | 248 | `fbportable/runs/20261229T1930207430924Z` |
+| CTest | 171 | 10 | 12 | 5 | 249 | `fbready/runs/20261229T1928208637960Z` |
+| Staged runtime | 171 | 10 | 12 | 150 | 394 | `fbready/runs/20261229T1929502983717Z` |
+| Extracted source | 171 | 10 | 12 | 5 | 249 | `build/rel/runs/20261229T1922105973114Z` |
+| Profiling, CPU | 170 | 10 | 12 | 5 | 248 | `fcpu/runs/20261229T1932573370031Z` |
+| Profiling, CPU and GPU | 171 | 10 | 12 | 5 | 249 | `fgpu/runs/20261229T1932076303182Z` |
+
+The standard configurations also checked setup errors for each enabled
+codec without its SDK. Each build matched the reference images, 12 resize
+results, three adjustments, filter list and shortcuts. The five standard
+builds matched their [Phase 4 counterparts](phase4.md#final-windows-checks) on eight normalized
+profiles and 1,387 saved settings per build. The others matched the new
+Release build.
+
+The [fallback configuration](../HowToBuild.md) disabled `QV_WITH_AVX512`,
+`QV_WITH_AVX2_ROWS`, `QV_WITH_D3D11`. The CMake cache, Ninja graph and
+compiled objects confirm those paths were omitted. The upstream zimg
+routines still select AVX2 at runtime on supported processors. The
+comparisons did not simulate a device loss or run on another GPU.
+
+One Debug relaunch failed in `fbdebug3/runs/20261229T1921119993611Z`. The
+child verified the maximized window, but its saved profile retained the
+previous window size and sort order. The next launch caught the
+discrepancy. All 35 executable and DLL hashes matched the passing rerun.
+Replaying both steps 20 times in `fbdebug3/relaunch-check1` also passed.
+The cause remains unconfirmed. Keep the failed receipt and recheck this
+scenario if it recurs.
+
+### Combined package and source
+
+The local `QuickViewer-1.5.0-windows-x64-setup.exe` passed the check
+against 189 staged files. All 24 executable and DLL hashes from the viewer
+test matched the stage. The paths matched Phase 4. Only the viewer,
+association helper, QSVGNative and the two image plugins changed by hash.
+All seven launches passed at `package-checks/20261229T1929335819686Z` and
+the disposable clean files test passed at
+`file-checks/20261229T1929401188431Z`. The staged checks included 30
+separate forwarding profiles. No release was published or installed.
+
+The [source archive](../scripts/export-source.ps1) at
+`fbexport/QuickViewer-d9c29450502e-source.zip` contains 5,984 files plus
+the manifest. The SHA-256, revision and all 18 dependency pins matched. The
+45 changed paths since `897c108` matched Git. The rebuild receipt is
+relative to the extracted tree outside the checkout. The build used the
+same local SDKs, samples and Qt kit.
+
+[Source counter v1](../scripts/count-source.ps1) reports 23,867 → 25,348
+lines. Of the 1,481 added lines, 577 are tests, 582 are in the scaling
+library, 314 are in the viewer and 8 are in the measurement reader. The
+counter excludes HLSL. The two shader passes share a 61-line
+[source file](../zimg/resize.hlsl).
