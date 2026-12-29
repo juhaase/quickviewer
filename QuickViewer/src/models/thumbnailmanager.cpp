@@ -93,8 +93,33 @@ ThumbnailManager::ThumbnailManager(QObject* parent, QString dbpath)
     , m_catalogWatcher(this)
 {
     m_db.setDatabaseName(dbpath);
-    if (!m_db.open())
+    const QFileInfo file(dbpath);
+    const bool needsSchema = file.size() == 0;
+    if (!QDir().mkpath(file.absolutePath()) || !m_db.open()) {
         qWarning() << "Cannot open catalog:" << m_db.lastError();
+        return;
+    }
+    if (!needsSchema)
+        return;
+
+    // Only initialize a missing or empty catalog at the resolved path.
+    // The bundled schema has one transaction and uses ';' only as a statement terminator.
+    QFile schema(":/databases/catalog_schema");
+    if (!schema.open(QIODevice::ReadOnly)) {
+        qWarning() << "Cannot read catalog schema:" << schema.errorString();
+        m_db.close();
+        return;
+    }
+    QSqlQuery query(m_db);
+    const auto statements = QString::fromUtf8(schema.readAll()).split(';', Qt::SkipEmptyParts);
+    for (const auto &statement : statements) {
+        if (!statement.trimmed().isEmpty() && !query.exec(statement)) {
+            qWarning() << "Cannot initialize catalog:" << query.lastError();
+            m_db.rollback();
+            m_db.close();
+            return;
+        }
+    }
 }
 
 ThumbnailManager::~ThumbnailManager()

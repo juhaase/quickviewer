@@ -30,44 +30,9 @@ QVApplication::QVApplication(int &argc, char **argv)
     //setOrganizationName(APP_ORGANIZATION);
 //    qDebug() << "TranslationsPath" << QLibraryInfo::location(QLibraryInfo::TranslationsPath);
 
-#if defined(Q_OS_WIN)
-    // Since there is an evil implementation that forcibly installs QuickViewer in Windows "C:/Program Files", the specification is changed as follows.
-    // Once assuming that it is a Portable environment, if there is QuickViewer in "C:/Program Files", it corresponds by denying it.
-    QByteArray programFiles = qgetenv("ProgramFiles");
-    QString appdir = applicationDirPath();
-    if(QDir::toNativeSeparators(appdir).startsWith(programFiles))
-        m_portable = false;
-
-    if(!m_portable)
+#ifdef Q_OS_WIN
+    m_portable = !isProgramFilesDirectory(applicationDirPath(), qEnvironmentVariable("ProgramFiles"));
 #endif
-    {
-        // In a non-portable environment, QuickViewer creates a directory for the application
-        // in a fixed PATH inside the user directory, and stores data files in it.
-#  if    defined(Q_OS_MAC) || defined(Q_OS_LINUX)
-        QString datapath = QDir(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)).filePath(QV_DATADIR);
-#  elif  defined(Q_OS_WIN)
-        QString datapath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-//        qDebug() << datapath;
-#  endif
-        QDir dir(datapath);
-        QFile filedatabase(dir.filePath(QV_THUMBNAILS));
-        if(!filedatabase.exists()) {
-            if(!dir.exists())
-                dir.mkpath(".");
-            // write out thumbnail database from the resource into Application data directory
-            QFile resdatabase(QStringLiteral(":/databases/thumbnail_database"));
-            qDebug() << resdatabase.exists();
-            if(resdatabase.open(QIODevice::ReadOnly)) {
-                auto dat = resdatabase.readAll();
-                if(filedatabase.open(QIODevice::WriteOnly)) {
-                    filedatabase.write(dat);
-                    filedatabase.close();
-                }
-            }
-
-        }
-    }
-//#endif
     m_settings = new QSettings(getFilePathOfApplicationSetting(APP_INI), QSettings::IniFormat, this);
 
     m_languageSelector.initialize();
@@ -90,8 +55,21 @@ QString QVApplication::getApplicationFilePath(QString subFilePath)
     return QDir::toNativeSeparators(QString("%1/%2").arg(applicationDirPath()).arg(subFilePath));
 }
 
+#ifdef Q_OS_WIN
+bool QVApplication::isProgramFilesDirectory(QString path, QString base)
+{
+    if (base.isEmpty())
+        return false;
+    path = QDir::cleanPath(QDir::fromNativeSeparators(path));
+    base = QDir::cleanPath(QDir::fromNativeSeparators(base));
+    return path.compare(base, Qt::CaseInsensitive) == 0 || path.startsWith(base + '/', Qt::CaseInsensitive);
+}
+#endif
+
 QString QVApplication::getFilePathOfApplicationSetting(QString subFilePath)
 {
+    if (QDir::isAbsolutePath(subFilePath))
+        return QDir::toNativeSeparators(subFilePath);
 #ifdef Q_OS_WIN
     if(m_portable) {
         return getApplicationFilePath(subFilePath);
@@ -121,7 +99,13 @@ QString QVApplication::getTranslationPath()
 
 QString QVApplication::CatalogDatabasePath()
 {
-    return getFilePathOfApplicationSetting(m_catalogDatabasePath);
+    if (!m_catalogDatabasePath.isEmpty())
+        return getFilePathOfApplicationSetting(m_catalogDatabasePath);
+#ifdef Q_OS_WIN
+    return getFilePathOfApplicationSetting(m_portable ? "database/" QV_THUMBNAILS : QV_THUMBNAILS);
+#else
+    return getFilePathOfApplicationSetting(QV_DATADIR "/" QV_THUMBNAILS);
+#endif
 }
 
 void QVApplication::myInstallTranslator()
@@ -398,14 +382,15 @@ void QVApplication::loadSettings()
     uint32_t desktop_width = rec.width();
     uint32_t maxTextureSize = desktop_width < 2048 ? 4096 : (uint32_t)(desktop_width*2.1);
     qDebug() << "desktop width:" << rec.width();
-    m_maxTextureSize = m_settings->value("MaxTextureSize", maxTextureSize).toInt();
+    // Match the minimums of the options dialog for manually edited settings.
+    m_maxTextureSize = qMax(1024, m_settings->value("MaxTextureSize", maxTextureSize).toInt());
 #ifdef Q_PROCESSOR_X86_64
-    m_maxVolumesCache = m_settings->value("MaxVolumesCache", 5).toInt();
-    m_maxImagesCache = m_settings->value("MaxImagesCache", 22).toInt();
+    constexpr int defaultVolumes = 5, defaultImages = 22;
 #else
-    m_maxVolumesCache = m_settings->value("MaxVolumesCache", 1).toInt();
-    m_maxImagesCache = m_settings->value("MaxImagesCache", 6).toInt();
+    constexpr int defaultVolumes = 1, defaultImages = 6;
 #endif
+    m_maxVolumesCache = qMax(1, m_settings->value("MaxVolumesCache", defaultVolumes).toInt());
+    m_maxImagesCache = qMax(4, m_settings->value("MaxImagesCache", defaultImages).toInt());
     m_backgroundColor = QColor(m_settings->value("BackgroundColor", "0x797979").toString().toUInt(nullptr, 16));
     m_backgroundColor2 = QColor(m_settings->value("BackgroundColor2", "0x5e5e5e").toString().toUInt(nullptr, 16));
     m_useCheckeredPattern  = m_settings->value("UseCheckeredPattern", true).toBool();
@@ -490,15 +475,7 @@ void QVApplication::loadSettings()
         int enumIdx = qvEnums::staticMetaObject.indexOfEnumerator("CatalogViewMode");
         m_catalogViewModeSetting = (qvEnums::CatalogViewMode)qvEnums::staticMetaObject.enumerator(enumIdx).keysToValue(viewModestring.toLatin1().data());
     }
-#ifdef Q_OS_WIN
-    if(m_portable) {
-        m_catalogDatabasePath = m_settings->value("CatalogDatabasePath", "database/thumbnail.sqlite3.db").toString();
-    } else {
-        m_catalogDatabasePath = m_settings->value("CatalogDatabasePath", "thumbnail.sqlite3.db").toString();
-    }
-#else
-    m_catalogDatabasePath = m_settings->value("CatalogDatabasePath", ".quickviewer/thumbnail.sqlite3.db").toString();
-#endif
+    m_catalogDatabasePath = m_settings->value("CatalogDatabasePath").toString();
     m_maxSearchByCharChanged = m_settings->value("MaxSearchByCharChanged", 10000).toInt();
     m_maxShowFrontpage = m_settings->value("MaxShowFrontpage", 1000).toInt();
     m_titleWithoutOptions = m_settings->value("TitleWithoutOptions", false).toBool();
@@ -665,6 +642,11 @@ void QVApplication::saveSettings()
         QString viewModestring = QString(qvEnums::staticMetaObject.enumerator(enumIdx).valueToKey(m_catalogViewModeSetting));
         m_settings->setValue("CatalogViewModeSetting", viewModestring);
     }
+    // Persist only explicit choices. Portable and Roaming defaults differ.
+    if (m_catalogDatabasePath.isEmpty())
+        m_settings->remove("CatalogDatabasePath");
+    else
+        m_settings->setValue("CatalogDatabasePath", m_catalogDatabasePath);
     m_settings->setValue("MaxSearchByCharChanged", m_maxSearchByCharChanged);
     m_settings->setValue("MaxShowFrontpage", m_maxShowFrontpage);
     m_settings->setValue("TitleWithoutOptions", m_titleWithoutOptions);

@@ -142,6 +142,25 @@ QJsonObject processSample()
 }
 }
 
+// Capture the very first show, before a queued resize could mask a stale
+// restored geometry. Only enabled in the disposable relaunch processes.
+class FirstShowObserver : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show) {
+            if (auto *main = qobject_cast<MainWindow *>(object); main && !main->property("firstSize").isValid()) {
+                main->setProperty("firstSize", main->size());
+                main->setProperty("firstMaximized", main->isMaximized());
+            }
+        }
+        return false;
+    }
+};
+
 class ViewerTest : public QObject
 {
     Q_OBJECT
@@ -242,6 +261,8 @@ private slots:
         QVERIFY(window);
         view = window->findChild<ImageView *>();
         QVERIFY(view);
+        if (qEnvironmentVariableIsSet("QV_TEST_RESTART"))
+            return;
         QVERIFY(QFileInfo::exists(root() + "/database/thumbnail.sqlite3.db"));
         QCOMPARE(QFileInfo(qApp->CatalogDatabasePath()).absolutePath(), root() + "/database");
         view->viewport()->installEventFilter(this);
@@ -2136,10 +2157,8 @@ private slots:
 
     void catalogShutdown()
     {
-        QFile seed(":/databases/thumbnail_database");
-        QVERIFY(seed.open(QIODevice::ReadOnly));
         const auto path = liveFolders.filePath("local-catalog.db");
-        QVERIFY(writeBytes(path, seed.readAll()));
+        QVERIFY(!QFileInfo::exists(path));
         const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("catalog-lock"); });
         auto db = QSqlDatabase::addDatabase("QSQLITE", "catalog-lock");
         db.setDatabaseName(path);
@@ -2503,6 +2522,165 @@ private slots:
         QVERIFY(before > 0 && after <= before + 4);
     }
 
+#ifdef Q_OS_WIN
+    void programFilesLocation()
+    {
+        const QString base = "C:\\Program Files";
+        QVERIFY(QVApplication::isProgramFilesDirectory("c:/program files/QuickViewer", base));
+        QVERIFY(!QVApplication::isProgramFilesDirectory("C:/Program Files Backup/QuickViewer", base));
+        QVERIFY(!QVApplication::isProgramFilesDirectory("C:/Portable/QuickViewer", QString()));
+        QVERIFY(!QVApplication::isProgramFilesDirectory("C:/Users/Test/AppData/Local/Programs/QuickViewer", base));
+    }
+#endif
+
+    void restartSession()
+    {
+        const auto mode = qEnvironmentVariable("QV_TEST_RESTART");
+        if (mode.isEmpty()) {
+            QVERIFY(QFileInfo(qApp->CatalogDatabasePath()).size() > 0);
+            return;
+        }
+        const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
+        if (mode == "limits") {
+            QVERIFY(qApp->MaxVolumesCache() >= 1);
+            QVERIFY(qApp->MaxImagesCache() >= 4);
+            QVERIFY(qApp->MaxTextureSize() >= 1024);
+            return;
+        }
+        if (mode == "write-path") {
+            qApp->setCatalogDatabasePath(path);
+            QCOMPARE(QDir::fromNativeSeparators(qApp->CatalogDatabasePath()), path);
+            return;
+        }
+        if (mode == "read-path" || mode == "check-path" || mode == "empty-db") {
+            QCOMPARE(QDir::fromNativeSeparators(qApp->CatalogDatabasePath()), path);
+            QVERIFY(QFileInfo(path).size() > 0);
+            auto *catalogs = window->findChild<ThumbnailManager *>();
+            QVERIFY(catalogs);
+            CatalogRecord request{};
+            if (mode == "check-path") {
+                QCOMPARE(catalogs->catalogs().size(), 1);
+                return;
+            }
+            request.name = "Restart";
+            request.path = root() + "/pages";
+            auto *job = catalogs->createCatalogAsync({request});
+            QTRY_VERIFY(job->isFinished());
+            QVERIFY(job->result().size() == 1 && job->result().first().created);
+            return;
+        }
+
+        auto *folder = window->findChild<FolderWindow *>();
+        auto *splitter = window->findChild<QSplitter *>("catalogSplitter");
+        QVERIFY(folder && splitter && folder->isVisible());
+        QVERIFY(qApp->RestoreWindowState());
+        const QSize normal(680, 530);
+        if (mode == "set-window") {
+            window->resize(normal);
+            QTRY_COMPARE(window->size(), normal);
+            splitter->setSizes({235, splitter->width() - 235 - splitter->handleWidth()});
+            QTRY_COMPARE(folder->width(), 235);
+            action("actionSortByModifiedTimeDescending")->trigger();
+            return;
+        }
+
+        if (mode == "by-time") {
+            QCOMPARE(window->property("firstSize").toSize(), normal);
+            QVERIFY(action("actionSortByModifiedTimeDescending")->isChecked());
+        } else {
+            QVERIFY(window->property("firstMaximized").toBool());
+            QVERIFY(window->isMaximized());
+            QVERIFY(action("actionSortByFileSize")->isChecked());
+        }
+        QTRY_COMPARE(folder->width(), 235);
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        QTRY_COMPARE(manager->currentPageName(), QString("a.bmp"));
+        const auto p = view->viewport()->rect().center();
+        QWheelEvent wheel(p, view->viewport()->mapToGlobal(p), {}, QPoint(0, -120),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(view->viewport(), &wheel);
+        // Both sorts put c.bmp next. Name order would choose b.bmp.
+        QTRY_COMPARE(manager->currentPageName(), QString("c.bmp"));
+        QTRY_COMPARE(center(), pageColor(3));
+        if (mode == "by-time") {
+            action("actionSortByFileSize")->trigger();
+            window->showMaximized();
+            QTRY_VERIFY(window->isMaximized());
+            QTRY_COMPARE(folder->width(), 235);
+        }
+    }
+
+    void relaunch_data()
+    {
+        QTest::addColumn<QStringList>("steps");
+        QTest::newRow("window-and-sort") << QStringList{"set-window", "by-time", "by-size", "by-size-again"};
+        QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
+        QTest::newRow("invalid-settings") << QStringList{"limits"};
+        QTest::newRow("empty-catalog") << QStringList{"empty-db"};
+    }
+
+    void relaunch()
+    {
+        QFETCH(QStringList, steps);
+        const QDir profile(root() + "/restart-" + QTest::currentDataTag());
+        QVERIFY(profile.mkpath("pages"));
+        const auto program = profile.filePath("tst_viewer.exe");
+        QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(), program));
+        auto image = [&](const QString &file, int index, int rank) {
+            QImage page(64 + rank * 16, 64, QImage::Format_RGB32);
+            page.fill(pageColor(index));
+            QFile out(profile.filePath("pages/" + file));
+            return out.open(QIODevice::WriteOnly) && page.save(&out, "BMP") && out.flush()
+                && out.setFileTime(QDateTime::currentDateTimeUtc().addDays(-rank), QFile::FileModificationTime);
+        };
+        QVERIFY(image("a.bmp", 1, 1));
+        QVERIFY(image("b.bmp", 2, 3));
+        QVERIFY(image("c.bmp", 3, 2));
+        const auto ini = profile.filePath("quickviewer.ini");
+        const auto limits = steps.first() == "limits";
+        QByteArray settings = "[File]\nProhibitMultipleRunning=false\n"
+                              "[Folder]\nSaveFolderViewWidth=true\nOpenVolumeWithProgress=false\n"
+                              "[WindowState]\nRestoreWindowState=true\n[View]\n";
+        if (limits)
+            settings += "ShowOptionViewOnStartup=NoViewStartup\nMaxTextureSize=0\nMaxVolumesCache=0\nMaxImagesCache=0\n";
+        else
+            settings += "ShowOptionViewOnStartup=FolderStartup\n";
+        if (steps.first() == "empty-db") {
+            QVERIFY(profile.mkpath("custom"));
+            QVERIFY(writeBytes(profile.filePath("custom/empty.db"), {}));
+            settings += "[Catalog]\nCatalogDatabasePath=custom/empty.db\n";
+        }
+        QVERIFY(writeBytes(ini, settings));
+        for (const auto &step : steps) {
+            QProcess child;
+            child.setProgram(program);
+            child.setWorkingDirectory(profile.path());
+            child.setProcessChannelMode(QProcess::MergedChannels);
+            child.setStandardOutputFile(profile.filePath(step + ".log"));
+            auto env = QProcessEnvironment::systemEnvironment();
+            env.insert("QV_TEST_VIEWER", profile.path());
+            env.insert("QV_TEST_RESTART", step);
+            child.setProcessEnvironment(env);
+            if (!limits)
+                child.setArguments({profile.filePath("pages/a.bmp")});
+            child.start();
+            QVERIFY2(child.waitForStarted(5000), qPrintable(child.errorString()));
+            if (!child.waitForFinished(35000)) {
+                child.kill();
+                child.waitForFinished(5000);
+                QFAIL(qPrintable("Restart stalled in " + step));
+            }
+            for (const auto &name : {"viewer.xml", "viewer.json", "closed.json", "quickviewer.ini"}) {
+                const auto source = profile.filePath(name);
+                if (QFileInfo::exists(source))
+                    QVERIFY(QFile::copy(source, profile.filePath(step + "-" + name)));
+            }
+            QVERIFY2(child.exitStatus() == QProcess::NormalExit && !child.exitCode(),
+                     qPrintable("Check " + profile.filePath(step + ".log")));
+        }
+    }
+
     void closeWithDetachedPanel()
     {
         // Keep this last. Closing the main window should retire independent
@@ -2535,12 +2713,18 @@ private slots:
 
 static void startVerification()
 {
+    if (qEnvironmentVariableIsSet("QV_TEST_RESTART")) {
+        auto *app = QCoreApplication::instance();
+        app->installEventFilter(new FirstShowObserver(app));
+    }
     QTimer::singleShot(0, [] {
         if (qEnvironmentVariable("QV_TEST_VIEWER") != root() || QDir::currentPath() != root())
             qFatal("Run only in a disposable verification directory");
         ViewerTest test;
         QStringList args{"viewer", "-o", "viewer.xml,xml", "-o", "-,txt"};
-        if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
+        if (qEnvironmentVariableIsSet("QV_TEST_RESTART"))
+            args << "restartSession";
+        else if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
             args << "fixtures" << "readingProgress";
         const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);
