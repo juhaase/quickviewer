@@ -160,16 +160,16 @@ void ViewerTest::pageCaptions()
     QCOMPARE(pages->currentPageCount(), 2);
     const auto suffix = " - " + qApp->applicationName();
     if (literal) {
-        QCOMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
     } else if (format.contains("%Q")) {
         const auto paths = (rtl ? right : left) + " | " + (rtl ? left : right);
-        QCOMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
+        QTRY_COMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
     } else {
-        QCOMPARE(window->windowTitle(), "title 1-2/2" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "title 1-2/2" + suffix);
         status->trigger();
         QCOMPARE(window->windowTitle(), "status 1-2/2" + suffix);
         QVERIFY(pages->selectPage(1));
-        QCOMPARE(window->windowTitle(), "status 2/2" + suffix);
+        QTRY_COMPARE(window->windowTitle(), "status 2/2" + suffix);
         status->trigger();
         QCOMPARE(window->windowTitle(), "title 2/2" + suffix);
     }

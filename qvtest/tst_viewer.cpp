@@ -213,7 +213,7 @@ void ViewerTest::verifyFileHandoff()
         QElapsedTimer clock;
         clock.start();
         QVERIFY(waitForPage(fromOtherFolder ? 8 : 7, before, clock) >= 0);
-        QVERIFY(window->windowTitle().contains(target.fileName()));
+        QTRY_VERIFY(window->windowTitle().contains(target.fileName()));
     }
 }
 

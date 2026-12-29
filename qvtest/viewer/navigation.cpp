@@ -95,13 +95,13 @@ void ViewerTest::spreadNavigation()
         QVERIFY(QFile::copy(page(i), directory.filePath(QString::number(i) + ".png")));
     QVERIFY(pages->loadVolume(directory.path()));
     QCOMPARE(pages->currentPageCount(), 2);
-    QCOMPARE(slider->maximum(), 5);
+    QTRY_COMPARE(slider->maximum(), 5);
     QVERIFY(!pages->prevPage());
     QVERIFY(pages->nextPage());
     QCOMPARE(pages->currentPage(), 2);
     pages->nextOnlyOnePage();
     QCOMPARE(pages->currentPage(), 3);
-    QCOMPARE(slider->maximum(), 6);
+    QTRY_COMPARE(slider->maximum(), 6);
     pages->prevOnlyOnePage();
     QCOMPARE(pages->currentPage(), 2);
     QVERIFY(pages->prevPage());
@@ -120,7 +120,7 @@ void ViewerTest::spreadNavigation()
     // on the last page even after returning to single-page mode.
     pages->selectPage(4);
     QCOMPARE(pages->currentPageCount(), 2);
-    QCOMPARE(label->text(), QString("(5-6/6)"));
+    QTRY_COMPARE(label->text(), QString("(5-6/6)"));
     qApp->profile().view.dual = false;
     pages->reloadCurrentPage();
     QCOMPARE(label->text(), QString("(5/6)"));
@@ -172,15 +172,27 @@ void ViewerTest::progressAfterJump()
     QTRY_COMPARE(center(), pageColor(8));
     auto *books = qApp->bookshelfManager();
     QCOMPARE(books->at(key).CurrenPage, QString("08.png"));
+    // Selection changes immediately. Record a bookmark only for a frame
+    // that reached the viewport. The intermediate turns must coalesce.
+    QSignalSpy controls(pages, &PageManager::pageChanged);
     pages->nextOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 9);
+    QCOMPARE(books->at(key).Current, 8);
+    QCOMPARE(controls.count(), 0);
+    QTRY_COMPARE(controls.count(), 1);
     QCOMPARE(books->at(key).Current, 9);
     pages->prevOnlyOnePage();
-    QCOMPARE(books->at(key).Current, 8);
+    QTRY_COMPARE(books->at(key).Current, 8);
+    controls.clear();
+    pages->firstPage();
+    pages->nextOnlyOnePage();
     pages->lastPage();
+    QCOMPARE(books->at(key).Current, 8);
+    QTRY_COMPARE(controls.count(), 1);
     QVERIFY(books->at(key).Completed);
     QCOMPARE(books->at(key).Current, 0);
     pages->firstPage();
-    QVERIFY(!books->at(key).Completed);
+    QTRY_VERIFY(!books->at(key).Completed);
 }
 
 void ViewerTest::startupBeforeLayout()
@@ -272,7 +284,7 @@ void ViewerTest::supersededOpen()
     QCOMPARE(changes.size(), 1);
     QCOMPARE(manager->currentPage(), 4);
     QCOMPARE(center(), pageColor(4));
-    QVERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
+    QTRY_VERIFY(window->windowTitle().contains(QFileInfo(page(4)).fileName()));
 }
 
 void ViewerTest::readerLifetime()
