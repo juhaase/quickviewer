@@ -195,24 +195,32 @@ void VolumeManager::rememberPage(int index)
     }
 }
 
-void VolumeManager::adoptOpening(const DirectoryImage &source)
+static bool sameContents(const QString &path, QByteArrayView remaining)
 {
-    // The path could have been replaced before watches were installed.
-    // Validate the actual snapshot after paint, including equal-size writes.
-    const auto &name = source.page.path;
-    if (source.bytes.isEmpty() || directory()->listing().versions.value(name).first != source.bytes.size())
-        return;
-    QFile file(getPathByFileName(name));
+    QFile file(path);
     if (!FileLoaderDirectory::openImage(file))
-        return;
-    QByteArrayView remaining(source.bytes);
+        return false;
     while (!remaining.isEmpty()) {
         const auto count = qMin<qsizetype>(remaining.size(), 256 * 1024);
         if (file.read(count) != remaining.first(count))
-            return;
+            return false;
         remaining.slice(count);
     }
-    m_imageCache.insert(name, QtFuture::makeReadyValueFuture(source.page));
+    return file.atEnd();
+}
+
+void VolumeManager::prefetchOpening(int index, QSize viewport, const DirectoryImage &source)
+{
+    // Private to the opening worker until validation finishes. Start the
+    // neighbors now so they can decode while we check for same-size edits.
+    const auto &name = source.page.path;
+    const bool reuse = !source.bytes.isEmpty() && name == getIndexedFileName(index)
+            && directory()->listing().versions.value(name).first == source.bytes.size();
+    if (reuse)
+        m_imageCache.insert(name, QtFuture::makeReadyValueFuture(source.page));
+    prefetch(index, Prefetch::Normal, viewport);
+    if (reuse && !sameContents(getPathByFileName(name), source.bytes))
+        m_imageCache.remove(name);
 }
 
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
@@ -227,9 +235,6 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
 
-    const bool openingJxl = mode == Prefetch::Opening
-            && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
-    int parallelPages = openingJxl && m_imageCache.contains(getIndexedFileName(index)) ? 1 : 0;
     // A quick return only needs the saved spread. Resume directional
     // read-ahead on the next turn instead of rebuilding a discarded window.
     const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
@@ -244,13 +249,8 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
         }
         const auto job = m_imageCache.value(name);
         if (!m_imageCache.retain(name)) {
-            // Keep at most two JPEG XL decoders busy while opening. The
-            // next read can still fetch its bytes while waiting for pixels.
-            ImageJob after;
-            if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2)
-                after = m_imageCache.value(getIndexedFileName(index));
             // Publish decoded pixels independently of the speculative fit.
-            m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, std::move(after)));
+            m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}));
         } else if (step && !viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
             if (image.prefit(viewport, effect))
@@ -293,17 +293,13 @@ ImageContent VolumeManager::getIndexedImageContent(int idx, Read read)
     return image;
 }
 
-VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport, ImageJob after)
+VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport)
 {
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.
-        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder,
-                                  after = std::move(after)]() mutable {
+        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
             QV_TRACE(DirectoryJob);
-            auto bytes = FileLoaderDirectory::readFile(file);
-            if (after.isValid())
-                after.waitForFinished();
-            return decoder.decode(name, std::move(bytes), viewport);
+            return decoder.decode(name, FileLoaderDirectory::readFile(file), viewport);
         });
     }
     // Archive evictions wait for this read before releasing the shared reader.

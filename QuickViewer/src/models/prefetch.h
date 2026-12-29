@@ -4,7 +4,7 @@
 #include <ranges>
 #include <span>
 
-enum class Prefetch { Opening, Normal, Forward, Backward, Jump, Cover };
+enum class Prefetch { Normal, Forward, Backward, Jump, Cover };
 
 // Order matters for eviction. Capacity filters are relative to the selected
 // page. The caller resolves the valid indices against the current listing.
@@ -17,7 +17,6 @@ inline auto prefetchOffsets(Prefetch mode, int capacity)
     static constexpr int cover[] = {0, 1};
     std::span<const int> offsets;
     switch (mode) {
-    case Prefetch::Opening:
     case Prefetch::Normal:   offsets = normal; break;
     case Prefetch::Forward:  offsets = forward; break;
     case Prefetch::Backward: offsets = backward; break;

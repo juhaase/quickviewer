@@ -43,18 +43,21 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
 }
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(
-        const QString &member, QSize viewport, const DirectoryImage &source) const
+        const QString &member, QSize viewport, const DirectoryImage &source, std::stop_token stop) const
 {
     QV_TRACE(OpenListing);
+    if (stop.stop_requested())
+        return {};
     auto volume = build(false);
-    if (!volume || volume->isArchive())
+    if (stop.stop_requested() || !volume || volume->isArchive())
         return {};
     const auto index = volume->indexOf(member);
     if (index < 0)
         return {};
-    volume->adoptOpening(source);
-    volume->prefetch(index, Prefetch::Opening, viewport);
-    // Finish the requested page before handing it to the GUI.
+    volume->prefetchOpening(index, viewport, source);
+    if (stop.stop_requested())
+        return {};
+    // Finish any replacement read before handing the volume to the GUI.
     volume->getIndexedImageContent(index);
     volume->moveToThread(m_owner);
     return volume;

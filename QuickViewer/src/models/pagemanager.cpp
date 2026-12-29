@@ -129,7 +129,8 @@ PageManager::ImageOpen PageManager::beginImageOpen(const VolumeLocation &locatio
 void PageManager::cancelImageOpen()
 {
     m_afterOpen.clear();
-    m_latestOpen = nullptr;
+    if (auto *opening = std::exchange(m_latestOpen, nullptr))
+        opening->stop.request_stop();
     if (m_read) {
         auto *read = std::exchange(m_read, nullptr);
         read->disconnect(this);
@@ -200,8 +201,9 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
             command();
     });
     opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
-                                         member = location.member, viewport = m_viewport, source = std::move(source)] {
-        return builder.buildForAssoc(member, viewport, source);
+                                         member = location.member, viewport = m_viewport, source = std::move(source),
+                                         stop = opening->stop.get_token()] {
+        return builder.buildForAssoc(member, viewport, source, stop);
     }));
 }
 
@@ -276,8 +278,10 @@ void PageManager::stopWatching()
     m_readRetries = 0;
     // The scan uses only value arguments. Detaching its watcher prevents
     // an old folder from publishing results after an open or shutdown.
-    delete m_scan;
-    m_scan = nullptr;
+    if (m_scan) {
+        m_scan->cancel();
+        delete std::exchange(m_scan, nullptr);
+    }
     const auto paths = m_watcher.files() + m_watcher.directories();
     if (!paths.isEmpty())
         m_watcher.removePaths(paths);

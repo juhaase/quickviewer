@@ -3,6 +3,7 @@
 
 #include <QtGui>
 #include <functional>
+#include <stop_token>
 #include "volumemanager.h"
 #include "volumelocation.h"
 #include "pagenavigation.h"
@@ -139,7 +140,10 @@ private:
     }
     QList<std::function<void()>> m_afterOpen;
     QFutureWatcher<DirectoryImage> *m_read = nullptr;
-    using FileOpen = QFutureWatcher<std::unique_ptr<VolumeManager>>;
+    struct FileOpen final : QFutureWatcher<std::unique_ptr<VolumeManager>> {
+        using QFutureWatcher::QFutureWatcher;
+        std::stop_source stop;
+    };
     QSet<FileOpen *> m_fileOpens;
     FileOpen *m_latestOpen = nullptr;
 };

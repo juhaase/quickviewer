@@ -272,6 +272,11 @@ void ViewerTest::fileReplacedDuringOpen()
 
 void ViewerTest::supersededOpen()
 {
+    std::stop_source cancelled;
+    cancelled.request_stop();
+    VolumeManagerBuilder builder(QFileInfo(page(0)).absolutePath(), volumeOptions());
+    QVERIFY(!builder.buildForAssoc(QFileInfo(page(0)).fileName(), {}, {}, cancelled.get_token()));
+
     // A cache hit must take precedence over a previous open whose
     // result is still waiting for delivery on the UI thread.
     QVERIFY(QDir().mkpath("fixtures/other"));
@@ -327,7 +332,6 @@ void ViewerTest::prefetchOrder()
     const auto check = [](Prefetch mode, int capacity, std::initializer_list<int> order) {
         return std::ranges::equal(prefetchOffsets(mode, capacity), order);
     };
-    QVERIFY(check(Prefetch::Opening, 6, {0, 1, 2, 3, -1, -2}));
     QVERIFY(check(Prefetch::Normal, 6, {0, 1, 2, 3, -1, -2}));
     QVERIFY(check(Prefetch::Forward, 10, {8, 9, 0, 1, 2, 3, 4, 5, 6, 7}));
     QVERIFY(check(Prefetch::Backward, 10, {-7, -8, 0, 1, -1, -2, -3, -4, -5, -6}));

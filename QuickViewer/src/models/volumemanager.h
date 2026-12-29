@@ -73,7 +73,7 @@ public:
     // moves this bookmark or changes the page displayed by the viewer.
     void rememberPage(int index);
     std::optional<int> bookmark() const { return m_bookmark; }
-    void adoptOpening(const DirectoryImage &source);
+    void prefetchOpening(int index, QSize viewport, const DirectoryImage &source);
     void prefetch(int index, Prefetch mode, QSize viewport);
     QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name); }
     int size() const { return m_filelist.size(); }
@@ -82,7 +82,7 @@ public:
     bool changedOnDisk(const QString &name) const;
 
 private:
-    ImageJob loadImage(const QString &name, QSize viewport, ImageJob after = {});
+    ImageJob loadImage(const QString &name, QSize viewport);
 
     std::optional<int> m_bookmark;
     qvEnums::ImageSortBy m_sortOrder;
