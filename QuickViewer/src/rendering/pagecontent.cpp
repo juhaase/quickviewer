@@ -38,14 +38,14 @@ class PageLabel final : public QGraphicsTextItem
 PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part)
     : m_image(std::move(image)), m_part(part)
 {
-    if (m_image.Image.isNull()) {
+    if (m_image.pixels.isNull()) {
         auto error = std::make_unique<QGraphicsTextItem>(
                 tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));
         error->setDefaultTextColor(Qt::white);
         m_item = std::move(error);
     } else {
         m_item = std::make_unique<PagePixmapItem>();
-        if (auto *movie = m_image.Movie.data()) {
+        if (auto *movie = m_image.animation.data()) {
             // QMovie already accounts for the frame delays and repeat count.
             connect(movie, &QMovie::frameChanged, this, [item = pixmapItem(), movie] {
                 item->setPixmap(movie->currentPixmap());
@@ -66,15 +66,15 @@ bool PageContent::turnHalf(bool backward)
 PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation,
                                                   qvEnums::ShaderEffect effect, const ImageRetouch &adjustments)
 {
-    const auto source = m_image.Image.isNull() ? QSize() : m_image.BaseSize.isEmpty() ? m_image.Image.size() : m_image.BaseSize;
+    const auto source = m_image.pixels.isNull() ? QSize() : m_image.originalSize.isEmpty() ? m_image.pixels.size() : m_image.originalSize;
     const auto position = layout.place(source, index, rotation, m_part);
     m_scale = position.scale;
     m_part = position.part;
-    if (m_image.Image.isNull()) {
+    if (m_image.pixels.isNull()) {
         m_item->setPos(position.visible.topLeft());
         return position;
     }
-    if (!m_image.Movie.isNull() || layout.loupe > 1.0)
+    if (!m_image.animation.isNull() || layout.loupe > 1.0)
         effect = qvEnums::Bilinear;
     applyResize(rotation, position.full, effect, adjustments);
     // Keep a single raster for both halves without painting into the margins.
@@ -91,38 +91,26 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
     const QImage &source = applyRetouched(adjustments);
-    const auto key = source.cacheKey();
-    if (m_image.ResizeMode != effect || m_image.ResizedImage.size() != target)
-        m_image.ResizedImage = {};
-    if (m_image.ResizeMode != effect || m_target != target || m_source != key) {
-        m_resizeFailed = false;
-        m_image.ResizeMode = effect;
-        m_target = target;
-        m_source = key;
-    }
-
-    if (m_image.ResizedImage.isNull() && source.size() != target && !m_resizeFailed) {
+    auto &fitted = m_image.fitted;
+    const FittedRaster::Key key{source.cacheKey(), target, effect};
+    if (fitted.prepare(key) && source.size() != target) {
         if (cpu) {
-            m_image.ResizedImage = ImageContent::scale(source, target, effect);
-            m_resizeFailed = m_image.ResizedImage.isNull();
+            fitted.resize(source);
         } else if (hybrid && !m_pending) {
             // Coalesce changes while one worker is running. On completion a
             // fresh layout either consumes this raster or requests the latest.
             m_pending = true;
-            connect(&m_resizeWatcher, &QFutureWatcher<QImage>::finished, this, [this, target, effect, key] {
+            connect(&m_resizeWatcher, &QFutureWatcher<QImage>::finished, this, [this, key] {
                 m_pending = false;
-                if (m_target == target && m_image.ResizeMode == effect && m_source == key) {
-                    m_image.ResizedImage = m_resizeWatcher.result();
-                    m_resizeFailed = m_image.ResizedImage.isNull();
-                }
+                m_image.fitted.finish(key, m_resizeWatcher.result());
                 emit resizeFinished();
             }, Qt::SingleShotConnection);
-            m_resizeWatcher.setFuture(QtConcurrent::run(ImageContent::scale, source, target, effect));
+            m_resizeWatcher.setFuture(QtConcurrent::run(FittedRaster::scale, source, key));
         }
     }
 
     auto *item = pixmapItem();
-    const auto &raster = m_image.ResizedImage.isNull() ? source : m_image.ResizedImage;
+    const auto &raster = fitted.pixels().isNull() ? source : fitted.pixels();
     if (m_displayed != raster.cacheKey()) {
         item->setPixmap(QPixmap::fromImage(raster));
         m_displayed = raster.cacheKey();
@@ -141,15 +129,14 @@ const QImage &PageContent::applyRetouched([[maybe_unused]] const ImageRetouch &p
 {
 #ifdef QV_WITH_LUMINOR
     if (m_retouchParams != params) {
-        m_image.ResizedImage = {};
         m_retouchParams = params;
         m_retouched = params.isDefault() ? QImage()
-            : QLuminor::toLuminor(m_image.Image, params.Brightness, params.Contrast, params.Gamma);
+            : QLuminor::toLuminor(m_image.pixels, params.Brightness, params.Contrast, params.Gamma);
     }
     if (!m_retouched.isNull())
         return m_retouched;
 #endif
-    return m_image.Image;
+    return m_image.pixels;
 }
 
 void PageContent::setSignage(const QString &text, QRect viewport, PageLayout::Alignment align)

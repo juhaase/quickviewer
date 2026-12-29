@@ -10,14 +10,14 @@ const easyexif::EXIFInfo &ImageContent::exif() const
 
 void ImageContent::startAnimation()
 {
-    if (Movie.isNull() || Movie.data())
+    if (animation.isNull() || animation.data())
         return;
     // The displayed copy starts on frame zero on the GUI thread.
-    Movie.load();
-    auto *movie = Movie.data();
+    animation.load();
+    auto *movie = animation.data();
     movie->start();
-    Image = movie->currentImage();
-    BaseSize = ImportSize = Image.size();
+    pixels = movie->currentImage();
+    originalSize = pixels.size();
 }
 
 static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
@@ -34,14 +34,34 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
     }
 }
 
-QImage ImageContent::scale(const QImage &source, QSize target, qvEnums::ShaderEffect effect)
+bool FittedRaster::prepare(Key key)
 {
-    return QZimg::scaled(source, target, Qt::IgnoreAspectRatio, filterMode(effect));
+    if (m_key != key) {
+        m_key = key;
+        m_pixels = {};
+        m_failed = false;
+    }
+    return m_pixels.isNull() && !m_failed;
 }
 
-void ImageContent::resizeToFit(QSize viewport, qvEnums::ShaderEffect effect)
+void FittedRaster::finish(Key key, QImage result)
 {
-    const auto target = BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
-    ResizeMode = effect;
-    ResizedImage = scale(Image, target, effect);
+    if (m_key != key)
+        return;
+    m_failed = result.isNull();
+    m_pixels = std::move(result);
+}
+
+QImage FittedRaster::scale(const QImage &source, Key key)
+{
+    Q_ASSERT(source.cacheKey() == key.source);
+    return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect));
+}
+
+bool ImageContent::prepareFit(QSize viewport, qvEnums::ShaderEffect effect)
+{
+    if (pixels.isNull() || viewport.isEmpty())
+        return false;
+    const auto target = originalSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
+    return fitted.prepare({pixels.cacheKey(), target, effect});
 }

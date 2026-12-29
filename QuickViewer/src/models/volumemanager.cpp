@@ -171,13 +171,10 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             m_imageCache.insert(name, loadImage(name, viewport));
         } else if (!viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
-            if (image.Image.isNull() || image.ImportSize.isEmpty())
-                continue;
-            const auto target = image.BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
-            if (image.ResizedImage.size() != target || image.ResizeMode != effect) {
-                m_imageCache.insert(name, QtConcurrent::run([image, viewport, effect]() mutable {
-                    image.resizeToFit(viewport, effect);
-                    return image;
+            if (image.prepareFit(viewport, effect)) {
+                m_imageCache.insert(name, QtConcurrent::run([image = std::move(image)]() mutable {
+                    image.fitted.resize(image.pixels);
+                    return std::move(image);
                 }));
             }
         }
