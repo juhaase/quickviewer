@@ -12,8 +12,7 @@ including incorrect progress, stale results and catalog consistency issues.
 Run `QuickViewer/QuickViewer.exe` from `build/phase2-preview-5d0f85b81c58` on
 the review machine. The `Reference` folder there contains the matching ZIP,
 installer, checksums and copies of the independent build and package reports.
-Public distribution is on hold for the
-[release owner](archive-release-review.md#release-owner-follow-up).
+See the [1.5.0 release record](archive-release-review.md) for the published build.
 The [open checks](#remaining-checks) include real system installs and upgrades.
 
 ## Corrected Windows reference
@@ -233,13 +232,10 @@ source changes, license files and build-only tools.
   File operations and isolated profiles do not establish clean-machine ICU
   availability, UAC, user separation, shortcut or registry behavior. Leave
   those checks open for release validation.
-- **Distribution remains on hold.** The
-  [download inventory](archive-release-review.md) identified three affected
-  Windows installers. The review did not change GitHub. Withdrawal, any
-  follow-up with recipients and publication need the release owner. Check
-  the remaining artwork permissions and the Microsoft runtime terms, then
-  repeat the [source and package procedure](distribution.md) for the actual
-  release revision. The local test build keeps version 1.4.1. Identify it by revision and hash.
+- The [release record](archive-release-review.md) covers the separate 1.5.0
+  build and withdrawal. Retain the [owner checks](distribution.md#owner-checks-before-offering-a-download)
+  for artwork provenance and licensing follow-up. The private Phase 2 test
+  build keeps version 1.4.1. Identify it by revision and hash.
 
 ## Repair log
 

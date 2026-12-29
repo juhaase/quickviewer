@@ -11,13 +11,13 @@
   for single-volume solid RAR4. Improve split archives, compressed TAR,
   Unicode filenames and duplicate page handling.
 - Upgrade in place with **Keep existing settings** selected. Earlier Windows
-  installers (1.3.0, 1.4.0 and 1.4.1) are being withdrawn over archive-reader
+  installers (1.3.0, 1.4.0 and 1.4.1) were withdrawn over archive-reader
   licensing concerns. The source tags remain available.
 
 See the [Windows review and measurements](docs/phase2.md) for known
 limitations, including slower page turns in the offscreen benchmark.
 
-## [v1.4.1](https://github.com/juhaase/quickviewer/releases/tag/v1.4.1)
+## [v1.4.1](https://github.com/juhaase/quickviewer/tree/v1.4.1)
 
 - Show new and edited images without reopening the folder. Keep the current
   image selected when the list changes, including in subfolders.
@@ -26,7 +26,7 @@ limitations, including slower page turns in the offscreen benchmark.
 - Keep the last good image on screen during brief interruptions while an
   editor saves a file. Refresh both pages in a two-page view.
 
-## [v1.4.0](https://github.com/juhaase/quickviewer/releases/tag/v1.4.0)
+## [v1.4.0](https://github.com/juhaase/quickviewer/tree/v1.4.0)
 
 - Install for the current Windows user or for all users. Setup detects an
   existing installation and keeps its scope and settings by default.
@@ -40,7 +40,7 @@ limitations, including slower page turns in the offscreen benchmark.
 - Update the Windows x64 build to Qt 6.12.1 and UnRAR 7.30. Build the JPEG XL,
   HEIC, HEIF and AVIF readers from pinned sources by default.
 
-## [v1.3.0](https://github.com/juhaase/quickviewer/releases/tag/v1.3.0)
+## [v1.3.0](https://github.com/juhaase/quickviewer/tree/v1.3.0)
 
 - Open JPEG XL, HEIC, HEIF and AVIF images and animations in folders and archives.
 - Select the new formats in the Open dialog and Windows file association tool.
