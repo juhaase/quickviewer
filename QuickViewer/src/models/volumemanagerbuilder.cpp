@@ -28,10 +28,8 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::build(bool onlyCover) const
     volume->enumerate();
     if (!volume->size() && (onlyCover || volume->isArchive()))
         return {};
-    if (onlyCover) {
-        volume->setCacheMode(VolumeManager::CoverOnly);
-        volume->on_ready({});
-    }
+    if (onlyCover)
+        volume->prefetch(0, Prefetch::Cover, {});
     return volume;
 }
 
@@ -49,10 +47,12 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(const QString &member, QSize 
     if (!volume || volume->isArchive())
         return nullptr;
     volume->enumerate();
-    if (!volume->findImageByName(member, viewport))
+    const auto index = volume->indexOf(member);
+    if (index < 0)
         return nullptr;
+    volume->prefetch(index, Prefetch::Normal, viewport);
     // Finish the requested page before handing it to the GUI.
-    volume->getIndexedImageContent(volume->pageCount());
+    volume->getIndexedImageContent(index);
     volume->moveToThread(m_owner);
     return volume.release();
 }

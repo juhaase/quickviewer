@@ -28,7 +28,6 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , m_sliderChanging(false)
     , m_onWindowClosing(false)
     , m_viewerWindowStateMaximized(false)
 //    , contextMenu(this)
@@ -973,22 +972,15 @@ void MainWindow::setPageCaption(const QString &caption)
 void MainWindow::onPageManager_pageChanged()
 {
     //qDebug() << "on_pageChanged_triggered";
-    int maxVolume = m_pageManager.size();
-    if (maxVolume <= 0)
+    const auto position = m_pageManager.navigation();
+    if (position.total <= 0)
         return;
-    // PageSlider
     ui->pageLabel->setText(m_pageManager.currentPageNumAsString());
-    m_sliderChanging = true;
-
-    // at DualView Mode, last 2 page should be [volume.size()-2, volume.size()-1]
-    // so the last page should not changed by the slider
-    // the logical last page is [volume.size()-2]
-    if(qApp->DualView() && ((m_pageManager.size()-m_pageManager.currentPage()) & 0x1)==0)
-        maxVolume--;
-
-    ui->pageSlider->setMaximum(maxVolume);
-    ui->pageSlider->setValue(m_pageManager.currentPage()+1);
-    m_sliderChanging = false;
+    {
+        const QSignalBlocker updating(ui->pageSlider);
+        ui->pageSlider->setMaximum(position.sliderMaximum());
+        ui->pageSlider->setValue(position.first + 1);
+    }
 
     setPageCaption(m_imageString.getStatusBarText());
     resetVolumeCaption();
@@ -1019,12 +1011,7 @@ void MainWindow::onPageManager_volumeChanged(QString path)
 
 void MainWindow::onPageSlider_valueChanged(int value)
 {
-    //qDebug() << "on_pageSlider_changed " << value << m_sliderChanging;
-    if(m_sliderChanging)
-        return;
-    m_sliderChanging = true;
-    m_pageManager.selectPage(value-1);
-    m_sliderChanging = false;
+    m_pageManager.selectPage(value - 1);
 }
 
 void MainWindow::on_pageNolongerNeeded_triggered()

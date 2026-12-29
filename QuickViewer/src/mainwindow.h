@@ -187,7 +187,6 @@ private:
 protected:
     Ui::MainWindow *ui;
     bool m_viewerWindowStateMaximized;
-    bool m_sliderChanging;
     bool m_onWindowClosing;
 
     /**

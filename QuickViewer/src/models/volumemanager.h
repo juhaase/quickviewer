@@ -5,6 +5,9 @@
 #include <QtGui>
 #include <QtConcurrent>
 #include <memory>
+#include <optional>
+#include <utility>
+#include "prefetch.h"
 
 #include "fileloaderdirectory.h"
 #include "futurecache.h"
@@ -29,34 +32,18 @@ struct VolumeOptions
     static VolumeOptions current();
 };
 
-/**
- * @brief The VolumeManager class
- *
- * This class manages a Volume (Folder or Archive).
- * Image pre-reading is performed by the prefetch algorithm specified by CacheMode.
- * Images in Volume are listed in advance and can be opened with numbers or subpaths.
- * Prefetch and selection determine which file reads to retain.
- */
+// Owns the ordered file listing, loader and read cache for one volume.
+// Only the page manager selects a page or decides when to turn a spread.
 class VolumeManager : public QObject
 {
     Q_OBJECT
 public:
-    enum CacheMode
-    {
-        Normal,
-        NormalForward,
-        NormalBackward,
-        FastForward,
-        CoverOnly,
-    };
-
-    typedef QFuture<ImageContent> future_image;
+    using ImageJob = QFuture<ImageContent>;
 
     explicit VolumeManager(std::unique_ptr<IFileLoader> loader,
                            VolumeOptions options = VolumeOptions::current());
     ~VolumeManager();
     void enumerate();
-    bool enumerated() { return m_enumerated; }
     IFileLoader* FileLoader() { return m_loader; }
 
     ImageContent readImage(const QString &name);
@@ -80,48 +67,23 @@ public:
         return QDir(m_loader->realVolumePath()).absoluteFilePath(name);
     }
     QString getIndexedFileName(int idx) const;
-    void setCacheMode(CacheMode cachemode) { m_cacheMode = cachemode; }
-    CacheMode cacheMode() const { return m_cacheMode; }
-
-
     QString volumePath() { return m_loader->volumePath(); }
     QString realVolumePath() { return m_loader->realVolumePath(); }
 
-    bool nextPage(QSize viewport);
-    bool prevPage(QSize viewport);
-    bool findPageByIndex(int idx, QSize viewport);
-
-    /**
-     * @brief Move to the file corresponding to the idx value specified in the file list(Max is size()-1)
-     */
-    bool findImageByIndex(int idx, QSize viewport);
-
-    /**
-     * @brief Move to the file corresponding to the file name specified in the current file list
-     */
-    bool findImageByName(QString name, QSize viewport);
-
-    /**
-     * @brief loadImageByName Reads and returns the image corresponding to the file name specified in the file list without advancing the internal counter
-     */
+    // An inactive book remembers where to resume. Reading pixels never
+    // moves this bookmark or changes the page displayed by the viewer.
+    void rememberPage(int index) { m_bookmark = index; }
+    std::optional<int> takeBookmark() { return std::exchange(m_bookmark, std::nullopt); }
+    void prefetch(int index, Prefetch mode, QSize viewport);
     QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name, m_mutex); }
-    /**
-     * @brief Returns the number of pages the volume has
-     */
-    int size() { return m_filelist.size(); }
-    /**
-     * @brief on_ready Called when the application is ready. First, or the image to be displayed next and its file path are emitted
-     */
-    void on_ready(QSize viewport);
-    int pageCount() { return m_cnt; }
-
-    const ImageContent getIndexedImageContent(int idx);
+    int size() const { return m_filelist.size(); }
+    ImageContent getIndexedImageContent(int idx);
 
 private:
     void refreshOptions();
-    future_image loadImage(const QString &name, QSize viewport);
+    ImageJob loadImage(const QString &name, QSize viewport);
 
-    int m_cnt = 0;
+    std::optional<int> m_bookmark;
     qvEnums::ImageSortBy m_sortOrder = qvEnums::SortByFileName;
     QStringList m_filelist;
     QStringList m_randomfilelist;
@@ -129,7 +91,6 @@ private:
     QMutex m_mutex;
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;
-    CacheMode m_cacheMode = Normal;
     bool m_enumerated = false;
 };
 
