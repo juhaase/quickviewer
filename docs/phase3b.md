@@ -258,3 +258,19 @@ groups [scene items](../QuickViewer/src/rendering/pagecontent.cpp),
 including split pages, asynchronous resizing, animation and scene item
 lifetimes. Captures and profiles matched. Next, check when precomputed
 pixels can be reused.
+
+## Reusing fitted pixels
+
+`brel/runs/20261229T1318506087616Z` showed that replacing the source of a
+prefitted image could keep old pixels at the same size and filter.
+`d42bbea` makes [FittedRaster](../QuickViewer/src/models/imagecontent.h)
+own the source key, target, filter, result and failure state. Decoding,
+prefetch and display use the same validity rule. A completed worker can
+publish only for the current request. The decoded size comes from the
+image itself.
+
+`brel/runs/20261229T1320113321312Z` verified reuse and invalidation.
+`20261229T1322011082434Z` also passed a deliberately late completion,
+failure suppression and retry after a target change. All captures,
+filters, shortcuts and profiles matched. Next, organize the viewer tests
+without changing their order or measurements.
