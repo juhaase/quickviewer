@@ -1,9 +1,8 @@
 # Windows source and notice audit
 
 The local Windows x64 build uses the project's [GPLv3](../LICENSE).
-This audit describes the materials assembled for review. The previous
-[Windows downloads](archive-release-review.md) still require action by
-the release owner.
+This audit describes the materials assembled for review. The [release record](archive-release-review.md)
+covers the 1.5.0 rebuild and withdrawal of the earlier installers.
 
 ## Produce and check the matching source
 
