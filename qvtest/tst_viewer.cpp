@@ -3159,6 +3159,38 @@ private slots:
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
     }
 
+    void finiteAnimation()
+    {
+        QFile looping(root() + "/fixtures/animation/cycle.gif");
+        QVERIFY(looping.open(QIODevice::ReadOnly));
+        QByteArray gif = looping.readAll();
+        // Remove the repeat extension from our generated two-frame fixture.
+        const auto repeat = QByteArray::fromHex("21ff0b4e45545343415045322e300301000000");
+        QVERIFY(gif.contains(repeat));
+        gif.replace(repeat, QByteArray());
+        // Allow time to sample the first frame even on a busy test machine.
+        gif.replace(QByteArray::fromHex("21f904000a00"), QByteArray::fromHex("21f904001e00"));
+        const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(folder.mkpath("."));
+        const auto file = folder.filePath("play-once.gif");
+        QVERIFY(writeBytes(file, gif));
+        QImageReader reader(file);
+        QCOMPARE(reader.imageCount(), 2);
+        QCOMPARE(reader.loopCount(), 0);
+        window->loadVolume(file);
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == "play-once.gif");
+        QPointer<QMovie> movie = view->pages()->first().Ic.Movie.data();
+        QVERIFY(movie);
+        QCOMPARE(movie->currentFrameNumber(), 0);
+        QCOMPARE(center(), QColor(Qt::red));
+        QTRY_COMPARE_WITH_TIMEOUT(movie->state(), QMovie::NotRunning, 1500);
+        QCOMPARE(movie->currentFrameNumber(), 1);
+        QTRY_COMPARE(center(), QColor(Qt::blue));
+        window->loadVolume(page(5));
+        QTRY_COMPARE(center(), pageColor(5));
+        QTRY_VERIFY(!movie);
+    }
+
 
     void closeWithDetachedPanel()
     {
