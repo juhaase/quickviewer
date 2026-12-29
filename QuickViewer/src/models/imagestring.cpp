@@ -1,27 +1,6 @@
 #include "imagestring.h"
-#include <optional>
-
-#include "viewerprofile.h"
-
-void ImageString::initialize(PageManagerProtocol *pm, PageContentProtocol *view)
-{
-    m_pageManager = pm;
-    m_pages = view->pages();
-}
-
-QString ImageString::getTitleBarText()
-{
-    if(m_pageManager->size() == 0)
-        return QString("%1 v%2").arg(QCoreApplication::applicationName()).arg(QCoreApplication::applicationVersion());
-    return QString("%1 - %2")
-            .arg(formatString(m_profile.window.showStatusBar ? m_profile.window.titleFormat : m_profile.window.statusFormat))
-            .arg(QCoreApplication::applicationName());
-}
-
-QString ImageString::getStatusBarText()
-{
-    return m_pages->empty() ? "" : formatString(m_profile.window.statusFormat);
-}
+#include <QFileInfo>
+#include <utility>
 
 static void addString(QStringList& tags, QString key, QString value)
 {
@@ -29,7 +8,7 @@ static void addString(QStringList& tags, QString key, QString value)
 }
 
 
-QString ImageString::getFormatUsage()
+QString ImageString::formatUsage()
 {
     QStringList tags = {"<table>"};
     addString(tags, "%v", tr("Volume name (only folder/archive name), e.g. 'Sample Book')", "Format tag of text displayed in title bar and status bar"));
@@ -48,96 +27,58 @@ QString ImageString::getFormatUsage()
     return tags.join("");
 }
 
-QString ImageString::formatString(QString fmt)
+QString ImageString::numbers() const
 {
-    const int first = m_profile.view.rightToLeft ? 1 : 0;
-    QStringList result;
-    int p = 0;
-    // The formatting dialog can show a preview before any volume is open.
-    std::optional<PageContent> sample;
-    if (m_pages->empty()) {
-        sample.emplace().Ic = ImageContent(QImage(1000, 1200, QImage::Format_RGB32),
-                                 "page11.jpg", QSize(1000, 1200), 1234567);
-    }
-    for (int i = 0; i < fmt.length(); i++) {
-        QChar c = fmt.at(i);
-        if(c != '%' || i+1==fmt.length()) {
-            result << c;
-            continue;
-        }
-        c = fmt.at(++i);
-        const PageContent &page = m_pages->empty() ? *sample
-                : m_pages->at(m_pages->size() == 2 ? (p == 0 ? first : 1 - first) : 0);
-        switch(c.toLatin1()) {
-            // Volume name (only folder/archive name), e.g. 'Sample Book')
-        case 'v':
-        {
-            QFileInfo info(m_pageManager->volumePath());
-            result << info.fileName();
+    return second ? QString("%1-%2/%3").arg(index + 1).arg(index + 2).arg(total)
+                  : QString("%1/%2").arg(index + 1).arg(total);
+}
+
+QString ImageString::displaySize(quint64 bytes)
+{
+    if (bytes < 1024)
+        return tr("%1 Bytes").arg(bytes);
+    if (bytes < 1024 * 1024)
+        return tr("%1 KB").arg(bytes / 1024.0, 0, 'f', 2);
+    return tr("%1 MB").arg(bytes / (1024.0 * 1024), 0, 'f', 2);
+}
+
+QString ImageString::format(QStringView pattern, bool rightToLeft) const
+{
+    const Page *page = &first;
+    const Page *next = second ? &*second : nullptr;
+    if (next && rightToLeft)
+        std::swap(page, next);
+
+    QString result;
+    result.reserve(pattern.size());
+    while (!pattern.isEmpty()) {
+        const auto pos = pattern.indexOf(u'%');
+        if (pos < 0 || pos + 1 == pattern.size()) {
+            result += pattern;
             break;
         }
-            // Volume full path, e.g. 'C:/Users/qv/Desktop/Sample Book'
-        case 'V': result << m_pageManager->volumePath(); break;
-            // Image file name (only file name), e.g. 'page01.jpg'
-        case 'p':
-        {
-            QFileInfo info(page.Ic.Path);
-            result << info.fileName();
+        result += pattern.first(pos);
+        const auto tag = pattern[pos + 1];
+        pattern = pattern.sliced(pos + 2);
+        switch (tag.unicode()) {
+        case u'v': result += QFileInfo(volume).fileName(); break;
+        case u'V': result += volume; break;
+        case u'p': result += QFileInfo(page->path).fileName(); break;
+        case u'P': result += page->path; break;
+        case u'Q': result += page->fullPath; break;
+        case u's': result += QString("%1x%2").arg(page->size.width()).arg(page->size.height()); break;
+        case u'm': result += QString::number(int(100 * page->scale)) + u'%'; break;
+        case u'f': result += displaySize(page->fileBytes); break;
+        case u'F': result += tr("%L1 Bytes").arg(page->fileBytes); break;
+        case u'b': result += displaySize(page->bitmapBytes); break;
+        case u'n': result += numbers(); break;
+        case u'2':
+            if (!next)
+                return result;
+            page = std::exchange(next, nullptr);
             break;
-        }
-            // Image file path in volume, e.g. 'subpath/page01.jpg'
-        case 'P': result << page.Ic.Path; break;
-            // Image file full path in volume, e.g. 'C:/Users/qv/Desktop/Sample Book/subpath/page01.jpg'
-        case 'Q':
-        {
-            result << m_pageManager->currentPagePath(); break;
-        }
-            // Image size, e.g. '1920x1080'
-        case 's': result << QString("%1x%2").arg(page.Ic.BaseSize.width()).arg(page.Ic.BaseSize.height()); break;
-            // Display magnification of image, e.g. '25%'
-        case 'm': result << QString("%1%").arg((int)(100*page.DrawScale)); break;
-            // Image file size with usefull, e.g. '63.23 KB'
-        case 'f': {
-            double filelength = page.Ic.FileLength;
-            if(filelength < 1024)
-                result << QString(tr("%1 Bytes")).arg(filelength);
-            else if(filelength < 1024*1024)
-                result << QString(tr("%1 KB")).arg(filelength/1024, 0, 'f', 2);
-            else
-                result << QString(tr("%1 MB")).arg(filelength/1024/1024, 0, 'f', 2);
-            break;
-        }
-            // Image file size as correct number of bytes, e.g. '1,154,340 Bytes'
-        case 'F': result << QString(tr("%L1 Bytes")).arg(page.Ic.FileLength); break;
-            // Image bitmap size with useful, e.g. '1.59 MB'
-        case 'b': {
-            double filelength = page.Ic.Image.sizeInBytes();
-            if(filelength < 1024)
-                result << QString(tr("%1 Bytes")).arg(filelength);
-            else if(filelength < 1024*1024)
-                result << QString(tr("%1 KB")).arg(filelength/1024, 0, 'f', 2);
-            else
-                result << QString(tr("%1 MB")).arg(filelength/1024/1024, 0, 'f', 2);
-            break;
-        }
-            // Current page number of the volume e.g. '33/100' or '33-34/100'
-        case 'n': {
-            if(m_pages->size()==2)
-                result << QString("%1-%2/%3").arg(m_pageManager->currentPage()+1).arg(m_pageManager->currentPage()+2).arg(m_pageManager->size());
-            else
-                result << QString("%1/%2").arg(m_pageManager->currentPage()+1).arg(m_pageManager->size());
-            break;
-        }
-            // Second image format separator(when 2 page spread viewing is valid)
-        case '2': {
-            if (m_pages->size() < 2 || p == 1)
-                i = fmt.length();
-            else
-                ++p;
-            break;
-        }
-        default: result << "%" << c; break;
+        default: result += u'%'; result += tag; break;
         }
     }
-    return result.join("");
+    return result;
 }

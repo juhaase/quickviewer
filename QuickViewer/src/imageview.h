@@ -41,7 +41,7 @@ private:
  * It provides to show 1 or 2 images once, using OpenGL.
  * It is made on QGraphicView, each images is used as QGraphicsItem
  */
-class ImageView : public QGraphicsView, public PageContentProtocol
+class ImageView : public QGraphicsView
 {
     Q_OBJECT
 public:
@@ -60,7 +60,7 @@ public:
     bool isScrollMode() const { return m_scrollMode; }
     bool scrollsManually() const;
     bool isLoupeActive() const { return m_loupeEnable; }
-    DisplayPages *pages() override { return &m_pages; }
+    DisplayPages *pages() { return &m_pages; }
     void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
     void setCursor(const QCursor& cursor);

@@ -1,38 +1,35 @@
-#ifndef IMAGESTRING_H
-#define IMAGESTRING_H
+#pragma once
 
-#include <QtCore>
+#include <QCoreApplication>
+#include <QSize>
+#include <optional>
 
-#include "pagecontent.h"
-#include "pagemanager.h"
-
-struct ViewerProfile;
-
-/**
- * @brief The ImageString class
- * Return outline information of the currently displayed image as text.
- *
- * These information are input as PageManager and PageContent,
- *  and are outputted as a model format character string dedicated to them.
- */
-class ImageString : QObject
+// Caption data for one displayed spread, in reading order. Both the
+// viewer and the options preview can format it without holding pixels.
+struct ImageString
 {
-    Q_OBJECT
-public:
-    explicit ImageString(const ViewerProfile &profile) : m_profile(profile) {}
-    void initialize(PageManagerProtocol* pm, PageContentProtocol* view);
+    Q_DECLARE_TR_FUNCTIONS(ImageString)
 
-    QString getTitleBarText();
-    QString getStatusBarText();
-    QString getFormatUsage();
-    QString formatString(QString fmt);
+public:
+    struct Page {
+        QString path;
+        QString fullPath;
+        QSize size;
+        qreal scale;
+        quint64 fileBytes;
+        quint64 bitmapBytes;
+    };
+
+    QString volume;
+    int index;
+    int total;
+    Page first;
+    std::optional<Page> second;
+
+    QString numbers() const;
+    QString format(QStringView pattern, bool rightToLeft) const;
+    static QString formatUsage();
 
 private:
-    const ViewerProfile &m_profile;
-    PageManagerProtocol *m_pageManager = nullptr;
-    const DisplayPages *m_pages = nullptr;
+    static QString displaySize(quint64 bytes);
 };
-
-
-
-#endif // IMAGESTRING_H

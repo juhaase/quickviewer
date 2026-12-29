@@ -124,7 +124,11 @@ void ImageView::readyForPaint()
         for (auto &page : m_pages) {
             const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path),
                                                      m_profile.shader.effect, m_retouchParams);
-            page.Text = m_profile.window.fullscreenSignage && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
+            page.Text.clear();
+            if (m_profile.window.fullscreenSignage && m_isFullScreen && index < m_pageManager->currentPageCount()) {
+                page.Text = m_pageManager->currentPagePath(index)
+                        + QString(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
+            }
             page.resetSignage(viewport()->rect(), position.align);
             m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());
             sceneRect = sceneRect.united(position.visible);

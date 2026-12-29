@@ -6,7 +6,6 @@
 #include "viewerinput.h"
 #include "models/thumbnailmanager.h"
 #include "imageview.h"
-#include "imagestring.h"
 #include "viewershortcuts.h"
 #include "qlanguageselector.h"
 
@@ -38,7 +37,6 @@ public:
     void makeHistoryMenu();
     void makeBookmarkMenu();
     void showStartupPanel();
-    void resetVolumeCaption();
     void setPageCaption(const QString &caption);
     ViewerShortcuts &shortcuts() { return m_shortcuts; }
 
@@ -170,6 +168,7 @@ private slots:
     void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
 
 private:
+    void updateCaptions();
     void removeCurrentPage(bool recycle);
     void placePanel(QWidget *panel, bool docked, int width);
     void retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice);
@@ -187,11 +186,9 @@ protected:
      */
     QMenu* m_contextMenu;
 
-    QString m_volumeCaption;
     QString m_pageCaption;
 
     PageManager m_pageManager;
-    ImageString m_imageString;
     ThumbnailManager m_catalog;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;

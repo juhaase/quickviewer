@@ -61,11 +61,4 @@ private:
 // addresses, signal connections and pending resize watchers.
 using DisplayPages = std::deque<PageContent>;
 
-class PageContentProtocol
-{
-public:
-    virtual DisplayPages *pages() = 0;
-};
-
-
 #endif // PAGECONTENT_H

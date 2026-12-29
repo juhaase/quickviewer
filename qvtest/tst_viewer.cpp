@@ -1519,6 +1519,69 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void pageCaptions_data()
+    {
+        QTest::addColumn<QString>("format");
+        QTest::addColumn<bool>("rtl");
+        QTest::newRow("literal") << QString("%p %x %") << false;
+        QTest::newRow("spread") << QString("%n %Q%2 | %Q%2ignored") << false;
+        QTest::newRow("reverse") << QString("%n %Q%2 | %Q%2ignored") << true;
+        QTest::newRow("status") << QString("title %n") << false;
+    }
+
+    void pageCaptions()
+    {
+        QFETCH(QString, format);
+        QFETCH(bool, rtl);
+        auto *pages = window->findChild<PageManager *>();
+        auto *status = action("actionShowStatusBar");
+        QVERIFY(pages && status);
+        auto &profile = qApp->profile();
+        const auto oldWindow = profile.window;
+        const auto oldView = profile.view;
+        const bool disabled = profile.files.disableHistory;
+        const auto restore = qScopeGuard([&] {
+            if (status->isChecked() != oldWindow.showStatusBar)
+                status->trigger();
+            profile.window = oldWindow;
+            profile.view = oldView;
+            profile.files.disableHistory = disabled;
+        });
+        if (!status->isChecked())
+            status->trigger();
+        profile.files.disableHistory = true;
+        profile.view.dual = true;
+        profile.view.rightToLeft = rtl;
+        profile.view.coverAlone = false;
+        profile.window.titleFormat = format;
+        profile.window.statusFormat = "status %n";
+
+        const QDir folder(liveFolders.filePath(QString("caption-") + QTest::currentDataTag()));
+        QVERIFY(liveFolders.isValid() && folder.mkpath("."));
+        const bool literal = format.startsWith("%p");
+        const auto left = folder.filePath(literal ? "a%1.png" : "a.png");
+        const auto right = folder.filePath("b.png");
+        QVERIFY(QFile::copy(page(1), left));
+        QVERIFY(QFile::copy(page(2), right));
+        QVERIFY(pages->loadVolume(folder.path()));
+        QCOMPARE(pages->currentPageCount(), 2);
+        const auto suffix = " - " + qApp->applicationName();
+        if (literal) {
+            QCOMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
+        } else if (format.contains("%Q")) {
+            const auto paths = (rtl ? right : left) + " | " + (rtl ? left : right);
+            QCOMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
+        } else {
+            QCOMPARE(window->windowTitle(), "title 1-2/2" + suffix);
+            status->trigger();
+            QCOMPARE(window->windowTitle(), "status 1-2/2" + suffix);
+            QVERIFY(pages->selectPage(1));
+            QCOMPARE(window->windowTitle(), "status 2/2" + suffix);
+            status->trigger();
+            QCOMPARE(window->windowTitle(), "title 2/2" + suffix);
+        }
+    }
+
     void spreadNavigation()
     {
         auto *pages = window->findChild<PageManager *>();

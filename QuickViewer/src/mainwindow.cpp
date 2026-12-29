@@ -1,4 +1,5 @@
 #include "imageformats.h"
+#include "imagestring.h"
 #include <QtWidgets>
 
 
@@ -34,7 +35,6 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     , m_viewerWindowStateMaximized(false)
     , m_onWindowClosing(false)
     , m_pageManager(this, m_profile, *app.bookshelfManager())
-    , m_imageString(m_profile)
     , m_catalog(this, app.catalogDatabasePath())
     , m_folderWindow(nullptr)
     , m_catalogWindow(nullptr)
@@ -44,7 +44,6 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->setupUi(this);
     m_menubarFontSize = ui->menuBar->font().pointSize();
 	m_pageSliderHeight = ui->pageSlider->height();
-    m_imageString.initialize(&m_pageManager, ui->graphicsView);
 
 #ifndef Q_OS_WIN
     ui->actionRegistAssocsUAC->setVisible(false);
@@ -789,19 +788,16 @@ void MainWindow::setPageCaption(const QString &caption)
 
 void MainWindow::onPageManager_pageChanged()
 {
-    //qDebug() << "on_pageChanged_triggered";
     const auto position = m_pageManager.navigation();
     if (position.total <= 0)
         return;
-    ui->pageLabel->setText(m_pageManager.currentPageNumAsString());
     {
         const QSignalBlocker updating(ui->pageSlider);
         ui->pageSlider->setMaximum(position.sliderMaximum());
         ui->pageSlider->setValue(position.first + 1);
     }
 
-    setPageCaption(m_imageString.getStatusBarText());
-    resetVolumeCaption();
+    updateCaptions();
 
     if(m_exifDialog && m_pageManager.currentPageCount() > 0) {
         m_exifDialog->setExif(m_pageManager.currentPageContent()[0]);
@@ -821,9 +817,7 @@ void MainWindow::onPageManager_volumeChanged(QString path)
     if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();
 
-    resetVolumeCaption();
     makeHistoryMenu();
-
 }
 
 
@@ -947,10 +941,35 @@ void MainWindow::onActionSaveFolderViewWidth_triggered(bool enable)
     m_profile.folder.saveWidth = enable;
 }
 
-void MainWindow::resetVolumeCaption()
+void MainWindow::updateCaptions()
 {
-    m_volumeCaption = m_imageString.getTitleBarText();
-    setWindowTitle(m_volumeCaption);
+    const auto &pages = *ui->graphicsView->pages();
+    if (pages.empty())
+        return;
+
+    const auto &options = m_profile.window;
+    const bool fullPath = options.statusFormat.contains(u"%Q")
+            || (options.showStatusBar && options.titleFormat.contains(u"%Q"));
+    auto describe = [&](size_t index) {
+        const auto &page = pages[index];
+        return ImageString::Page{
+            .path = page.Ic.Path,
+            .fullPath = fullPath ? m_pageManager.currentPagePath(index) : QString(),
+            .size = page.Ic.BaseSize, .scale = page.DrawScale,
+            .fileBytes = page.Ic.FileLength, .bitmapBytes = quint64(page.Ic.Image.sizeInBytes())
+        };
+    };
+    const ImageString caption{
+        .volume = m_pageManager.volumePath(),
+        .index = m_pageManager.currentPage(), .total = m_pageManager.size(),
+        .first = describe(0), .second = pages.size() == 2 ? std::optional(describe(1)) : std::nullopt
+    };
+
+    ui->pageLabel->setText(u'(' + caption.numbers() + u')');
+    const bool rtl = m_profile.view.rightToLeft;
+    setPageCaption(caption.format(options.statusFormat, rtl));
+    const auto title = options.showStatusBar ? caption.format(options.titleFormat, rtl) : m_pageCaption;
+    setWindowTitle(title + " - " + QCoreApplication::applicationName());
 }
 
 void MainWindow::onCatalogWindow_openVolume(QString path)
@@ -1057,15 +1076,9 @@ void MainWindow::onActionShowPageBar_triggered(bool showSliderBar)
 
 void MainWindow::onActionShowStatusBar_triggered(bool showStatusBar)
 {
-    if(showStatusBar) {
-        setWindowTitle(m_volumeCaption);
-        ui->statusBar->show();
-        setPageCaption(m_pageCaption);
-    } else {
-        ui->statusBar->hide();
-        setWindowTitle(m_pageCaption);
-    }
     m_profile.window.showStatusBar = showStatusBar;
+    ui->statusBar->setVisible(showStatusBar);
+    updateCaptions();
 }
 
 void MainWindow::onActionShowMenuBar_triggered(bool showMenuBar)

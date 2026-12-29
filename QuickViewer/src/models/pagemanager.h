@@ -9,16 +9,7 @@
 class BookProgressManager;
 struct ViewerProfile;
 
-class PageManagerProtocol
-{
-public:
-    virtual int size()=0;
-    virtual int currentPage()=0;
-    virtual QString volumePath()=0;
-    virtual QString currentPagePath()=0;
-};
-
-class PageManager : public QObject, public PageManagerProtocol
+class PageManager : public QObject
 {
     Q_OBJECT
 public:
@@ -39,7 +30,7 @@ public:
     void fastForwardPage();
     void fastBackwardPage();
     bool selectPage(int index, Prefetch mode = Prefetch::Normal);
-    PageNavigation navigation();
+    PageNavigation navigation() const;
     void firstPage();
     void lastPage();
     void nextOnlyOnePage();
@@ -51,37 +42,21 @@ public:
     void bookProgress();
     void sort(qvEnums::ImageSortBy sortBy);
 
-    // Get String
-    int currentPageCount() { return m_pages.size(); }
-    int currentPage() override { return m_currentPage; }
+    int currentPageCount() const { return m_pages.size(); }
+    int currentPage() const { return m_currentPage; }
     const QVector<ImageContent> &currentPageContent() const { return m_pages; }
-    QString currentPagePath() override {
-        if(!m_fileVolume || m_pages.isEmpty())
-            return "";
-        return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[0].Path));
+    QString currentPagePath(qsizetype offset = 0) const {
+        if (!m_fileVolume || offset < 0 || offset >= m_pages.size())
+            return {};
+        return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[offset].Path));
     }
     QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().Path; }
 
-    /**
-     * @brief currentPageNumAsString: for the label text on PageBar
-     * @return (10-11/2182)
-     *      or (10/2182)
-     */
-    QString currentPageNumAsString() const;
-    QString pageSignage(int page) const;
-
-    QString volumePath() override { return m_fileVolume ? m_fileVolume->volumePath() : ""; }
-    QString realVolumePath() { return m_fileVolume ? m_fileVolume->realVolumePath() : ""; }
-    bool isArchive() {
-        if(!m_fileVolume) return false;
-        return m_fileVolume->isArchive();
-    }
-    bool isFolder() {
-        if(!m_fileVolume) return false;
-        return !m_fileVolume->isArchive();
-    }
-
-    int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
+    QString volumePath() const { return m_fileVolume ? m_fileVolume->volumePath() : QString(); }
+    QString realVolumePath() const { return m_fileVolume ? m_fileVolume->realVolumePath() : QString(); }
+    bool isArchive() const { return m_fileVolume && m_fileVolume->isArchive(); }
+    bool isFolder() const { return m_fileVolume && !m_fileVolume->isArchive(); }
+    int size() const { return m_fileVolume ? m_fileVolume->size() : 0; }
 
 signals:
     void pagesCleared();
