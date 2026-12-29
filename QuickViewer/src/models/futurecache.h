@@ -62,7 +62,10 @@ private:
                             [&](const Entry &entry) { return entry.key == key; });
     }
     virtual void discard(QFuture<T> job) {
-        // Archive reads borrow the volume. Directory reads own their paths.
+        // QtConcurrent skips a cancelled job that hasn't started. A running
+        // read can finish normally. Archive jobs still borrow the volume.
+        if (!job.isFinished())
+            job.cancel();
         if (m_wait)
             job.waitForFinished();
     }
