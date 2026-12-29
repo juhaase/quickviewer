@@ -11,8 +11,11 @@ const zimg::resize::Filter &kernel(FilterMode mode);
 // integer rounding happens in the same order on every backend.
 inline bool verticalFirst(QSize src, QSize dst)
 {
-    return !dst.isEmpty() && src.width() > dst.width() && src.height() > dst.height()
-            && qint64(src.height()) * (src.width() + dst.width()) >= 2 * qint64(src.width()) * dst.height();
+    if (dst.isEmpty() || src.width() <= dst.width() || src.height() <= dst.height())
+        return false;
+    const auto x = double(dst.width()) / src.width();
+    const auto y = double(dst.height()) / src.height();
+    return 2.0 + x >= 1.0 + y * 2.0;
 }
 
 QImage parallelReduce(const QImage &image, QSize target, FilterMode mode);

@@ -200,7 +200,8 @@ QImage parallelReduce(const QImage &image, QSize target, FilterMode mode)
     try {
         if (!cache.plan || cache.plan->source != src || cache.plan->target != target || cache.plan->mode != mode)
             cache.plan = std::make_unique<Plan>(src, target, mode);
-        if (!std::has_single_bit(cache.plan->lines) || cache.plan->workspace() > 8 * 1024 * 1024)
+        if (cache.plan->vertical->get_image_attributes().width != unsigned(src.width())
+            || !std::has_single_bit(cache.plan->lines) || cache.plan->workspace() > 8 * 1024 * 1024)
             return {};
         for (unsigned n = 0; n < count; ++n)
             cache.rows[n].prepare(*cache.plan);
@@ -233,8 +234,13 @@ QImage parallelReduce(const QImage &image, QSize target, FilterMode mode)
     // Never queue a child job behind the worker waiting for it. Even a
     // saturated pool or a one-thread configuration can finish inline.
     for (unsigned n = 1; n < count; ++n) {
-        if (!pool->tryStart([&, n] { work(n); }))
-            done.count_down();
+        try {
+            if (pool->tryStart([&, n] { work(n); }))
+                continue;
+        } catch (const std::bad_alloc &) {
+            // Complete the remaining work with the threads already running.
+        }
+        done.count_down();
     }
     work(0);
     done.wait();
