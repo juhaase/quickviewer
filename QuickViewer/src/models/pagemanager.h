@@ -22,6 +22,7 @@ class PageManager : public QObject, public PageManagerProtocol
     Q_OBJECT
 public:
     PageManager(QObject* parent);
+    ~PageManager() override;
 
     // Volumes
     bool loadVolume(QString path, bool coverOnly=false);
@@ -80,7 +81,6 @@ public:
 
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
     bool canDualView() const;
-    void dispose();
     QStringList enumVolumes(QDir dir);
 
 signals:
@@ -130,10 +130,10 @@ private:
     bool m_wideImage;
     bool m_prohibit2Pages;
     QVector<ImageContent> m_pages;
-    TimeOrderdCacheFuturePtr<QString, VolumeManager> m_volumes;
+    OwnedFutureCache<VolumeManager> m_volumes;
     QStringList m_volumenames;
 
-    VolumeManager* m_fileVolume;
+    VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     ImageView * m_imaveView;
 
     using FileOpen = QFutureWatcher<VolumeManager *>;

@@ -481,6 +481,30 @@ private slots:
         }
     }
 
+    void decoderSettingsInvalidatePixels()
+    {
+        const int limit = qApp->MaxTextureSize();
+        const bool original = qApp->DontShrinkForLargeImage();
+        const auto restore = qScopeGuard([&] {
+            qApp->setMaxTextureSize(limit);
+            qApp->setDontShrinkForLargeImage(original);
+        });
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QImage source(320, 160, QImage::Format_RGB32);
+        source.fill(Qt::cyan);
+        QVERIFY(source.save(directory.filePath("page.png")));
+        qApp->setMaxTextureSize(64);
+        qApp->setDontShrinkForLargeImage(false);
+        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
+        volume.enumerate();
+        const auto reduced = volume.getIndexedImageContent(0);
+        QCOMPARE(reduced.Image.size(), QSize(64, 32));
+        QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
+        qApp->setDontShrinkForLargeImage(true);
+        QCOMPARE(volume.getIndexedImageContent(0).Image.size(), source.size());
+    }
+
     void readerFallback()
     {
         QTemporaryDir directory;
@@ -488,17 +512,17 @@ private slots:
         QImage original(24, 16, QImage::Format_RGB32);
         original.fill(Qt::cyan);
         QVERIFY(original.save(directory.filePath("renamed.jpg"), "PNG"));
-        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, directory.path()), nullptr);
-        const auto result = VolumeManager::futureLoadImageFromFileVolume(&volume, "renamed.jpg", {});
+        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
+        const auto result = volume.readImage("renamed.jpg");
         QCOMPARE(result.Image, original);
     }
 
     void truncatedJpeg()
     {
-        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, root() + "/fixtures"), nullptr);
+        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, root() + "/fixtures"), nullptr);
         QElapsedTimer clock;
         clock.start();
-        const auto result = VolumeManager::futureLoadImageFromFileVolume(&volume, "incomplete.jpg", {});
+        const auto result = volume.readImage("incomplete.jpg");
         QVERIFY(result.FileLength > 0);
         QVERIFY(result.Image.isNull());
         // The former 100 retries slept for at least 3.96 seconds.
@@ -517,7 +541,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QVERIFY(writeBytes(directory.filePath("selection.svg"), svg));
-        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, directory.path()), nullptr);
+        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
         OptionsDialog options(window);
         auto *choice = options.findChild<QComboBox *>("comboBoxHowToLoadSVG");
         QVERIFY(choice);
@@ -525,7 +549,7 @@ private slots:
             choice->setCurrentText(method);
             options.reflectResults();
             QCOMPARE(qApp->HowToLoadSVG(), method);
-            const auto image = VolumeManager::futureLoadImageFromFileVolume(&volume, "selection.svg", {}).Image;
+            const auto image = volume.readImage("selection.svg").Image;
             QVERIFY(!image.isNull());
             QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));
             if (method == "qtsvg") {
@@ -2515,7 +2539,7 @@ private slots:
         QPointer<IFileLoader> owned;
         {
             VolumeManagerBuilder builder(src, nullptr);
-            std::unique_ptr<VolumeManager> volume(builder.build(true));
+            auto volume = builder.build(true);
             QVERIFY(volume);
             owned = volume->FileLoader();
             QVERIFY(owned);
@@ -2530,7 +2554,9 @@ private slots:
         QVERIFY(pages);
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
         QThreadPool pool;
-        auto future = QtConcurrent::run(&pool, &VolumeManagerBuilder::buildAsync, src, pages, true);
+        auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src, pages)] {
+            return builder.buildAsync(true);
+        });
         QTRY_VERIFY(future.isFinished());
         std::unique_ptr<VolumeManager> volume(future.result());
         QVERIFY(volume);
@@ -2539,9 +2565,29 @@ private slots:
         QCOMPARE(volume->getIndexedImageContent(0).Image.pixelColor(0, 0), pageColor(1));
     }
 
+    void imageCacheOrder()
+    {
+        FutureCache<int> cache(2, false);
+        cache.insert("A", QtFuture::makeReadyValueFuture(1));
+        cache.insert("B", QtFuture::makeReadyValueFuture(2));
+        QVERIFY(!cache.retain("absent"));
+        QVERIFY(!cache.value("absent").isValid());
+        QVERIFY(!cache.contains("absent"));
+        QCOMPARE(cache.keys(), QStringList({"B", "A"}));
+        cache.retain("A");
+        cache.insert("C", QtFuture::makeReadyValueFuture(3));
+        QCOMPARE(cache.keys(), QStringList({"C", "A"}));
+        QCOMPARE(cache.value("A").result(), 1);
+        QCOMPARE(cache.keys(), QStringList({"C", "A"}));
+        cache.remove("C");
+        cache.insert("A", QtFuture::makeReadyValueFuture(4));
+        QCOMPARE(cache.keys(), QStringList({"A"}));
+        QCOMPARE(cache.value("A").result(), 4);
+    }
+
     void cacheReplacement()
     {
-        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        OwnedFutureCache<QObject> cache(1);
         QPointer<QObject> old = new QObject(this);
         QPointer<QObject> current = new QObject(this);
         cache.insert("book", QtFuture::makeReadyValueFuture(old.data()));
@@ -2554,7 +2600,7 @@ private slots:
 
     void cacheEviction()
     {
-        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        OwnedFutureCache<QObject> cache(1);
         QPromise<QObject *> pending;
         pending.start();
         QPointer<QObject> first = new QObject;
@@ -2660,7 +2706,7 @@ private slots:
             {
                 const auto path = dir.filePath(i % 2 ? "pages.7z" : "pages.cbz");
                 VolumeManagerBuilder builder(path);
-                std::unique_ptr<VolumeManager> volume(builder.build(true));
+                auto volume = builder.build(true);
                 QVERIFY(volume);
                 const int index = i % 12;
                 QCOMPARE(volume->getIndexedImageContent(index).Image.pixelColor(0, 0), pageColor(index + 1));
@@ -2940,8 +2986,8 @@ private slots:
         qApp->setScrollWithCursorWhenZooming(false);
         qApp->setEffect(qvEnums::Bilinear);
         QVERIFY(manager->loadVolumeWithFile(file, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.BaseSize == original);
-        auto &page = view->pages()->first();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.BaseSize == original);
+        auto &page = view->pages()->front();
         const auto &decoded = page.Ic.Image;
         QCOMPARE(page.Ic.ImportSize, decoded.size());
         QVERIFY(!decoded.isNull());
@@ -3037,7 +3083,7 @@ private slots:
         window->resize(720, 880);
         qApp->setEffect(qvEnums::BilinearAndCpuSpline36);
         view->readyForPaint();
-        auto &page = view->pages()->first();
+        auto &page = view->pages()->front();
         QTRY_VERIFY(!page.Ic.ResizedImage.isNull());
         QCOMPARE(page.Ic.ResizeMode, qvEnums::BilinearAndCpuSpline36);
         const auto expected = QZimg::scaled(source, page.Ic.ResizedImage.size(),
@@ -3098,8 +3144,8 @@ private slots:
         QVERIFY(source.save(name));
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager && manager->loadVolumeWithFile(name, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == check + ".png");
-        auto &page = view->pages()->first();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == check + ".png");
+        auto &page = view->pages()->front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
         QVERIFY(status);
         QVERIFY(qApp->Fitting());
@@ -3290,10 +3336,31 @@ private slots:
         QVERIFY(folder.mkpath("."));
         const QString file = "camera." + suffix;
         QVERIFY(writeBytes(folder.filePath(file), taggedJpeg(6)));
-        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, folder.path()), nullptr);
+        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, folder.path()), nullptr);
         QvImageMetadata metadata(&volume, file);
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
+    }
+
+    void spreadPageLifetime()
+    {
+        PageManager pages(nullptr);
+        ImageView display;
+        display.setPageManager(&pages);
+        QImage source(12, 16, QImage::Format_RGB32);
+        source.fill(Qt::cyan);
+        display.on_addImage_triggered(ImageContent(source, "second", source.size(), {}, 0), true);
+        QPointer<PageContent> saved = &(*display.pages())[0];
+        QSignalSpy destroyed(saved, &QObject::destroyed);
+        display.on_addImage_triggered(ImageContent(source, "first", source.size(), {}, 0), false);
+        QCOMPARE(display.pages()->size(), 2);
+        QCOMPARE(destroyed.count(), 0);
+        QCOMPARE(saved.data(), &(*display.pages())[1]);
+        QCOMPARE(display.scene()->items().size(), 2);
+        display.on_clearImages_triggered();
+        QCOMPARE(destroyed.count(), 1);
+        QVERIFY(!saved);
+        QVERIFY(display.scene()->items().isEmpty());
     }
 
     void finiteAnimation()
@@ -3315,8 +3382,8 @@ private slots:
         QCOMPARE(reader.imageCount(), 2);
         QCOMPARE(reader.loopCount(), 0);
         window->loadVolume(file);
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == "play-once.gif");
-        QPointer<QMovie> movie = view->pages()->first().Ic.Movie.data();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == "play-once.gif");
+        QPointer<QMovie> movie = view->pages()->front().Ic.Movie.data();
         QVERIFY(movie);
         QCOMPARE(movie->currentFrameNumber(), 0);
         QCOMPARE(center(), QColor(Qt::red));

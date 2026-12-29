@@ -149,37 +149,20 @@ bool ImageView::on_addImage_triggered(ImageContent ic, bool pageNext)
     if(m_pageManager == nullptr) return false;
     m_ptLeftTop.reset();
     QGraphicsScene *s = scene();
-    QSize size = ic.Image.size();
-    PageContent pgi(this, s, ic);
-    if(m_pageBacking && pgi.Separation == PageContent::FirstSeparated)
-        pgi.Separation = PageContent::SecondSeparated;
-
-    if(pageNext) {
-        m_pages.push_back(pgi);
-        connect(&(m_pages.last()), SIGNAL(resizeFinished()), this, SLOT(readyForPaint()));
-    } else {
-        m_pages.push_front(pgi);
-        connect(&(m_pages.first()), SIGNAL(resizeFinished()), this, SLOT(readyForPaint()));
-    }
-
+    auto &page = pageNext ? m_pages.emplace_back(this, s, std::move(ic))
+                          : m_pages.emplace_front(this, s, std::move(ic));
+    if (m_pageBacking && page.Separation == PageContent::FirstSeparated)
+        page.Separation = PageContent::SecondSeparated;
+    connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
-
-    return size.width() > size.height();
+    return page.Ic.Image.width() > page.Ic.Image.height();
 }
 
 void ImageView::on_clearImages_triggered()
 {
-    if(m_pageManager == nullptr) return;
-//    QGraphicsScene *s = scene();
-    for(int i = 0; i < m_pages.length(); i++) {
-        m_pages[i].dispose();
-    }
-
-    m_pages.resize(0);
-    // horizontalScrollBar()->setValue(0);
-    // verticalScrollBar()->setValue(0);
+    m_pages.clear();
 }
-//static int paintCnt=0;
+
 void ImageView::readyForPaint() {
 //    qDebug() << "readyForPaint " << paintCnt++;
     if(qApp->Effect() > qvEnums::UsingFixedShader)
@@ -273,8 +256,8 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
     }
 
     bool zoomChanged = false;
-    if (outer && !m_pages.isEmpty()) {
-        const qreal scale = m_pages.constFirst().DrawScale;
+    if (outer && !m_pages.empty()) {
+        const qreal scale = m_pages.front().DrawScale;
         zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
         if (zoomChanged && !qApp->Fitting() && !qApp->ScrollWithCursorWhenZooming()
                 && !m_loupeEnable && !afterLoupe && !oldPage.isEmpty()) {
@@ -364,7 +347,7 @@ void ImageView::resizeEvent(QResizeEvent *event)
     static int resizeCount = 0;
     // A scrollbar can resize the viewport while zooming. Keep the current
     // scene bounds until the next layout so the scroll position survives.
-    if (scene() && m_pages.isEmpty() && !m_isFullScreen) {
+    if (scene() && m_pages.empty() && !m_isFullScreen) {
         scene()->setSceneRect(QRect(QPoint(), event->size()));
     }
     QGraphicsView::resizeEvent(event);
@@ -385,7 +368,7 @@ void ImageView::resizeEvent(QResizeEvent *event)
 
 void ImageView::on_nextPage_triggered()
 {
-    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
+    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
         m_pages[0].Separation = PageContent::SecondSeparated;
         readyForPaint();
         return;
@@ -398,7 +381,7 @@ void ImageView::on_nextPage_triggered()
 
 void ImageView::on_prevPage_triggered()
 {
-    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
+    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
         m_pages[0].Separation = PageContent::FirstSeparated;
         readyForPaint();
         return;
@@ -413,7 +396,7 @@ void ImageView::on_prevPage_triggered()
 
 void ImageView::onActionNextPageOrVolume_triggered()
 {
-    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
+    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
         m_pages[0].Separation = PageContent::SecondSeparated;
         readyForPaint();
         return;
@@ -429,7 +412,7 @@ void ImageView::onActionNextPageOrVolume_triggered()
 
 void ImageView::onActionPrevPageOrVolume_triggered()
 {
-    if(!m_pages.isEmpty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
+    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
         m_pages[0].Separation = PageContent::FirstSeparated;
         readyForPaint();
         return;
@@ -489,9 +472,9 @@ void ImageView::on_prevOnlyOnePage_triggered()
 
 void ImageView::on_rotatePage_triggered()
 {
-    if (m_pages.isEmpty())
+    if (m_pages.empty())
         return;
-    m_pageRotations[m_pages.first().Ic.Path] += 90;
+    m_pageRotations[m_pages.front().Ic.Path] += 90;
     readyForPaint();
 }
 

@@ -95,3 +95,39 @@ filters, shortcuts and PNGs. The codec permutations passed in
 `p3min/runs/20261229T1010061526574Z`, `p3jxl/runs/20261229T1012419405592Z`
 and `p3heif/runs/20261229T1014383258799Z`. Check the final package for
 missing plugins separately. Next, clarify ownership and cache invalidation.
+
+## Ownership and invalidation
+
+`44cc56b` characterized the order of image reads. `47da2a0` put keys and
+futures in the same [cache entry](../QuickViewer/src/models/futurecache.h).
+A miss creates nothing. Selecting or prefetching promotes an entry.
+The options dialog's cache sizes take effect when the owner is created.
+Directory tasks own their inputs. Evicting an archive read joins it before
+the reader is freed. The page cache releases finished volumes on its own
+thread and watches evicted work until completion or shutdown.
+
+`b497a91` scoped the loader and volume during construction. A reader follows
+its volume as a QObject child. The page manager publishes only its latest
+file open and joins undelivered jobs at destruction. Each catalog writer
+opens its own named SQLite connection on its thread, drains cover jobs
+before returning, releases its database handle and removes the connection.
+The GUI manager joins the writer before releasing its own connection.
+Starting an index or committing a removal invalidates the volume list.
+A snapshot read while indexing stays dirty. The existing cancellation,
+rollback, concurrent read and connection count checks cover this boundary.
+
+The file list reconciles names, size, modification time and watcher events.
+Sorting or changing random order restarts prefetch. A change to the texture
+limit, shrink policy, JPEG DCT mode or SVG reader invalidates decoded pixels
+at the next read. Viewport, effect and source changes invalidate fitted
+pixels. A pending resize can publish only for the same source, target and
+effect. `5ae57e2` gave each displayed page its own retouch state and stable
+address, with graphics items released when the page leaves the spread.
+
+Two regression tests failed on the old behavior and passed after the fixes.
+The reduced 64 × 32 raster survived switching to full resolution
+(`p3rel/runs/20261229T1024515789514Z`, fixed in `20261229T1026073764570Z`).
+Prepending a page destroyed its neighbor (`20261229T1028360759359Z`,
+fixed in `20261229T1030079793374Z`). The latter passed 127 viewer checks
+and matched 1.5.0 on the visual and shortcut comparisons. Next, exercise
+saved profiles and separate view actions from their underlying rules.

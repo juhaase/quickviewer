@@ -272,7 +272,6 @@ MainWindow::~MainWindow()
         qApp->setLastViewPath(path);
     }
     delete ui;
-    m_pageManager.dispose();
     qApp->saveSettings();
 }
 

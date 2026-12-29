@@ -3,33 +3,22 @@
 
 #include <QtGui>
 
-class QvMovie : public QObject
+// Cached copies share encoded data. Only the displayed copy loads a QMovie
+// on the GUI thread, shared by its model page and graphics page.
+class QvMovie
 {
-    Q_OBJECT
 public:
-    QvMovie(QByteArray bytes, QString format, QObject* parent=nullptr);
-    QvMovie(QObject* parent=nullptr);
-    QvMovie(const QvMovie& rhs)
-        : QObject(nullptr)
-        , m_movie(rhs.m_movie)
-        , m_bytes(rhs.m_bytes)
-        , m_format(rhs.m_format)
-    {}
-    inline QvMovie& operator=(const QvMovie &rhs)
-    {
-        m_movie = rhs.m_movie;
-        m_bytes = rhs.m_bytes;
-        m_format = rhs.m_format;
-        return *this;
-    }
+    QvMovie() = default;
+    QvMovie(QByteArray bytes, QByteArray format)
+        : m_bytes(std::move(bytes)), m_format(std::move(format)) {}
     void load();
 
-    QMovie* data() { return m_movie.data(); }
-    bool isNull() { return m_bytes.isNull(); }
+    QMovie* data() const { return m_movie.data(); }
+    bool isNull() const { return m_bytes.isNull(); }
 private:
     QSharedPointer<QMovie> m_movie;
     QByteArray m_bytes;
-    QString m_format;
+    QByteArray m_format;
 };
 
 #endif // MOVIE_H

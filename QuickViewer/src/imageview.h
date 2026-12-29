@@ -59,7 +59,7 @@ public:
     void scrollOnLoupeMode();
     void scrollOnZoomMode();
     bool isScrollMode() { return m_scrollMode; }
-    QVector<PageContent>* pages() override {return &m_pages; }
+    DisplayPages *pages() override { return &m_pages; }
     void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
     void setCursor(const QCursor& cursor);
@@ -142,10 +142,9 @@ private:
     qreal getZoomScale();
 
     RendererType m_renderer;
-    QVector<PageContent> m_pages;
+    DisplayPages m_pages;
 
     SavedPoint m_ptLeftTop;
-    QGraphicsScene* m_scene;
     Qt::AnchorPoint m_hoverState;
     /**
      * @brief for manual ZoomIn or ZoomOut
