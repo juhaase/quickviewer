@@ -6,7 +6,8 @@ on 2026-12-28 UTC against Windows x64, starting at QuickViewer 1.4.1
 Two open pull requests were excluded. No changes were made upstream.
 
 Each row links to the original report. **Fixed** identifies a verified repair
-in this fork. **Check** identifies a Windows reproduction still to run.
+in this fork. **Platform** includes registration checks that require a disposable
+Windows system. The snapshot has a disposition for every issue.
 See the [verification procedure](verification.md) for running the
 [viewer](../qvtest/tst_viewer.cpp) and [loader](../qvtest/tst_fileloadertest.cpp)
 checks in isolated profiles. Generated images stand in for private photos.
@@ -64,13 +65,13 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#148](https://github.com/kanryu/quickviewer/issues/148) | Design | When the image is scrollable and pointer following is off, arrow keys scroll it. Configurable scrolling bindings would change that policy. |
 | [#151](https://github.com/kanryu/quickviewer/issues/151) | Not reproduced | `archiveNavigation:zip` traversed twelve pages in spreads and singles, including a six-second pause before reversing. The old idle-close timer is disabled in this fork. |
 | [#152](https://github.com/kanryu/quickviewer/issues/152) | Not reproduced | `cachedSortOrder`, `archiveNavigation` and `catalogNavigation` open a multi-page folder, CBZ and 7z books, including one from a filtered catalog. Descending order paints the last page first and advances correctly. |
-| [#153](https://github.com/kanryu/quickviewer/issues/153) | Check | Verify an installer can be built from an empty output directory without manually copying the executable. |
-| [#154](https://github.com/kanryu/quickviewer/issues/154) | Check | Compare source-built and packaged codec availability. The reported Qt 5 build lacked external RAW plugins. |
+| [#153](https://github.com/kanryu/quickviewer/issues/153) | Fixed | Reproduced the missing executable at `windeployqt` during a shadow-build `nmake install`. The full MSVC x64 Release target now calls the same [packager](../scripts/package-windows.ps1) as the command line. The [install regression](verification.md#packaged-runtime) produced a working installer without a manual copy. |
+| [#154](https://github.com/kanryu/quickviewer/issues/154) | Not reproduced | `fileDialogFormats` and the viewer’s `imageFilters` inventory match across the Windows source build and the packaged viewer. The reporter traced their Qt 5 slowdown to the external RAW plugin. This fork ships that plugin in neither build. A RAW speed comparison would require it. |
 | [#155](https://github.com/kanryu/quickviewer/issues/155) | Fixed | The folder pane now refreshes after a deletion, preserving a surviving selection without reopening it. `folderPaneChanges` checks removal, insertion and random slideshow navigation. `deleteLastPage` and `removedBeforeNotification` check UI and external deletions. |
 | [#156](https://github.com/kanryu/quickviewer/issues/156) | Request | Add a BPG decoder. |
 | [#157](https://github.com/kanryu/quickviewer/issues/157) | Platform | Distribute macOS binaries. |
 | [#160](https://github.com/kanryu/quickviewer/issues/160) | Not reproduced | `relaunch` restarts with a restored window and checks both menu state and wheel navigation for descending time and size orders against files with a different name order. |
-| [#161](https://github.com/kanryu/quickviewer/issues/161) | Check | Verify Start menu and uninstall registration for the Windows installer. |
+| [#161](https://github.com/kanryu/quickviewer/issues/161) | Platform | The original portable ZIP creates no Windows registration. Checked the current [installer](../QuickViewer/Install.nsi) for the scope-specific Start menu shortcut, uninstall key and removal, and launched the extracted viewer. Confirm both registrations on a fresh Windows system before release. The isolated file-install test does not write those keys. |
 | [#162](https://github.com/kanryu/quickviewer/issues/162) | Request | Always hide scroll bars outside full screen. |
 | [#164](https://github.com/kanryu/quickviewer/issues/164) | Request | Overlay subtitles for comic books. |
 | [#169](https://github.com/kanryu/quickviewer/issues/169) | Request | Add random sorting outside slideshows and command-line selection. |

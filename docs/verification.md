@@ -51,6 +51,13 @@ does not guarantee Japanese text displays correctly on a non-Japanese host.
 
 ## Packaged runtime
 
+For the [#153 regression](https://github.com/kanryu/quickviewer/issues/153),
+finish a clean full MSVC x64 Release build, then run `nmake install` from
+its shadow build directory. Use an empty output location without a
+pre-existing portable tree. Expect a new `package-*/QuickViewer` stage
+and an installer under `dist` with no manual file copies. Continue with
+the stage and installer checks below.
+
 After [packaging](../HowToBuild.md#windows-x64-installer), give the runner
 the exact staged directory containing `QuickViewer.exe`. For example, when
 there is a single staging directory in the release build, run

@@ -306,8 +306,13 @@ DBDIR += database/
 }
 
 
-# win32 depoying, please add 'jom install' into build setting on qt-creator
-win32 : !CONFIG(debug, debug|release) {
+# Use a single fresh stage for the complete Windows x64 release. In a
+# shadow build the older relative deploy path can differ from the copy path.
+win32-msvc*:equals(QT_ARCH, x86_64):!CONFIG(debug, debug|release):!qv_without_jxl:!qv_without_heif {
+    install_nsis.CONFIG += no_path
+    install_nsis.commands = pwsh.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
+    INSTALLS += install_nsis
+} else:win32:!CONFIG(debug, debug|release) {
     mingw {
         MY_DEFAULT_INSTALL = ../../QuickViewer-$${VERSION}-mingw-$${TARGET_ARCH}
 
@@ -333,7 +338,6 @@ win32 : !CONFIG(debug, debug|release) {
         install_archive_licenses.path = $$MY_DEFAULT_INSTALL/licenses/archive
         install_archive_licenses.files = $$ARCHIVE_LICENSES
         INSTALLS += install_archive_licenses
-        install_nsis.depends += install_install_archive_licenses
 
         install_qrawspeed.path = $${MY_DEFAULT_INSTALL}/imageformats
         install_qrawspeed.files = \
@@ -354,7 +358,6 @@ win32 : !CONFIG(debug, debug|release) {
             install_jxl_licenses.path = $$MY_DEFAULT_INSTALL/licenses/libjxl
             install_jxl_licenses.files = $$JXL_LICENSES
             INSTALLS += install_qjxl install_jxl_licenses
-            install_nsis.depends += install_install_qjxl install_install_jxl_licenses
         }
 
         !qv_without_heif {
@@ -366,7 +369,6 @@ win32 : !CONFIG(debug, debug|release) {
             install_heif_licenses.path = $$MY_DEFAULT_INSTALL/licenses/libheif
             install_heif_licenses.files = $$HEIF_LICENSES
             INSTALLS += install_qheif install_heif_licenses
-            install_nsis.depends += install_install_qheif install_install_heif_licenses
         }
 
         !isEmpty(msvcRuntime.files) {
@@ -429,14 +431,6 @@ win32 : !CONFIG(debug, debug|release) {
         $$DBBIN \
 
     INSTALLS += install_db
-
-    # The x64 installer packages the viewer, association helper and both codec plugins.
-    win32-msvc*:equals(QT_ARCH, x86_64):!qv_without_jxl:!qv_without_heif {
-        install_nsis.path = $$MY_DEFAULT_INSTALL/..
-        install_nsis.commands = pwsh.exe -NoProfile -File $$shell_quote($$shell_path($$PWD/../scripts/package-windows.ps1)) -BuildDir $$shell_quote($$shell_path($$OUT_PWD/..))
-        install_nsis.depends += install_install_target install_install_db install_install_deploy_files
-        INSTALLS += install_nsis
-    }
 
     !contains(DEFINES, QV_WITHOUT_OPENGL) {
         INSTALLS += install_shaders
