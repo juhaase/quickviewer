@@ -29,3 +29,15 @@ MSVC 19.53.37101 for 172 compilation steps and C++17 for 11 vendor steps.
 The Release rerun at `20261229T1135227059189Z` passed 209 functional
 checks. The three PNG captures, shortcuts, filters, resizing and adjustment
 results matched Phase 3. Next, remove GUI references from volume work.
+
+## Viewport and workers
+
+`0e889b9` checked the initial view size and a real resize before the move
+(`brel/runs/20261229T1138473015356Z`). In `91857ff`, ImageView publishes
+the viewport size when attached and after each resize. PageManager passes
+that size by value. VolumeManager has no view or page-manager pointer.
+The builder remembers the requesting thread for delivery. Only the owner
+changes selection after a sort or shuffle. Resize reentry belongs to the
+individual view. The same checks, reader thread-affinity tests and pixel
+and shortcut comparisons passed in `brel/runs/20261229T1140539698620Z`.
+Next, make file and archive selection consistent across entry points.

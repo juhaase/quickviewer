@@ -2,7 +2,6 @@
 #include "fileloadersubdirectory.h"
 #include "fileloaderarchive.h"
 #include "imageformats.h"
-#include "pagemanager.h"
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::create(const QString &path, bool thumbnail) const
 {
@@ -19,7 +18,7 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::create(const QString &path,
     } else {
         return {};
     }
-    return std::make_unique<VolumeManager>(nullptr, std::move(loader), m_pages, m_options);
+    return std::make_unique<VolumeManager>(std::move(loader), m_options);
 }
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::build(bool onlyCover) const
@@ -37,7 +36,7 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::build(bool onlyCover) const
         volume->setOpenedWithSpecifiedImageFile(true);
     if (onlyCover) {
         volume->setCacheMode(VolumeManager::CoverOnly);
-        volume->on_ready();
+        volume->on_ready({});
     }
     return volume;
 }
@@ -45,8 +44,8 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::build(bool onlyCover) const
 VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
 {
     auto volume = build(onlyCover);
-    if (volume && m_pages)
-        volume->moveToThread(m_pages->thread());
+    if (volume)
+        volume->moveToThread(m_owner);
     return volume.release();
 }
 
@@ -61,8 +60,7 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport) const
         return nullptr;
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(volume->pageCount());
-    if (m_pages)
-        volume->moveToThread(m_pages->thread());
+    volume->moveToThread(m_owner);
     return volume.release();
 }
 

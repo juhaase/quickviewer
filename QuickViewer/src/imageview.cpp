@@ -43,7 +43,7 @@ ImageView::ImageView(QWidget *parent)
 void ImageView::setPageManager(PageManager *manager)
 {
     m_pageManager = manager;
-    m_pageManager->setImageView(this);
+    manager->setViewportSize(viewport()->size());
     connect(manager, SIGNAL(pagesNolongerNeeded()), this, SLOT(on_clearImages_triggered()));
     connect(manager, SIGNAL(readyForPaint()), this, SLOT(readyForPaint()));
     connect(manager, SIGNAL(volumeChanged(QString)), this, SLOT(on_volumeChanged_triggered(QString)));
@@ -283,25 +283,26 @@ void ImageView::setCursor(const QCursor &cursor)
 
 void ImageView::resizeEvent(QResizeEvent *event)
 {
-    static int resizeCount = 0;
     // A scrollbar can resize the viewport while zooming. Keep the current
     // scene bounds until the next layout so the scroll position survives.
     if (scene() && m_pages.empty() && !m_isFullScreen) {
         scene()->setSceneRect(QRect(QPoint(), event->size()));
     }
     QGraphicsView::resizeEvent(event);
-    if (resizeCount == 0) {
-        resizeCount++;
-        qreal newRatio = screen()->devicePixelRatio();
-        if (m_lastScreenPixelRatio != newRatio) {
-            m_lastScreenPixelRatio = newRatio;
-            resetViewportFactors();
-        }
-        if(!m_skipResizeEvent) {
-            readyForPaint();
-            m_pageManager->pageChanged();
-        }
-        resizeCount--;
+    if (!m_pageManager)
+        return;
+    m_pageManager->setViewportSize(viewport()->size());
+    if (m_resizing)
+        return;
+    const QScopedValueRollback guard(m_resizing, true);
+    const auto ratio = screen()->devicePixelRatio();
+    if (m_lastScreenPixelRatio != ratio) {
+        m_lastScreenPixelRatio = ratio;
+        resetViewportFactors();
+    }
+    if (!m_skipResizeEvent) {
+        readyForPaint();
+        m_pageManager->pageChanged();
     }
 }
 

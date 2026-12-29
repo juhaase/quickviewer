@@ -9,7 +9,6 @@
 #endif
 #include "qvapplication.h"
 #include "qzimg.h"
-#include "pagemanager.h"
 #include "fileloader.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
@@ -23,13 +22,10 @@ VolumeOptions VolumeOptions::current()
             qApp->UseFastDCTForJPEG(), qApp->HowToLoadSVG()};
 }
 
-VolumeManager::VolumeManager(QObject *parent, std::unique_ptr<IFileLoader> loader, PageManager *pages,
-                             VolumeOptions options)
-    : QObject(parent)
-    , m_options(std::move(options))
+VolumeManager::VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions options)
+    : m_options(std::move(options))
     , m_imageCache(m_options.imageLimit, loader->isArchive())
     , m_loader(loader.get())
-    , m_pageManager(pages)
 {
     m_loader->setParent(this);
     loader.release(); // The volume and its reader move to the GUI thread together.
@@ -58,7 +54,7 @@ void VolumeManager::enumerate()
 {
     m_filelist = m_loader->contents();
     m_enumerated = true;
-    sortForReady(m_options.order);
+    sort(m_options.order);
 }
 
 static void sortImages(QStringList &files, const QHash<QString, FileLoaderDirectory::Version> &versions,
@@ -114,12 +110,6 @@ bool VolumeManager::updateFolder(Listing listing, const QSet<QString> &dirty)
 
 void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
 {
-    sortForReady(sortBy);
-    on_ready();
-}
-
-void VolumeManager::sortForReady(qvEnums::ImageSortBy sortBy)
-{
     m_sortOrder = sortBy;
     if (auto *folder = directory()) {
         sortImages(m_filelist, folder->listing().versions, sortBy);
@@ -154,7 +144,6 @@ bool VolumeManager::setRandomOrder(bool random)
     }
     m_cnt = 0;
     m_imageCache.clear();
-    on_ready();
     return true;
 }
 
@@ -211,8 +200,6 @@ void VolumeManager::on_ready(QSize viewport)
     const auto effect = m_options.effect;
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
-    else if (!viewport.isValid() && m_pageManager && QThread::currentThread() == qApp->thread())
-        viewport = m_pageManager->viewportSize();
 
     for (int step : prefetchOffsets(m_cacheMode, m_imageCache.capacity())) {
         const auto name = getIndexedFileName(m_cnt + step);
@@ -266,27 +253,27 @@ const ImageContent VolumeManager::getIndexedImageContent(int idx)
     return m_imageCache.value(name).result();
 }
 
-bool VolumeManager::nextPage()
+bool VolumeManager::nextPage(QSize viewport)
 {
 //    qDebug() << "nextPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
     if(m_cnt >= m_filelist.size() - 1)
         return false;
     m_cnt++;
-    on_ready();
+    on_ready(viewport);
     return true;
 }
 
-bool VolumeManager::prevPage()
+bool VolumeManager::prevPage(QSize viewport)
 {
 //    qDebug() << "prevPage: " << m_cnt << m_filelist.size() <<  "prevCache.size()" << m_prevCache.size() << "nextCache.size()" << m_nextCache.size();
     if(m_cnt <= 0 || m_filelist.isEmpty())
         return false;
     m_cnt--;
-    on_ready();
+    on_ready(viewport);
     return true;
 }
 
-bool VolumeManager::findPageByIndex(int idx)
+bool VolumeManager::findPageByIndex(int idx, QSize viewport)
 {
     if(idx < 0 || idx >= m_filelist.size())
         return false;
@@ -294,7 +281,7 @@ bool VolumeManager::findPageByIndex(int idx)
         return true;
     m_cnt = idx;
 //    bool result = findImageByIndex(idx);
-    on_ready();
+    on_ready(viewport);
     return true;
 }
 

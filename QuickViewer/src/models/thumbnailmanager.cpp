@@ -120,7 +120,7 @@ VolumeScan scanVolume(const QString &path, int id, const VolumeOptions &options)
 {
     VolumeScan volume{path, id, {}, {}};
     if (QFileInfo(path).isFile()) {
-        const auto cover = VolumeManagerBuilder(path, nullptr, options).thumbnail();
+        const auto cover = VolumeManagerBuilder(path, options).thumbnail();
         volume.frontPage = makeCover(cover.Path, path, cover.Image, 85);
         return volume;
     }

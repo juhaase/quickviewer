@@ -496,7 +496,7 @@ private slots:
         QVERIFY(source.save(directory.filePath("page.png")));
         qApp->setMaxTextureSize(64);
         qApp->setDontShrinkForLargeImage(false);
-        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
         volume.enumerate();
         const auto reduced = volume.getIndexedImageContent(0);
         QCOMPARE(reduced.Image.size(), QSize(64, 32));
@@ -512,14 +512,14 @@ private slots:
         QImage original(24, 16, QImage::Format_RGB32);
         original.fill(Qt::cyan);
         QVERIFY(original.save(directory.filePath("renamed.jpg"), "PNG"));
-        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
         const auto result = volume.readImage("renamed.jpg");
         QCOMPARE(result.Image, original);
     }
 
     void truncatedJpeg()
     {
-        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, root() + "/fixtures"), nullptr);
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, root() + "/fixtures"));
         QElapsedTimer clock;
         clock.start();
         const auto result = volume.readImage("incomplete.jpg");
@@ -541,7 +541,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QVERIFY(writeBytes(directory.filePath("selection.svg"), svg));
-        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), nullptr);
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
         OptionsDialog options(window);
         auto *choice = options.findChild<QComboBox *>("comboBoxHowToLoadSVG");
         QVERIFY(choice);
@@ -2591,7 +2591,7 @@ private slots:
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
         QPointer<IFileLoader> owned;
         {
-            VolumeManagerBuilder builder(src, nullptr);
+            VolumeManagerBuilder builder(src);
             auto volume = builder.build(true);
             QVERIFY(volume);
             owned = volume->FileLoader();
@@ -2607,7 +2607,7 @@ private slots:
         QVERIFY(pages);
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
         QThreadPool pool;
-        auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src, pages)] {
+        auto future = QtConcurrent::run(&pool, [builder = VolumeManagerBuilder(src)] {
             return builder.buildAsync(true);
         });
         QTRY_VERIFY(future.isFinished());
@@ -3122,6 +3122,19 @@ private slots:
     }
 
 
+    void viewportDimensions()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto initial = window->size();
+        const auto restore = qScopeGuard([&] { window->resize(initial); });
+        const auto before = view->viewport()->size();
+        QCOMPARE(pages->viewportSize(), before);
+        window->resize(initial + QSize(31, 47));
+        QTRY_VERIFY(view->viewport()->size() != before);
+        QCOMPARE(pages->viewportSize(), view->viewport()->size());
+    }
+
     void pagePlacement()
     {
         QCOMPARE(PageLayout::zoomStep(1.0, true), 1.5);
@@ -3441,7 +3454,7 @@ private slots:
         QVERIFY(folder.mkpath("."));
         const QString file = "camera." + suffix;
         QVERIFY(writeBytes(folder.filePath(file), taggedJpeg(6)));
-        VolumeManager volume(nullptr, std::make_unique<FileLoaderDirectory>(nullptr, folder.path()), nullptr);
+        VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, folder.path()));
         QvImageMetadata metadata(&volume, file);
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
