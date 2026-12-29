@@ -190,6 +190,54 @@ local modifications and integration separately from application-owned code.
 - [x] Use compiler diagnostics, supported memory diagnostics and repeated
   open/navigate/close cycles to check lifetimes. Exercise slow I/O and shutdown
   during indexing. Keep diagnostic timings separate from release benchmarks.
+
+### Resolve archive licensing before distribution
+
+**Release blocker identified on 2026-12-28.** The 1.4.1 Windows build
+[statically builds UnRAR](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar.pro) and
+[links it into QuickViewer](https://github.com/juhaase/quickviewer/blob/v1.4.1/QuickViewer/QuickViewer.pro). This also
+occurred at `b69cb43`. The [UnRAR terms](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar/license.txt) restrict
+developing a compatible archiver and recreating the RAR compression algorithm.
+The project treated this restriction as a compatibility risk under
+[GPLv3](../LICENSE) §§5 and 10. The [packaged 7z.dll](https://github.com/juhaase/quickviewer/blob/v1.4.1/scripts/package-windows.ps1)
+also contained [restricted RAR code](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/windll/License.txt).
+Adding notices would have left both code paths in place.
+
+**Archive replacement and withdrawal completed on 2026-12-29.** QuickViewer
+retains GPLv3. The [1.5.0 release record](../docs/archive-release-review.md)
+documents the affected downloads, replacement build, hashes and withdrawals.
+
+- [x] Inventory the published Windows installers and preserve their release
+  metadata, hashes and source revisions.
+- [x] Replace both readers with libarchive 3.8.12 and a shared unarr 1.2.1
+  fallback for single-volume solid RAR4. Pin sources and checksums, review
+  codec licenses and compare against the previous reader. The [reader audit](../docs/archive-reader.md)
+  records coverage and limitations, including unverified split solid RAR4.
+- [x] Remove static UnRAR and the restricted 7-Zip runtime from the viewer
+  and package. Check link inputs, runtime loads and package contents.
+  Keep the independent 7-Zip utility for build tasks only.
+- [x] Update [dependency and asset notices](../docs/distribution.md#materials-checked),
+  including Qt FlowLayout. Rebuild from the source export with pinned
+  submodules, dependency sources, patches and build and installation scripts.
+- [x] Publish [1.5.0](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0)
+  with matching source and checksums. Verify the public downloads and
+  upgrade the local 1.4.1 installation without changing the user profile.
+- [x] Return 1.3.0, 1.4.0 and 1.4.1 to draft with owner authorization.
+  Verify that the old downloads are unavailable and the source tags still
+  resolve. Point historical changelog links to those tags.
+
+**Remaining licensing work**
+
+- [ ] Keep affected binaries unpublished and honor earlier source offers.
+  Check historical SDKs, nested dependencies and build inputs for each
+  affected revision. Have a qualified reviewer assess earlier distribution,
+  any exceptions and GPLv3 §8 obligations. See the [owner follow-up](../docs/archive-release-review.md#release-owner-follow-up).
+- [ ] Confirm permissions for [older artwork](../docs/distribution.md#owner-checks-before-offering-a-download)
+  missing individual notices or replace unresolved assets. Contributor
+  history identifies who added a file but does not establish permission.
+
+### Verify the corrected reference build
+
 - [x] Recheck outstanding findings and rerun phase 0. Preserve this corrected
   build as the behavior reference for refactoring.
 
@@ -316,7 +364,8 @@ and file-association checks.
   document any platform or compatibility limitations.
 - [ ] Update the build guide, README, changelog and migration instructions.
   Include backup restoration steps, measured results and known limitations.
-  Keep the previous installer and tested recovery procedure available.
+  Keep a tested recovery procedure and use only an installer cleared for
+  redistribution. Keep withdrawn builds out of public recovery links.
 - [ ] Review the release candidate against the phase criteria. Resolve blocking
   failures or revert the offending change and retest. Choose the release version,
   tag and publish only when release work is authorized.
