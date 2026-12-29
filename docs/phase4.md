@@ -67,3 +67,57 @@ in repeated measurements, wins at least four of five paired repeats and
 introduces no material regressions. Use profiles to explain the result.
 Check both typical and tail latency. Diagnostic runs can isolate a cost.
 Only matched full runs support an end-to-end speed claim.
+
+## Initial profile
+
+The [opt-in driver](verification.md#profiling-a-change) at `41e580a`
+passed the functional suite (`p4probe/runs/20261229T1421293573535Z`,
+237 passes, five deliberate skips). The user paused background tasks
+for the Phase 4 measurements. The first six launches used
+`-ProfileViewer -ViewerRuns 6 -NavigationCycles 10` with the same six
+additional private images as Phase 3b. The reference for the profiling
+experiments is `p4probe/runs/20261229T1424139910734Z`.
+Median CPU load before repeat launches was 33%.
+
+The table shows medians of the five repeat process summaries. Times
+include nested stages. For example, page selection includes checks for
+changed files. Drawing includes both the actual paint and the one-pixel
+capture used to verify it. Each peak counts active calls to that stage.
+
+| Interval | Stage | Calls | Peak | Mean per call (µs) | Longest (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| turns | SelectPage | 380 | 1 | 269.265 | 0.609 |
+| turns | WatchFiles | 381 | 1 | 102.332 | 0.248 |
+| turns | StatFile | 380 | 1 | 86.224 | 0.256 |
+| turns | AwaitPage | 380 | 1 | 0.926 | 0.003 |
+| turns | ToPixmap | 380 | 1 | 2.299 | 0.007 |
+| turns | DrawPixmap | 760 | 1 | 91.697 | 0.32 |
+| open | DecodePage | 8 | 8 | 3200.525 | 3.599 |
+| pages.cbz | ArchiveJob | 12 | 8 | 788.133 | 1.257 |
+| pages.7z | ArchiveJob | 12 | 8 | 231.575 | 0.295 |
+| index | ReadCover | 12 | 2 | 3345.225 | 3.591 |
+| index | EncodeCover | 12 | 2 | 204.858 | 0.331 |
+| index | FinalizeCatalog | 1 | 1 | 3976.1 | 3.976 |
+| alpha | ScalePage | 5 | 1 | 36810.26 | 38.334 |
+| opaque | ScalePage | 5 | 1 | 18372.98 | 19.049 |
+| heif | ReadImage | 3 | 3 | 8660.8 | 18.346 |
+| jxl | ReadImage | 3 | 3 | 176841.767 | 247.032 |
+| png | ReadImage | 3 | 3 | 172654.367 | 185.231 |
+
+- Every measured turn had a ready cache entry. File metadata and watcher
+  changes took most of the synchronous selection time. Copying an image
+  into a pixmap was inexpensive. First try reducing filesystem work.
+- CBZ and 7z jobs shared a reader lock. Inspect queue order and redundant
+  archive reads. The foreground page should not wait behind speculative
+  reads. The [directory reader](../fileloader/fileloaderdirectory.cpp)
+  takes independent byte snapshots.
+- The three-thread catalog workload used one writer and two cover workers.
+  A cover decoded the entire image before scaling. Most worker time was
+  in reading and decoding. Check how much work the waiting writer can do.
+- The three 2,980 × 4,160 JPEG XL decodes overlapped on Qt workers and
+  shared the [plugin pool](../qjxl/qjxl.cpp) of up to 24 helpers. Three
+  [HEIF](../qheif/qheif.cpp) jobs also overlapped. Each permits up to
+  eight tile or codec threads on this host. Compare batch latency with
+  individual decodes before adding workers. Packing the common decoded
+  images took very little time. The separate large-image CPU resize
+  probe showed more scope for improvement, particularly with alpha.

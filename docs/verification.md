@@ -264,6 +264,37 @@ Read the candidate's new run with `measure-viewer.ps1`. Compare `repeat.*`
 with `reference.repeat.*` and review any warnings about differences in
 decoded pixels. The two `first.*` sets include warm-up costs.
 
+### Profiling a change
+
+For a breakdown of the time spent in page selection, painting, catalog
+indexing and decoding, use a separate Release build with `-ProfileViewer`.
+The [profiling driver](../qvtest/viewer/profiling.cpp) runs the common
+navigation, view, animation, decode and catalog workloads, then opens the
+CBZ and 7z fixtures, scales large opaque and translucent images, and tests
+parallel image decoding. The normal viewer and test builds omit the probes.
+
+```powershell
+& ./scripts/test-windows.ps1 -BuildDir build/probe -Build -ProfileViewer -ViewerChecks
+# Run only after background tasks have been paused.
+& ./scripts/test-windows.ps1 -BuildDir build/probe -ProfileViewer -ViewerRuns 6 -NavigationCycles 10
+$probe = (Get-ChildItem build/probe/runs -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
+& ./scripts/measure-viewer.ps1 -RunDir $probe | Where-Object Metric -Like 'repeat.trace.turns.*.meanUs'
+```
+
+Each `viewer.json` stores `stages.<interval>.<stage>` with call count,
+total and maximum nanoseconds and peak simultaneous calls. The reader
+projects totals and maxima in milliseconds and per-launch averages in
+microseconds. Nested work and simultaneous workers overlap. Do not sum
+those durations. A worker crossing a boundary counts in the interval
+where it finishes. `turns` includes both directions, `navigation` covers
+the final burst, `index` ends after fetching covers and `catalog` includes
+cancellation. `turns/`, `batch/` and `scale/` rows use milliseconds.
+
+Use the same mode for both sides of `-ReferenceRun`. Use `-ByTrial` with
+the reader in either mode to report each launch separately. For example,
+`reference.2.forwardMs` and `2.forwardMs` are the first repeat pair.
+Keep the full driver for acceptance checks and end-to-end comparisons.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build

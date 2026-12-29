@@ -374,7 +374,7 @@ comparison. Ask the user to pause background tasks before timing.
   to report median and p95. Report sample counts, spread and background load.
   Label noisy or inconclusive comparisons and repeat them on a quieter machine
   before claiming a gain. Keep cold-start results separate from warmed runs.
-- [ ] Profile before optimizing. Inspect image copies, full-resolution work for
+- [x] Profile before optimizing. Inspect image copies, full-resolution work for
   thumbnails, blocking waits, archive reads and contention between QtConcurrent,
   the JXL decode pool and HEIF grid or codec threads.
 - [ ] Test one hypothesis per change. Prioritize visible pages, cancel obsolete
