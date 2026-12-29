@@ -6,15 +6,26 @@
 #include <Shlwapi.h>
 #endif
 
+const QStringList &IFileLoader::imageExtensions()
+{
+    // One snapshot of the installed readers for the picker, pages and catalog.
+    static const auto formats = [] {
+        QStringList result;
+        const auto supported = QImageReader::supportedImageFormats();
+        for (const auto &format : supported)
+            result.append(QString::fromLatin1(format).toLower());
+        if (result.contains("jpg") || result.contains("jpeg"))
+            result << "jif" << "jfif" << "jfi";
+        result.removeDuplicates();
+        result.sort();
+        return result;
+    }();
+    return formats;
+}
+
 bool IFileLoader::isImageFile(QString path)
 {
-    // Several page and catalog workers may query the plugins on first use.
-    static const auto formats = [] {
-        auto supported = QImageReader::supportedImageFormats();
-        supported << "jif" << "jfif" << "jfi";
-        return supported;
-    }();
-    return formats.contains(path.mid(path.lastIndexOf('.') + 1).toLower().toLatin1());
+    return imageExtensions().contains(QFileInfo(path).suffix().toLower());
 }
 
 const QStringList &IFileLoader::archiveExtensions()
@@ -44,35 +55,20 @@ bool IFileLoader::isArchiveFile(QString path)
 
 bool IFileLoader::isExifJpegImageFile(QString path)
 {
-    QString lower = path.toLower();
-    static const QStringList formats = {"jpg", "jpeg"};
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    static const QStringList formats = {"jpg", "jpeg", "jif", "jfif", "jfi"};
+    return formats.contains(QFileInfo(path).suffix().toLower());
 }
 
 bool IFileLoader::isExifRawImageFile(QString path)
 {
-    QString lower = path.toLower();
     static const QStringList formats = {"crw", "cr2", "arw", "nef", "raf", "dng", "tif", "tiff"};
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    return formats.contains(QFileInfo(path).suffix().toLower());
 }
 
 bool IFileLoader::isAnimatedImageFile(QString path)
 {
-    QString lower = path.toLower();
-    static const QStringList formats = {"gif", "apng"};
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    const auto suffix = QFileInfo(path).suffix().toLower();
+    return suffix == "gif" || suffix == "apng";
 }
 
 void IFileLoader::sortFiles(QStringList &filenames)

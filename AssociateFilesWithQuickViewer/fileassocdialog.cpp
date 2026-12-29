@@ -4,31 +4,16 @@
 #include <shobjidl.h>
 
 #define APPLICATION_ID                    "QuickViewer"
-//#define REGKEYFORMAT_ASSOCFILE          "QuickViewer.AssocFile.%1"
-#define REGKEYFORMAT_ASSOCFILE            APPLICATION_ID ".AssocFile.%1"
-//#define REGKEYFORMAT_ASSOCPATH          "HKEY_CLASSES_ROOT\\QuickViewer.AssocFile.%1"
-//#define REGKEY_QUICKVIEWER              "HKEY_LOCAL_MACHINE\\SOFTWARE\\QuickViewer"
-//#define REGKEY_REGISTEREDAPPLICATIONS   "HKEY_LOCAL_MACHINE\\SOFTWARE\\RegisteredApplications"
-//#define REGKEY_ROOT_QUICKVIEWER         "HKEY_CLASSES_ROOT\\Applications\\QuickViewer.exe"
+#define REGKEYFORMAT_ASSOCFILE          APPLICATION_ID ".AssocFile.%1"
 
 #ifdef EXECUTE_ON_UAC
 #  define REGKEY_SOFTWARE               "HKEY_LOCAL_MACHINE\\SOFTWARE"
-#  define REGKEY_CLASSES                REGKEY_SOFTWARE "\\Classes"
-#  define REGKEYFORMAT_CLASSES          REGKEY_SOFTWARE "\\Classes\\%1"
-#  define REGKEYFORMAT_ASSOCPATH        REGKEY_CLASSES  "\\" APPLICATION_ID ".AssocFile.%1"
-#  define REGKEY_REGISTEREDAPPLICATIONS REGKEY_SOFTWARE "\\RegisteredApplications"
-#  define REGKEY_APPLICATION            REGKEY_SOFTWARE "\\" APPLICATION_ID
-#  define REGKEY_APPLICATION_INAPP      REGKEY_CLASSES  "\\Applications\\" APPLICATION_ID ".exe"
 #else
 #  define REGKEY_SOFTWARE               "HKEY_CURRENT_USER\\Software"
-#  define REGKEY_CLASSES                REGKEY_SOFTWARE "\\Classes"
-#  define REGKEYFORMAT_CLASSES          REGKEY_SOFTWARE "\\Classes\\%1"
-#  define REGKEYFORMAT_ASSOCPATH        REGKEY_CLASSES  "\\" APPLICATION_ID ".AssocFile.%1"
-#  define REGKEY_REGISTEREDAPPLICATIONS REGKEY_SOFTWARE "\\RegisteredApplications"
-#  define REGKEY_APPLICATION            REGKEY_SOFTWARE "\\" APPLICATION_ID
-#  define REGKEY_APPLICATION_INAPP      REGKEY_CLASSES  "\\Applications\\" APPLICATION_ID ".exe"
 #endif
-
+#define REGKEY_CLASSES                  REGKEY_SOFTWARE "\\Classes"
+#define REGKEY_REGISTEREDAPPLICATIONS   REGKEY_SOFTWARE "\\RegisteredApplications"
+#define REGKEY_APPLICATION              REGKEY_SOFTWARE "\\" APPLICATION_ID
 
 #if QT_VERSION_MAJOR >= 5
 #  ifdef WIN64
@@ -52,10 +37,6 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     const auto formats = QImageReader::supportedImageFormats();
     auto addOptionalImage = [&](const QString &name, const QString &description, QCheckBox *box) {
         const auto extension = name.toLower();
-        if (!formats.contains(extension.toLatin1())) {
-            box->hide();
-            return;
-        }
         m_assocOfActions[name] = box;
         m_assocs[name] = AssocInfo{name, description, "qv_jpeg.ico", {"." + extension}};
     };
@@ -104,37 +85,26 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     m_assocs["RawSony"] = AssocInfo{"RawSony", tr("Sony Raw Format", "description of File format on Explorer(.arw)"), "qv_raw.ico", {".arw"}};
 
 
-    {
-        // check on if assoiation exists for each extension
-        foreach(const QString &fmt, m_assocOfActions.keys()) {
-            QSettings settings(REGKEY_CLASSES, RegFormat);
-            settings.beginGroup(QString(REGKEYFORMAT_ASSOCFILE).arg(fmt));
-            if(!settings.allKeys().isEmpty())
-                m_assocOfActions[fmt]->setChecked(true);
-            settings.endGroup();
+    QSettings classes(REGKEY_CLASSES, RegFormat);
+    for (auto &info : m_assocs) {
+        // Keep the names of old handlers so a saved selection can also
+        // clear entries left behind by a previously installed plugin.
+        auto &extensions = info.Extensions;
+        extensions.removeIf([&](const QString &ext) { return !formats.contains(ext.mid(1).toLatin1()); });
+        if (extensions.isEmpty()) {
+            m_assocOfActions.take(info.Name)->hide();
+            continue;
         }
+        classes.beginGroup(QString(REGKEYFORMAT_ASSOCFILE).arg(info.Name));
+        m_assocOfActions[info.Name]->setChecked(!classes.allKeys().isEmpty());
+        classes.endGroup();
     }
-
 }
 
 FileAssocDialog::~FileAssocDialog()
 {
     delete ui;
 }
-
-//void FileAssocDialog::closeEvent(QCloseEvent *event)
-//{
-//    QDialog::closeEvent(event);
-//    if(result() == QDialog::Accepted) {
-//        auto formats = enumrateFormats();
-//        if(formats.isEmpty())
-//            unregistEntries();
-//        else
-//            registEntries(formats);
-//    }
-
-//    emit closed();
-//}
 
 QStringList FileAssocDialog::enumrateFormats()
 {
@@ -164,79 +134,69 @@ void FileAssocDialog::clearFormatSelection()
     }
 }
 
+static void showDefaultApps();
+
 void FileAssocDialog::applyAssociations()
 {
-    auto formats = enumrateFormats();
-    if(formats.isEmpty())
-        unregistEntries();
-    else
-        registEntries(formats);
+    const auto formats = enumrateFormats();
+    if (!registEntries(formats)) {
+        QMessageBox::warning(this, windowTitle(), tr("Could not save file associations."));
+        return;
+    }
+    if (!formats.isEmpty())
+        showDefaultApps();
     accept();
-    return;
 }
 
-void FileAssocDialog::registEntries(QStringList formats)
+bool FileAssocDialog::registEntries(const QStringList &formats)
 {
-//    qDebug() << "registEntries()";
-    {
-        // assoiation for each extension
-        foreach(const QString &fmt, formats) {
-//            qDebug() << QString(REGKEYFORMAT_ASSOCFILE).arg(fmt);
-            QSettings settings(REGKEY_CLASSES, RegFormat);
-            settings.beginGroup(QString(REGKEYFORMAT_ASSOCFILE).arg(fmt));
-            settings.setValue(".", m_assocs[fmt].Description);
-            if(!m_assocs[fmt].IconName.isEmpty()) {
-                settings.beginGroup("DefaultIcon");
-                settings.setValue(".", getIconPath(m_assocs[fmt].IconName));
-                settings.endGroup();
-            }
-            settings.beginGroup("shell");
-            settings.beginGroup("open");
-            settings.setValue(".", tr("&View with QuickViewer", "Menu displayed when right clicking on file in Explorer"));
-            settings.beginGroup("command");
-            settings.setValue(".", getExecuteApplication());
-            settings.endGroup();
-            settings.endGroup();
-            settings.endGroup();
-            settings.endGroup();
-            settings.sync();
-        }
-    }
-    {
-        // QuickViewer Capabilities
-        QSettings settings(REGKEY_APPLICATION, RegFormat);
-        settings.beginGroup("Capabilities");
-        settings.setValue("ApplicationDescription", "QuickViewer for folders/archives");
-        settings.setValue("ApplicationName", APPLICATION_ID);
-        settings.beginGroup("FileAssociations");
-        foreach(const QString &fmt, formats) {
-            foreach(const QString &assoc, m_assocs[fmt].Extensions)
-                settings.setValue(assoc, QString(REGKEYFORMAT_ASSOCFILE).arg(fmt));
-        }
-        settings.endGroup();
-        settings.endGroup();
-        settings.sync();
-    }
-    {
-        // RegisteredApplications
-        QSettings settings2(REGKEY_REGISTEREDAPPLICATIONS, RegFormat);
-        settings2.setValue(APPLICATION_ID, "Software\\" APPLICATION_ID "\\Capabilities");
-        settings2.sync();
-    }
-    {
-        // assoiation for application
-        QSettings settings(REGKEY_APPLICATION_INAPP, RegFormat);
-        settings.beginGroup("shell");
-        settings.beginGroup("open");
-        settings.setValue(".", tr("&View with QuickViewer", "Menu displayed when right clicking on file in Explorer"));
-        settings.beginGroup("command");
-        settings.setValue(".", getExecuteApplication());
-        settings.endGroup();
-        settings.endGroup();
-        settings.endGroup();
-        settings.sync();
-    }
+    QSettings classes(REGKEY_CLASSES, RegFormat);
+    QSettings settings(REGKEY_APPLICATION, RegFormat);
+    QSettings registered(REGKEY_REGISTEREDAPPLICATIONS, RegFormat);
+    const QString app = "Applications/" APPLICATION_ID ".exe";
+    const auto storeCommand = [&](const QString &key) {
+        classes.setValue(key + "/shell/open/.",
+                         tr("&View with QuickViewer", "Menu displayed when right clicking on file in Explorer"));
+        classes.setValue(key + "/shell/open/command/.", getExecuteApplication());
+    };
 
+    // Save exactly the selected set. Changing one checkbox must remove
+    // the old mapping as well as the corresponding QuickViewer handler.
+    settings.remove("Capabilities/FileAssociations");
+    bool any = false;
+    for (const auto &info : std::as_const(m_assocs)) {
+        const auto key = QString(REGKEYFORMAT_ASSOCFILE).arg(info.Name);
+        if (!formats.contains(info.Name) || info.Extensions.isEmpty()) {
+            classes.remove(key);
+            continue;
+        }
+        any = true;
+        classes.setValue(key + "/.", info.Description);
+        if (!info.IconName.isEmpty())
+            classes.setValue(key + "/DefaultIcon/.", getIconPath(info.IconName));
+        storeCommand(key);
+        for (const auto &ext : info.Extensions)
+            settings.setValue("Capabilities/FileAssociations/" + ext, key);
+    }
+    if (any) {
+        settings.setValue("Capabilities/ApplicationDescription", "QuickViewer for folders/archives");
+        settings.setValue("Capabilities/ApplicationName", APPLICATION_ID);
+        registered.setValue(APPLICATION_ID, "Software\\" APPLICATION_ID "\\Capabilities");
+        storeCommand(app);
+    } else {
+        classes.remove(app);
+        settings.remove("Capabilities");
+        registered.remove(APPLICATION_ID);
+    }
+    classes.sync();
+    settings.sync();
+    registered.sync();
+    return classes.status() == QSettings::NoError && settings.status() == QSettings::NoError
+        && registered.status() == QSettings::NoError;
+}
+
+static void showDefaultApps()
+{
     IApplicationAssociationRegistrationUI* pAARUI = NULL;
     HRESULT hr = ::CoCreateInstance( CLSID_ApplicationAssociationRegistrationUI, NULL, CLSCTX_INPROC, __uuidof( IApplicationAssociationRegistrationUI ), reinterpret_cast< void** >( &pAARUI ) );
 
@@ -244,36 +204,6 @@ void FileAssocDialog::registEntries(QStringList formats)
     {
         hr = pAARUI->LaunchAdvancedAssociationUI(L"QuickViewer");
         pAARUI->Release();
-    }
-}
-
-void FileAssocDialog::unregistEntries()
-{
-    {
-        // assoiation for each extension
-        foreach(const QString &fmt, m_assocs.keys()) {
-            QSettings settings(QString(REGKEYFORMAT_ASSOCPATH).arg(fmt), RegFormat);
-            settings.clear();
-            settings.sync();
-        }
-    }
-    {
-        // QuickViewer Capabilities
-        QSettings settings(REGKEY_APPLICATION, RegFormat);
-        settings.clear();
-        settings.sync();
-    }
-    {
-        // RegisteredApplications
-        QSettings settings(REGKEY_REGISTEREDAPPLICATIONS, RegFormat);
-        settings.remove(APPLICATION_ID);
-        settings.sync();
-    }
-    {
-        // assoiation for application
-        QSettings settings(REGKEY_APPLICATION_INAPP, RegFormat);
-        settings.clear();
-        settings.sync();
     }
 }
 

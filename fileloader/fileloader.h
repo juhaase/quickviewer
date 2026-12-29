@@ -33,6 +33,7 @@ public:
      * @param path
      * @return return true, if path of file maybe a image file
      */
+    static const QStringList &imageExtensions();
     static bool isImageFile(QString path);
     /**
      * @brief isArchiveFile check the file will be an archive file

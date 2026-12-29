@@ -28,8 +28,7 @@ public:
     ~FileAssocDialog();
 //    void closeEvent(QCloseEvent *event) override;
     QStringList enumrateFormats();
-    void registEntries(QStringList formats);
-    void unregistEntries();
+    bool registEntries(const QStringList &formats);
     QString getExecuteApplication();
     QString getIconPath(QString iconName);
 

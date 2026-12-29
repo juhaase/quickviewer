@@ -32,12 +32,17 @@ QSize QvImageMetadata::getDimension()
 {
     if(!m_dimension.isEmpty())
         return m_dimension;
-    QString aformat = IFileLoader::isExifJpegImageFile(m_filename) && IFileLoader::isImageFile("turbojpeg")
-            ? TURBO_JPEG_FMT : QFileInfo(m_filename.toLower()).suffix();
     QByteArray bytes = m_volume->loadByteArrayByName(m_filename);
     QBuffer buffer(&bytes);
-    QImageReader reader(&buffer, aformat.toUtf8());
-    return m_dimension = reader.size();
+    const auto suffix = IFileLoader::isExifJpegImageFile(m_filename)
+        ? QByteArray("jpg") : QFileInfo(m_filename).suffix().toLower().toLatin1();
+    QImageReader reader(&buffer, suffix);
+    if (!reader.canRead())
+        reader.setFormat({});
+    m_dimension = reader.size();
+    if (reader.transformation().testFlag(QImageIOHandler::TransformationRotate90))
+        m_dimension.transpose();
+    return m_dimension;
 }
 
 void QvImageMetadata::initFileInfo()

@@ -38,6 +38,11 @@ private Q_SLOTS:
         QVERIFY(IFileLoader::isExifRawImageFile("preview.TIFF"));
         QVERIFY(IFileLoader::isImageFile("preview.jfi"));
         QVERIFY(!IFileLoader::isImageFile("preview.txt"));
+        QVERIFY(!IFileLoader::isImageFile("png"));
+        QVERIFY(!IFileLoader::isExifJpegImageFile("notejpg"));
+        QVERIFY(!IFileLoader::isExifRawImageFile("notiff"));
+        QVERIFY(!IFileLoader::isAnimatedImageFile("notgif"));
+        QVERIFY(IFileLoader::isImageFile("a.b/cover.JFIF"));
     }
     void folderSnapshots()
     {

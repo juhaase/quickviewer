@@ -14,36 +14,18 @@
 
 bool ThumbnailManager::isImageFile(QString path)
 {
-    // Cover workers can discover the first images simultaneously.
-    static const auto formats = QImageReader::supportedImageFormats();
-    QString lower = path.toLower();
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    return IFileLoader::isImageFile(path);
 }
 
 bool ThumbnailManager::isJpegImageFile(QString path)
 {
-    QString lower = path.toLower();
-    static const QStringList formats = {"jpg", "jpeg"};
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    return IFileLoader::isExifJpegImageFile(path);
 }
 
 bool ThumbnailManager::isHeavyImageFile(QString path)
 {
-    QString lower = path.toLower();
     static const QStringList formats = {"crw", "cr2", "arw", "nef", "raf", "dng"};
-    for (const auto &e : formats) {
-        if(lower.endsWith(e))
-            return true;
-    }
-    return false;
+    return formats.contains(QFileInfo(path).suffix().toLower());
 }
 
 void ThumbnailManager::sortFiles(QStringList &filenames)

@@ -430,7 +430,7 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
 //        qDebug() << path << t_canRead << t_supportsAnimation;
 
         if(aformat == "apng") {
-            bool lodepng_exist = IFileLoader::isImageFile("lodepng");
+            bool lodepng_exist = IFileLoader::imageExtensions().contains("lodepng");
             aformat = lodepng_exist ? "lodepng" : "png";
             break;
         }
@@ -496,16 +496,11 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, const QByte
 {
     if (bytes.isEmpty())
         return ImageContent(path, 0);
-    QString aformat = IFileLoader::isExifJpegImageFile(path) && IFileLoader::isImageFile("turbojpeg")
-            ? TURBO_JPEG_FMT : QFileInfo(path.toLower()).suffix();
-    // extention "png" might be a apng
-    if(aformat == "png" && IFileLoader::isImageFile("apng")) {
+    const auto &formats = IFileLoader::imageExtensions();
+    QString aformat = IFileLoader::isExifJpegImageFile(path) && formats.contains(TURBO_JPEG_FMT)
+            ? TURBO_JPEG_FMT : QFileInfo(path).suffix().toLower();
+    if (aformat == "png" && formats.contains("apng"))
         aformat = "apng";
-    }
-//    if(aformat == "png") {
-//        bool lodepng_exist = IFileLoader::isImageFile("lodepng");
-//        aformat = lodepng_exist ? "lodepng" : "png";
-//    }
     return loadWithSpecifiedFormat(path, pageSize, bytes, aformat, 5);
 }
 
