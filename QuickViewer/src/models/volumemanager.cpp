@@ -176,10 +176,12 @@ void VolumeManager::rememberPage(int index)
             remaining -= cost;
         }
     }
-    if (!pending.isEmpty()) {
+    if (!pending.isEmpty() && !m_trimPending) {
+        m_trimPending = true;
         // Account for late rasters only if the volume is still inactive.
         // A resumed or re-sorted volume has already cleared its bookmark.
-        QtFuture::whenAll(pending.cbegin(), pending.cend()).then(this, [this](const QList<ImageJob> &) {
+        QtFuture::whenAll(pending.begin(), pending.end()).then(this, [this](const QList<ImageJob> &) {
+            m_trimPending = false;
             if (m_bookmark)
                 rememberPage(*m_bookmark);
         });

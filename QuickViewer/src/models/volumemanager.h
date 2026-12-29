@@ -90,6 +90,7 @@ private:
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;
     bool m_enumerated = false;
+    bool m_trimPending = false;
 };
 
 #endif // VOLUMEMANAGER_H
