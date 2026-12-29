@@ -41,6 +41,30 @@ FileLoaderDirectory::Version FileLoaderDirectory::version(const QFileInfo &info)
 #endif
 }
 
+std::optional<FileLoaderDirectory::Version> FileLoaderDirectory::currentVersion(const QString &path)
+{
+#ifdef Q_OS_WIN
+    // One metadata query suffices for a regular local file. Let Qt resolve
+    // long names, reparse points, inaccessible entries and other exceptions.
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (path.size() < MAX_PATH
+        && GetFileAttributesExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()),
+                                GetFileExInfoStandard, &data)
+        && !(data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
+        const auto size = (quint64(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+        const auto time = (quint64(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
+        // FILETIME counts 100 ns ticks from 1601. Compare epoch milliseconds
+        // using the same precision as directory snapshots.
+        constexpr qint64 epochMs = 11'644'473'600'000;
+        return Version{qint64(size), qint64(time / 10'000) - epochMs};
+    }
+#endif
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return std::nullopt;
+    return version(info);
+}
+
 FileLoaderDirectory::Listing FileLoaderDirectory::scan(const QString &path, bool recursive)
 {
     Listing listing;

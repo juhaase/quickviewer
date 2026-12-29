@@ -193,12 +193,12 @@ ImageContent VolumeManager::getIndexedImageContent(int idx)
         // Navigation can beat the filesystem notification, including when
         // the old pixels are already in the prefetch cache.
         QV_TRACE(StatFile);
-        const QFileInfo info(getPathByFileName(name));
-        if (!info.isFile()) {
+        const auto version = FileLoaderDirectory::currentVersion(getPathByFileName(name));
+        if (!version) {
             m_imageCache.remove(name);
             return {};
         }
-        if (folder->listing().versions.value(name) != FileLoaderDirectory::version(info))
+        if (folder->listing().versions.value(name) != *version)
             m_imageCache.remove(name);
     }
     if (!m_imageCache.contains(name))

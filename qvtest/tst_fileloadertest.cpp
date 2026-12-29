@@ -64,6 +64,10 @@ private Q_SLOTS:
         QVERIFY(folder.subArchives().contains("sub"));
         QCOMPARE(folder.listing().directories.size(), 1);
         QCOMPARE(folder.listing().versions.value("1.png").first, 13);
+        const auto current = FileLoaderDirectory::currentVersion(dir.filePath("1.png"));
+        QVERIFY(current);
+        QCOMPARE(*current, folder.listing().versions.value("1.png"));
+        QVERIFY(!FileLoaderDirectory::currentVersion(dir.filePath("sub")));
         const auto snapshot = FileLoaderDirectory::scan(dir.path(), true);
         QCOMPARE(snapshot.images, (QStringList{"1.png", QDir::toNativeSeparators("sub/2.png")}));
         QCOMPARE(snapshot.directories.size(), 3);
@@ -71,6 +75,7 @@ private Q_SLOTS:
         QVERIFY(QFile::remove(dir.filePath("1.png")));
         QMutex mutex;
         QVERIFY(folder.getFile("1.png", mutex).isEmpty());
+        QVERIFY(!FileLoaderDirectory::currentVersion(dir.filePath("1.png")));
         QVERIFY(FileLoaderDirectory::scan(dir.path(), false).images.isEmpty());
         QVERIFY(QFile::remove(dir.filePath("notes.txt")));
         QVERIFY(QFile::remove(dir.filePath("set.cbz")));
