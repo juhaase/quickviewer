@@ -1,6 +1,7 @@
 #include "tst_viewer.h"
 #include "qzimg.h"
 #include "reduction.h"
+#include "volumemanagerbuilder.h"
 #ifdef QV_WITH_D3D11
 #include "gpu.h"
 #endif
@@ -109,6 +110,51 @@ static QImage reductionPattern(QImage::Format format)
         }
     }
     return pattern;
+}
+
+void ViewerTest::folderRaster()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto pattern = reductionPattern(QImage::Format_RGB32);
+    QVERIFY(pattern.save(directory.filePath("a.png")));
+    QVERIFY(pattern.save(directory.filePath("b.png")));
+    auto options = volumeOptions();
+    options.decoder.effect = qvEnums::Bilinear;
+    auto volume = VolumeManagerBuilder(directory.path(), options).build(false);
+    QVERIFY(volume);
+
+    // Compare the actual scene pixels with a normal uncached Qt transform.
+    // Include odd dimensions and translations in both directions.
+    for (QSize viewport : {QSize(423, 331), QSize(501, 267), QSize(300, 204), QSize(131, 109)}) {
+        volume->prefetch(0, Prefetch::Normal, viewport);
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        const auto first = volume->getIndexedImageContent(0);
+        const auto next = volume->getIndexedImageContent(1);
+        QCOMPARE(next.pixels, pattern);
+        QVERIFY(!first.fitted.pending());
+        const PageLayout layout{viewport, qvEnums::FitToRect, 1, 1, false, false, false, false};
+        auto draw = [&](ImageContent image, QSize *used) {
+            QGraphicsScene scene;
+            PageContent item(scene, std::move(image));
+            item.setPageLayout(layout, 0, 0, qvEnums::Bilinear, {});
+            item.pixmapItem()->setTransformationMode(Qt::SmoothTransformation);
+            *used = item.pixmapItem()->pixmap().size();
+            QImage frame(viewport, QImage::Format_RGB32);
+            frame.fill(Qt::green);
+            QPainter paint(&frame);
+            paint.setRenderHint(QPainter::Antialiasing);
+            scene.render(&paint, QRectF(frame.rect()), QRectF(frame.rect()));
+            paint.end();
+            return frame;
+        };
+        QSize cold, cached;
+        const auto reference = draw(first, &cold);
+        const auto actual = draw(next, &cached);
+        QCOMPARE(cold, pattern.size());
+        QCOMPARE(cached, pattern.size().scaled(viewport, Qt::KeepAspectRatio));
+        QCOMPARE(actual, reference);
+    }
 }
 
 void ViewerTest::parallelReductions()
