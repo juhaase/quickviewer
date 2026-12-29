@@ -43,7 +43,7 @@ private:
     QList<CatalogRecord> m_makeCatalogs;
     ThumbnailManager* m_thumbManager = nullptr;
 
-    QFutureWatcher<QList<CatalogRecord>>* m_catalogWatcher;
+    CatalogWatcher *m_catalogWatcher;
 };
 
 #endif // MANAGEDATABASEDIALOG_H

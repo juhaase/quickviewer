@@ -68,9 +68,8 @@ protected:
 private:
     Ui::CatalogWindow *ui;
     ThumbnailManager* m_thumbManager;
-    QMap<int, CatalogRecord> m_catalogs;
     QList<int> m_enabledCatalogs;
-    QList<VolumeThumbRecord> m_volumes;
+    QList<CatalogVolume> m_volumes;
     QMenu m_folderViewMenu;
     QString m_lastSearchWord;
     VolumeItemModel m_itemModel;

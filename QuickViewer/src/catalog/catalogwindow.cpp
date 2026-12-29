@@ -192,12 +192,12 @@ void CatalogWindow::searchByWord(bool doForce)
         return;
     m_lastSearchWord = search;
 
-    QList<VolumeThumbRecord> visible;
+    QList<CatalogVolume> visible;
     SearchWords searchwords(search.toLower());
     for (const auto &volume : std::as_const(m_volumes)) {
         if (volume.thumbnail.isEmpty())
             continue;
-        const auto &title = qApp->profile().catalog.searchTitleWithOptions ? volume.nameNoCase : volume.realnameNoCase;
+        const auto &title = qApp->profile().catalog.searchTitleWithOptions ? volume.foldedTitle : volume.foldedFileName;
         if (searchwords.match(title))
             visible.append(volume);
     }
@@ -328,7 +328,7 @@ void CatalogWindow::on_itemDoubleClicked(const QModelIndex &index)
     if (!volume)
         return;
     const auto path = volume->path;
-    const auto tags = m_thumbManager->getTagsFromVolumeId(volume->id);
+    const auto tags = m_thumbManager->tagsForVolume(volume->id);
     QStringList tagtxt;
     foreach(const TagRecord& t, tags) {
         tagtxt << t.name;

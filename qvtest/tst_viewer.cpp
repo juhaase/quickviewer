@@ -276,8 +276,7 @@ class ViewerTest : public QObject
     }
 
     // Wait for GUI delivery, since a finished worker can still have catalogCreated queued.
-    static QFutureWatcher<QList<CatalogRecord>> *indexCatalog(ThumbnailManager *manager,
-                                                             const CatalogRecord &request)
+    static CatalogWatcher *indexCatalog(ThumbnailManager *manager, const CatalogRecord &request)
     {
         auto *job = manager->idleCatalogWatcher();
         if (!job)
@@ -1049,7 +1048,7 @@ private slots:
             auto *job = manager->createCatalogAsync({request}, volumeOptions());
             QVERIFY(job);
             QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 15000);
-            QVERIFY(job->result().size() == 1 && job->result().first().created);
+            QVERIFY(job->future().resultCount() == 1 && job->result().created);
             return;
         }
         auto *pool = QThreadPool::globalInstance();
@@ -1077,7 +1076,7 @@ private slots:
         QCOMPARE(manager->createCatalogAsync({request}, volumeOptions()), watcher);
         QVERIFY(finished.wait(15000));
         poll.stop();
-        const auto results = watcher->result();
+        const auto results = watcher->future().results();
         QCOMPARE(results.size(), 1);
         const auto catalog = results.first();
         const double elapsed = clock.nsecsElapsed() / 1e6;
@@ -1095,7 +1094,7 @@ private slots:
             QVERIFY(!cover.isNull());
             if (seen.isEmpty())
                 measurements["firstThumbnailMs"] = clock.nsecsElapsed() / 1e6;
-            QCOMPARE(volume.catalog_id, catalog.id);
+            QCOMPARE(volume.catalogId, catalog.id);
             const auto color = cover.pixelColor(cover.rect().center());
             QVERIFY(qAbs(color.red() - pageColor(index).red()) <= 3);
             seen.insert(index);
@@ -2257,7 +2256,7 @@ private slots:
         request.path = dir.path();
         auto *job = indexCatalog(catalogs, request);
         QVERIFY(job);
-        QVERIFY(job->result().size() == 1 && job->result().first().created);
+        QVERIFY(job->future().resultCount() == 1 && job->result().created);
         QStringList covers;
         for (const auto &volume : catalogs->volumes()) {
             const auto path = QDir::fromNativeSeparators(volume.path);
@@ -2284,7 +2283,7 @@ private slots:
         request.path = dir.path();
         auto *job = indexCatalog(catalogs, request);
         QVERIFY(job);
-        const auto result = job->result();
+        const auto result = job->future().results();
         QCOMPARE(result.size(), 1);
         QVERIFY(result.first().created);
         bool hasCover = false;
@@ -2573,7 +2572,7 @@ private slots:
         QCOMPARE(manager.createCatalogAsync({request(first), request("missing"), request(last)}, volumeOptions()), job);
         manager.volumes(); // An intermediate snapshot must not mask either commit.
         QVERIFY(!finished.isEmpty() || finished.wait(15000));
-        const auto batch = job->result();
+        const auto batch = job->future().results();
         QCOMPARE(batch.size(), 3);
         QVERIFY(batch.at(0).created && !batch.at(1).created && batch.at(2).created);
         QCOMPARE(created.size(), 2);
@@ -2583,8 +2582,8 @@ private slots:
         QMap<QString, QString> titles;
         QMap<QString, int> tags;
         for (const auto &volume : snapshot) {
-            titles.insert(volume.realname, volume.name);
-            for (const auto &tag : manager.getTagsFromVolumeId(volume.id))
+            titles.insert(volume.fileName, volume.title);
+            for (const auto &tag : manager.tagsForVolume(volume.id))
                 tags.insert(tag.name, static_cast<int>(tag.kind));
         }
         QCOMPARE(titles.value(first), QString("[Studio(Mai)] 空"));
@@ -2618,7 +2617,7 @@ private slots:
         request.path = dir.path();
         auto *job = indexCatalog(manager, request);
         QVERIFY(job);
-        const auto record = job->result().value(0);
+        const auto record = job->result();
         QVERIFY(record.created);
         const auto cleanup = qScopeGuard([&] { manager->deleteCatalog(record.id); });
 
@@ -2637,16 +2636,16 @@ private slots:
         QCOMPARE(check.value(0).toInt(), 3);
         check.finish();
         QCOMPARE(manager->volumes().size(), initial + 5);
-        const auto base = manager->catalogs().value(record.id).basevolume_id;
+        const auto base = manager->catalogs().value(record.id).baseVolumeId;
         QVERIFY(base > 0);
-        QCOMPARE(record.basevolume_id, base);
+        QCOMPARE(record.baseVolumeId, base);
         int oriented = 0;
         for (const auto &volume : manager->volumes()) {
-            if (volume.realname == "series")
-                QCOMPARE(volume.parent_id, base);
-            if (volume.realname == "book (travel)") {
-                QCOMPARE(volume.catalog_id, record.id);
-                QVERIFY(volume.thumb_id > 0);
+            if (volume.fileName == "series")
+                QCOMPARE(volume.parentId, base);
+            if (volume.fileName == "book (travel)") {
+                QCOMPARE(volume.catalogId, record.id);
+                QVERIFY(volume.thumbnailId > 0);
                 const auto thumb = QImage::fromData(volume.thumbnail);
                 QVERIFY(thumb.height() > thumb.width());
                 ++oriented;
@@ -2670,11 +2669,55 @@ private slots:
         QSignalSpy created(manager, &ThumbnailManager::catalogCreated);
         auto *job = indexCatalog(manager, missing);
         QVERIFY(job);
-        const auto records = job->result();
+        const auto records = job->future().results();
         QCOMPARE(records.size(), 1);
         QVERIFY(!records.first().created);
         QCOMPARE(created.size(), 0);
         QCOMPARE(manager->catalogs().size(), initial);
+    }
+
+    void catalogSerialRollback()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QDir root(directory.path());
+        QVERIFY(root.mkpath("first (Blue)/stop"));
+        QVERIFY(root.mkpath("second (Blue)/child"));
+        QVERIFY(QFile::copy(page(1), root.filePath("second (Blue)/child/cover.png")));
+        const auto path = root.filePath("books.db");
+        ThumbnailManager manager(nullptr, path);
+        const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("catalog-batch"); });
+        auto db = QSqlDatabase::addDatabase("QSQLITE", "catalog-batch");
+        db.setDatabaseName(path);
+        QVERIFY(db.open());
+        QSqlQuery query(db);
+        // Roll back after the first tag ID has been allocated. The second
+        // transaction must resolve that same tag against committed data.
+        QVERIFY(query.exec("CREATE TRIGGER stop_child BEFORE INSERT ON t_volumes WHEN NEW.realname='stop' "
+                           "BEGIN SELECT RAISE(ABORT, 'child interrupted'); END"));
+
+        auto *pool = QThreadPool::globalInstance();
+        const int threads = pool->maxThreadCount();
+        const auto restore = qScopeGuard([&] { pool->setMaxThreadCount(threads); });
+        pool->setMaxThreadCount(1);
+        const CatalogRecord first{.name = "first", .path = root.filePath("first (Blue)")};
+        const CatalogRecord second{.name = "second", .path = root.filePath("second (Blue)")};
+        QSignalSpy created(&manager, &ThumbnailManager::catalogCreated);
+        auto *job = manager.idleCatalogWatcher();
+        QVERIFY(job);
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QCOMPARE(manager.createCatalogAsync({first, second}, volumeOptions()), job);
+        QVERIFY(!finished.isEmpty() || finished.wait(15000));
+        const auto batch = job->future().results();
+        QCOMPARE(batch.size(), 2);
+        QVERIFY(!batch.first().created && batch.last().created);
+        QCOMPARE(created.size(), 1);
+        QCOMPARE(manager.catalogs().size(), 1);
+        QCOMPARE(manager.volumes().size(), 2);
+        const auto tags = manager.tagsForVolume(batch.last().baseVolumeId);
+        QCOMPARE(tags.size(), 1);
+        QCOMPARE(tags.first().name, QString("Blue"));
+        QCOMPARE(job->progressValue(), job->progressMaximum());
     }
 
     void catalogOrderFailure()
@@ -2696,7 +2739,7 @@ private slots:
         request.path = root() + "/fixtures/books";
         auto *job = indexCatalog(manager, request);
         QVERIFY(job);
-        const auto records = job->result();
+        const auto records = job->future().results();
         QCOMPARE(records.size(), 1);
         QVERIFY(!records.first().created);
         QCOMPARE(manager->catalogs().size(), initial);
@@ -2723,7 +2766,7 @@ private slots:
             auto *empty = manager.createCatalogAsync({}, volumeOptions());
             QVERIFY(empty);
             QTRY_VERIFY(empty->isFinished());
-            QVERIFY(empty->result().isEmpty());
+            QVERIFY(empty->future().results().isEmpty());
             QVERIFY(manager.volumes().isEmpty());
             QVERIFY(lock.exec("BEGIN EXCLUSIVE"));
             auto *job = manager.createCatalogAsync({request}, volumeOptions());
@@ -2734,11 +2777,11 @@ private slots:
             QTimer::singleShot(150, &manager, [&] { released = lock.exec("COMMIT"); });
             QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 10000);
             QVERIFY(released);
-            QVERIFY(job->result().value(0).created);
+            QVERIFY(job->result().created);
             QCOMPARE(manager.volumes().size(), 13);
             QVERIFY(lock.exec("CREATE TRIGGER stop_delete BEFORE DELETE ON t_volumes "
                               "BEGIN SELECT RAISE(ABORT, 'delete interrupted'); END"));
-            QVERIFY(!manager.deleteCatalog(job->result().first().id));
+            QVERIFY(!manager.deleteCatalog(job->result().id));
             QVERIFY(lock.exec("DROP TRIGGER stop_delete"));
             QVERIFY(lock.exec("SELECT COUNT(*) FROM t_thumbnails"));
             QVERIFY(lock.next());
@@ -2749,7 +2792,7 @@ private slots:
         }
         QCOMPARE(QSqlDatabase::connectionNames().size(), connections);
 
-        QFuture<QList<CatalogRecord>> active;
+        QFuture<CatalogRecord> active;
         {
             ThumbnailManager manager(nullptr, path);
             QList<CatalogRecord> batch;
@@ -3077,7 +3120,7 @@ private slots:
         request.path = root() + "/links";
         auto *job = indexCatalog(manager, request);
         QVERIFY(job);
-        QVERIFY(job->result().value(0).created);
+        QVERIFY(job->result().created);
         // The root, one copy of the source and six books.
         QCOMPARE(manager->volumes().size(), initial + 8);
     }
@@ -3196,7 +3239,7 @@ private slots:
             request.path = root() + "/pages";
             auto *job = indexCatalog(catalogs, request);
             QVERIFY(job);
-            QVERIFY(job->result().size() == 1 && job->result().first().created);
+            QVERIFY(job->future().resultCount() == 1 && job->result().created);
             return;
         }
 
