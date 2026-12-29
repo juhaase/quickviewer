@@ -64,6 +64,26 @@ void ViewerTest::progressiveResize()
              FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
 }
 
+void ViewerTest::ewaPreview()
+{
+    QImage small(320, 240, QImage::Format_RGB32);
+    small.fill(Qt::blue);
+    QGraphicsScene scene;
+    PageContent page(scene, ImageContent(small, "thumbnail", small.size(), 0));
+    const PageLayout layout{{640, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    QSignalSpy finished(&page, &PageContent::resizeFinished);
+    for (auto filter : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
+        page.setPageLayout(layout, 0, 0, filter, {});
+        QCOMPARE(page.pixmapItem()->pixmap().size(), small.size());
+        QVERIFY(page.image().fitted.pending());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+        finished.clear();
+        page.setPageLayout(layout, 0, 0, filter, {});
+        QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
+        QCOMPARE(page.image().fitted.key().effect, filter);
+    }
+}
+
 void ViewerTest::decodedBeforePrefit()
 {
     auto *pool = QThreadPool::globalInstance();
@@ -237,6 +257,14 @@ void ViewerTest::gpuReductions()
         QCOMPARE(gpu::reduce(pattern, {257, 187}, ResizeBicubic),
                  scaled(pattern, {257, 187}, Qt::IgnoreAspectRatio, ResizeBicubic));
         QCOMPARE(gpu::stats().uploads, before.uploads + 2);
+        // The warm device accepts a fresh EWA page immediately. Switch
+        // back to a two-pass filter without uploading its pixels again.
+        const auto next = reductionPattern(format).copy(0, 0, 571, 413);
+        const QSize zoom(811, 579);
+        for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeMks2021}) {
+            QCOMPARE(gpu::reduce(next, zoom, mode), scaled(next, zoom, Qt::IgnoreAspectRatio, mode));
+            QCOMPARE(gpu::stats().uploads, before.uploads + 3);
+        }
     }
     if (!functionalOnly)
         measurements["afterGpuCheck"] = processSample();

@@ -74,10 +74,10 @@ bool uploadWeights(ID3D11Device *device, Input &result, const std::vector<int> &
     return SUCCEEDED(device->CreateShaderResourceView(buffer.Get(), &view, &result));
 }
 
-quint64 textureBytes(QSize src, QSize dst)
+quint64 textureBytes(QSize src, QSize dst, bool separable)
 {
-    // Packed input, RGBA16 intermediate, packed output and CPU staging copy.
-    return quint64(src.width()) * (4 * src.height() + 8 * dst.height())
+    // A single-pass ellipse needs no full RGBA16 intermediate.
+    return quint64(src.width()) * (4 * src.height() + (separable ? 8 * dst.height() : 0))
            + quint64(dst.width()) * dst.height() * 8;
 }
 
@@ -93,7 +93,7 @@ struct Surfaces {
     Output vertical, horizontal;
     qint64 uploaded = 0;
 
-    bool create(ID3D11Device *device, QSize src, QSize dst)
+    bool create(ID3D11Device *device, QSize src, QSize dst, bool separable)
     {
         source = src;
         target = dst;
@@ -115,11 +115,12 @@ struct Surfaces {
         if (!input && (!texture(input, src, DXGI_FORMAT_R32_UINT, read)
                 || FAILED(device->CreateShaderResourceView(input.Get(), nullptr, &inputView))))
             return false;
-        return texture(intermediate, {src.width(), dst.height()}, DXGI_FORMAT_R16G16B16A16_UINT, read | write)
-                && texture(output, dst, DXGI_FORMAT_R32_UINT, write)
+        if (separable && (!texture(intermediate, {src.width(), dst.height()}, DXGI_FORMAT_R16G16B16A16_UINT, read | write)
+                || FAILED(device->CreateShaderResourceView(intermediate.Get(), nullptr, &intermediateView))
+                || FAILED(device->CreateUnorderedAccessView(intermediate.Get(), nullptr, &vertical))))
+            return false;
+        return texture(output, dst, DXGI_FORMAT_R32_UINT, write)
                 && texture(staging, dst, DXGI_FORMAT_R32_UINT, 0)
-                && SUCCEEDED(device->CreateShaderResourceView(intermediate.Get(), nullptr, &intermediateView))
-                && SUCCEEDED(device->CreateUnorderedAccessView(intermediate.Get(), nullptr, &vertical))
                 && SUCCEEDED(device->CreateUnorderedAccessView(output.Get(), nullptr, &horizontal));
     }
 };
@@ -160,14 +161,16 @@ class Scaler
 
 public:
     bool resident(qint64 key) const { return key == buffers.uploaded && buffers.input; }
-    bool disabled() const { return attempted && !(device && vertical && horizontal); }
+    bool ready() const { return device && vertical && horizontal; }
+    bool disabled() const { return attempted && !ready(); }
 
     bool prepare(const QImage &image, QSize target, FilterMode mode)
     {
         if (!create())
             return false;
         const auto src = image.size();
-        if (buffers.source != src
+        const bool separable = !isEwa(mode);
+        if (buffers.source != src || (separable && !buffers.intermediate)
             || buffers.target.width() < target.width() || buffers.target.height() < target.height()) {
             Surfaces next;
             if (buffers.source == src) {
@@ -177,10 +180,10 @@ public:
             }
             buffers = {};
             metrics.textureBytes = 0;
-            if (!next.create(device.Get(), src, capacity(src, target)))
+            if (!next.create(device.Get(), src, capacity(src, target), separable))
                 return false;
             buffers = std::move(next);
-            metrics.textureBytes = textureBytes(src, buffers.target);
+            metrics.textureBytes = textureBytes(src, buffers.target, separable);
             filter = {};
         }
         if (extent != target || mode != filter || alpha != image.hasAlphaChannel()
@@ -289,13 +292,13 @@ bool queued = false;
 
 void prepareLater(const QImage &image, QSize target, FilterMode mode)
 {
-    // One-off opens and page turns stay on the CPU. Only repeated
-    // resizes of the same pixels warrant paying the device startup cost.
+    // Startup always runs off the caller's path. For a costly ellipse,
+    // start preparing on the first request so the next page can use it.
     if (candidate != image.cacheKey()) {
         candidate = image.cacheKey();
         requests = 0;
     }
-    if (++requests < 3 || queued || scaler.disabled())
+    if (++requests < (isEwa(mode) ? 1u : 3u) || queued || scaler.disabled())
         return;
     QThreadPool::globalInstance()->start([image, target, mode] {
         std::lock_guard lock(gate);
@@ -320,13 +323,13 @@ QImage reduce(const QImage &image, QSize target, FilterMode mode)
         || (!isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
         || src.width() > 16384 || src.height() > 16384 || target.width() > 16384 || target.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()
-        || textureBytes(src, capacity(src, target)) > 192 * 1024 * 1024)
+        || textureBytes(src, capacity(src, target), !isEwa(mode)) > 192 * 1024 * 1024)
         return {};
     std::unique_lock lock(gate, std::try_to_lock);
     if (!lock)
         return {};
     try {
-        if (!scaler.resident(image.cacheKey())) {
+        if (!scaler.resident(image.cacheKey()) && !(isEwa(mode) && scaler.ready())) {
             prepareLater(image, target, mode);
             return {};
         }

@@ -34,6 +34,35 @@ struct Axis {
     }
 };
 
+// Integral enlargement reduces to duplicating pixels, including their
+// original straight alpha. Generate each distinct row only once.
+void replicate(const QImage &image, QImage &result)
+{
+    const int dx = result.width() / image.width(), dy = result.height() / image.height();
+    const auto *pixels = image.constBits();
+    const auto srcStride = image.bytesPerLine();
+    auto *dest = result.bits();
+    const auto stride = result.bytesPerLine();
+    const auto work = qint64(result.width()) * result.height();
+    parallelRows(image.height(), 1, workerCount(work), [&](unsigned, int begin, int end) {
+        for (int y = begin; y < end; ++y) {
+            const auto *in = reinterpret_cast<const QRgb *>(pixels + y * srcStride);
+            auto *out = reinterpret_cast<QRgb *>(dest + y * dy * stride);
+            if (dx == 1) {
+                std::memcpy(out, in, stride);
+            } else if (dx == 2) {
+                for (int x = 0; x < image.width(); ++x)
+                    out[2*x] = out[2*x + 1] = in[x];
+            } else {
+                for (int x = 0; x < image.width(); ++x)
+                    std::fill_n(out + x * dx, dx, in[x]);
+            }
+            for (int j = 1; j < dy; ++j)
+                std::memcpy(dest + (y * dy + j) * stride, out, stride);
+        }
+    });
+}
+
 template<bool alpha>
 void integrate(const QImage &image, QImage &result)
 {
@@ -78,14 +107,13 @@ void integrate(const QImage &image, QImage &result)
 
 QImage areaScale(const QImage &image, QSize target)
 {
-    // At integral magnifications the box lies fully inside a single pixel.
-    if (!(target.width() % image.width()) && !(target.height() % image.height()))
-        return image.scaled(target, Qt::IgnoreAspectRatio, Qt::FastTransformation);
     QImage result(target, image.format());
     if (result.isNull())
         return {};
     try {
-        if (image.hasAlphaChannel())
+        if (!(target.width() % image.width()) && !(target.height() % image.height()))
+            replicate(image, result);
+        else if (image.hasAlphaChannel())
             integrate<true>(image, result);
         else
             integrate<false>(image, result);

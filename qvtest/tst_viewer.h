@@ -129,6 +129,7 @@ private slots:
     // rendering
     void lateResizeResult();
     void progressiveResize();
+    void ewaPreview();
     void decodedBeforePrefit();
     void folderRaster();
     void parallelReductions();

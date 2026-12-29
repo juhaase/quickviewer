@@ -3,8 +3,8 @@
 #include "qzimg.h"
 
 namespace QZimg::gpu {
-// Only resident packed images are processed here. A null result requests
-// the CPU while preparing a repeating source or handling contention.
+// Cold devices and busy contexts return immediately for CPU processing.
+// A warm device can accept new EWA pages as well as resident sources.
 QImage reduce(const QImage &image, QSize target, FilterMode mode);
 
 struct Stats {

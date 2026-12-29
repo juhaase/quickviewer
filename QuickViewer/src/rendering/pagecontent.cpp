@@ -107,8 +107,11 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
         // Keep the requested pixels visible while a large raster is
         // filtered. The existing watcher coalesces changes and rejects
         // stale completions by source, size and effect.
-        const bool large = source.sizeInBytes() >= 8 * 1024 * 1024
-                || qint64(target.width()) * target.height() >= 2 * 1024 * 1024;
+        // A radial kernel visits the full ellipse, even at modest zoom.
+        // Leave the event loop free while it works on a screen-sized page.
+        const bool radial = effect == qvEnums::CpuEwaLanczosSharp || effect == qvEnums::CpuEwaRobidouxSharp;
+        const qint64 limit = radial ? 64 * 1024 : 2 * 1024 * 1024;
+        const bool large = source.sizeInBytes() >= 4 * limit || qint64(target.width()) * target.height() >= limit;
         if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);
         } else if ((cpu || hybrid) && !m_pending) {
