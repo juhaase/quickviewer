@@ -30,6 +30,10 @@ class ViewerTest final : public QObject
     int interimFrames = 0;
     const bool functionalOnly = qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY");
     QJsonObject measurements;
+#ifdef QV_PROFILE_VIEWER
+    QJsonObject stages;
+    void recordStages(const QString &name);
+#endif
     QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
 
     Q_INVOKABLE void captureVersionUrl(QUrl url) { setProperty("versionUrl", url); }
@@ -225,5 +229,9 @@ private slots:
     void closeWithDetachedPanel();
 
     // driver
+#ifdef QV_PROFILE_VIEWER
+    void cleanup();
+    void profileSources();
+#endif
     void cleanupTestCase();
 };

@@ -1,4 +1,5 @@
 #include "pagemanager.h"
+#include "viewertrace.h"
 #include "bookprogressmanager.h"
 #include "viewerprofile.h"
 #include "fileloadersubdirectory.h"
@@ -242,6 +243,7 @@ void PageManager::watchDirectories()
 
 void PageManager::watchPages()
 {
+    QV_TRACE(WatchFiles);
     if (!isFolder())
         return;
     QStringList paths;
@@ -422,6 +424,7 @@ void PageManager::fastBackwardPage()
 
 bool PageManager::selectPage(int index, Prefetch mode)
 {
+    QV_TRACE(SelectPage);
     if (index < 0 || index >= size())
         return false;
     const bool navigating = !m_pages.isEmpty();
@@ -473,6 +476,7 @@ void PageManager::reloadCurrentPage()
 
 void PageManager::rebuildSpread()
 {
+    QV_TRACE(Spread);
     if (!size())
         return;
     bool retry = false;
@@ -529,6 +533,7 @@ void PageManager::clearPages()
 
 void PageManager::bookProgress()
 {
+    QV_TRACE(Progress);
     if (m_pages.isEmpty() || currentPageName() != m_fileVolume->getIndexedFileName(m_currentPage))
         return;
     QString path = QDir::fromNativeSeparators(m_fileVolume->volumePath());

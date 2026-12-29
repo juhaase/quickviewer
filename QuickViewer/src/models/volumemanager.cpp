@@ -1,4 +1,5 @@
 #include "volumemanager.h"
+#include "viewertrace.h"
 #include <random>
 #include "fileloader.h"
 #ifdef QV_VERIFY
@@ -145,6 +146,7 @@ int VolumeManager::indexOf(const QString &name) const
 
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 {
+    QV_TRACE(Prefetch);
     if (!m_enumerated)
         enumerate();
     if (index < 0 || index >= size())
@@ -183,12 +185,14 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 
 ImageContent VolumeManager::getIndexedImageContent(int idx)
 {
+    QV_TRACE(PageResult);
     const auto name = getIndexedFileName(idx);
     if (name.isEmpty())
         return {};
     if (auto *folder = directory()) {
         // Navigation can beat the filesystem notification, including when
         // the old pixels are already in the prefetch cache.
+        QV_TRACE(StatFile);
         const QFileInfo info(getPathByFileName(name));
         if (!info.isFile()) {
             m_imageCache.remove(name);
@@ -199,6 +203,7 @@ ImageContent VolumeManager::getIndexedImageContent(int idx)
     }
     if (!m_imageCache.contains(name))
         m_imageCache.insert(name, loadImage(name, {}));
+    QV_TRACE(AwaitPage);
     return m_imageCache.value(name).result();
 }
 
@@ -207,11 +212,13 @@ VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize view
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.
         return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
+            QV_TRACE(DirectoryJob);
             return decoder.decode(name, FileLoaderDirectory::readFile(file), viewport);
         });
     }
     // Archive evictions wait for this read before releasing the shared reader.
     return QtConcurrent::run([this, name, viewport, decoder = m_decoder] {
+        QV_TRACE(ArchiveJob);
         return decoder.decode(name, loadByteArrayByName(name), viewport);
     });
 }

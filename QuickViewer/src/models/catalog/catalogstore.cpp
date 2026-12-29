@@ -1,4 +1,5 @@
 #include "catalogstore.h"
+#include "viewertrace.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -10,6 +11,7 @@
 CatalogStore::CatalogStore(const QString &path)
     : m_db(QSqlDatabase::addDatabase("QSQLITE", QUuid::createUuid().toString()))
 {
+    QV_TRACE(OpenDatabase);
     m_db.setDatabaseName(path);
     const QFileInfo file(path);
     const bool needsSchema = file.size() == 0;

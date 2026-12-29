@@ -1,4 +1,5 @@
 #include "imagecontent.h"
+#include "viewertrace.h"
 #include "qzimg.h"
 #include "exif.h"
 
@@ -54,6 +55,7 @@ void FittedRaster::finish(Key key, QImage result)
 
 QImage FittedRaster::scale(const QImage &source, Key key)
 {
+    QV_TRACE(ScalePage);
     Q_ASSERT(source.cacheKey() == key.source);
     return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect));
 }

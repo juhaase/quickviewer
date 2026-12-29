@@ -7,6 +7,7 @@ param(
     [switch]$Build,
     [switch]$Rebuild,
     [switch]$ViewerChecks,
+    [switch]$ProfileViewer,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,
@@ -51,6 +52,7 @@ $settings = [ordered]@{
     QV_WITH_JXL = if ('jxl' -in $disabled) { 'OFF' } else { 'ON' }
     QV_WITH_HEIF = if ('heif' -in $disabled) { 'OFF' } else { 'ON' }
 }
+if ($ProfileViewer) { $settings.QV_PROFILE_VIEWER = 'ON' }
 $config = @('-G','Ninja','-S',$root) + @($settings.Keys | ForEach-Object { "-D$_=$($settings[$_])" })
 $runDir = (New-Item -ItemType Directory -Path "$buildPath/runs/$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ'))").FullName
 Write-Host "Evidence: $runDir"
@@ -85,6 +87,7 @@ $run = [ordered]@{
     disabledCodecs = $disabled
     navigationCycles = $NavigationCycles
     viewerChecks = [bool]$ViewerChecks
+    profileViewer = [bool]$ProfileViewer
     runtime = $bin
     host = [ordered]@{
         os = [Environment]::OSVersion.VersionString
@@ -179,8 +182,8 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     $previous = if ($old.withoutCodecs) { 'jxl,heif' } else { $old.disabledCodecs -join ',' }
     if ($old.viewerChecks -or $old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
         $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
-        $previous -ne ($disabled -join ',')) {
-        throw 'Reference must be a successful viewer run with matching configuration, codecs and cycles.'
+        [bool]$old.profileViewer -ne [bool]$ProfileViewer -or $previous -ne ($disabled -join ',')) {
+        throw 'Reference must be a successful viewer run with matching configuration, profiling mode, codecs and cycles.'
     }
     $driver = "$dir/viewer-1/tst_viewer.exe"
     if ((Get-FileHash -LiteralPath $driver).Hash -ne $old.inputs['tst_viewer.exe']) {
@@ -322,6 +325,9 @@ try {
         Invoke-VerifiedProcess configure $cmake ($config + @('-B',$buildPath)) $buildPath 180
     }
     $cache = Get-Content -LiteralPath "$buildPath/CMakeCache.txt" -Encoding utf8
+    if (!$ProfileViewer -and ($cache -match '^QV_PROFILE_VIEWER:BOOL=ON$')) {
+        throw 'Use -ProfileViewer with a profiling build or select a normal build directory.'
+    }
     foreach ($key in $settings.Keys) {
         if (!($cache -match "^${key}:[A-Z_]+=$([regex]::Escape($settings[$key]))$")) {
             throw "Build setting $key differs from $($settings[$key]). Use a fresh build directory."

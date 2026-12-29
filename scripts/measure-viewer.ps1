@@ -51,6 +51,23 @@ foreach ($dir in $RunDir) {
             Add-Measurement "$prefix.browsingMiB" ($point.workingSetBytes / 1MB)
             Add-Measurement "$prefix.browsingHandles" $point.handles
         }
+        if ($run.profileViewer) {
+            if (!$data.stages.turns.SelectPage.calls) { throw "Missing stage profile in $name" }
+            foreach ($period in $data.stages.Keys) {
+                foreach ($stage in $data.stages[$period].Keys) {
+                    $sample = $data.stages[$period][$stage]
+                    $key = "$prefix.trace.$period.$stage"
+                    Add-Measurement "$key.calls" $sample.calls
+                    Add-Measurement "$key.totalMs" ($sample.totalNs / 1e6)
+                    Add-Measurement "$key.meanUs" ($sample.totalNs / 1e3 / $sample.calls)
+                    Add-Measurement "$key.maxMs" ($sample.maxNs / 1e6)
+                    Add-Measurement "$key.peak" $sample.peak
+                }
+            }
+            foreach ($item in $data.Keys -match '^(turns|batch|scale)/') {
+                Add-Measurement "$prefix.$item" $data[$item]
+            }
+        }
         foreach ($group in 'adjustments','resizing') {
             if (!$data.ContainsKey($group)) { continue }
             $rendered[$side + $group] = $true

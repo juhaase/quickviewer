@@ -1,4 +1,5 @@
 #include "imagedecoder.h"
+#include "viewertrace.h"
 
 #include <QSvgRenderer>
 #include "imageformats.h"
@@ -27,6 +28,7 @@ static void parseExifTextExtents(const QImage &img, easyexif::EXIFInfo &info)
 
 ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize viewport) const
 {
+    QV_TRACE(DecodePage);
     if (bytes.isEmpty())
         return ImageContent(path, 0);
     const QSize limit(options.textureLimit, options.textureLimit);
@@ -107,11 +109,13 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         {
             // The input is a complete in-memory snapshot. Retrying a failed
             // decoder cannot supply missing bytes and holds up prefetch and exit.
+            QV_TRACE(ReadImage);
             const QImage tmp = reader.read();
             if (tmp.isNull())
                 return ic;
             if (baseSize.isEmpty())
                 baseSize = tmp.size();
+            QV_TRACE(PackPixels);
             src = QZimg::toPackedImage(tmp);
             if (src.isNull())
                 return ic;
