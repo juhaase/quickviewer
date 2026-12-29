@@ -277,6 +277,16 @@ void ViewerTest::bulkMoveAndSwitch()
         QVERIFY(QFile::copy(page(i % 20), root.filePath(QString::number(i) + ".png")));
     QVERIFY(manager->loadVolume(dir.path()));
     QCOMPARE(manager->size(), 80);
+    // Run past the watch window, return to its evicted first entry and
+    // change the file in place. The visible page must still track writes.
+    for (int i = 0; i < 36; ++i)
+        QVERIFY(manager->nextPage());
+    manager->firstPage();
+    QTRY_COMPARE(center(), pageColor(0));
+    QFile updated(page(10));
+    QVERIFY(updated.open(QIODevice::ReadOnly));
+    QVERIFY(writeBytes(root.filePath("0.png"), updated.readAll()));
+    QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(10), 2500);
     manager->lastPage();
     for (int i = 5; i < 79; ++i) {
         const auto name = QString::number(i) + ".png";
