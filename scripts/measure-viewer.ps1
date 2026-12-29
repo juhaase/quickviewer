@@ -65,11 +65,11 @@ foreach ($dir in $RunDir) {
                     Add-Measurement "$key.peak" $sample.peak
                 }
             }
-            foreach ($item in $data.Keys -match '^(turns|batch|scale|firstPage|twoPages|book|cacheMiB|resumeMs|leaveMs|archiveMs|firstMs|finalMs|readyMs|repeatScaleMs|newImageMs)/') {
+            foreach ($item in $data.Keys -match '^(turns|batch|scale|firstPage|twoPages|book|cacheMiB|resumeMs|leaveMs|archiveMs|firstMs|finalMs|readyMs|repeatScaleMs|newImageMs|changingSizeMs)/') {
                 Add-Measurement "$prefix.$item" $data[$item]
             }
         }
-        foreach ($group in 'adjustments','resizing') {
+        foreach ($group in 'adjustments','resizing','changingSize') {
             if (!$data.ContainsKey($group)) { continue }
             $rendered[$side + $group] = $true
             foreach ($key in $data[$group].Keys) {
@@ -98,7 +98,7 @@ foreach ($dir in $RunDir) {
         foreach ($source in $sources) {
             # Older drivers have no filter checkpoints. Compare only like groups.
             $group = $source.Split('/')[0]
-            if ($group -in 'adjustments','resizing' -and
+            if ($group -in 'adjustments','resizing','changingSize' -and
                 (!$rendered[$group] -or !$rendered["reference.$group"])) { continue }
             if ($pixels[$source] -ne $pixels["reference.$source"]) {
                 Write-Warning "Review different pixels or missing input: $source"

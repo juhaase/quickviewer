@@ -139,7 +139,7 @@ void ViewerTest::profileScaling()
         for (int x = 0; x < pattern.width(); ++x)
             row[x] = qRgba(x, y, (x ^ y) * 31, x + 17 * y);
     }
-    QJsonObject hashes;
+    QJsonObject hashes, sizes;
     for (const auto &source : {pattern.convertToFormat(QImage::Format_RGB32), pattern}) {
         for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
                                    qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
@@ -171,8 +171,19 @@ void ViewerTest::profileScaling()
                 QCOMPARE(pixelHash(scaled), hashes[key].toString());
             }
             measurements["newImageMs/" + key] = changed;
+            QJsonArray changing;
+            for (const int width : {1280, 1344, 1408, 1472, 1536, 1600}) {
+                const QSize target(width, width * 3 / 4);
+                clock.restart();
+                const auto scaled = FittedRaster::scale(source, {source.cacheKey(), target, effect});
+                changing.append(clock.nsecsElapsed() / 1e6);
+                QCOMPARE(scaled.size(), target);
+                sizes[key + "/" + QString::number(width)] = pixelHash(scaled);
+            }
+            measurements["changingSizeMs/" + key] = changing;
             recordStages(key);
         }
     }
+    measurements["changingSize"] = sizes;
     writeRenderResults(measurements, hashes);
 }
