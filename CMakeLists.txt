@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(QuickViewer VERSION 1.5.0 LANGUAGES C CXX)
+project(QuickViewer VERSION 1.6.0 LANGUAGES C CXX)
 
 if(CMAKE_CONFIGURATION_TYPES)
     message(FATAL_ERROR "Use the single-configuration Ninja generator and separate build directories.")
