@@ -7,7 +7,7 @@
 
 enum class Prefetch { Normal, Forward, Backward, Jump, Cover };
 
-// A fresh folder can use both directional windows. Schedule nearby pages
+// A rolling folder can use both directional windows. Schedule nearby pages
 // first and skip missing neighbors before counting against the cache limit.
 inline auto prefetchOffsets(Prefetch mode, int capacity, int index = 0, int folderSize = 0)
 {
@@ -26,22 +26,20 @@ inline auto prefetchOffsets(Prefetch mode, int capacity, int index = 0, int fold
         return steps;
     }();
     std::span<const int> offsets;
-    switch (mode) {
-    case Prefetch::Normal:
-        if (folderSize) {
-            offsets = folder;
-            capacity = std::min(capacity, width);
-        } else {
-            offsets = normal;
+    if (folderSize) {
+        offsets = folder;
+        capacity = std::min(capacity, width);
+    } else {
+        switch (mode) {
+        case Prefetch::Normal:   offsets = normal; break;
+        case Prefetch::Forward:  offsets = forward; break;
+        case Prefetch::Backward: offsets = backward; break;
+        case Prefetch::Jump:     offsets = jump; break;
+        case Prefetch::Cover:    offsets = cover; break;
         }
-        break;
-    case Prefetch::Forward:  offsets = forward; break;
-    case Prefetch::Backward: offsets = backward; break;
-    case Prefetch::Jump:     offsets = jump; break;
-    case Prefetch::Cover:    offsets = cover; break;
     }
     return offsets | std::views::filter([=](int step) {
-        if (mode == Prefetch::Normal && folderSize)
+        if (folderSize)
             return step >= -index && step < folderSize - index;
         if (mode == Prefetch::Forward)
             return step < capacity;

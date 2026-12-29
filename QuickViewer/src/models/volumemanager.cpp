@@ -239,8 +239,14 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     // read-ahead on the next turn instead of rebuilding a discarded window.
     const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
     const int limit = resuming ? std::min(2, m_imageCache.capacity()) : m_imageCache.capacity();
-    const bool opening = mode == Prefetch::Normal && !resuming && directory();
-    auto offsets = prefetchOffsets(mode, limit, index, opening ? size() : 0);
+    const bool rolling = !resuming && mode != Prefetch::Cover && mode != Prefetch::Jump && directory();
+    auto offsets = prefetchOffsets(mode, limit, index, rolling ? size() : 0);
+    // Protect the overlap before inserting either edge. A reversal should
+    // cost one new decode, even when the most distant page changes sides.
+    if (rolling && size() > limit) {
+        for (int step : offsets)
+            m_imageCache.retain(getIndexedFileName(index + step));
+    }
     for (int step : offsets) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
@@ -250,7 +256,8 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             continue;
         }
         const auto job = m_imageCache.value(name);
-        if (!m_imageCache.retain(name)) {
+        const bool cached = rolling ? job.isValid() : m_imageCache.retain(name);
+        if (!cached) {
             // Publish decoded pixels independently of the speculative fit.
             const int priority = step ? 0 : ImageDecoder::displayPriority;
             m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, priority));
@@ -259,11 +266,6 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             if (image.prefit(viewport, effect))
                 m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(image)));
         }
-    }
-    // Read nearest first, but evict farthest first once movement starts.
-    if (opening) {
-        for (int step : offsets | std::views::reverse)
-            m_imageCache.retain(getIndexedFileName(index + step));
     }
 }
 
