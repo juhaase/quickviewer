@@ -19,6 +19,16 @@ QString pixelHash(const QImage &image)
     return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
 }
 
+void writeRenderResults(QJsonObject &measurements, const QJsonObject &hashes)
+{
+    measurements["resizing"] = hashes;
+#ifdef QV_WITH_D3D11
+    const auto gpu = QZimg::gpu::stats();
+    measurements["gpu"] = QJsonObject{{"adapter", gpu.adapter}, {"uploads", qint64(gpu.uploads)},
+                                      {"frames", qint64(gpu.frames)}, {"textureBytes", qint64(gpu.textureBytes)}};
+#endif
+}
+
 struct Frame {
     QElapsedTimer clock;
     QString file;
@@ -113,12 +123,7 @@ void ViewerTest::profileDisplay()
     QVERIFY(ViewerMetrics::requests.load() > 0);
     const auto books = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
     measure("archive", {}, pageColor(1), [&] { window->loadVolume(books.filePath("pages.cbz")); });
-    measurements["resizing"] = hashes;
-#ifdef QV_WITH_D3D11
-    const auto gpu = QZimg::gpu::stats();
-    measurements["gpu"] = QJsonObject{{"adapter", gpu.adapter}, {"uploads", qint64(gpu.uploads)},
-                                      {"frames", qint64(gpu.frames)}, {"textureBytes", qint64(gpu.textureBytes)}};
-#endif
+    writeRenderResults(measurements, hashes);
 }
 
 void ViewerTest::profileScaling()
@@ -154,13 +159,20 @@ void ViewerTest::profileScaling()
                 }
             }
             measurements["repeatScaleMs/" + key] = samples;
+            // Each copy has a new image key, like a page change. Exclude
+            // fixture copying and hashing, but include transfers and readback.
+            QJsonArray changed;
+            for (int i = 0; i < 3; ++i) {
+                const QImage next = source.copy();
+                QVERIFY(next.cacheKey() != source.cacheKey());
+                clock.restart();
+                const auto scaled = FittedRaster::scale(next, {next.cacheKey(), {1440, 1080}, effect});
+                changed.append(clock.nsecsElapsed() / 1e6);
+                QCOMPARE(pixelHash(scaled), hashes[key].toString());
+            }
+            measurements["newImageMs/" + key] = changed;
             recordStages(key);
         }
     }
-    measurements["resizing"] = hashes;
-#ifdef QV_WITH_D3D11
-    const auto gpu = QZimg::gpu::stats();
-    measurements["gpu"] = QJsonObject{{"adapter", gpu.adapter}, {"uploads", qint64(gpu.uploads)},
-                                      {"frames", qint64(gpu.frames)}, {"textureBytes", qint64(gpu.textureBytes)}};
-#endif
+    writeRenderResults(measurements, hashes);
 }
