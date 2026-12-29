@@ -1735,10 +1735,24 @@
         <translation>CPUによるLanczos3補間</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1249"/>
-        <source>Lanczos4 interpolation by CPU</source>
-        <extracomment>Menu that performs Lanczos4 interpolation with CPU when resizing image</extracomment>
-        <translation>CPUによるLanczos4補間</translation>
+        <location filename="../src/mainwindow.ui" line="1279"/>
+        <source>Magic Kernel Sharp 2021 (MKS 2021)</source>
+        <translation>Magic Kernel Sharp 2021 (MKS 2021)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1287"/>
+        <source>EWA LanczosSharp</source>
+        <translation>EWA LanczosSharp</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1295"/>
+        <source>EWA RobidouxSharp</source>
+        <translation>EWA RobidouxSharp</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1303"/>
+        <source>Box / Area</source>
+        <translation>ボックス / 面積平均</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1254"/>
