@@ -196,6 +196,7 @@ private slots:
     void prefetchedBookOwnership();
     void prefetchOrder();
     void folderReadAhead();
+    void rollingFolderCache();
     void imageCacheOrder();
     void cancelQueuedPages();
     void resumeSpread();

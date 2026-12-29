@@ -459,6 +459,49 @@ void ViewerTest::folderReadAhead()
     }
 }
 
+void ViewerTest::rollingFolderCache()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    for (int i = 0; i < 64; ++i) {
+        const auto file = QString("%1.png").arg(i, 2, 10, QChar('0'));
+        QVERIFY(QFile::copy(page(i % 20), directory.filePath(file)));
+    }
+
+    for (int capacity : {22, 6}) {
+        auto options = volumeOptions();
+        options.imageLimit = capacity;
+        auto volume = VolumeManagerBuilder(directory.path(), options).build(false);
+        QVERIFY(volume);
+        volume->prefetch(0, Prefetch::Normal, {});
+        for (int i = 1; i < 32; ++i)
+            volume->prefetch(i, Prefetch::Forward, {});
+
+        // Move through the middle, reverse twice. All shared pages must
+        // keep their decoded storage, even across a direction change.
+        QMap<int, qint64> previous;
+        int position = 31;
+        for (const int step : {1, 1, -1, -1, -1, 1, 1}) {
+            position += step;
+            volume->prefetch(position, step > 0 ? Prefetch::Forward : Prefetch::Backward, {});
+            QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+            const int first = position - (capacity - 1) / 2;
+            QMap<int, qint64> current;
+            const int before = ViewerMetrics::ready.load();
+            for (int i = first; i < first + capacity; ++i) {
+                const auto image = volume->getIndexedImageContent(i, VolumeManager::Read::Display);
+                QCOMPARE(image.pixels.pixelColor(300, 450), pageColor(i % 20));
+                QCOMPARE(ViewerMetrics::ready.load() - before, i - first + 1);
+                const auto key = image.pixels.cacheKey();
+                if (previous.contains(i))
+                    QCOMPARE(key, previous.value(i));
+                current.insert(i, key);
+            }
+            previous = std::move(current);
+        }
+    }
+}
+
 void ViewerTest::imageCacheOrder()
 {
     FutureCache<int> cache(2, false);
