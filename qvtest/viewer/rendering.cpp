@@ -138,6 +138,10 @@ void ViewerTest::parallelReductions()
 void ViewerTest::gpuReductions()
 {
     using namespace QZimg;
+    // This check deliberately starts a device even in a CPU browsing
+    // session. Account for it separately from the navigation samples.
+    if (!functionalOnly)
+        measurements["beforeGpuCheck"] = processSample();
     // Keep this pattern below the automatic GPU threshold to obtain the
     // CPU reference from the same binary without a second public API.
     for (const auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
@@ -167,6 +171,8 @@ void ViewerTest::gpuReductions()
                  scaled(pattern, {257, 187}, Qt::IgnoreAspectRatio, ResizeBicubic));
         QCOMPARE(gpu::stats().uploads, before.uploads + 2);
     }
+    if (!functionalOnly)
+        measurements["afterGpuCheck"] = processSample();
     const auto stats = gpu::stats();
     qInfo() << stats.adapter << stats.frames << "completed GPU reductions";
 }
