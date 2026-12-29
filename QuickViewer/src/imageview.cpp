@@ -72,21 +72,20 @@ void ImageView::toggleSlideShow()
 
 void ImageView::resetBackgroundColor()
 {
-    QBrush brush(m_profile.view.background);
-    if (m_profile.view.checkered) {
-        QPixmap tile(16, 16);
-        tile.fill(m_profile.view.background);
-        QPainter paint(&tile);
-        paint.fillRect(0, 0, 8, 8, m_profile.view.alternateBackground);
-        paint.fillRect(8, 8, 8, 8, m_profile.view.alternateBackground);
-        paint.end();
-        brush = QBrush(tile);
+//    QColor bg = m_profile.view.background;
+//    setStyleSheet(QString("background-color:") + bg.name(QColor::HexArgb));
+    if(!m_profile.view.checkered) {
+        setBackgroundBrush(QBrush(m_profile.view.background, Qt::SolidPattern));
+        return;
     }
+    QPixmap pix(16, 16);
+    pix.fill(m_profile.view.background);
+    QPainter paint(&pix);
+    QBrush brush2(m_profile.view.alternateBackground, Qt::SolidPattern);
+    paint.fillRect(QRect(0, 0, 8, 8), brush2);
+    paint.fillRect(QRect(8, 8, 8, 8), brush2);
+    QBrush brush(pix);
     setBackgroundBrush(brush);
-#ifdef QV_WITHOUT_OPENGL
-    // An opaque view brush already covers every exposed pixel.
-    viewport()->setAttribute(Qt::WA_OpaquePaintEvent, brush.isOpaque());
-#endif
 }
 
 
