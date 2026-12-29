@@ -27,7 +27,7 @@ public:
 
 private:
     PageManagerProtocol* m_pageManager;
-    QVector<PageContent>* m_pages;
+    const DisplayPages *m_pages;
 };
 
 

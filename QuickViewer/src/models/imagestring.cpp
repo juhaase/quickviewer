@@ -27,7 +27,7 @@ QString ImageString::getTitleBarText()
 
 QString ImageString::getStatusBarText()
 {
-    return m_pages->isEmpty() ? "" : formatString(qApp->StatusTextFormat());
+    return m_pages->empty() ? "" : formatString(qApp->StatusTextFormat());
 }
 
 static void addString(QStringList& tags, QString key, QString value)
@@ -62,7 +62,7 @@ QString ImageString::formatString(QString fmt)
     int p = 0;
     // The formatting dialog can show a preview before any volume is open.
     std::optional<PageContent> sample;
-    if (m_pages->isEmpty()) {
+    if (m_pages->empty()) {
         sample.emplace().Ic = ImageContent(QImage(1000, 1200, QImage::Format_RGB32),
                                  "page11.jpg", QSize(1000, 1200), easyexif::EXIFInfo(), 1234567);
     }
@@ -73,7 +73,7 @@ QString ImageString::formatString(QString fmt)
             continue;
         }
         c = fmt.at(++i);
-        const PageContent &page = m_pages->isEmpty() ? *sample
+        const PageContent &page = m_pages->empty() ? *sample
                 : m_pages->at(m_pages->size() == 2 ? pages.at(p) : 0);
         switch(c.toLatin1()) {
             // Volume name (only folder/archive name), e.g. 'Sample Book')

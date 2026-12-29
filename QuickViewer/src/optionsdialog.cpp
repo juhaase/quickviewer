@@ -13,28 +13,16 @@ public:
         , m_volumePath("C:\\SampleBook")
     {
         const QImage preview(1000, 1200, QImage::Format_RGB32);
-        m_pages = {PageContent(nullptr, nullptr,
-                        ImageContent(
-                            preview,
-                            "page11.jpg",
-                            QSize(1000,1200),
-                            easyexif::EXIFInfo(),
-                            1234567)),
-                   PageContent(nullptr, nullptr,
-                        ImageContent(
-                            preview,
-                            "page12.jpg",
-                            QSize(1000,1200),
-                            easyexif::EXIFInfo(),
-                            1234567))
-                  };
-        m_pages[0].NotationalScale = 0.5;
-        m_pages[1].NotationalScale = 0.5;
+        for (const auto &name : {"page11.jpg", "page12.jpg"}) {
+            auto &page = m_pages.emplace_back(nullptr, nullptr,
+                ImageContent(preview, name, preview.size(), {}, 1234567));
+            page.NotationalScale = 0.5;
+        }
     }
     int size() { return m_size; }
     int currentPage() { return m_currentPage; }
     QString volumePath() { return m_volumePath; }
-    QVector<PageContent>* pages() { return &m_pages; }
+    DisplayPages *pages() override { return &m_pages; }
     QString currentPagePath() override {
         return QString("%1\\%2")
             .arg(m_volumePath)
@@ -45,7 +33,7 @@ private:
     int m_size;
     int m_currentPage;
     QString m_volumePath;
-    QVector<PageContent> m_pages;
+    DisplayPages m_pages;
 };
 
 OptionsDialog::OptionsDialog(QWidget *parent)

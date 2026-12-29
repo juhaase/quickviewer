@@ -2986,8 +2986,8 @@ private slots:
         qApp->setScrollWithCursorWhenZooming(false);
         qApp->setEffect(qvEnums::Bilinear);
         QVERIFY(manager->loadVolumeWithFile(file, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.BaseSize == original);
-        auto &page = view->pages()->first();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.BaseSize == original);
+        auto &page = view->pages()->front();
         const auto &decoded = page.Ic.Image;
         QCOMPARE(page.Ic.ImportSize, decoded.size());
         QVERIFY(!decoded.isNull());
@@ -3083,7 +3083,7 @@ private slots:
         window->resize(720, 880);
         qApp->setEffect(qvEnums::BilinearAndCpuSpline36);
         view->readyForPaint();
-        auto &page = view->pages()->first();
+        auto &page = view->pages()->front();
         QTRY_VERIFY(!page.Ic.ResizedImage.isNull());
         QCOMPARE(page.Ic.ResizeMode, qvEnums::BilinearAndCpuSpline36);
         const auto expected = QZimg::scaled(source, page.Ic.ResizedImage.size(),
@@ -3144,8 +3144,8 @@ private slots:
         QVERIFY(source.save(name));
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager && manager->loadVolumeWithFile(name, false));
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == check + ".png");
-        auto &page = view->pages()->first();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == check + ".png");
+        auto &page = view->pages()->front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
         QVERIFY(status);
         QVERIFY(qApp->Fitting());
@@ -3342,6 +3342,27 @@ private slots:
         QCOMPARE(metadata.getDimension(), QSize(64, 96));
     }
 
+    void spreadPageLifetime()
+    {
+        PageManager pages(nullptr);
+        ImageView display;
+        display.setPageManager(&pages);
+        QImage source(12, 16, QImage::Format_RGB32);
+        source.fill(Qt::cyan);
+        display.on_addImage_triggered(ImageContent(source, "second", source.size(), {}, 0), true);
+        QPointer<PageContent> saved = &(*display.pages())[0];
+        QSignalSpy destroyed(saved, &QObject::destroyed);
+        display.on_addImage_triggered(ImageContent(source, "first", source.size(), {}, 0), false);
+        QCOMPARE(display.pages()->size(), 2);
+        QCOMPARE(destroyed.count(), 0);
+        QCOMPARE(saved.data(), &(*display.pages())[1]);
+        QCOMPARE(display.scene()->items().size(), 2);
+        display.on_clearImages_triggered();
+        QCOMPARE(destroyed.count(), 1);
+        QVERIFY(!saved);
+        QVERIFY(display.scene()->items().isEmpty());
+    }
+
     void finiteAnimation()
     {
         QFile looping(root() + "/fixtures/animation/cycle.gif");
@@ -3361,8 +3382,8 @@ private slots:
         QCOMPARE(reader.imageCount(), 2);
         QCOMPARE(reader.loopCount(), 0);
         window->loadVolume(file);
-        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == "play-once.gif");
-        QPointer<QMovie> movie = view->pages()->first().Ic.Movie.data();
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == "play-once.gif");
+        QPointer<QMovie> movie = view->pages()->front().Ic.Movie.data();
         QVERIFY(movie);
         QCOMPARE(movie->currentFrameNumber(), 0);
         QCOMPARE(center(), QColor(Qt::red));

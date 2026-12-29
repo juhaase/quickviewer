@@ -3,6 +3,7 @@
 
 #include <QtCore>
 #include <QtWidgets>
+#include <deque>
 
 #include "exif.h"
 #include "qvmovie.h"
@@ -40,10 +41,6 @@ public:
      */
     QImage Image;
     /**
-     * @brief RetouchedImage is another view with changed pixels from Image
-     */
-    QImage RetouchedImage;
-    /**
      * @brief ResizedImage is resized to actual view size from Image
      */
     QImage ResizedImage;
@@ -69,37 +66,12 @@ public:
     easyexif::EXIFInfo Info;
 
     size_t FileLength;
-    ImageRetouch RetouchParam;
     qvEnums::ShaderEffect ResizeMode;
 
     ImageContent():FileLength(0),ResizeMode(qvEnums::Bilinear){}
     ImageContent(QString path, size_t length):Path(path),FileLength(length),ResizeMode(qvEnums::Bilinear){}
     ImageContent(QImage image, QString path, QSize size, easyexif::EXIFInfo info, size_t length)
         : Image(image), BaseSize(size), ImportSize(image.size()), Path(path), Info(info), FileLength(length),ResizeMode(qvEnums::Bilinear) {}
-    ImageContent(const ImageContent& rhs)
-        : Image(rhs.Image)
-        , ResizedImage(rhs.ResizedImage)
-        , Movie(rhs.Movie)
-        , BaseSize(rhs.BaseSize)
-        , ImportSize(rhs.ImportSize)
-        , Path(rhs.Path)
-        , Info(rhs.Info)
-        , FileLength(rhs.FileLength)
-        , ResizeMode(rhs.ResizeMode)
-    {}
-    inline ImageContent& operator=(const ImageContent &rhs)
-    {
-        Image = rhs.Image;
-        ResizedImage = rhs.ResizedImage;
-        Movie = rhs.Movie;
-        Path = rhs.Path;
-        BaseSize = rhs.BaseSize;
-        ImportSize = rhs.ImportSize;
-        Info = rhs.Info;
-        FileLength = rhs.FileLength;
-        ResizeMode = rhs.ResizeMode;
-        return *this;
-    }
     bool wideImage() const {return BaseSize.width() > BaseSize.height(); }
     void initialize();
     void resizeToFit(QSize viewport, qvEnums::ShaderEffect effect);
@@ -118,11 +90,6 @@ public:
         PageLeft,
         PageRight
     };
-//    enum FitMode {
-//        NoFitting,
-//        FitToRect,
-//        FitToWidth
-//    };
 
     enum SeparationState {
         NoSeparated,
@@ -130,46 +97,23 @@ public:
         SecondSeparated
     };
 
-    QGraphicsScene *Scene = nullptr;
     ImageContent Ic;
-    /**
-     * @brief GrItem
-     * Page image is used as a QGraphicsItem. it will be registed to the scene
-     */
-    QGraphicsItem* GrItem;
-//    /**
-//     * @brief Resized
-//     * Store the image changed to the specified size (newsize)
-//     */
-//    QPixmap ResizedPage;
-    QFutureWatcher<QImage> generateWatcher;
-    /**
-     * @brief GText is information as a text on fullscreen
-     */
+    QGraphicsItem *GrItem = nullptr;
     QString Text;
-    QGraphicsTextItem* GText;
-    QGraphicsRectItem* GTextSurface;
-    /**
-     * @brief Actual drawing scale
-     */
     qreal DrawScale = 1.0;
     /**
      * @brief Notational scale
      */
     qreal NotationalScale = 1.0;
-    SeparationState Separation;
+    SeparationState Separation = NoSeparated;
 
-    PageContent(QObject* parent=nullptr);
-    PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic);
-    PageContent(const PageContent& rhs);
-    PageContent& operator=(const PageContent& rhs);
+    PageContent() = default;
+    PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image);
+    ~PageContent() override;
 
     QRect setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
                         qreal zoom, qreal loupe, int rotation);
-    QImage& applyRetouched();
     void resetSignage(QRect viewport, PageContent::PageAlign fitting);
-    void checkInitialize();
-    void dispose();
 signals:
     void resizeFinished();
 
@@ -180,15 +124,26 @@ private:
     qint64 m_displayed = 0;
     bool m_pending = false;
     bool m_resizeFailed = false;
-    bool initialized;
-    ImageView* m_imageView;
+    bool initialized = false;
+    ImageView *m_imageView = nullptr;
+    QGraphicsScene *Scene = nullptr;
+    QGraphicsTextItem *GText = nullptr;
+    QGraphicsRectItem *GTextSurface = nullptr;
+    QFutureWatcher<QImage> generateWatcher;
+    QImage m_retouched;
+    ImageRetouch m_retouchParams;
+    QImage &applyRetouched();
+    void checkInitialize();
 };
 
+// Inserting either half of a spread must preserve all existing QObject
+// addresses, signal connections and pending resize watchers.
+using DisplayPages = std::deque<PageContent>;
 
 class PageContentProtocol
 {
 public:
-    virtual QVector<PageContent>* pages()=0;
+    virtual DisplayPages *pages() = 0;
 };
 
 

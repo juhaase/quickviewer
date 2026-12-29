@@ -42,75 +42,31 @@ void ImageContent::initialize()
     }
 }
 
-PageContent::PageContent(QObject* parent)
-    : QObject(parent)
-    , Ic()
-    , GrItem(nullptr)
-    , initialized(false)
-    , GText(nullptr)
-    , GTextSurface(nullptr)
-    , Separation(NoSeparated)
-    , m_imageView((ImageView*)parent)
-{
-
-}
-
-PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
-    : QObject(parent)
-    , Scene(s)
-    , Ic(ic)
-    , GrItem(nullptr)
-    , initialized(false)
-    , GText(nullptr)
-    , GTextSurface(nullptr)
+PageContent::PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image)
+    : Ic(std::move(image))
     , Separation(Ic.wideImage() && qApp->SeparatePagesWhenWideImage() ? FirstSeparated : NoSeparated)
-    , m_imageView((ImageView*)parent)
+    , m_imageView(view)
+    , Scene(scene)
 {
-//    qDebug() << Ic.wideImage() << qApp->SeparatePagesWhenWideImage();
+    if (!scene)
+        return; // Format preview.
     if (Ic.Image.isNull()) {
-        QGraphicsTextItem* gtext = s->addText(tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));
-        gtext->setDefaultTextColor(Qt::white);
-        //qDebug() << gtext;
-        GrItem = gtext;
-        return;
-    }
-    if (s) {
+        auto *text = scene->addText(tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));
+        text->setDefaultTextColor(Qt::white);
+        GrItem = text;
+    } else {
         GrItem = new PagePixmapItem;
-        s->addItem(GrItem);
+        scene->addItem(GrItem);
     }
 }
 
-PageContent::PageContent(const PageContent &rhs)
-    : QObject(rhs.parent())
-    , Scene(rhs.Scene)
-    , Ic(rhs.Ic)
-//    , ResizedPage(rhs.ResizedPage)
-    , GrItem(rhs.GrItem)
-    , initialized(false)
-    , GText(rhs.GText)
-    , GTextSurface(rhs.GTextSurface)
-    , DrawScale(rhs.DrawScale)
-    , NotationalScale(rhs.NotationalScale)
-    , Separation(rhs.Separation)
-    , m_imageView(rhs.m_imageView)
+PageContent::~PageContent()
 {
-
-}
-
-PageContent &PageContent::operator=(const PageContent &rhs) {
-    Scene = rhs.Scene;
-    Ic = rhs.Ic;
-//    ResizedPage = rhs.ResizedPage;
-    GrItem = rhs.GrItem;
-    GText  = rhs.GText;
-    GTextSurface  = rhs.GTextSurface;
-    m_displayed = m_source = 0;
-    m_resizeFailed = false;
-    DrawScale = rhs.DrawScale;
-    NotationalScale = rhs.NotationalScale;
-    Separation = rhs.Separation;
-    m_imageView = rhs.m_imageView;
-    return *this;
+    // Graphics items detach on destruction. ImageView owns the scene and
+    // destroys the pages before the scene itself.
+    delete GrItem;
+    delete GText;
+    delete GTextSurface;
 }
 
 QRect PageContent::setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
@@ -248,16 +204,16 @@ QImage &PageContent::applyRetouched()
     return Ic.Image;
 #else
     auto params = m_imageView->brightness();
-    if(Ic.RetouchParam == params) {
-        return Ic.RetouchedImage.isNull() ? Ic.Image : Ic.RetouchedImage;
+    if(m_retouchParams == params) {
+        return m_retouched.isNull() ? Ic.Image : m_retouched;
     }
     Ic.ResizedImage = QImage();
-    Ic.RetouchParam = params;
+    m_retouchParams = params;
     if(!params.isDefault()) {
-        Ic.RetouchedImage = QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
-        return Ic.RetouchedImage.isNull() ? Ic.Image : Ic.RetouchedImage;
+        m_retouched = QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
+        return m_retouched.isNull() ? Ic.Image : m_retouched;
     } else {
-        Ic.RetouchedImage = QImage();
+        m_retouched = QImage();
         return Ic.Image;
     }
 #endif
@@ -286,23 +242,6 @@ void PageContent::resetSignage(QRect viewport, PageContent::PageAlign fitting)
     QBrush brush(QColor::fromRgb(0, 0, 0, 0x80));
     GTextSurface = Scene->addRect(GText->boundingRect(), Qt::PenStyle::NoPen, brush);
     GTextSurface->setPos(GText->pos());
-}
-
-void PageContent::dispose()
-{
-    if(GrItem) {
-        Scene->removeItem(GrItem);
-        delete GrItem;
-        GrItem = nullptr;
-    }
-    if(GText) {
-        Scene->removeItem(GText);
-        delete GText;
-        GText = nullptr;
-        Scene->removeItem(GTextSurface);
-        delete GTextSurface;
-        GTextSurface = nullptr;
-    }
 }
 
 void PageContent::checkInitialize()
