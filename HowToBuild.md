@@ -229,10 +229,14 @@ codecs-disabled and packaged test runs with per-run logs and results.
 ### Windows x64 installer
 
 Build both image plugins as described above. Use a Qt 6 MSVC x64 developer
-shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
-the binary SPDX files under `sbom/`. The packaging script compiles the
-application translations into the stage and includes the Qt notices for
-Base, SVG, Image Formats and Translations. It uses the
+shell with `windeployqt`, `lrelease` and the [pinned NSIS compiler](scripts/windows-tools.json)
+on PATH. Use the matching Qt kit with the binary SPDX files under `sbom/`.
+Packaging downloads missing [source inputs](scripts/distribution-sources.json)
+to `build/downloads/distribution` and checks their SHA-256 digests even
+on cache hits. It compiles the viewer translations and the historical Greek
+Qt catalog. The package includes the Qt license texts and binary notices
+for Base, SVG, Image Formats and Translations, installer terms, theme and
+translation credits, and the Qt FlowLayout example notice. It uses the
 MSVC redistributable DLLs from `VCToolsRedistDir` and both
 [archive readers](docs/archive-reader.md) from the tested build. Their
 digests must match the SDK. Packaging checks the viewer's link inputs,
