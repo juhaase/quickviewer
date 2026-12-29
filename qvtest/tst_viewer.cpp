@@ -1478,9 +1478,8 @@ private slots:
         const auto restore = qScopeGuard([&] { qApp->profile().files.disableHistory = disabled; });
         qApp->profile().files.disableHistory = true;
 
-        QTemporaryDir rootDir;
-        QVERIFY(rootDir.isValid());
-        const auto folder = rootDir.filePath(book);
+        QVERIFY(liveFolders.isValid());
+        const auto folder = liveFolders.filePath(QString("location-%1/").arg(QTest::currentDataTag()) + book);
         QVERIFY(QDir().mkpath(folder));
         QVERIFY(QFile::copy(page(1), folder + "/first.png"));
         QVERIFY(QFile::copy(page(2), folder + "/second.png"));
@@ -1537,8 +1536,8 @@ private slots:
         qApp->profile().files.disableHistory = true;
         qApp->profile().view.dual = true;
         qApp->profile().view.coverAlone = false;
-        QTemporaryDir directory;
-        QVERIFY(directory.isValid());
+        const QDir directory(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(liveFolders.isValid() && directory.mkpath("."));
         for (int i = 0; i < 6; ++i)
             QVERIFY(QFile::copy(page(i), directory.filePath(QString::number(i) + ".png")));
         QVERIFY(pages->loadVolume(directory.path()));
