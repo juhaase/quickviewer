@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QKeySequence>
+#include <QPoint>
 
 #include "qactionmanager.h"
 #include "qmousesequence.h"
@@ -15,6 +16,7 @@ public:
     explicit ViewerShortcuts(QString profilePath);
     void bind(Ui::MainWindow &ui);
     void apply(bool scrolling);
+    static QPoint scrollDirection(QKeyCombination key);
     void save();
 
     QAction *actionFor(QKeySequence key);

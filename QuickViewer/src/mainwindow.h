@@ -2,6 +2,8 @@
 #define MAINWINDOW_H
 
 #include <QtWidgets>
+#include <memory>
+#include "viewerinput.h"
 #include "models/thumbnailmanager.h"
 #include "imageview.h"
 #include "imagestring.h"
@@ -27,7 +29,7 @@ public:
     virtual bool setStayOnTop(bool ) {return false;}
     virtual void setWindowTop(bool ) {}
     virtual void setMailAttachment(QString ) {}
-    virtual bool eventFilter(QObject *obj, QEvent *event);
+    bool eventFilter(QObject *obj, QEvent *event) override;
 
     void loadVolume(const QString &path, bool allowSpread = false);
     void loadVolumeWithAssoc(QString path);
@@ -57,15 +59,10 @@ public:
 protected:
     void dragEnterEvent(QDragEnterEvent *e) override;
     void dropEvent(QDropEvent *e) override;
-//    void paintEvent( QPaintEvent *event ) override;
-    void wheelEvent(QWheelEvent *e) override;
-    void keyPressEvent(QKeyEvent *event);
-//    void contextMenuEvent(QContextMenuEvent *e) override;
-//    void mousePressEvent(QMouseEvent *e) override;
+    void wheelEvent(QWheelEvent *event) override;
     void closeEvent(QCloseEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
     void on_pageNolongerNeeded_triggered();
-    void touchEvent(QTouchEvent *event);
 
 signals:
     void changingFullscreen(bool);
@@ -173,22 +170,15 @@ private slots:
     void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
 
 private:
-    struct {
-        int count = 0;
-        QPoint scroll;
-        QTransform transform;
-        bool scaling = false;
-    } m_touch;
-    QElapsedTimer m_twoFingerTap;
-
     void removeCurrentPage(bool recycle);
     void placePanel(QWidget *panel, bool docked, int width);
     void retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice);
 
 protected:
-    Ui::MainWindow *ui;
+    std::unique_ptr<Ui::MainWindow> ui;
     ViewerProfile &m_profile;
     ViewerShortcuts m_shortcuts;
+    ViewerInput m_input;
     bool m_viewerWindowStateMaximized;
     bool m_onWindowClosing;
 

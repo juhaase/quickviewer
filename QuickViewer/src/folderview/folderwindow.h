@@ -9,14 +9,13 @@
 
 namespace Ui {
 class FolderWindow;
-class MainWindow;
 }
 
 class FolderWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit FolderWindow(QWidget *parent, Ui::MainWindow* uiMain);
+    explicit FolderWindow(QWidget *parent);
     ~FolderWindow();
     void setAsToplevelWindow();
     void setAsInnerWidget();
