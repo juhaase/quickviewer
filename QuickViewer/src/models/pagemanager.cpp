@@ -126,16 +126,13 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
 void PageManager::onSlideShowStarted()
 {
     if (!size()) return;
-    m_fileVolume->startSlideShow();
-    if(qApp->SlideShowRandomly())
+    if (m_fileVolume->setRandomOrder(qApp->SlideShowRandomly()))
         firstPage();
 }
 
 void PageManager::onSlideShowStopped()
 {
-    if (!m_fileVolume) return;
-    m_fileVolume->stopSlideShow();
-    if(qApp->SlideShowRandomly())
+    if (m_fileVolume && m_fileVolume->setRandomOrder(false))
         firstPage();
 }
 

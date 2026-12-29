@@ -123,28 +123,22 @@ void VolumeManager::sortForReady(qvEnums::ImageSortBy sortBy)
     m_imageCache.clear();
 }
 
-void VolumeManager::startSlideShow()
+bool VolumeManager::setRandomOrder(bool random)
 {
-    if(!qApp->SlideShowRandomly())
-        return;
-    m_randomfilelist = m_filelist;
-    m_randomfilelist.detach();
-    std::random_device rd;
-    std::mt19937 g(rd());
-    std::shuffle(m_randomfilelist.begin(), m_randomfilelist.end(), g);
+    const bool shuffled = !m_randomfilelist.isEmpty();
+    if (random == shuffled || m_filelist.isEmpty())
+        return false;
+    if (random) {
+        m_randomfilelist = m_filelist;
+        std::mt19937 generator(std::random_device{}());
+        std::shuffle(m_randomfilelist.begin(), m_randomfilelist.end(), generator);
+    } else {
+        m_randomfilelist.clear();
+    }
     m_cnt = 0;
     m_imageCache.clear();
     on_ready();
-}
-
-void VolumeManager::stopSlideShow()
-{
-    if(!qApp->SlideShowRandomly())
-        return;
-    m_randomfilelist.clear();
-    m_cnt = 0;
-    m_imageCache.clear();
-    on_ready();
+    return true;
 }
 
 QString VolumeManager::getIndexedFileName(int idx) const

@@ -1758,6 +1758,7 @@ private slots:
         QCOMPARE(tree->currentIndex().data().toString(), QString("3.png"));
         QVERIFY(QFile::copy(page(4), dir.filePath("4.png")));
         QTRY_COMPARE(model->rowCount(), 3);
+        QTRY_COMPARE(pages->size(), 3);
         QCOMPARE(model->index(2, 0).data().toString(), QString("4.png"));
         auto *byDate = folder->findChild<QAction *>("actionOrderByUpdatedAt");
         QVERIFY(byDate);
@@ -3267,6 +3268,66 @@ private slots:
                 << qint64(after.lSizes[_NORMAL_BLOCK]) - qint64(before.lSizes[_NORMAL_BLOCK]);
         QVERIFY(_CrtCheckMemory());
 #endif
+    }
+
+    void slideshowLifetime()
+    {
+        window->loadVolume(page(3));
+        QTRY_COMPARE(center(), pageColor(3));
+        QVERIFY(!view->isSlideShow());
+        bool activeOnStart = false;
+        QObject observer;
+        connect(view, &ImageView::slideShowStarted, &observer, [&] {
+            activeOnStart = view->isSlideShow();
+        });
+        auto stop = qScopeGuard([&] {
+            if (view->isSlideShow())
+                view->toggleSlideShow();
+        });
+        const auto initial = view->findChildren<QTimer *>(Qt::FindDirectChildrenOnly);
+        view->toggleSlideShow();
+        QVERIFY(activeOnStart);
+        QPointer<QTimer> timer;
+        for (auto *child : view->findChildren<QTimer *>(Qt::FindDirectChildrenOnly)) {
+            if (!initial.contains(child) && child->isActive())
+                timer = child;
+        }
+        QVERIFY(timer);
+        QCOMPARE(timer->interval(), qApp->SlideShowWait());
+        action("actionNextPage")->trigger();
+        QTRY_COMPARE(center(), pageColor(4));
+        QVERIFY(!view->isSlideShow());
+        QTRY_VERIFY(!timer);
+    }
+
+
+    void changeSlideshowOrder()
+    {
+        window->loadVolume(page(3));
+        QTRY_COMPARE(center(), pageColor(3));
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto random = qApp->SlideShowRandomly();
+        auto restore = qScopeGuard([&] {
+            pages->onSlideShowStopped();
+            qApp->setSlideShowRandomly(random);
+        });
+        qApp->setSlideShowRandomly(true);
+        pages->onSlideShowStarted();
+        QVERIFY(pages->nextPage());
+        QCOMPARE(pages->currentPage(), 1);
+        qApp->setSlideShowRandomly(false);
+        pages->onSlideShowStopped();
+        QCOMPARE(pages->currentPage(), 0);
+        QTRY_COMPARE(center(), pageColor(0));
+        QVERIFY(pages->nextPage());
+        QTRY_COMPARE(center(), pageColor(1));
+
+        // Enabling random order is a preference for the next slideshow.
+        pages->onSlideShowStarted();
+        qApp->setSlideShowRandomly(true);
+        pages->onSlideShowStopped();
+        QCOMPARE(pages->currentPage(), 1);
     }
 
     void closeWithDetachedPanel()
