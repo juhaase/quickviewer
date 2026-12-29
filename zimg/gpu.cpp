@@ -1,4 +1,5 @@
 #include "gpu.h"
+#include "reduction.h"
 #include "resize/filter.h"
 #include "common/except.h"
 #include <algorithm>
@@ -18,20 +19,6 @@ namespace QZimg::gpu {
 namespace {
 using namespace zimg::resize;
 
-FilterContext coefficients(FilterMode mode, unsigned src, unsigned dst)
-{
-    auto build = [src, dst](const Filter &filter) {
-        return compute_filter(filter, src, dst, 0, src);
-    };
-    switch (mode) {
-    case ResizeSpline16: return build(Spline16Filter{});
-    case ResizeSpline36: return build(Spline36Filter{});
-    case ResizeLanczos3: return build(LanczosFilter{3});
-    case ResizeLanczos4: return build(LanczosFilter{4});
-    default: return build(BicubicFilter{1.0 / 3.0, 1.0 / 3.0});
-    }
-}
-
 using Input = ComPtr<ID3D11ShaderResourceView>;
 using Output = ComPtr<ID3D11UnorderedAccessView>;
 using Texture = ComPtr<ID3D11Texture2D>;
@@ -39,7 +26,7 @@ using Texture = ComPtr<ID3D11Texture2D>;
 bool makeWeights(ID3D11Device *device, Input &result, FilterMode mode,
                  unsigned src, unsigned dst, bool alpha)
 {
-    const auto context = coefficients(mode, src, dst);
+    const auto context = compute_filter(kernel(mode), src, dst, 0, src);
     const auto taps = context.filter_width;
     std::vector<int> values(2 + dst * (taps + 1));
     values[0] = taps;
@@ -237,14 +224,10 @@ Scaler scaler;
 QImage reduce(const QImage &image, QSize target, FilterMode mode)
 {
     const auto src = image.size();
-    if (target.isEmpty() || src.width() <= target.width() || src.height() <= target.height()
+    if (!verticalFirst(src, target)
         || src.width() > 16384 || src.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()
         || textureBytes(src, target) > 192 * 1024 * 1024)
-        return {};
-    // Match zimg's pass order. Its horizontal-first case needs different
-    // rounding at the intermediate stage, so leave that case on the CPU.
-    if (qint64(src.height()) * (src.width() + target.width()) < 2 * qint64(src.width()) * target.height())
         return {};
     std::unique_lock lock(gate, std::try_to_lock);
     if (!lock)

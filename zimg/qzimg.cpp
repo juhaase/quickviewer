@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "qzimg.h"
+#include "reduction.h"
 #ifdef QV_WITH_D3D11
 #include "gpu.h"
 #endif
@@ -220,15 +221,18 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     const QImage img = toPackedImage(src);
     if (img.isNull() || img.size() == target)
         return img;
+    const qint64 pixels = qint64(img.width()) * img.height();
+    QImage accelerated;
 #ifdef QV_WITH_D3D11
-    if (qint64(img.width()) * img.height() >= 4 * 1024 * 1024) {
-        auto accelerated = gpu::reduce(img, target, mode);
-        if (!accelerated.isNull()) {
-            accelerated.setColorSpace(img.colorSpace());
-            return accelerated;
-        }
-    }
+    if (pixels >= 4 * 1024 * 1024)
+        accelerated = gpu::reduce(img, target, mode);
 #endif
+    if (accelerated.isNull() && pixels >= 2 * 1024 * 1024)
+        accelerated = parallelReduce(img, target, mode);
+    if (!accelerated.isNull()) {
+        accelerated.setColorSpace(img.colorSpace());
+        return accelerated;
+    }
     zimgxx::zimage_format in_format;
     in_format.width = img.width();
     in_format.height = img.height();

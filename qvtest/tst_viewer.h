@@ -120,6 +120,7 @@ private slots:
     void lateResizeResult();
     void progressiveResize();
     void decodedBeforePrefit();
+    void parallelReductions();
 #ifdef QV_WITH_D3D11
     void gpuReductions();
 #endif

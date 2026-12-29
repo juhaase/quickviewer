@@ -1,4 +1,4 @@
-add_library(zimg STATIC qzimg.cpp pixelrows.cpp)
+add_library(zimg STATIC qzimg.cpp pixelrows.cpp reduction.cpp)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/zimg/src/zimg")
 target_include_directories(zimg PUBLIC . PRIVATE "${src}" zimg/src/testcommon)
 target_link_libraries(zimg PRIVATE Qt6::Gui)

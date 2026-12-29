@@ -1,5 +1,6 @@
 #include "tst_viewer.h"
 #include "qzimg.h"
+#include "reduction.h"
 #ifdef QV_WITH_D3D11
 #include "gpu.h"
 #endif
@@ -97,6 +98,42 @@ void ViewerTest::decodedBeforePrefit()
     QCOMPARE(revisit.image().fitted.pixels().cacheKey(), item.image().fitted.pixels().cacheKey());
 }
 
+static QImage reductionPattern(QImage::Format format)
+{
+    QImage pattern(641, 457, format);
+    for (int y = 0; y < pattern.height(); ++y) {
+        auto *row = reinterpret_cast<QRgb *>(pattern.scanLine(y));
+        for (int x = 0; x < pattern.width(); ++x) {
+            const int a = format == QImage::Format_RGB32 ? 255 : (x * 19 + y * 31) & 255;
+            row[x] = qRgba((x * y) & 255, (x * 43 - y * 97) & 255, x % 4 ? 255 : 0, a);
+        }
+    }
+    return pattern;
+}
+
+void ViewerTest::parallelReductions()
+{
+    using namespace QZimg;
+    auto *pool = QThreadPool::globalInstance();
+    QVERIFY(pool->waitForDone(15000));
+    const auto threads = pool->maxThreadCount();
+    const auto restore = qScopeGuard([&] { pool->setMaxThreadCount(threads); });
+    for (const auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
+        const auto pattern = reductionPattern(format);
+        QVERIFY(parallelReduce(pattern, {123, 452}, ResizeBicubic).isNull());
+        for (const auto size : {QSize(257, 187), QSize(480, 321), QSize(63, 41), QSize(640, 456)}) {
+            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeLanczos4}) {
+                const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
+                QVERIFY(!reference.isNull());
+                for (const int workers : {1, threads}) {
+                    pool->setMaxThreadCount(workers);
+                    QCOMPARE(parallelReduce(pattern, size, mode), reference);
+                }
+            }
+        }
+    }
+}
+
 #ifdef QV_WITH_D3D11
 void ViewerTest::gpuReductions()
 {
@@ -104,14 +141,7 @@ void ViewerTest::gpuReductions()
     // Keep this pattern below the automatic GPU threshold to obtain the
     // CPU reference from the same binary without a second public API.
     for (const auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
-        QImage pattern(641, 457, format);
-        for (int y = 0; y < pattern.height(); ++y) {
-            auto *row = reinterpret_cast<QRgb *>(pattern.scanLine(y));
-            for (int x = 0; x < pattern.width(); ++x) {
-                const int a = format == QImage::Format_RGB32 ? 255 : (x * 19 + y * 31) & 255;
-                row[x] = qRgba((x * y) & 255, (x * 43 - y * 97) & 255, x % 4 ? 255 : 0, a);
-            }
-        }
+        auto pattern = reductionPattern(format);
         QVERIFY(gpu::reduce(pattern, {900, 600}, ResizeBicubic).isNull());
         for (const auto size : {QSize(257, 187), QSize(480, 321), QSize(63, 41)}) {
             const auto before = gpu::stats();
