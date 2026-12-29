@@ -399,8 +399,10 @@
      <property name="title">
       <string>Fit mode</string>
      </property>
-     <addaction name="actionFitToWidth"/>
      <addaction name="actionFitToWindow"/>
+     <addaction name="actionFitToWidth"/>
+     <addaction name="actionFitToHeight"/>
+     <addaction name="actionFitToRealSize"/>
     </widget>
     <addaction name="actionNextOnePage"/>
     <addaction name="actionPrevOnePage"/>
@@ -457,6 +459,8 @@
      </property>
      <addaction name="actionFitToWindow"/>
      <addaction name="actionFitToWidth"/>
+     <addaction name="actionFitToHeight"/>
+     <addaction name="actionFitToRealSize"/>
     </widget>
     <addaction name="actionRotate"/>
     <addaction name="actionShowRetouchWindow"/>
@@ -1190,6 +1194,25 @@
     <string>Fit to width</string>
    </property>
   </action>
+  <action name="actionFitToHeight">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Fit to height</string>
+   </property>
+  </action>
+  <action name="actionFitToRealSize">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Fit to real size</string>
+   </property>
+   <property name="statusTip">
+    <string>Show the print size on this display, or 1:1 if the resolution is unknown.</string>
+   </property>
+  </action>
   <action name="actionFitToWindow">
    <property name="checkable">
     <bool>true</bool>
@@ -1379,8 +1402,6 @@
     <slot>onActionLoupe_triggered(bool)</slot>
     <slot>onActionScrollWithCursorWhenZooming_triggered(bool)</slot>
     <slot>onActionShowFullscreenSignage_triggered(bool)</slot>
-    <slot>on_fitToWidth_triggered(bool)</slot>
-    <slot>on_fitToWindow_triggered(bool)</slot>
     <slot>onActionNextPageOrVolume_triggered()</slot>
     <slot>onActionPrevPageOrVolume_triggered()</slot>
     <slot>onActionHideMouseCursorInFullscreen_triggered(bool)</slot>
@@ -2597,38 +2618,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>actionFitToWidth</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>graphicsView</receiver>
-   <slot>on_fitToWidth_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>293</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionFitToWindow</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>graphicsView</receiver>
-   <slot>on_fitToWindow_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>293</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionShowRetouchWindow</sender>
    <signal>triggered(bool)</signal>
    <receiver>MainWindow</receiver>
@@ -2772,7 +2761,6 @@
   <slot>onActionLoadBookmark_triggered()</slot>
   <slot>onPageSlider_valueChanged(int)</slot>
   <slot>onGraphicsView_anchorHovered(Qt::AnchorPoint)</slot>
-  <slot>onGraphicsView_fittingChanged(bool)</slot>
   <slot>onActionProjectWeb_triggered()</slot>
   <slot>onActionShowCatalog_triggered()</slot>
   <slot>onActionSearchTitleWithOptions_triggered(bool)</slot>

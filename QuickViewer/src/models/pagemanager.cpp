@@ -228,7 +228,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
         updateRendering();
         m_currentPage = std::max(0, newer->indexOf(location.member));
         if (resort)
-            newer->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
+            newer->prefetch(m_currentPage, Prefetch::Normal, prefitViewport());
         watchDirectories();
         scheduleRefresh();
         announceVolume(visited);
@@ -238,7 +238,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
             command();
     });
     opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
-                                         member = location.member, viewport = m_viewport, source = std::move(source),
+                                         member = location.member, viewport = prefitViewport(), source = std::move(source),
                                          stop = opening->stop.get_token()] {
         return builder.buildForAssoc(member, viewport, source, stop);
     }));
@@ -455,7 +455,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
     const int index = m_fileVolume->indexOf(selected);
     m_currentPage = index < 0 ? qMin(m_currentPage, size() - 1) : index;
     updateRendering();
-    m_fileVolume->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
+    m_fileVolume->prefetch(m_currentPage, Prefetch::Normal, prefitViewport());
     if (keepFrame)
         watchPages();
     else
@@ -694,6 +694,14 @@ void PageManager::commitPaintedProgress()
         bookProgress();
 }
 
+QSize PageManager::prefitViewport() const
+{
+    // Keep decoding neighbors in every mode. Only a window fit reuses a
+    // window-sized raster, so avoid competing with the requested page.
+    const auto &view = m_profile.view;
+    return view.fitting && view.fitMode == qvEnums::FitToRect ? m_viewport : QSize();
+}
+
 void PageManager::finishTurn()
 {
     m_finishQueued = false;
@@ -704,7 +712,7 @@ void PageManager::finishTurn()
     m_turn.reset();
     if (!m_fileVolume || openingImage())
         return;
-    m_fileVolume->prefetch(m_currentPage, mode, m_viewport);
+    m_fileVolume->prefetch(m_currentPage, mode, prefitViewport());
 
     // Keep progress and read-ahead current, but refresh the controls and
     // verify files at most once per 60 Hz frame when scrolling a folder.

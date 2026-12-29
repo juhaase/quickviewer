@@ -59,6 +59,9 @@ private slots:
 
     // decoding
     void metadataFields();
+    void printResolution();
+    void exifPrintResolution();
+    void containerPrintResolution();
     void nativeSvg();
     void resizing();
     void resizingAlpha();
@@ -225,6 +228,7 @@ private slots:
     void resizeAspect();
     void viewportDimensions();
     void pagePlacement();
+    void printPlacement();
     void splitPagePixels();
     void smallerPageRepaintsMargins();
     void zoomControls_data();

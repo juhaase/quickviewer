@@ -21,6 +21,22 @@ backup of the existing profile. See the
 [backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.6.0/HowToBuild.md#restoring-a-profile-backup)
 and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0).
 
+### Fit modes in development builds
+
+Open **Image → Fit mode** in a build after 1.6.0. Assign either command
+under **Help → Key Config**. Both start without a shortcut.
+
+- **Fit to real size** uses the image’s print resolution and the physical
+  density of the current monitor. A 300-pixel image tagged at 300 DPI spans
+  one inch. If either measurement is unavailable, the viewer uses 1:1
+  (one image pixel per screen pixel). The next tagged image returns to print
+  size automatically. Accuracy depends on the image and monitor metadata.
+- **Fit to height** scales the page to the viewing area’s height. Wider
+  pages start centered, and you can pan to either edge. To enlarge small
+  images too, clear
+  **Image → Don't enlarge small images on Fitting**. This option has no
+  effect on physical print size.
+
 ### Original author's notice
 
 [This project has been discontinued due to my fatal illness.](https://github.com/kanryu/quickviewer/discussions/206) If you wish to continue this project, please create a new repository and form a new team.

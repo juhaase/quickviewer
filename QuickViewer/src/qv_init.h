@@ -79,7 +79,9 @@ public:
     enum FitMode {
         NoFitting,
         FitToRect,
-        FitToWidth
+        FitToWidth,
+        FitToHeight,
+        FitToRealSize
     };
     Q_ENUM(FitMode)
 

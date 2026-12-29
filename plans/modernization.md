@@ -457,6 +457,19 @@ Ask the user to pause background tasks before measurements.
   optional codecs, packaging and source rebuild. Record rejected experiments,
   platform limitations and a reference for [Phase 5](#5-modernize-the-interface).
 
+### Fit modes before Phase 5
+
+- [x] Add [Fit to real size and Fit to height](../README.md#fit-modes-in-development-builds)
+  to both fit menus and the shortcut editor. Keep existing keys. Use 1:1 if
+  the print size is unknown, and center wide images for the
+  [upstream height request](../docs/fixed-upstream-issues.md#closed--wont-do-issues).
+- [x] Verify [metadata, rendering and persisted settings](../docs/verification.md)
+  on Windows x64. The decoder changes are in `ac5ef24`, the viewer and
+  interaction checks in `f2fe7ac`, and the eight catalogs in `e4e5004`.
+  The one-inch check on a 111 PPI monitor measured 111 × 111 screen pixels
+  at 100%, 125%, 150% and 200% process scaling. A live move between two
+  physical monitors remains unverified.
+
 ## 5. Modernize the interface
 
 - [ ] Review baseline screenshots and frequently used workflows. Sketch the

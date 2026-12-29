@@ -46,6 +46,7 @@ struct ImageContent
     FittedRaster fitted;
     QvMovie animation;
     QSize originalSize; // Dimensions before decoder-side scaling.
+    QSizeF printDpi; // Same orientation and resolution as originalSize. Empty if untagged.
     QString path;
     size_t fileBytes = 0;
 

@@ -1992,6 +1992,26 @@
         <translation>Ajuster à la largeur</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>Ajuster à la hauteur</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>Afficher en taille réelle</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>Afficher la taille d’impression sur cet écran ou utiliser l’échelle 1:1 si la résolution est inconnue.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>Taille d’impression inconnue — affichage à l’échelle 1:1</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation>Editer l&apos;image</translation>

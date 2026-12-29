@@ -35,6 +35,7 @@ public:
     }
     bool turnHalf(bool backward);
 
+    PageLayout::Placement placement(const PageLayout &layout, int index, int rotation) const;
     PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation,
                                         qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
     void setSignage(const QString &text, QRect viewport, PageLayout::Alignment align);

@@ -108,6 +108,7 @@ void ImageView::addImage(ImageContent image, bool append)
     if (!m_pageManager)
         return;
     m_ptLeftTop.reset();
+    m_centerHeightFit = true;
     const auto part = !m_profile.view.splitWide || !image.wideImage() ? PageLayout::Whole
                     : m_pageBacking ? PageLayout::SecondHalf : PageLayout::FirstHalf;
     auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part)
@@ -121,6 +122,43 @@ void ImageView::clearImages()
     m_pages.clear();
 }
 
+PageLayout ImageView::pageLayout() const
+{
+    const auto &view = m_profile.view;
+    PageLayout layout{
+        viewport()->size() * m_lastScreenPixelRatio,
+        view.fitting ? view.fitMode : qvEnums::NoFitting,
+        m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
+        view.rightToLeft, view.splitWide, view.dontEnlargeSmall
+    };
+    if (layout.fit == qvEnums::FitToRealSize) {
+        // QScreen reports physical DPI in device-independent units. The scene
+        // uses device pixels, and the view applies the inverse ratio once.
+        if (const auto *display = screen())
+            layout.screenPpi = QSizeF(display->physicalDotsPerInchX(), display->physicalDotsPerInchY())
+                    * display->devicePixelRatio();
+    }
+    if (layout.fit != qvEnums::FitToHeight || m_loupeEnable)
+        return layout;
+
+    // Reserve a horizontal bar only if the page still overflows with it.
+    // Otherwise a near-fit would repeatedly toggle the bar on and off.
+    const auto full = maximumViewportSize();
+    layout.viewport = full * m_lastScreenPixelRatio;
+    if (view.scrollWithCursor || hideScrollBars())
+        return layout;
+    auto reduced = layout;
+    const auto height = qMax(1, full.height() - horizontalScrollBar()->sizeHint().height());
+    reduced.viewport = QSize(full.width(), height) * m_lastScreenPixelRatio;
+    QRect bounds;
+    int index = 0;
+    for (const auto &page : m_pages) {
+        const auto rotation = m_pageRotations.value(page.image().path);
+        bounds |= page.placement(reduced, index++, rotation).visible;
+    }
+    return bounds.width() > layout.viewport.width() ? reduced : layout;
+}
+
 void ImageView::readyForPaint()
 {
     QV_TRACE(Layout);
@@ -129,12 +167,8 @@ void ImageView::readyForPaint()
         setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
 #endif
     if (!m_pages.empty()) {
-        const PageLayout layout{
-            viewport()->size() * m_lastScreenPixelRatio,
-            m_profile.view.fitting ? m_profile.view.fitMode : qvEnums::NoFitting,
-            m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
-            m_profile.view.rightToLeft, m_profile.view.splitWide, m_profile.view.dontEnlargeSmall
-        };
+        const auto layout = pageLayout();
+        bool printSizeUnavailable = false;
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
@@ -147,11 +181,11 @@ void ImageView::readyForPaint()
             }
             page.setSignage(label, viewport()->rect(), position.align);
             m_effectManager.prepare(page.pixmapItem(), page.image(), position.visible.size());
+            printSizeUnavailable |= position.printSizeUnavailable;
             sceneRect = sceneRect.united(position.visible);
             ++index;
         }
-        setSceneRectMode(layout.fit != qvEnums::FitToRect || m_loupeEnable
-                         || m_lastScreenPixelRatio > 1.0, sceneRect);
+        setSceneRectMode(layout, sceneRect, printSizeUnavailable);
     }
     // QGraphicsView updates the cursor internally,
     // but QV cannot trap this event, so it forcibly clears the cursor.
@@ -160,8 +194,15 @@ void ImageView::readyForPaint()
     m_effectManager.prepareFinished();
 }
 
-void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
+bool ImageView::hideScrollBars() const
 {
+    return m_isFullScreen && m_profile.window.hideScrollBarInFullscreen;
+}
+
+void ImageView::setSceneRectMode(const PageLayout &layout, const QRect &sceneRect, bool printSizeUnavailable)
+{
+    const bool statusChanged = m_printSizeUnavailable != printSizeUnavailable;
+    m_printSizeUnavailable = printSizeUnavailable;
     // Remember the point inside the previous page, including any margins.
     const auto oldPage = m_sceneRect;
     const auto center = mapToScene(viewport()->rect().center());
@@ -175,10 +216,11 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
         m_sceneRect = sceneRect;
 
     const auto available = maximumViewportSize() * m_lastScreenPixelRatio;
+    const bool scrolled = layout.fit != qvEnums::FitToRect || m_loupeEnable || m_lastScreenPixelRatio > 1.0;
     const bool newMode = scrolled && (available.width() < sceneRect.width() || available.height() < sceneRect.height());
     const auto oldrect = scene()->sceneRect();
     const auto newrect = newMode ? QRectF(QPoint(qMin(0, sceneRect.left()), 0),
-                                         sceneRect.size().expandedTo(viewport()->size() * m_lastScreenPixelRatio))
+                                         sceneRect.size().expandedTo(layout.viewport))
                                  : QRectF(QPoint(), available);
     scene()->setSceneRect(newrect);
     if(newMode) {
@@ -192,12 +234,13 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
             setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setDragMode(QGraphicsView::NoDrag);
-            scrollOnZoomMode();
+            if (layout.fit != qvEnums::FitToHeight)
+                scrollOnZoomMode();
         } else {
-            // Since Qt :: ScrollBarAsNeeded does not work correctly, judge the display state on its own and switch.
-            bool willBeHide = m_isFullScreen && m_profile.window.hideScrollBarInFullscreen;
-            setHorizontalScrollBarPolicy(!willBeHide && size().width() < sceneRect.width()+verticalScrollBar()->width() ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff );
-            setVerticalScrollBarPolicy(!willBeHide && size().height() < sceneRect.height()+horizontalScrollBar()->height() ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff );
+            const bool heightFit = layout.fit == qvEnums::FitToHeight;
+            const bool horizontal = !heightFit || layout.viewport.height() < available.height();
+            setHorizontalScrollBarPolicy(!hideScrollBars() && horizontal ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
+            setVerticalScrollBarPolicy(!hideScrollBars() && !heightFit ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
             setDragMode(QGraphicsView::ScrollHandDrag);
             if(afterLoupe) {
                 horizontalScrollBar()->setValue(m_scrollBaseValues.x());
@@ -214,6 +257,13 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
     if (outer && !m_pages.empty()) {
         const qreal scale = m_pages.front().scale();
         zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
+        // Start a height fit with equal cropping at both edges. A completed
+        // background resize must leave subsequent panning alone.
+        if (layout.fit == qvEnums::FitToHeight && !m_loupeEnable && !afterLoupe
+                && (m_centerHeightFit || oldPage != m_sceneRect)) {
+            centerOn(QRectF(m_sceneRect).center());
+            m_centerHeightFit = false;
+        }
         if (zoomChanged && !m_profile.view.fitting && !m_profile.view.scrollWithCursor
                 && !m_loupeEnable && !afterLoupe && !oldPage.isEmpty()) {
             const QPointF offset = center - oldPage.topLeft();
@@ -225,7 +275,7 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
 
     if(m_scrollMode != newMode)
         emit scrollModeChanged(m_scrollMode = newMode);
-    if (zoomChanged || oldrect != newrect)
+    if (zoomChanged || statusChanged || oldrect != newrect)
         emit zoomingChanged();
 
     m_readyStack--;
@@ -262,13 +312,47 @@ void ImageView::scrollOnLoupeMode()
 
 void ImageView::scrollOnZoomMode()
 {
-    QPoint cursorPos = QCursor::pos();
-    cursorPos = mapFromGlobal(cursorPos);
-    cursorPos = QPoint(cursorPos.x() < width()/4 ? 0 : (cursorPos.x()- width()/4)*4/2,
-                       cursorPos.y() < height()/4 ? 0 : (cursorPos.y()- height()/4)*4/2);
-    const QRectF sceneRect = scene()->sceneRect();
-    horizontalScrollBar()->setValue(horizontalScrollBar()->minimum()+cursorPos.x()*(horizontalScrollBar()->maximum()-horizontalScrollBar()->minimum())/width());
-    verticalScrollBar()->setValue(horizontalScrollBar()->minimum()+cursorPos.y()*(verticalScrollBar()->maximum()-horizontalScrollBar()->minimum())/height());
+    const auto position = mapFromGlobal(QCursor::pos());
+    const auto scroll = [](QScrollBar *bar, int cursor, int span) {
+        // A low print density can make even an ordinary image very wide.
+        const qreal fraction = qBound(0.0, 2.0 * (cursor - span / 4) / qMax(1, span), 1.0);
+        bar->setValue(bar->minimum() + qRound(fraction * (bar->maximum() - bar->minimum())));
+    };
+    scroll(horizontalScrollBar(), position.x(), width());
+    scroll(verticalScrollBar(), position.y(), height());
+}
+
+void ImageView::showEvent(QShowEvent *event)
+{
+    QGraphicsView::showEvent(event);
+    if (auto *handle = window()->windowHandle()) {
+        connect(handle, &QWindow::screenChanged, this, &ImageView::observeScreen, Qt::UniqueConnection);
+        observeScreen(handle->screen());
+    }
+}
+
+void ImageView::observeScreen(QScreen *display)
+{
+    disconnect(m_resolutionChanged);
+    if (!display)
+        return;
+    // Moving to a different display can change print size without resizing the window.
+    const auto refresh = [this] {
+        if (updatePixelRatio() || (m_profile.view.fitting && m_profile.view.fitMode == qvEnums::FitToRealSize))
+            readyForPaint();
+    };
+    m_resolutionChanged = connect(display, &QScreen::physicalDotsPerInchChanged, this, refresh);
+    refresh();
+}
+
+bool ImageView::updatePixelRatio()
+{
+    const auto ratio = devicePixelRatioF();
+    if (m_lastScreenPixelRatio == ratio)
+        return false;
+    m_lastScreenPixelRatio = ratio;
+    resetViewportFactors();
+    return true;
 }
 
 void ImageView::resetViewportFactors()
@@ -308,11 +392,7 @@ void ImageView::resizeEvent(QResizeEvent *event)
     if (m_resizing)
         return;
     const QScopedValueRollback guard(m_resizing, true);
-    const auto ratio = screen()->devicePixelRatio();
-    if (m_lastScreenPixelRatio != ratio) {
-        m_lastScreenPixelRatio = ratio;
-        resetViewportFactors();
-    }
+    updatePixelRatio();
     if (!m_skipResizeEvent) {
         readyForPaint();
         m_pageManager->pageChanged();
@@ -535,24 +615,14 @@ void ImageView::on_fitting_triggered(bool enable)
 {
     if (enable) {
         m_profile.view.fitting = true;
-        emit fittingChanged(m_profile.view.fitMode);
+        m_centerHeightFit = true;
+        resetViewportFactors();
+        emit fittingChanged(m_profile.view.fitting);
         readyForPaint();
     } else {
         // When turning off fitting mode, use the scale up event handler instead.
         on_scaleUp_triggered();
     }
-}
-
-void ImageView::on_fitToWindow_triggered(bool)
-{
-    m_profile.view.fitMode = qvEnums::FitToRect;
-    on_fitting_triggered(true);
-}
-
-void ImageView::on_fitToWidth_triggered(bool)
-{
-    m_profile.view.fitMode = qvEnums::FitToWidth;
-    on_fitting_triggered(true);
 }
 
 void ImageView::on_dualView_triggered(bool viewdual)
@@ -576,7 +646,7 @@ void ImageView::changeZoom(bool increase)
     m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().scale() : m_zoom, increase);
     if (fitted) {
         m_profile.view.fitting = false;
-        emit fittingChanged(m_profile.view.fitMode);
+        emit fittingChanged(m_profile.view.fitting);
     }
     readyForPaint();
 }

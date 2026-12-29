@@ -14,6 +14,7 @@ struct PageLayout
         qreal scale;
         Alignment align;
         Part part;
+        bool printSizeUnavailable = false;
     };
 
     QSize viewport;
@@ -24,7 +25,8 @@ struct PageLayout
     bool rightToLeft;
     bool splitWide;
     bool preventEnlargement;
+    QSizeF screenPpi;
 
-    Placement place(QSize page, int index, int rotation, Part part) const;
+    Placement place(QSize page, int index, int rotation, Part part, QSizeF imageDpi = {}) const;
     static qreal zoomStep(qreal scale, bool increase);
 };

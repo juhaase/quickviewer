@@ -1675,6 +1675,26 @@
         <translation>自适应宽度</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>自适应高度</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>按实际尺寸显示</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>在此屏幕上按打印尺寸显示。若分辨率未知，则按 1:1 显示。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>打印尺寸未知，按 1:1 显示</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation>编辑图片</translation>

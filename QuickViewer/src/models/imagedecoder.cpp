@@ -1,4 +1,5 @@
 #include "imagedecoder.h"
+#include "printresolution.h"
 #include "fileloaderdirectory.h"
 #include "viewertrace.h"
 
@@ -11,10 +12,10 @@
 
 using namespace SVGNative;
 
-// The decoder handles orientation. The EXIF pane only needs the APP1 payload,
-// so skip whole segments and stop before the compressed pixels.
-static ImageContent::Metadata jpegMetadata(QByteArrayView header, QSize original)
+// Reuse the APP marker walk for print density. Defer the full camera data as before.
+static ImageContent::Metadata jpegMetadata(QByteArrayView header, QSize original, QSizeF &printDpi)
 {
+    ImageContent::Metadata metadata;
     while (header.size() >= 4 && uchar(header.front()) == 0xff) {
         header.slice(1);
         const auto marker = uchar(header.front());
@@ -30,9 +31,15 @@ static ImageContent::Metadata jpegMetadata(QByteArrayView header, QSize original
         if (length < 2 || length > header.size() - 1)
             break;
         const auto payload = header.sliced(3, length - 2);
-        if (marker == 0xe1 && length >= 16 && payload.startsWith(QByteArrayView("Exif\0\0", 6))) {
+        if (marker == 0xe0 && printDpi.isEmpty()) {
+            printDpi = PrintResolution::fromJfif(payload);
+        } else if (marker == 0xe1 && !metadata.valid() && length >= 16
+                   && payload.startsWith(QByteArrayView("Exif\0\0", 6))) {
+            // Prefer a physical EXIF resolution over a generic JFIF density.
+            if (const auto dpi = PrintResolution::fromTiff(payload.sliced(6)); !dpi.isEmpty())
+                printDpi = dpi;
             // No thread or full JPEG retained. Parse once, on first use across all page copies.
-            return std::async(std::launch::deferred, [data = payload.toByteArray(), original] {
+            metadata = std::async(std::launch::deferred, [data = payload.toByteArray(), original] {
                 easyexif::EXIFInfo info;
                 if (info.parseFromEXIFSegment(reinterpret_cast<const uchar *>(data.constData()),
                                               unsigned(data.size())) == PARSE_EXIF_SUCCESS) {
@@ -44,9 +51,11 @@ static ImageContent::Metadata jpegMetadata(QByteArrayView header, QSize original
                 return info;
             }).share();
         }
+        if (metadata.valid() && !printDpi.isEmpty())
+            break;
         header.slice(1 + length);
     }
-    return {};
+    return metadata;
 }
 
 static ImageContent::Metadata rawMetadata(const QImage &img)
@@ -135,6 +144,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
 
         if (reader.supportsAnimation()) {
             ImageContent ic(path, bytes.length());
+            ic.printDpi = PrintResolution::fromImage(bytes, {});
             ic.animation = QvMovie(bytes, format);
             ic.originalSize = reader.size();
             return ic;
@@ -157,6 +167,8 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
             reader.setScaledSize(baseSize.scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1}));
 
         QImage src;
+        QSizeF printDpi;
+        const bool jpeg = bytes.startsWith("\xff\xd8");
         ImageContent ic(path, bytes.length());
         {
             // The input is a complete in-memory snapshot. Retrying a failed
@@ -167,6 +179,8 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
                 return ic;
             if (baseSize.isEmpty())
                 baseSize = tmp.size();
+            if (!jpeg)
+                printDpi = PrintResolution::fromImage(bytes, tmp);
             QV_TRACE(PackPixels);
             src = QZimg::toPackedImage(tmp);
             if (src.isNull())
@@ -174,12 +188,14 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         }
 
         ImageContent::Metadata info;
-        if (bytes.startsWith("\xff\xd8"))
-            info = jpegMetadata(QByteArrayView(bytes).sliced(2), baseSize);
+        if (jpeg)
+            info = jpegMetadata(QByteArrayView(bytes).sliced(2), baseSize, printDpi);
         else if (ImageFormats::hasRawMetadata(path))
             info = rawMetadata(src);
-        if (transform.testFlag(QImageIOHandler::TransformationRotate90))
+        if (transform.testFlag(QImageIOHandler::TransformationRotate90)) {
             baseSize.transpose();
+            printDpi.transpose();
+        }
 
         if (shrink && src.size().boundedTo(limit) != src.size()) {
             const QSize target = src.size().scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1});
@@ -188,6 +204,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
                 return ic;
         }
         ic = ImageContent(std::move(src), path, baseSize, bytes.length(), std::move(info));
+        ic.printDpi = printDpi;
         if (!viewport.isEmpty())
             ic.prefit(viewport, effect);
         return ic;

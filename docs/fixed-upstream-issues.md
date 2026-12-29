@@ -26,7 +26,6 @@ Feature requests and one outstanding Windows installer check.
 | [#75](https://github.com/kanryu/quickviewer/issues/75) | Request | Preview individual image channels. |
 | [#91](https://github.com/kanryu/quickviewer/issues/91) | Request | Support password prompts for encrypted archives. |
 | [#93](https://github.com/kanryu/quickviewer/issues/93) | Request | Random and windowed slideshows. Random playback is already available. |
-| [#95](https://github.com/kanryu/quickviewer/issues/95) | Request | Fit to height with horizontal cropping. |
 | [#96](https://github.com/kanryu/quickviewer/issues/96) | Request | Show thumbnails along the page bar. |
 | [#97](https://github.com/kanryu/quickviewer/issues/97) | Request | Automatic volume advance. The existing next-page-or-volume action can be bound to a key. |
 | [#98](https://github.com/kanryu/quickviewer/issues/98) | Request | Describe the Lanczos filters in the menu. |
@@ -72,6 +71,7 @@ These reports are fixed, already supported, intentional or could not be reproduc
 | [#79](https://github.com/kanryu/quickviewer/issues/79) | Not reproduced | `mismatchedExtension` opened GIF, TIFF and PNG files named as JPEG, verified the second animated frame and navigated onward. |
 | [#87](https://github.com/kanryu/quickviewer/issues/87) | Fixed | Help opens the fork’s [plain-text release history](https://raw.githubusercontent.com/juhaase/quickviewer/master/CHANGELOG.md). `versionHelp` captures the destination locally. The old upstream page depended on scripts. |
 | [#94](https://github.com/kanryu/quickviewer/issues/94) | Design | A multi-file drop opens the first item in its volume. A selection-only collection is a separate feature. |
+| [#95](https://github.com/kanryu/quickviewer/issues/95) | Implemented | **Image → Fit mode → Fit to height** centers wide images and allows horizontal panning. `zoomControls:height` checks the shortcut, equal cropping, scrolling and resizing. |
 | [#109](https://github.com/kanryu/quickviewer/issues/109) | Fixed | Correct the Chinese pointer-scroll label and remember the text translation preference, retaining binary translations when no text catalog exists. `chineseZoomLabel`, `missingTextCatalog` and `relaunch:text-translation` cover both labels and the preference. `zoomControls:wheel` zooms both ways with Ctrl and right-button modifiers when pointer scrolling is disabled. |
 | [#112](https://github.com/kanryu/quickviewer/issues/112) | Fixed | Ctrl+Shift+C now copies native path text and a local file URL. `copyDisplayedFile` verifies Unicode, spaces, `%` and `#` in the offscreen clipboard. Archive members copy as text only. |
 | [#115](https://github.com/kanryu/quickviewer/issues/115) | Fixed | `copyDisplayedFile` verifies the same shortcut supplies a usable file URL with escaped reserved characters. Explorer paste on a real desktop remains a manual check. Drag-out is a separate request. |

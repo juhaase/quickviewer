@@ -170,6 +170,15 @@ EXIF fields and a two-frame GIF. The fixtures can be recreated and shared
 with the tests. Checks include dimensions, color, rotation, transparency,
 animation, Unicode filenames, malformed input, rapid page changes, zoom,
 dual view, fullscreen, repeated EXIF closure and persisted reading positions.
+The [fit mode checks](../qvtest/viewer/rendering.cpp) bind temporary keys,
+verify a centered height fit and switch between tagged and untagged images.
+The [resolution checks](../qvtest/viewer/decoding.cpp) cover JPEG EXIF and
+JFIF, PNG, BMP, TIFF byte order and WebP metadata. The
+[restart check](../qvtest/viewer/profiles.cpp) uses 150% display scaling and
+a one-inch square with unequal horizontal and vertical resolutions. It
+measures the transformed page in screen pixels and verifies that the next
+session restores the selected height fit.
+
 The catalog regression queues twelve distinct covers on three threads and
 checks each thumbnail against its own directory. The Debug build also
 checks the order in which the dialog connects its watcher and starts the

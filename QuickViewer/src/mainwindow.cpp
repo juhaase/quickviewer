@@ -116,11 +116,15 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
             m_pageManager.sort(order);
         }
     });
-    switch(m_profile.view.fitMode) {
-    case qvEnums::FitToRect: ui->actionFitToWindow->setChecked(true); break;
-    case qvEnums::FitToWidth: ui->actionFitToWidth->setChecked(true); break;
-    default:break;
-    }
+    bindChoices(m_profile.view.fitMode, {
+        {ui->actionFitToWindow, qvEnums::FitToRect},
+        {ui->actionFitToWidth, qvEnums::FitToWidth},
+        {ui->actionFitToHeight, qvEnums::FitToHeight},
+        {ui->actionFitToRealSize, qvEnums::FitToRealSize},
+    }, [this](qvEnums::FitMode mode) {
+        m_profile.view.fitMode = mode;
+        ui->graphicsView->on_fitting_triggered(true);
+    });
 
     ui->actionDualView->setChecked(m_profile.view.dual);
     ui->graphicsView->on_dualView_triggered(m_profile.view.dual);
@@ -262,7 +266,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     connect(&m_pageManager, &PageManager::volumeChanged, this, &MainWindow::onPageManager_volumeChanged);
     connect(ui->graphicsView, SIGNAL(scrollModeChanged(bool)), this, SLOT(onScrollModeChanged(bool)));
     connect(ui->graphicsView, SIGNAL(zoomingChanged()), this, SLOT(onPageManager_pageChanged()));
-    connect(ui->graphicsView, SIGNAL(fittingChanged(qvEnums::FitMode)), this, SLOT(onGraphicsView_fittingChanged(qvEnums::FitMode)));
+    connect(ui->graphicsView, &ImageView::fittingChanged, ui->actionFitting, &QAction::setChecked);
     connect(ui->graphicsView, SIGNAL(slideShowStopped()), this, SLOT(onSlideShowStopped()));
 
     setWindowTitle(QString("%1 v%2").arg(qApp->applicationName()).arg(qApp->applicationVersion()));
@@ -801,13 +805,6 @@ void MainWindow::onActionStayOnTop_triggered(bool top)
     onActionFullscreen_triggered();
 }
 
-void MainWindow::onGraphicsView_fittingChanged(qvEnums::FitMode mode)
-{
-    ui->actionFitting->setChecked(m_profile.view.fitting);
-    ui->actionFitToWindow->setChecked(mode == qvEnums::FitToRect);
-    ui->actionFitToWidth->setChecked(mode == qvEnums::FitToWidth);
-}
-
 void MainWindow::setPageCaption(const QString &caption)
 {
     m_pageCaption = caption;
@@ -995,7 +992,10 @@ void MainWindow::updateCaptions()
 
     ui->pageLabel->setText(u'(' + caption.numbers() + u')');
     const bool rtl = m_profile.view.rightToLeft;
-    setPageCaption(caption.format(options.statusFormat, rtl));
+    auto status = caption.format(options.statusFormat, rtl);
+    if (ui->graphicsView->printSizeUnavailable())
+        status.prepend(tr("Print size unavailable — showing 1:1") + " · ");
+    setPageCaption(status);
     const auto title = options.showStatusBar ? caption.format(options.titleFormat, rtl) : m_pageCaption;
     setWindowTitle(title + " - " + QCoreApplication::applicationName());
 }

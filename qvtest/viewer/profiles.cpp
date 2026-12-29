@@ -374,6 +374,31 @@ void ViewerTest::restartSession()
         QVERIFY(QFileInfo(qApp->catalogDatabasePath()).size() > 0);
         return;
     }
+    if (mode == "print-size" || mode == "height-fit") {
+        QTRY_VERIFY(!view->pages().empty());
+        const auto &page = view->pages().front();
+        const auto *screen = view->screen();
+        QCOMPARE(view->devicePixelRatioF(), qEnvironmentVariable("QT_SCALE_FACTOR").toDouble());
+        const auto onScreen = [&] {
+            return view->viewportTransform().mapRect(page.bounds()).size() * view->devicePixelRatioF();
+        };
+        if (mode == "print-size") {
+            QVERIFY(action("actionFitToRealSize")->isChecked());
+            // The test BMP describes one inch on each axis. Recover physical
+            // pixels from the displayed item independently of the layout.
+            const auto pixels = screen->size() * screen->devicePixelRatio();
+            const auto mm = screen->physicalSize();
+            const QSizeF inch(25.4 * pixels.width() / mm.width(), 25.4 * pixels.height() / mm.height());
+            QTRY_VERIFY(qAbs(onScreen().width() - inch.width()) <= 1);
+            QVERIFY(qAbs(onScreen().height() - inch.height()) <= 1);
+            qInfo() << "One inch in physical pixels" << onScreen() << "expected" << inch
+                    << "display scale" << view->devicePixelRatioF();
+            QTest::keyClick(view, Qt::Key_F6, Qt::ControlModifier | Qt::ShiftModifier);
+        }
+        QTRY_VERIFY(action("actionFitToHeight")->isChecked());
+        QTRY_COMPARE(qRound(onScreen().height()), qRound(view->viewport()->height() * view->devicePixelRatioF()));
+        return;
+    }
     const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
     if (mode.startsWith("custom-profile") || mode == "select-text" || mode == "reload-text") {
         // A slow worker can still be decoding when the test starts. Close
@@ -500,6 +525,7 @@ void ViewerTest::relaunch_data()
     QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
     QTest::newRow("invalid-settings") << QStringList{"limits"};
     QTest::newRow("custom-profile") << QStringList{"custom-profile", "custom-profile-again"};
+    QTest::newRow("physical-size") << QStringList{"print-size", "height-fit"};
     QTest::newRow("renderer") << QStringList{"renderer-explicit", "renderer-auto"};
     QTest::newRow("text-translation") << QStringList{"select-text", "reload-text"};
     QTest::newRow("empty-catalog") << QStringList{"empty-db"};
@@ -539,6 +565,15 @@ void ViewerTest::relaunch()
         settings += "ShowOptionViewOnStartup=FolderStartup\n";
     if (renderer)
         settings += "UseDirect2D=true\n";
+    if (steps.first() == "print-size") {
+        QImage inch(254, 127, QImage::Format_RGB32);
+        inch.fill(Qt::cyan);
+        inch.setDotsPerMeterX(10000);
+        inch.setDotsPerMeterY(5000);
+        QVERIFY(inch.save(profile.filePath("pages/a.bmp")));
+        settings += "ImageFitMode=FitToRealSize\nDontEnlargeSmallImagesOnFitting=false\n"
+                    "[KeyConfig]\nactionFitToHeight=Ctrl+Shift+F6\n";
+    }
     if (steps.first() == "select-text") {
         settings += "[Others]\nUiLanguage=English\n";
         QVERIFY(profile.mkpath("translations"));
@@ -571,6 +606,8 @@ void ViewerTest::relaunch()
         auto env = QProcessEnvironment::systemEnvironment();
         env.insert("QV_TEST_VIEWER", profile.path());
         env.insert("QV_TEST_RESTART", step);
+        if (steps.first() == "print-size")
+            env.insert("QT_SCALE_FACTOR", "1.5");
         if (step == "renderer-auto")
             env.remove("QT_QPA_PLATFORM");
         child.setProcessEnvironment(env);

@@ -1632,6 +1632,26 @@
         <translation>ملائمة للعرض</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1202"/>
+        <source>Fit to height</source>
+        <translation>ملاءمة الارتفاع</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1210"/>
+        <source>Fit to real size</source>
+        <translation>العرض بالحجم الفعلي</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1213"/>
+        <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
+        <translation>اعرض الصورة بحجم الطباعة على هذه الشاشة، أو بنسبة 1:1 إذا كانت الدقة غير معروفة.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="997"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>حجم الطباعة غير متاح — العرض بنسبة 1:1</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="394"/>
         <source>Edit the image</source>
         <translation>تحرير الصورة</translation>
