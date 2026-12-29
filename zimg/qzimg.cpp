@@ -218,8 +218,10 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     const qint64 pixels = qint64(img.width()) * img.height();
     QImage accelerated;
 #ifdef QV_WITH_D3D11
+    // For modest source images MKS zoom is faster on the CPU than a
+    // GPU round trip. EWA benefits even when only the output is large.
     if (mode != ResizeArea && (pixels >= 4 * 1024 * 1024
-            || ((isEwa(mode) || mode == ResizeMks2021) && qint64(target.width()) * target.height() >= 1024 * 1024)))
+            || (isEwa(mode) && qint64(target.width()) * target.height() >= 1024 * 1024)))
         accelerated = gpu::reduce(img, target, mode);
 #endif
     if (accelerated.isNull()) {

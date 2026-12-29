@@ -14,6 +14,7 @@
 #include "horizontal.h"
 #include "vertical.h"
 #include "polar.h"
+#include "polarWide.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -129,7 +130,8 @@ class Scaler
 {
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
-    ComPtr<ID3D11ComputeShader> vertical, horizontal, polar;
+    ComPtr<ID3D11ComputeShader> vertical, horizontal, polar, polarWide;
+    bool wide = false;
     Surfaces buffers;
     Input yTaps, xTaps;
     FilterMode filter{};
@@ -192,10 +194,14 @@ public:
             yTaps.Reset();
             alpha = image.hasAlphaChannel();
             if (isEwa(mode)) {
-                if (!polar && FAILED(device->CreateComputeShader(polarShader, sizeof(polarShader), nullptr, &polar)))
-                    return false;
                 const auto plan = ewaPlan(src, target, mode, alpha);
-                if (plan->wide || !makePolarWeights(device.Get(), xTaps, *plan))
+                wide = plan->wide;
+                auto &shader = wide ? polarWide : polar;
+                if (!shader && FAILED(device->CreateComputeShader(
+                        wide ? polarWideShader : polarShader, wide ? sizeof(polarWideShader) : sizeof(polarShader),
+                        nullptr, &shader)))
+                    return false;
+                if (!makePolarWeights(device.Get(), xTaps, *plan))
                     return false;
             } else {
                 bool verticalReady = false, horizontalReady = false;
@@ -244,7 +250,8 @@ public:
         if (!prepare(image, target, mode))
             return {};
         if (isEwa(mode)) {
-            dispatch(polar.Get(), xTaps.Get(), buffers.inputView.Get(), buffers.horizontal.Get(), 1, 1, target);
+            dispatch(wide ? polarWide.Get() : polar.Get(), xTaps.Get(), buffers.inputView.Get(),
+                     buffers.horizontal.Get(), 1, 1, target);
         } else {
             dispatch(vertical.Get(), yTaps.Get(), buffers.inputView.Get(), buffers.vertical.Get(),
                      1, 0, {image.width(), target.height()});
@@ -267,6 +274,7 @@ public:
                 xTaps.Reset();
                 yTaps.Reset();
                 polar.Reset();
+                polarWide.Reset();
                 horizontal.Reset();
                 vertical.Reset();
             }
@@ -320,6 +328,7 @@ QImage reduce(const QImage &image, QSize target, FilterMode mode)
 {
     const auto src = image.size();
     if (mode == ResizeArea || src.isEmpty() || target.isEmpty()
+        || (isEwa(mode) && ewaFootprint(src, target) > EwaPlan::maxByteArea)
         || (!isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
         || src.width() > 16384 || src.height() > 16384 || target.width() > 16384 || target.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()

@@ -85,9 +85,8 @@ EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha)
 {
     // Keep extra headroom for signed lobes and premultiplied samples.
     // Large footprints use a wider CPU accumulator instead of losing precision.
-    const double area = std::max(1.0, double(src.width()) / dst.width())
-                      * std::max(1.0, double(src.height()) / dst.height());
-    wide = area > (alpha ? 16 : 128);
+    const double area = ewaFootprint(src, dst);
+    wide = area > (alpha ? 16 : maxByteArea);
     const double scale = alpha && !wide ? 8192 / area : 16384;
     const auto &table = filter == ResizeEwaLanczosSharp
             ? radialTable<ResizeEwaLanczosSharp>() : radialTable<ResizeEwaRobidouxSharp>();
@@ -125,7 +124,7 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
                         * std::max(plan.source.height(), plan.target.height());
     const auto *lut = plan.weights.data();
 #ifdef QV_PIXELROWS_AVX2
-    const bool vectorize = !plan.wide && plan.x.taps >= 4 && avx2Available();
+    const bool vectorize = plan.x.taps >= 4 && avx2Available();
 #endif
     parallelRows(result.height(), 1, workerCount(work), [&](unsigned, int begin, int end) {
 #ifdef QV_PIXELROWS_AVX2

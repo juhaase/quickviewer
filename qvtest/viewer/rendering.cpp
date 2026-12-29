@@ -242,7 +242,9 @@ void ViewerTest::gpuReductions()
 
         // Exercise the new single-pass elliptical shader as well as both
         // directions of the separable MKS filter, reusing this upload.
-        for (const auto size : {QSize(257, 187), QSize(887, 604), QSize(780, 330)}) {
+        // The small targets also need wider sums for exact alpha.
+        for (const auto size : {QSize(257, 187), QSize(887, 604), QSize(780, 330),
+                                QSize(91, 74), QSize(63, 41)}) {
             for (const auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
                 const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QCOMPARE(reference.size(), size);

@@ -15,7 +15,16 @@ struct EwaAxis {
     const int *row(int i) const { return rows.data() + qsizetype(i) * (taps + 1); }
 };
 
+inline double ewaFootprint(QSize src, QSize dst)
+{
+    return std::max(1.0, double(src.width()) / dst.width())
+         * std::max(1.0, double(src.height()) / dst.height());
+}
+
 struct EwaPlan {
+    // At most this many source pixels per output pixel for each
+    // 8-bit channel times a signed weight in a 32-bit accumulator.
+    static constexpr int maxByteArea = 128;
     static constexpr int steps = 16384;
     QSize source, target;
     FilterMode mode;
