@@ -1,5 +1,8 @@
 #include "pixelrows.h"
 #include <algorithm>
+#ifdef QV_PIXELROWS_AVX2
+#include "common/x86/cpuinfo_x86.h"
+#endif
 
 namespace QZimg {
 namespace {
@@ -48,6 +51,13 @@ constinit const PixelRows portableRows{unpack, pack, unpackAlpha, packAlpha};
 
 const PixelRows &pixelRows() noexcept
 {
+#ifdef QV_PIXELROWS_AVX2
+    extern const PixelRows avx2Rows;
+    // The pinned zimg detector checks OS support for saving YMM state.
+    static const bool available = zimg::query_x86_capabilities().avx2;
+    if (available)
+        return avx2Rows;
+#endif
     return portableRows;
 }
 }

@@ -1,5 +1,6 @@
 #include "tst_viewer.h"
 #include "viewertrace.h"
+#include "pixelrows.h"
 #include "volumemanagerbuilder.h"
 #include <algorithm>
 #include <map>
@@ -99,6 +100,7 @@ void ViewerTest::profileSources()
     }
 
     // Exercise both packed formats and the viewer's high quality CPU path.
+    measurements["pixelRows"] = &QZimg::pixelRows() == &QZimg::portableRows ? "portable" : "avx2";
     const QImage alpha("fixtures/formats/large.png");
     QVERIFY(!alpha.isNull());
     QJsonObject hashes;
