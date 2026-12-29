@@ -16,6 +16,15 @@ public:
     PageManager(QObject *parent, const ViewerProfile &profile, BookProgressManager &progress);
     ~PageManager() override;
 
+    // Start the command-line image while the window builds its controls.
+    // Only attach a watcher once the view is ready to receive page signals.
+    struct ImageOpen {
+        VolumeLocation location;
+        QFuture<std::unique_ptr<VolumeManager>> job;
+    };
+    [[nodiscard]] std::optional<ImageOpen> prepareStartupImage(const QString &path) const;
+    void watchImageOpen(ImageOpen image);
+
     // Volumes
     bool loadVolume(const QString &path, bool allowSpread = false);
     enum Direction { Forward, Backward };
@@ -78,6 +87,7 @@ private:
     void rebuildSpread();
     void appendPage(ImageContent page);
     void leaveVolume();
+    ImageOpen beginImageOpen(const VolumeLocation &location) const;
     int openingIndex(const VolumeLocation &location);
     bool activateVolume(const VolumeLocation &location, bool coverOnly = false);
     VolumeManager *addVolumeCache(const VolumeLocation &location, bool onlyCover, bool immediate);
@@ -103,7 +113,7 @@ private:
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     QSize m_viewport;
 
-    using FileOpen = QFutureWatcher<VolumeManager *>;
+    using FileOpen = QFutureWatcher<std::unique_ptr<VolumeManager>>;
     QSet<FileOpen *> m_fileOpens;
     FileOpen *m_latestOpen = nullptr;
 };

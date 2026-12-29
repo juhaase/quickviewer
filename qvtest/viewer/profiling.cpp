@@ -274,7 +274,7 @@ void ViewerTest::profileBook(const QDir &folder, const QString &type, const QStr
     auto opening = QtConcurrent::run([builder = VolumeManagerBuilder(folder.absolutePath(), options), start, viewport] {
         return builder.buildForAssoc(start, viewport);
     });
-    std::unique_ptr<VolumeManager> volume(opening.takeResult());
+    auto volume = opening.takeResult();
     QVERIFY(volume);
     const int first = volume->indexOf(start);
     QVERIFY(first >= 0);

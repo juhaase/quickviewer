@@ -411,3 +411,32 @@ image data. The ZIP file path serialized independent readers. Cached
 7z reads already use separate handles. Large PNG startup took 177 ms
 compared with 124–136 ms in recent small-image controls. Test whether
 the first image can decode while the window builds its controls.
+
+### Overlap launch decoding and UI setup
+
+`a79de60` starts the [image job](../QuickViewer/src/models/pagemanager.cpp)
+while constructing the [main window](../QuickViewer/src/mainwindow.cpp).
+The view attaches the watcher only after controls and connections are
+ready. The result has a single owner on transfer, supersession or exit.
+CPU fitting still needs a viewport and starts at the usual point.
+
+Functional checks at `p4tune/runs/20261229T1531218426924Z` passed, including
+window startup, superseded requests, single-instance routing and shutdown.
+The large PNG comparison at `p4tune/runs/20261229T1531575921678Z` had host CPU
+10% → 4%. First correct paint improved in all five pairs, median
+177.156 → 136.344 ms, p95 181.891 → 147.933 ms. Decode time itself
+was similar at 53.695 → 56.337 ms.
+
+The repeat at `p4tune/runs/20261229T1533008142920Z` had host CPU 10 → 7%.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| startupMs | 176.242 → 135.32 | 187.236 → 149.858 | 5/5 |
+| openMs | 7.701 → 7.116 | 7.728 → 7.255 | 5/5 |
+| forwardMs | 0.773 → 0.766 | 1.095 → 1.062 | 3/5 |
+| peakMiB | 517.75 → 517.656 | 518.191 → 517.965 | 3/5 |
+
+Keep the overlap. It improved all ten pairs, including launches with
+more load than the control. A longer jump and catalog maximum in the
+repeat did not recur across both sets. Verify on the standard workload
+in the final comparison.
