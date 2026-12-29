@@ -235,7 +235,11 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->pageFrame->installEventFilter(this);
 
     connect(&m_pageManager, SIGNAL(pageChanged()), this, SLOT(onPageManager_pageChanged()));
-    connect(&m_pageManager, SIGNAL(volumeChanged(QString)), this, SLOT(onPageManager_volumeChanged(QString)));
+    connect(&m_pageManager, &PageManager::volumeVisited, this, [this](const QString &path) {
+        if (!m_profile.files.disableHistory)
+            m_profile.history.remember(path);
+    });
+    connect(&m_pageManager, &PageManager::volumeChanged, this, &MainWindow::onPageManager_volumeChanged);
     connect(ui->graphicsView, SIGNAL(scrollModeChanged(bool)), this, SLOT(onScrollModeChanged(bool)));
     connect(ui->graphicsView, SIGNAL(zoomingChanged()), this, SLOT(onPageManager_pageChanged()));
     connect(ui->graphicsView, SIGNAL(fittingChanged(qvEnums::FitMode)), this, SLOT(onGraphicsView_fittingChanged(qvEnums::FitMode)));
@@ -818,8 +822,6 @@ void MainWindow::onPageManager_volumeChanged(QString path)
         on_pageNolongerNeeded_triggered();
         return;
     }
-    if(!m_profile.files.disableHistory)
-        m_profile.history.remember(path);
     if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();
 }

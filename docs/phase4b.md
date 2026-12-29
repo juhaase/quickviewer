@@ -466,3 +466,24 @@ in `1e4ad8d`. The regressions failed as intended in
 `20261229T1815350930166Z` passed with unchanged captures, shortcuts,
 filters, 12 resize results and three adjustments. Recheck all configurations
 and compare the complete viewer before selecting the Phase 5 reference.
+
+### Recent folders on immediate exit
+
+At `fa3f7ec` the five clean builds passed the existing tests. The
+settings comparison with Phase 4 found a missing recent folder in
+the custom-profile and text-translation relaunches. All five builds
+showed this difference, including Release
+(`fbfinal/runs/20261229T1817448081100Z`). Both cases failed under the
+new saved-history assertions in `a1386b6`
+(`fgpu/runs/20261229T1828401171384Z`).
+
+`72a5312` separates the visit from the index notification in
+[PageManager](../QuickViewer/src/models/pagemanager.cpp). The main window
+records a visit after the direct image paint, even if the viewer closes
+before the directory worker responds. The folder controls still update
+when the list arrives. The startup tests require a single visit between
+display and indexing. The relaunch tests in `0c89e2b` start their exit
+after the requested image appears. The combined check at
+`fgpu/runs/20261229T1830582400882Z` matched all eight normalized
+Phase 4 profiles and 1,387 values. Repeat the Windows checks on the
+corrected sources before taking final measurements.

@@ -75,6 +75,14 @@ void PageManager::resetVolume()
     leaveVolume();
 }
 
+void PageManager::announceVolume(bool alreadyVisited)
+{
+    const auto path = volumePath();
+    if (!alreadyVisited)
+        emit volumeVisited(path);
+    emit volumeChanged(path);
+}
+
 bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
 {
     resetVolume();
@@ -91,7 +99,7 @@ bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
         return false;
     }
     const auto first = coverOnly ? 0 : openingIndex(location);
-    emit volumeChanged(m_fileVolume->volumePath());
+    announceVolume();
     return selectPage(first);
 }
 
@@ -118,7 +126,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
                 return shown;
             watchDirectories();
             scheduleRefresh();
-            emit volumeChanged(cached->volumePath());
+            announceVolume();
             return shown;
         }
     }
@@ -178,6 +186,8 @@ void PageManager::watchImageOpen(ImageOpen image)
             m_previewRoot = location.root;
             appendPage(source.page);
             emit firstImageReady();
+            if (m_read == read)
+                emit volumeVisited(location.root);
         }
         // The view has now painted the requested image. Only the folder
         // worker needs a sorted listing, validation and neighboring files.
@@ -211,6 +221,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
             newer->sort(m_profile.files.order);
         m_volumes.insert(location.root, QtFuture::makeReadyValueFuture(volume.release()));
         m_fileVolume = newer;
+        const bool visited = !m_previewRoot.isEmpty();
         m_previewRoot.clear();
         updateRendering();
         m_currentPage = std::max(0, newer->indexOf(location.member));
@@ -218,7 +229,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
             newer->prefetch(m_currentPage, Prefetch::Normal, m_viewport);
         watchDirectories();
         scheduleRefresh();
-        emit volumeChanged(newer->volumePath());
+        announceVolume(visited);
         rebuildSpread(true);
         emit pageChanged();
         for (auto &command : std::exchange(m_afterOpen, {}))
@@ -436,7 +447,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
         return;
     }
     if (oldSize == 0)
-        emit volumeChanged(volumePath());
+        announceVolume();
     const int index = m_fileVolume->indexOf(selected);
     m_currentPage = index < 0 ? qMin(m_currentPage, size() - 1) : index;
     updateRendering();

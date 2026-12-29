@@ -82,6 +82,8 @@ signals:
     void readyForPaint();
     void firstImageReady();
     void pageChanged();
+    // A direct image can be visited before its folder is ready for navigation.
+    void volumeVisited(QString path);
     void volumeChanged(QString path);
 
 public slots:
@@ -108,6 +110,7 @@ private:
     void appendPage(ImageContent page);
     void leaveVolume();
     void resetVolume();
+    void announceVolume(bool alreadyVisited = false);
     void cancelImageOpen();
     void openSiblings(const VolumeLocation &location, DirectoryImage source);
     ImageOpen beginImageOpen(const VolumeLocation &location) const;

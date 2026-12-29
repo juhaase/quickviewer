@@ -375,6 +375,17 @@ void ViewerTest::restartSession()
         return;
     }
     const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
+    if (mode.startsWith("custom-profile") || mode == "select-text" || mode == "reload-text") {
+        // A slow worker can still be decoding when the test starts. Close
+        // after the requested image appears without waiting for its index.
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        if (!pages->currentPageCount()) {
+            QSignalSpy visible(pages, &PageManager::firstImageReady);
+            QVERIFY(visible.wait());
+        }
+        QCOMPARE(pages->currentPageName(), QString("a.bmp"));
+    }
     if (mode == "select-text" || mode == "reload-text") {
         auto *languages = window->findChild<QMenu *>("menuChange_Language");
         auto *files = window->findChild<QMenu *>("menuFile");
@@ -581,8 +592,13 @@ void ViewerTest::relaunch()
         }
         QVERIFY2(child.exitStatus() == QProcess::NormalExit && !child.exitCode(),
                  qPrintable("Check " + profile.filePath(step + ".log")));
+        QSettings saved(ini, QSettings::IniFormat);
+        if (custom || steps.first() == "select-text") {
+            // These sessions exit immediately, potentially before the
+            // folder worker has delivered the sorted list.
+            QCOMPARE(saved.value("File/History").toStringList(), QStringList{profile.filePath("pages")});
+        }
         if (custom) {
-            QSettings saved(ini, QSettings::IniFormat);
             QCOMPARE(saved.value("View/HowToLoadSVG").toString(), QString("qtsvg"));
             QCOMPARE(saved.value("Extra/KeepMe").toString(), QString("custom"));
             QVERIFY(!saved.contains("Catalog/CatalogDatabasePath"));
