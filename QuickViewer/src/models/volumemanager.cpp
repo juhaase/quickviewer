@@ -144,6 +144,34 @@ int VolumeManager::indexOf(const QString &name) const
     return files.indexOf(QDir::fromNativeSeparators(name));
 }
 
+void VolumeManager::rememberPage(int index)
+{
+    m_bookmark = index;
+    // Keep the resume spread, even if it alone exceeds the inactive
+    // budget (one 4096 x 4096 RGBA raster). Count completed rasters only.
+    const auto first = getIndexedFileName(index);
+    const auto second = getIndexedFileName(index + 1);
+    m_imageCache.retain(second);
+    m_imageCache.retain(first);
+    qint64 remaining = 64 * 1024 * 1024;
+    for (const auto &name : m_imageCache.keys()) {
+        const bool resume = name == first || name == second;
+        const auto job = m_imageCache.value(name);
+        if (!job.isFinished()) {
+            // Evicting a running archive read here could block the UI.
+            if (directory() && !resume)
+                m_imageCache.remove(name);
+            continue;
+        }
+        const auto image = job.result();
+        const auto cost = image.pixels.sizeInBytes() + image.fitted.pixels().sizeInBytes();
+        if (cost > remaining && !resume)
+            m_imageCache.remove(name);
+        else
+            remaining -= cost;
+    }
+}
+
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 {
     QV_TRACE(Prefetch);

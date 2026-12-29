@@ -71,7 +71,7 @@ public:
 
     // An inactive book remembers where to resume. Reading pixels never
     // moves this bookmark or changes the page displayed by the viewer.
-    void rememberPage(int index) { m_bookmark = index; }
+    void rememberPage(int index);
     std::optional<int> takeBookmark() { return std::exchange(m_bookmark, std::nullopt); }
     void prefetch(int index, Prefetch mode, QSize viewport);
     QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name, m_mutex); }
