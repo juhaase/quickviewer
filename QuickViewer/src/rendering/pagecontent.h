@@ -28,6 +28,7 @@ public:
 
     const ImageContent &image() const { return m_image; }
     qreal scale() const { return m_scale; }
+    QRect opaqueInterior() const;
     QRectF bounds() const { return m_item->sceneBoundingRect(); }
     void setCursor(const QCursor &cursor) { m_item->setCursor(cursor); }
     QGraphicsPixmapItem *pixmapItem() {

@@ -57,6 +57,17 @@ PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::
     scene.addItem(m_item.get());
 }
 
+QRect PageContent::opaqueInterior() const
+{
+    if (m_part != PageLayout::Whole || m_image.pixels.isNull() || !m_image.animation.isNull())
+        return {};
+    const auto *item = static_cast<const PagePixmapItem *>(m_item.get());
+    if (!item->isVisible() || item->pixmap().hasAlphaChannel())
+        return {};
+    // Allow for alignment and filtered edge pixels.
+    return bounds().toAlignedRect().adjusted(2, 2, -2, -2);
+}
+
 bool PageContent::turnHalf(bool backward)
 {
     if (m_part != (backward ? PageLayout::SecondHalf : PageLayout::FirstHalf))

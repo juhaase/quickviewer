@@ -80,6 +80,7 @@ signals:
 
 protected:
     void setupViewport(QWidget *widget) override;
+    void drawBackground(QPainter *painter, const QRectF &rect) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;

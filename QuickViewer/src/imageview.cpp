@@ -89,6 +89,26 @@ void ImageView::resetBackgroundColor()
 }
 
 
+void ImageView::drawBackground(QPainter *painter, const QRectF &rect)
+{
+    // At native scale, paint the margins around a single opaque page.
+    // Keep Qt's full background for transparent, split and transformed views.
+    if (m_pages.size() == 1 && painter->deviceTransform().type() <= QTransform::TxTranslate) {
+        const auto covered = m_pages.front().opaqueInterior();
+        const auto exposed = rect.toAlignedRect();
+        if (covered.contains(exposed))
+            return;
+        if (covered.intersects(exposed)) {
+            painter->save();
+            painter->setClipRegion(QRegion(exposed) - covered, Qt::IntersectClip);
+            QGraphicsView::drawBackground(painter, rect);
+            painter->restore();
+            return;
+        }
+    }
+    QGraphicsView::drawBackground(painter, rect);
+}
+
 void ImageView::addImage(ImageContent image, bool append)
 {
     if (!m_pageManager)
