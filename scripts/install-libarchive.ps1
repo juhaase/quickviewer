@@ -59,6 +59,8 @@ foreach ($library in 'Z','BZ2','LZMA') {
 
 # libarchive does not support solid RAR4. Use unarr only for that case.
 Install-CodecLibrary $src.unarr "$work/unarr-reader" $prefix $Jobs @(
+    # Keep diagnostics relative so the DLL does not carry the local build path.
+    "-DCMAKE_C_FLAGS_INIT=/d1trimfile:`"$($src.unarr)`"",
     '-DENABLE_7Z=OFF', '-DUSE_SYSTEM_BZ2=OFF', '-DUSE_SYSTEM_LZMA=OFF', '-DUSE_SYSTEM_ZLIB=OFF'
 )
 
