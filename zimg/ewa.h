@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qzimg.h"
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -24,6 +25,23 @@ struct EwaPlan {
 
     EwaPlan(QSize source, QSize target, FilterMode mode, bool alpha);
 };
+
+// Renormalize the clipped ellipse at the boundary, unpremultiply once.
+template<bool alpha, typename Sum>
+QRgb ewaPixel(Sum red, Sum green, Sum blue, Sum opacity, Sum weight)
+{
+    const Sum divisor = alpha ? opacity : weight;
+    if (divisor <= 0 || weight <= 0)
+        return 0;
+    const auto channel = [divisor](Sum n) {
+        return int(std::clamp<Sum>((n + divisor / 2) / divisor, 0, 255));
+    };
+    const int a = alpha ? int(std::min<Sum>((opacity + weight / 2) / weight, 255)) : 255;
+    return a ? qRgba(channel(red), channel(green), channel(blue), a) : 0;
+}
+
+void ewaRowsAvx2(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *dst, qsizetype dstStride,
+                 int begin, int end);
 
 std::shared_ptr<const EwaPlan> ewaPlan(QSize source, QSize target, FilterMode mode, bool alpha);
 }

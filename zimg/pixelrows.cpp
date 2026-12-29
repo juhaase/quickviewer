@@ -49,13 +49,22 @@ void packAlpha(uint32_t *pixels, Planes<const uint16_t> rgb, const uint8_t *alph
 
 constinit const PixelRows portableRows{unpack, pack, unpackAlpha, packAlpha};
 
+bool avx2Available() noexcept
+{
+#ifdef QV_PIXELROWS_AVX2
+    // The pinned zimg detector checks OS support for saving YMM state.
+    static const bool available = zimg::query_x86_capabilities().avx2;
+    return available;
+#else
+    return false;
+#endif
+}
+
 const PixelRows &pixelRows() noexcept
 {
 #ifdef QV_PIXELROWS_AVX2
     extern const PixelRows avx2Rows;
-    // The pinned zimg detector checks OS support for saving YMM state.
-    static const bool available = zimg::query_x86_capabilities().avx2;
-    if (available)
+    if (avx2Available())
         return avx2Rows;
 #endif
     return portableRows;

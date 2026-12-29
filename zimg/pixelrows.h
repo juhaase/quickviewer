@@ -19,6 +19,7 @@ struct PixelRows {
     void (*packAlpha)(uint32_t *, Planes<const uint16_t>, const uint8_t *, unsigned);
 };
 
+bool avx2Available() noexcept;
 extern const PixelRows portableRows;
 const PixelRows &pixelRows() noexcept;
 }

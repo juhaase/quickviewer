@@ -1,5 +1,6 @@
 #include "ewa.h"
 #include "parallelrows.h"
+#include "pixelrows.h"
 #include "reduction.h"
 
 #include <algorithm>
@@ -123,7 +124,14 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
     const auto work = qint64(std::max(plan.source.width(), plan.target.width()))
                         * std::max(plan.source.height(), plan.target.height());
     const auto *lut = plan.weights.data();
+#ifdef QV_PIXELROWS_AVX2
+    const bool vectorize = !plan.wide && plan.x.taps >= 4 && avx2Available();
+#endif
     parallelRows(result.height(), 1, workerCount(work), [&](unsigned, int begin, int end) {
+#ifdef QV_PIXELROWS_AVX2
+        if (vectorize)
+            return ewaRowsAvx2(plan, pixels, srcStride, dest, stride, begin, end);
+#endif
         for (int y = begin; y < end; ++y) {
             const auto *v = plan.y.row(y);
             auto *out = reinterpret_cast<QRgb *>(dest + y * stride);
@@ -144,13 +152,7 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
                         blue += qBlue(p) * c;
                     }
                 }
-                // Renormalize the clipped ellipse at the image boundary.
-                const Sum divisor = alpha ? opacity : weight;
-                const auto channel = [divisor](Sum n) {
-                    return int(std::clamp<Sum>((n + divisor / 2) / divisor, 0, 255));
-                };
-                const int a = alpha && weight > 0 ? int(std::clamp<Sum>((opacity + weight / 2) / weight, 0, 255)) : 255;
-                out[x] = a && divisor > 0 ? qRgba(channel(red), channel(green), channel(blue), a) : 0;
+                out[x] = ewaPixel<alpha>(red, green, blue, opacity, weight);
             }
         }
     });
