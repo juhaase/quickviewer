@@ -381,7 +381,7 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
     return newer;
 }
 
-PageNavigation PageManager::navigation()
+PageNavigation PageManager::navigation() const
 {
     return {.first = m_currentPage, .shown = currentPageCount(), .total = size(),
             .dual = m_profile.view.dual, .coverAlone = m_profile.view.coverAlone,
@@ -568,24 +568,6 @@ PageManager::~PageManager()
     }
 }
 
-QString PageManager::currentPageNumAsString() const
-{
-    if(m_pages.size() == 2) {
-        return QString("(%1-%2/%3)").arg(m_currentPage+1).arg(m_currentPage+2).arg(m_fileVolume->size());
-    } else {
-        return QString("(%1/%3)").arg(m_currentPage+1).arg(m_fileVolume->size());
-    }
-}
-
-QString PageManager::pageSignage(int page) const
-{
-    if(m_pages.size() <= page)
-        return "";
-    return QString("%1 (%2/%3)")
-            .arg(QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[page].Path)))
-            .arg(m_currentPage+1+page)
-            .arg(m_fileVolume->size());
-}
 QStringList PageManager::enumVolumes(const QDir &dir)
 {
     QStringList folders, archives;

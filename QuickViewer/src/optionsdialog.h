@@ -3,14 +3,11 @@
 
 #include <QtWidgets>
 
-#include "imagestring.h"
-
 #define IRFANVIEW_WINDOWTITLE_FORMAT "%p %2| %p"
 #define IRFANVIEW_STATUSBAR_FORMAT   "%s %n %m %f / %b %2| %s %m %f / %b"
 
 
 struct ViewerProfile;
-class SamplePageContent;
 
 namespace Ui {
 class OptionsDialog;
@@ -41,14 +38,13 @@ public slots:
 private:
     ViewerProfile &m_profile;
     QScopedPointer<Ui::OptionsDialog> ui;
-    QScopedPointer<SamplePageContent> m_sample;
+    QString preview(QStringView pattern) const;
 
     int m_slideShowWait;
     int m_maxVolumesCache;
     QColor m_backgroundColor;
     QColor m_backgroundColor2;
     bool m_useCheckeredPattern;
-    ImageString m_imageString;
 };
 
 #endif // OPTIONSDIALOG_H

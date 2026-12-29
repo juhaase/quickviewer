@@ -1,50 +1,27 @@
 #include "optionsdialog.h"
 #include "ui_optionsdialog.h"
 #include "qvapplication.h"
-#include "imageview.h"
-#include "pagemanager.h"
+#include "imagestring.h"
 
-class SamplePageContent : public PageContentProtocol, public PageManagerProtocol
+QString OptionsDialog::preview(QStringView pattern) const
 {
-public:
-    SamplePageContent()
-        : m_size(20)
-        , m_currentPage(10)
-        , m_volumePath("C:\\SampleBook")
-    {
-        const QImage preview(1000, 1200, QImage::Format_RGB32);
-        for (const auto &name : {"page11.jpg", "page12.jpg"}) {
-            auto &page = m_pages.emplace_back(nullptr,
-                ImageContent(preview, name, preview.size(), 1234567));
-            page.DrawScale = 0.5;
-        }
-    }
-    int size() { return m_size; }
-    int currentPage() { return m_currentPage; }
-    QString volumePath() { return m_volumePath; }
-    DisplayPages *pages() override { return &m_pages; }
-    QString currentPagePath() override {
-        return QString("%1\\%2")
-            .arg(m_volumePath)
-            .arg("page11.jpg");
-    }
-
-private:
-    int m_size;
-    int m_currentPage;
-    QString m_volumePath;
-    DisplayPages m_pages;
-};
+    static const ImageString sample{
+        .volume = QDir::toNativeSeparators("C:/SampleBook"),
+        .index = 10, .total = 20,
+        .first = {"page11.jpg", QDir::toNativeSeparators("C:/SampleBook/page11.jpg"),
+                  {1000, 1200}, 0.5, 1234567, 1000 * 1200 * 4},
+        .second = ImageString::Page{"page12.jpg", QDir::toNativeSeparators("C:/SampleBook/page12.jpg"),
+                                    {1000, 1200}, 0.5, 1234567, 1000 * 1200 * 4}
+    };
+    return sample.format(pattern, m_profile.view.rightToLeft);
+}
 
 OptionsDialog::OptionsDialog(QWidget *parent)
     : QDialog(parent)
     , m_profile(qApp->profile())
     , ui(new Ui::OptionsDialog)
-    , m_sample(new SamplePageContent)
-    , m_imageString(m_profile)
 {
     ui->setupUi(this);
-    m_imageString.initialize(m_sample.data(), m_sample.data());
 #ifndef Q_OS_WIN
     ui->checkBoxUseDirect2D->setVisible(false);
 #endif
@@ -83,11 +60,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     resetColorBox();
 
     // Caption Formats
-    ui->labelFormatUsage->setText(m_imageString.getFormatUsage());
+    ui->labelFormatUsage->setText(ImageString::formatUsage());
     ui->labelFormatUsage->setVisible(false);
 
     ui->lineEditWindowTitleUserStyle->setText(m_profile.window.titleFormat);
-    ui->labelWindowTitleSample->setText(m_imageString.formatString(m_profile.window.titleFormat));
+    ui->labelWindowTitleSample->setText(preview(m_profile.window.titleFormat));
     if(m_profile.window.titleFormat == QV_WINDOWTITLE_FORMAT) {
         ui->radioButtonWindowTitleNormalStyle->setChecked(true);
     } else if(m_profile.window.titleFormat == IRFANVIEW_WINDOWTITLE_FORMAT) {
@@ -99,7 +76,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
         ui->lineEditWindowTitleUserStyle->setEnabled(false);
 
     ui->lineEditStatusBarUserStyle->setText(m_profile.window.statusFormat);
-    ui->labelStatusBarSample->setText(m_imageString.formatString(m_profile.window.statusFormat));
+    ui->labelStatusBarSample->setText(preview(m_profile.window.statusFormat));
     if(m_profile.window.statusFormat == QV_STATUSBAR_FORMAT)
         ui->radioButtonStatusBarNormalStyle->setChecked(true);
     else if(m_profile.window.statusFormat == IRFANVIEW_STATUSBAR_FORMAT)
@@ -202,7 +179,7 @@ void OptionsDialog::resetWindowTitleSample()
     format = ui->radioButtonWindowTitleNormalStyle->isChecked()    ? QV_WINDOWTITLE_FORMAT
            : ui->radioButtonWindowTitleIrfanViewStyle->isChecked() ? IRFANVIEW_WINDOWTITLE_FORMAT
            : ui->lineEditWindowTitleUserStyle->text();
-    ui->labelWindowTitleSample->setText(m_imageString.formatString(format));
+    ui->labelWindowTitleSample->setText(preview(format));
 
 }
 
@@ -212,7 +189,7 @@ void OptionsDialog::resetStatusbarSample()
     format = ui->radioButtonStatusBarNormalStyle->isChecked()    ? QV_STATUSBAR_FORMAT
            : ui->radioButtonStatusBarIrfanViewStyle->isChecked() ? IRFANVIEW_STATUSBAR_FORMAT
            : ui->lineEditStatusBarUserStyle->text();
-    ui->labelStatusBarSample->setText(m_imageString.formatString(format));
+    ui->labelStatusBarSample->setText(preview(format));
 }
 
 void OptionsDialog::onBtnColorSelect_clicked()
