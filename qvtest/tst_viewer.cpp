@@ -3122,6 +3122,19 @@ private slots:
     }
 
 
+    void viewportDimensions()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const auto initial = window->size();
+        const auto restore = qScopeGuard([&] { window->resize(initial); });
+        const auto before = view->viewport()->size();
+        QCOMPARE(pages->viewportSize(), before);
+        window->resize(initial + QSize(31, 47));
+        QTRY_VERIFY(view->viewport()->size() != before);
+        QCOMPARE(pages->viewportSize(), view->viewport()->size());
+    }
+
     void pagePlacement()
     {
         QCOMPARE(PageLayout::zoomStep(1.0, true), 1.5);
