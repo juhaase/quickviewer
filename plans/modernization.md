@@ -4,7 +4,7 @@
 raster viewer. The [report](../docs/phase4.md#results-at-a-glance) covers
 the optimizations, [paired measurements](../docs/phase4.md#paired-measurements)
 and [final checks](../docs/phase4.md#final-windows-checks).
-[Phase 5](#5-modernize-the-interface) is next.
+[Phase 4b](#4b-first-image-and-advanced-scaling) is in progress.
 [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
@@ -61,6 +61,7 @@ with the phase 0 build and test inventory when implementation is requested.
 | 3. Refactoring | Migrate to CMake and Ninja, then shorten the source | Behavior matches phase 2, the build matrix passes and source lines excluding the build system do not increase |
 | 3b. Architecture | Separate navigation, rendering, application state and catalog responsibilities | Behavior and source budget are preserved, and performance work has a verified reference |
 | 4. Performance | Measured improvements to viewer responsiveness | Gains repeat on representative workloads without material regressions |
+| 4b. First image and scaling | Prioritize the requested frame and accelerate resizing | Measured gains preserve final image quality, navigation and portable fallbacks |
 | 5. Interface | Modernized Qt Widgets experience | Usability, accessibility, compatibility and performance checks pass |
 | 6. Release | Validated packages, migration results and release notes | A clean deployment and supported upgrade paths pass the release checklist |
 
@@ -352,7 +353,7 @@ For this phase prioritize measured performance over line count. Keep the
 [regression limits](../docs/phase4.md#limits-set-before-tuning), preserve
 image quality and keep a portable fallback for any CPU-specific path.
 
-Use the same workloads in phases 0, 1, 3, 3b, 4, 5 and 6. Measure user-visible
+Use the same workloads in phases 0, 1, 3, 3b, 4, 4b, 5 and 6. Measure user-visible
 latency separately from time spent in the decoder. Compare the candidate with
 both its immediate predecessor and the original baseline.
 
@@ -403,6 +404,42 @@ Power policy was left unchanged and was not recorded. Offscreen tests
 observe correct paints and animation intervals. Disk-cold startup and
 physical display timing remain unverified. Use the
 [Phase 4 reference](../docs/phase4.md#next-comparison) for the next phase.
+
+## 4b. First image and advanced scaling
+
+Build on [Phase 4](../docs/phase4.md#next-comparison). Prioritize the
+first correct view of the requested image, followed by its final quality,
+uncached navigation and sustained browsing, in that order. Keep the
+chosen filter, original pixels, color, orientation and transparency.
+Ask the user to pause background tasks before measurements.
+
+- [ ] Measure launch and in-app opening to the first visible frame and
+  separately to the final-quality frame. Include large folders, archives,
+  different formats, dimensions, scaling filters, cache misses and rapid
+  changes of request. Check the requested content at paint time.
+- [ ] Start reading the requested file as early as possible. Overlap decode,
+  directory enumeration and UI construction even with CPU scaling enabled.
+  Avoid delaying the first frame for speculative reads or nonessential UI.
+  Preserve sort order, navigation, live changes and error handling.
+- [ ] Prioritize the visible page or spread over read-ahead. Cancel obsolete
+  work and test single-worker, superseded request and shutdown paths.
+  Compare time to the next uncached page and the full sequence.
+- [ ] Make expensive scaling responsive. Evaluate an immediate preview
+  followed by background refinement. Reject stale results after changes
+  to the page, viewport, filter, rotation, adjustments or file contents.
+- [ ] Compare nearest neighbor, bilinear, bicubic, Spline16, Spline36,
+  Lanczos3 and Lanczos4. Evaluate reusable filter coefficients and scratch
+  buffers, parallel work on large images, SIMD including AVX-512, and the
+  cost of moving pixels between formats. Keep a portable CPU fallback.
+- [ ] Evaluate GPU acceleration for scaling and presentation. Include device
+  startup, upload, synchronization, readback and memory in comparisons.
+  Prefer reuse of resident data when it helps. Check results against CPU
+  output, with a working fallback for unavailable or lost devices.
+- [ ] Verify the [Phase 4 limits](../docs/phase4.md#limits-set-before-tuning)
+  and set limits for new workloads before tuning. Compare matched pairs
+  against Phase 4 and the original baseline. Recheck resource use, quality,
+  optional codecs, packaging and source rebuild. Record rejected experiments,
+  platform limitations and a reference for [Phase 5](#5-modernize-the-interface).
 
 ## 5. Modernize the interface
 
