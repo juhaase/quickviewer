@@ -116,11 +116,6 @@ static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
 {
     zimg_graph_builder_params params;
     zimg_graph_builder_params_default(&params, ZIMG_API_VERSION);
-#ifdef ZIMG_X86_AVX512
-    // Allow the library's runtime CPU and OS checks to choose wide rows.
-    // Our ring buffers, their row strides and scratch space are 64-byte aligned.
-    params.cpu_type = ZIMG_CPU_AUTO_64B;
-#endif
     switch (mode) {
     case QZimg::ResizeSpline16: params.resample_filter = ZIMG_RESIZE_SPLINE16; break;
     case QZimg::ResizeSpline36: params.resample_filter = ZIMG_RESIZE_SPLINE36; break;
