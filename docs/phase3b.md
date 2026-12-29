@@ -54,3 +54,26 @@ archive bookmarks retain their spelling. All three new checks, including
 an image-like directory name, passed with the full functional suite and
 visual comparisons in `brel/runs/20261229T1147117235071Z`. Next, separate
 navigation from the cache's prefetch position.
+
+## Page selection and prefetch
+
+In `brel/runs/20261229T1150186712126Z`, switching a final two-page
+spread back to one page left the volume's cursor on the last page.
+Next then refused to show that page. `8806c7c` removed the volume cursor.
+PageManager owns the selection. [PageNavigation](../QuickViewer/src/models/pagenavigation.h)
+derives adjacent indices, pairing and slider bounds. Inactive volumes
+remember one bookmark. [The read order](../QuickViewer/src/models/prefetch.h)
+uses spans of fixed offsets, filtered to fit the cache. Read scheduling
+accepts an index, direction and target dimensions. The Windows build
+defines `NOMINMAX` for the viewer and driver after an SDK macro collision
+in `20261229T1154219036769Z`.
+
+The regression and read-order tests passed at `20261229T1155234009544Z`.
+The original dual-page capture displayed pages 9 and 10 but reported
+page 9 alone. Updating the spread now refreshes the label, slider and
+status text. The 2,259 differing pixels in the 1024 × 740 capture were
+all in rows 701–735 below the image. Keep the corrected `dual.png` from
+that run for comparison. The label assertions passed in
+`20261229T1157475441117Z`. The two other captures, rendered pixels,
+filters and shortcuts matched Phase 3. Next, bind actions in the UI and
+separate preferences from application startup.
