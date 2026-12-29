@@ -106,6 +106,7 @@ private:
     bool m_finishQueued = false;
     void appendPage(ImageContent page);
     void leaveVolume();
+    void resetVolume();
     void cancelImageOpen();
     void openSiblings(const VolumeLocation &location, DirectoryImage source);
     ImageOpen beginImageOpen(const VolumeLocation &location) const;
@@ -127,7 +128,7 @@ private:
     int m_readRetries = 0;
     int m_currentPage = 0;
     Direction m_direction = Forward;
-    bool m_prohibit2Pages;
+    bool m_openingSingle = false;
     QVector<ImageContent> m_pages;
     QString m_previewRoot; // Only while the displayed file has no index.
     OwnedFutureCache<VolumeManager> m_volumes;

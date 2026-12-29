@@ -10,7 +10,6 @@ PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProg
     : QObject(parent)
     , m_profile(profile)
     , m_progress(progress)
-    , m_prohibit2Pages(false)
     , m_volumes(m_profile.cache.volumes)
     , m_fileVolume(nullptr)
 {
@@ -69,11 +68,16 @@ int PageManager::openingIndex(const VolumeLocation &location)
     return 0;
 }
 
-bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
+void PageManager::resetVolume()
 {
     cancelImageOpen();
     stopWatching();
     leaveVolume();
+}
+
+bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
+{
+    resetVolume();
     m_fileVolume = addVolumeCache(location, coverOnly, true);
     if (!m_fileVolume) {
         emit volumeChanged({});
@@ -94,11 +98,29 @@ bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
 bool PageManager::loadVolume(const QString &path, bool allowSpread)
 {
     const auto location = VolumeLocation::parse(path);
-    if (!location.imageFile)
+    if (!location.imageFile || (allowSpread && m_profile.view.dual))
         return activateVolume(location);
-    if (m_volumes.contains(location.root) || (allowSpread && m_profile.view.dual)) {
-        const QScopedValueRollback guard(m_prohibit2Pages, !allowSpread);
-        return activateVolume(location);
+
+    // Reuse a ready index, but never wait for one, sort it or rebuild it
+    // just to show a file whose name we already know.
+    const auto job = m_volumes.value(location.root);
+    auto *cached = job.isValid() && job.isFinished() ? job.result() : nullptr;
+    if (cached && cached->directory() && cached->sortOrder() == m_profile.files.order
+            && cached->hasSubDirectories() == m_profile.files.recursive) {
+        const auto index = cached->indexOf(location.member);
+        if (index >= 0) {
+            resetVolume();
+            m_volumes.retain(location.root);
+            m_fileVolume = cached;
+            const QScopedValueRollback guard(m_openingSingle, true);
+            const bool shown = selectPage(index);
+            if (m_fileVolume != cached || openingImage())
+                return shown;
+            watchDirectories();
+            scheduleRefresh();
+            emit volumeChanged(cached->volumePath());
+            return shown;
+        }
     }
 
     watchImageOpen(beginImageOpen(location));
@@ -605,7 +627,7 @@ void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
         return;
     const auto position = navigation();
     ImageContent second;
-    if (!m_prohibit2Pages && position.canPairAt(position.first)
+    if (!m_openingSingle && position.canPairAt(position.first)
             && !(position.wideAlone && first.wideImage()))
         second = readPage(1);
     if (retry)
@@ -630,7 +652,10 @@ void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
         m_turn = Turn{*turn, navigating};
     else
         watchPages();
-    emit readyForPaint();
+    if (m_openingSingle)
+        emit firstImageReady();
+    else
+        emit readyForPaint();
 }
 
 void PageManager::pagePainted()
