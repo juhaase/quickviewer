@@ -56,6 +56,7 @@ private slots:
     void nativeSvg();
     void resizing();
     void resizingAlpha();
+    void packedPixelRows();
     void independentPageDecoding();
     void decoderSettingsInvalidatePixels();
     void readerFallback();

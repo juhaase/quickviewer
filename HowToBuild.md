@@ -381,6 +381,12 @@ Note: For Linux builds [linuxdeployqt](https://github.com/probonopd/linuxdeployq
 
 ## 5. Rendering
 
+On x86, QuickViewer uses AVX2 to convert packed pixel rows for the
+high-quality CPU filters when the processor and OS support it. Other
+targets and partial rows use [portable C++](zimg/pixelrows.cpp).
+Configure with `-DQV_WITH_AVX2_ROWS=OFF` to test the portable converters
+on x86. The underlying zimg filters keep their own CPU dispatch.
+
 Windows uses the standard Qt Widgets backend by default. Direct2D can be
 selected in the application settings. The experimental OpenGL path requires
 `-DQV_WITH_OPENGL=ON` and compatible private Qt APIs. It is unverified with

@@ -4,10 +4,13 @@
 #include "fileloaderdirectory.h"
 #include "optionsdialog.h"
 #include "qzimg.h"
+#include "pixelrows.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
 #include <QSvgRenderer>
+#include <array>
 #include <memory>
+#include <vector>
 
 using namespace ViewerFixtures;
 
@@ -99,6 +102,74 @@ void ViewerTest::resizingAlpha()
                 QVERIFY(qAlpha(pixel) >= 48 && qAlpha(pixel) <= 112);
                 QVERIFY(qRed(pixel) >= 245 && qGreen(pixel) >= 245 && qBlue(pixel) >= 245);
             }
+        }
+    }
+}
+
+void ViewerTest::packedPixelRows()
+{
+    const auto &ops = QZimg::pixelRows();
+    // Offset every plane and include the short rows on either side of a
+    // vector boundary. Every byte outside the requested slice must survive.
+    constexpr int width = 100;
+    std::array<uint32_t, width> image{};
+    for (unsigned i = 0; i < width; ++i)
+        image[i] = qRgba(i * 19 & 255, i * 7 & 255, 255 - i, i * 31 & 255);
+    for (const auto count : {0u, 1u, 7u, 8u, 9u, 31u, 32u, 33u, 63u, 64u, 97u}) {
+        std::array<uint8_t, width> r{}, g{}, b{}, alpha{};
+        std::array<uint16_t, width> pr{}, pg{}, pb{};
+        std::array<uint32_t, width> result{}, expected{};
+        const auto *pixels = image.data() + 1;
+        ops.unpack(pixels, {r.data() + 1, g.data() + 1, b.data() + 1}, count);
+        ops.pack(result.data() + 1, {r.data() + 1, g.data() + 1, b.data() + 1}, count);
+        ops.unpackAlpha(pixels, {pr.data() + 1, pg.data() + 1, pb.data() + 1}, alpha.data() + 1, count);
+        for (unsigned i = 0; i < width; ++i) {
+            const bool inside = i >= 1 && i <= count;
+            const auto argb = inside ? image[i] : 0u;
+            QCOMPARE(r[i], qRed(argb));
+            QCOMPARE(g[i], qGreen(argb));
+            QCOMPARE(b[i], qBlue(argb));
+            QCOMPARE(result[i], inside ? (argb | 0xff000000u) : 0u);
+            QCOMPARE(alpha[i], qAlpha(argb));
+            const auto premultiply = [&](unsigned c) { return c * alpha[i] * 65535u / 65025u; };
+            QCOMPARE(pr[i], premultiply(qRed(argb)));
+            QCOMPARE(pg[i], premultiply(qGreen(argb)));
+            QCOMPARE(pb[i], premultiply(qBlue(argb)));
+        }
+        result.fill(0);
+        const QZimg::Planes<const uint16_t> colors{pr.data() + 1, pg.data() + 1, pb.data() + 1};
+        QZimg::portableRows.packAlpha(expected.data() + 1, colors, alpha.data() + 1, count);
+        ops.packAlpha(result.data() + 1, colors, alpha.data() + 1, count);
+        QVERIFY(result == expected);
+    }
+    if (!functionalOnly)
+        return;
+
+    // Check every packed channel/alpha pair and every possible filtered
+    // 16-bit channel/alpha pair. Include over-range colors and zero alpha.
+    constexpr unsigned codes = 1u << 16;
+    std::vector<uint32_t> input(codes), output(codes);
+    std::vector<uint16_t> red(codes), green(codes), blue(codes);
+    std::vector<uint8_t> alpha(codes);
+    for (unsigned i = 0; i < codes; ++i)
+        input[i] = qRgba(i & 255, i & 255, i & 255, i >> 8);
+    ops.unpackAlpha(input.data(), {red.data(), green.data(), blue.data()}, alpha.data(), codes);
+    for (unsigned i = 0; i < codes; ++i) {
+        const auto expected = (i & 255) * (i >> 8) * 65535u / 65025u;
+        if (red[i] != expected || green[i] != expected || blue[i] != expected || alpha[i] != (i >> 8))
+            QFAIL("Incorrect premultiplication");
+        red[i] = uint16_t(i);
+        green[i] = uint16_t(~i);
+        blue[i] = uint16_t(i * 17);
+    }
+    const QZimg::Planes<const uint16_t> colors{red.data(), green.data(), blue.data()};
+    for (unsigned a = 0; a <= 255; ++a) {
+        alpha.assign(codes, uint8_t(a));
+        ops.packAlpha(output.data(), colors, alpha.data(), codes);
+        const auto channel = [a](unsigned value) { return qMin(255u, value * 255 / (257 * qMax(1u, a))); };
+        for (unsigned i = 0; i < codes; ++i) {
+            if (output[i] != qRgba(channel(red[i]), channel(green[i]), channel(blue[i]), a))
+                QFAIL(qPrintable(QString("Alpha %1, color index %2").arg(a).arg(i)));
         }
     }
 }
