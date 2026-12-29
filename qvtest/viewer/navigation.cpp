@@ -228,6 +228,33 @@ void ViewerTest::startupBeforeLayout()
     }
 }
 
+void ViewerTest::fileReplacedDuringOpen()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    const auto path = directory.filePath("page.bmp");
+    QImage original(300, 240, QImage::Format_RGB32);
+    original.fill(Qt::red);
+    QVERIFY(original.save(path));
+    const auto size = QFileInfo(path).size();
+    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(10, 10), QColor(Qt::red));
+        original.fill(Qt::blue);
+        QVERIFY(original.save(path));
+        QCOMPARE(QFileInfo(path).size(), size);
+        QVERIFY(QFile::copy(page(1), directory.filePath("after.png")));
+    });
+    QSignalSpy indexed(&pages, &PageManager::pageChanged);
+    QVERIFY(pages.loadVolume(path));
+    QTRY_VERIFY(!indexed.isEmpty());
+    QCOMPARE(pages.size(), 2);
+    QCOMPARE(pages.currentPageName(), QString("page.bmp"));
+    QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(10, 10), QColor(Qt::blue));
+}
+
 void ViewerTest::supersededOpen()
 {
     // A cache hit must take precedence over a previous open whose

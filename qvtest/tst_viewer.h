@@ -130,6 +130,7 @@ private slots:
     void volumeBoundaryActions();
     void progressAfterJump();
     void startupBeforeLayout();
+    void fileReplacedDuringOpen();
     void supersededOpen();
 
     // files

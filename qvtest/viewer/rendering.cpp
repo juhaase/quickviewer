@@ -336,13 +336,18 @@ void ViewerTest::smallerPageRepaintsMargins()
 
     // Check the actual repaint region before a grab can force a fresh paint.
     struct Repaint final : QObject {
+        explicit Repaint(ImageView *view) : view(view) {}
+        ImageView *view;
         QRegion area;
         bool eventFilter(QObject *, QEvent *event) override {
-            if (event->type() == QEvent::Paint)
+            // The folder may still be attaching. Count only a genuine
+            // paint of the requested second image, never its predecessor.
+            if (event->type() == QEvent::Paint && !view->pages().empty()
+                && view->pages().front().image().path == "2.png")
                 area |= static_cast<QPaintEvent *>(event)->region();
             return false;
         }
-    } repaint;
+    } repaint(view);
     viewport->installEventFilter(&repaint);
     action("actionNextPage")->trigger();
     QTRY_VERIFY(repaint.area.contains(edge));
