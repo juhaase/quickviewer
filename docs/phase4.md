@@ -218,3 +218,29 @@ were 40.82 → 24.397 and 66.522 → 41.893 ms. All five repeat pairs
 improved in both comparisons, with matching large-image hashes.
 Retain SIMD conversion. This probe measures high-quality CPU resampling
 separately from ordinary bilinear display.
+
+### File opens and presentation
+
+`46675bf` passed the functional run at `p4tune/runs/20261229T1453163155380Z`.
+The next six launches (`p4tune/runs/20261229T1453573961696Z`, 33% median
+host CPU) trace the [file association path](../QuickViewer/src/models/volumemanagerbuilder.cpp)
+on a folder of six 2980 × 4160 images. Each pass starts on the first
+file of the named type, then advances through the mixed folder without
+a pause. Times are cumulative through the worker and page cache.
+They exclude the actual window paint. The same MAD rule sets these
+additional thresholds before changing the queue.
+
+| Starting file | Pages | Median (ms) | p95 (ms) | Relative MAD | Alert |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JXL | 1 | 317.558 | 442.347 | 15.8% | 15% |
+| JXL | 2 | 383.52 | 448.483 | 10.3% | 15% |
+| JXL | 6 | 393.218 | 448.959 | 1.5% | 5% |
+| PNG | 1 | 335.957 | 384.055 | 9.2% | 15% |
+| PNG | 2 | 336.048 | 384.11 | 9.2% | 15% |
+| PNG | 6 | 399.338 | 434.209 | 6.9% | 14% |
+
+All six reads can run at once. The requested page waits almost as long
+as the whole folder. Separate traces also show that UI setup takes
+94.91 ms of the 97.93 ms spent constructing the window. Across 380
+turns the probe sees 760 viewport paints (including captures) and
+2,660 layout requests. These are potential sources of work to avoid.

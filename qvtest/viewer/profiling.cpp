@@ -62,6 +62,38 @@ QJsonObject take()
 }
 }
 
+// Group synchronous and nested Qt events without changing their order.
+bool QVApplication::notify(QObject *receiver, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::UpdateRequest: {
+        QV_TRACE(Flush);
+        return QApplication::notify(receiver, event);
+    }
+    case QEvent::Paint:
+        if (qobject_cast<ImageView *>(receiver->parent())) {
+            QV_TRACE(ViewportPaint);
+            return QApplication::notify(receiver, event);
+        }
+        if (qobject_cast<QLabel *>(receiver)) {
+            QV_TRACE(LabelPaint);
+            return QApplication::notify(receiver, event);
+        }
+        break;
+    case QEvent::LayoutRequest: {
+        QV_TRACE(LayoutRequest);
+        return QApplication::notify(receiver, event);
+    }
+    case QEvent::MetaCall: {
+        QV_TRACE(QueuedCall);
+        return QApplication::notify(receiver, event);
+    }
+    default:
+        break;
+    }
+    return QApplication::notify(receiver, event);
+}
+
 void ViewerTest::recordStages(const QString &name)
 {
     stages[name] = ViewerTrace::take();
@@ -154,8 +186,44 @@ void ViewerTest::profileSources()
         const QDir files(extra);
         for (const auto &type : {QStringLiteral("jxl"), QStringLiteral("png")}) {
             const auto names = files.entryList({"*." + type}, QDir::Files, QDir::Name);
-            if (!names.isEmpty() && (type != "jxl" || qEnvironmentVariableIntValue("QV_TEST_JXL_ENABLED")))
-                batch(type, files, names);
+            if (names.isEmpty() || (type == "jxl" && !qEnvironmentVariableIntValue("QV_TEST_JXL_ENABLED")))
+                continue;
+            batch(type, files, names);
+            profileBook(files, type, names.front());
         }
     }
+}
+
+void ViewerTest::profileBook(const QDir &folder, const QString &type, const QString &start)
+{
+    // Time the actual file-association worker, then read the next pages
+    // as fast as possible. Never copy or save the input pixels.
+    const auto viewport = view->viewport()->size();
+    auto options = volumeOptions();
+    options.recursive = false;
+    QElapsedTimer clock;
+    clock.start();
+    auto opening = QtConcurrent::run([builder = VolumeManagerBuilder(folder.absolutePath(), options), start, viewport] {
+        return builder.buildForAssoc(start, viewport);
+    });
+    std::unique_ptr<VolumeManager> volume(opening.takeResult());
+    QVERIFY(volume);
+    const int first = volume->indexOf(start);
+    QVERIFY(first >= 0);
+    const int count = qMin(6, volume->size());
+    for (int i = 0; i < count; ++i) {
+        const int index = (first + i) % volume->size();
+        if (i)
+            volume->prefetch(index, Prefetch::Forward, viewport);
+        const auto page = volume->getIndexedImageContent(index);
+        const auto elapsed = clock.nsecsElapsed() / 1e6;
+        QVERIFY(!page.pixels.isNull() || !page.animation.isNull());
+        QVERIFY(page.path == volume->getIndexedFileName(index));
+        if (i == 0)
+            measurements["firstPage/" + type] = elapsed;
+        if (i == 1)
+            measurements["twoPages/" + type] = elapsed;
+    }
+    measurements["book/" + type] = clock.nsecsElapsed() / 1e6;
+    recordStages("book-" + type);
 }

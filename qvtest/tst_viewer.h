@@ -33,6 +33,7 @@ class ViewerTest final : public QObject
 #ifdef QV_PROFILE_VIEWER
     QJsonObject stages;
     void recordStages(const QString &name);
+    void profileBook(const QDir &folder, const QString &type, const QString &start);
 #endif
     QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
 

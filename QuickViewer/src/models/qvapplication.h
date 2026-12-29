@@ -16,6 +16,9 @@ class QVApplication : public QApplication
 public:
     explicit QVApplication(int &argc, char **argv);
     ~QVApplication() override;
+#ifdef QV_PROFILE_VIEWER
+    bool notify(QObject *object, QEvent *event) override;
+#endif
 
     ViewerProfile &profile() { return m_profile; }
     BookProgressManager *bookshelfManager() { return m_bookshelfManager; }

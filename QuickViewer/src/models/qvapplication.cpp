@@ -1,6 +1,7 @@
 #include <QtGui>
 
 #include "qvapplication.h"
+#include "viewertrace.h"
 
 namespace {
 constexpr char forceTextKey[] = "Others/ForceUseText";
@@ -11,6 +12,7 @@ QVApplication::QVApplication(int &argc, char **argv)
     , m_languageSelector("quickviewer_", getTranslationPath())
     , m_qtbaseLanguageSelector("qt_", getTranslationPath())
 {
+    QV_TRACE(Application);
     setApplicationVersion(APP_VERSION);
     setApplicationName(APP_NAME);
 

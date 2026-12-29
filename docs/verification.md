@@ -288,7 +288,16 @@ microseconds. Nested work and simultaneous workers overlap. Do not sum
 those durations. A worker crossing a boundary counts in the interval
 where it finishes. `turns` includes both directions, `navigation` covers
 the final burst, `index` ends after fetching covers and `catalog` includes
-cancellation. `turns/`, `batch/` and `scale/` rows use milliseconds.
+cancellation. Paint, layout and queued events include work triggered
+by the test's own pixel checks. `turns/`, `batch/` and `scale/` rows use
+milliseconds.
+
+Add `-WorkloadDir` for the optional local PNG and JXL workload. After
+the parallel decode test, `book-png` and `book-jxl` trace the association
+worker opening the first file of that type. `firstPage/`, `twoPages/` and
+`book/` give elapsed milliseconds to the requested page, the next page
+(if present) and up to six consecutive pages in the folder, wrapping at
+the end. These measure page availability in the cache, before painting.
 
 Use the same mode for both sides of `-ReferenceRun`. Use `-ByTrial` with
 the reader in either mode to report each launch separately. For example,

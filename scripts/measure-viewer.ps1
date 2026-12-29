@@ -64,7 +64,7 @@ foreach ($dir in $RunDir) {
                     Add-Measurement "$key.peak" $sample.peak
                 }
             }
-            foreach ($item in $data.Keys -match '^(turns|batch|scale)/') {
+            foreach ($item in $data.Keys -match '^(turns|batch|scale|firstPage|twoPages|book)/') {
                 Add-Measurement "$prefix.$item" $data[$item]
             }
         }
