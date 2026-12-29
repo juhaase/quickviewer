@@ -387,6 +387,19 @@ targets and partial rows use [portable C++](zimg/pixelrows.cpp).
 Configure with `-DQV_WITH_AVX2_ROWS=OFF` to test the portable converters
 on x86. The underlying zimg filters keep their own CPU dispatch.
 
+For large reductions the [parallel resizer](zimg/reduction.cpp) can
+select AVX-512 at runtime on supported MSVC builds. Configure with
+`-DQV_WITH_AVX512=OFF` to omit the wide variants. The regular zimg graph
+remains available for unsupported sizes or a busy resizer.
+
+MSVC on Windows can also build the optional [Direct3D 11](zimg/gpu.cpp)
+resizer. CMake looks for `fxc.exe` on the build path and compiles the
+[shaders](zimg/resize.hlsl) into the binary. The pinned Windows SDK
+provides it. Missing compiler, unavailable hardware and device loss use
+CPU scaling. Pass `-DQV_WITH_D3D11=OFF` for a CPU-only build. This path
+accelerates repeated large resizes with the same pixels. It needs no
+separate shader files or GPU driver SDK on the target machine.
+
 Windows uses the standard Qt Widgets backend by default. Direct2D can be
 selected in the application settings. The experimental OpenGL path requires
 `-DQV_WITH_OPENGL=ON` and compatible private Qt APIs. It is unverified with

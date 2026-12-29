@@ -198,3 +198,236 @@ completion. The new ordering is intentional, per the user's priority.
   passed 245 checks with seven timing-only skips. All 12 resize results,
   three adjustments, filter settings, shortcuts and captures matched
   the starting build.
+
+## Scaling experiments
+
+Use warm medians in milliseconds. Each arrow runs from paired control
+to candidate. Parentheses count faster candidate processes out of five.
+All comparisons below used the same compiler, kit and stock offscreen
+Qt paint engine. The [driver](../qvtest/viewer/displayprofile.cpp)
+checks every repeat and the [reader](../scripts/measure-viewer.ps1)
+compares final image hashes across each pair.
+
+### Wider instructions in the original graph
+
+`ec24987` let zimg use its AVX-512 runtime selection on 64-byte-aligned
+buffers. At `fqueue/runs/20261229T1726486331009Z` the 245 functional checks
+passed. The [single-graph implementation](../zimg/qzimg.cpp) at
+`fqueue/runs/20261229T1739510031438Z` had mixed results at
+5 → 8% median host CPU.
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 11.361 → 11.176 (3) | 16.909 → 17.122 (2) |
+| Spline16 | 11.333 → 11.186 (3) | 17.126 → 17.585 (0) |
+| Spline36 | 14.351 → 13.344 (4) | 20.358 → 21.694 (0) |
+| Lanczos3 | 14.933 → 14.102 (5) | 21.636 → 22.666 (0) |
+| Lanczos4 | 16.916 → 16.249 (4) | 26.822 → 24.645 (4) |
+
+Three repeated cases cleared the speed criterion. Spline36 with alpha
+slowed by 6.6% and lost every pair. Keep the original dispatch for
+the general graph. Check 512-bit instructions separately on the new
+parallel path.
+
+### Parallel CPU reductions
+
+`b894fb4` uses zimg's separable filters with the original sampling
+coordinates in [groups of output rows](../zimg/reduction.cpp). A row
+group reads the same input neighborhood as the full image, including at
+group boundaries. Each worker widens and packs its own pixels with
+aligned rolling buffers. Reuse the most recent plan and scratch space.
+One job can occupy up to six workers including the caller. A busy pool
+can finish inline. A competing image uses the existing graph. That graph
+also handles enlargement, horizontal-first filtering and other unsupported
+sizes. `856a113` guards pass order and worker availability.
+
+For 4096 × 3072 to 1440 × 1080 at `69320b5`, the CPU-only comparison
+`fcpu/runs/20261229T1740404301450Z` paired the new path with the starting build
+at 5 → 9% median host CPU. It added distinct source copies for
+transfer testing after the repeat samples. This extra image alone occupies
+48 MiB. Peak process memory was 169.539 → 214.078 MiB, so use a matched workload
+to isolate accelerator overhead.
+
+**First request per filter**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 11.99 → 5.371 (5) | 17.099 → 3.489 (5) |
+| Spline16 | 11.148 → 3.209 (5) | 16.569 → 3.451 (5) |
+| Spline36 | 14.488 → 5.792 (5) | 19.81 → 4.04 (5) |
+| Lanczos3 | 14.567 → 4.477 (5) | 21.347 → 5.085 (5) |
+| Lanczos4 | 16.761 → 5.063 (5) | 27.324 → 6.395 (5) |
+
+**Repeated requests**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 11.528 → 1.863 (5) | 16.773 → 2.297 (5) |
+| Spline16 | 11.257 → 1.906 (5) | 16.647 → 2.173 (5) |
+| Spline36 | 13.995 → 2.112 (5) | 19.943 → 2.709 (5) |
+| Lanczos3 | 14.616 → 2.007 (5) | 21.325 → 2.526 (5) |
+| Lanczos4 | 16.751 → 2.288 (5) | 26.875 → 2.925 (5) |
+
+All ten repeated cases improved by 83–89% and won all five pairs.
+The [display comparison](../qvtest/viewer/displayprofile.cpp) at
+`fcpu/runs/20261229T1742142407197Z` had 17 → 17% median host CPU.
+First paint for Lanczos4 at launch was 205.344 → 133.325 ms.
+Here are the final-quality times.
+
+| Filter | Launch | Folder | Jump | CBZ |
+| --- | ---: | ---: | ---: | ---: |
+| Bilinear | 128.246 → 128.577 (2) | 47.215 → 42.584 (5) | 27.192 → 26.811 (3) | 3.467 → 3.167 (5) |
+| NearestNeighbor | 132.902 → 126.336 (5) | 50.688 → 42.947 (5) | 27.483 → 26.589 (5) | 3.48 → 3.2 (5) |
+| Bicubic | 184.249 → 146.724 (5) | 53.202 → 45.735 (5) | 32.904 → 28.653 (5) | 3.972 → 3.793 (3) |
+| Spline16 | 191.93 → 143.059 (5) | 54.944 → 45.88 (5) | 32.783 → 27.884 (5) | 3.908 → 3.23 (5) |
+| Spline36 | 195.428 → 141.168 (5) | 57.863 → 45.402 (5) | 34.516 → 31.2 (5) | 3.889 → 3.524 (5) |
+| Lanczos3 | 195.741 → 144.863 (5) | 57.499 → 45.849 (5) | 35.332 → 32.182 (5) | 3.958 → 3.341 (5) |
+| Lanczos4 | 205.344 → 146.585 (5) | 61.49 → 47.017 (5) | 37.273 → 30.623 (5) | 4.469 → 3.377 (5) |
+
+### GPU transfers and startup
+
+The first optional Windows compute path at `6365e06` compiled the two
+[integer shader passes](../zimg/resize.hlsl) with the SDK's `fxc`.
+They use the same signed fixed-point taps, saturation, premultiplication
+and round-to-even byte conversion as the CPU. The 36 checks on the
+NVIDIA GeForce RTX 4090 matched exactly (`fgpu/runs/20261229T1730256035856Z`).
+At `69320b5` the two profiling builds passed 246 CPU-only and 247
+combined checks (`fcpu/runs/20261229T1737042723833Z`, `fgpu/runs/20261229T1737555639951Z`).
+
+`fgpu/runs/20261229T1741266308150Z` compared parallel CPU with synchronous
+Direct3D 11 on identical workloads. Host CPU was 4 → 9%.
+Each process completed 90 GPU operations and 40 uploads. The input,
+intermediate, output and readback textures occupied
+93.62 MiB. Peak process working set was 214.039 → 329.23 MiB.
+These are different measures of memory.
+
+**Resident source**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 1.844 → 1.178 (5) | 2.366 → 1.242 (5) |
+| Spline16 | 1.774 → 1.228 (5) | 2.328 → 1.216 (5) |
+| Spline36 | 1.982 → 1.276 (5) | 2.805 → 1.244 (5) |
+| Lanczos3 | 2.159 → 1.261 (5) | 2.704 → 1.349 (4) |
+| Lanczos4 | 2.279 → 1.301 (5) | 2.816 → 1.709 (4) |
+
+**New source with upload and readback**
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 1.834 → 5.227 (0) | 2.342 → 5.092 (0) |
+| Spline16 | 1.802 → 5.097 (0) | 2.384 → 5.104 (0) |
+| Spline36 | 2.141 → 5.129 (0) | 2.874 → 5.144 (0) |
+| Lanczos3 | 2.124 → 5.127 (0) | 2.843 → 5.244 (0) |
+| Lanczos4 | 2.297 → 5.174 (0) | 2.967 → 5.682 (0) |
+
+The first opaque bicubic request including device startup cost
+5.212 → 160.875 ms. In `fgpu/runs/20261229T1743180938602Z`
+the first preview still appeared promptly, but final launch quality
+for Lanczos4 took 139.912 → 288.512 ms. An uncached JPEG jump took
+29.529 → 35.149 ms to final quality. Median host CPU was
+7 → 7%. Reject synchronous GPU startup and new-page uploads
+on the critical path. No accelerated code runs for bilinear or nearest
+neighbor in these comparisons.
+
+### Reuse the uploaded source
+
+`e8605c2` defers device setup and upload until three reductions request
+the same pixels. The [GPU path](../zimg/gpu.cpp) retains at most one
+source. A new page, busy context, failed allocation or unavailable
+device takes the CPU path. The source survives target size changes.
+The texture limit is 192 MiB including the staging copy. Compiled shaders
+are optional and independent of the Qt window backend. The fallback
+switches are in the [build guide](../HowToBuild.md).
+
+`3dbb7d5` added a six-size sequence per filter, 1280 × 960 through
+1600 × 1200. Use the existing first-request alerts for changing size
+and repeat-request alerts for fresh input. At `b6055d6` the three
+functional runs passed with unchanged captures.
+
+| Configuration | Checks | Run |
+| --- | ---: | --- |
+| Parallel CPU | 246 | `fcpu/runs/20261229T1749474563263Z` |
+| Parallel CPU without AVX-512 | 246 | `fmid/runs/20261229T1751072790580Z` |
+| Parallel CPU and GPU | 247 | `fgpu/runs/20261229T1750281026915Z` |
+
+Each build exercised 80 comparisons between parallel and general
+scaling on odd dimensions, single-worker and normal pool settings.
+The combined run checked 42 RTX 4090 results, including growing and
+shrinking targets, repeat visits and source changes.
+
+The longer CPU sequence (`fcpu/runs/20261229T1753044090465Z`) changed the
+workload mid-process. Repeated alpha Lanczos4 increased from
+2.741 to 4.337 ms relative to the shorter run, even though
+the parallel implementation was unchanged. Do not attribute this
+difference to a filter. Match the extended workload on both sides.
+
+Disabling AVX-512 on the parallel CPU path gave the following repeat
+times in `fmid/runs/20261229T1754025926552Z`, with 7 → 10% host CPU.
+Here the left side allows wide instructions and the right side does
+not. Eight of ten cases slowed beyond the median alert. Retain the
+automatic CPU check in the parallel path.
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 1.64 → 1.814 (1) | 2.061 → 2.121 (2) |
+| Spline16 | 1.635 → 1.773 (1) | 2.068 → 2.21 (0) |
+| Spline36 | 1.984 → 2.058 (2) | 3.928 → 4.504 (0) |
+| Lanczos3 | 1.82 → 2.169 (0) | 3.918 → 4.514 (0) |
+| Lanczos4 | 2.07 → 2.397 (0) | 4.577 → 5.381 (0) |
+
+On the same changing-size workload, `fgpu/runs/20261229T1755127044487Z`
+compared parallel CPU with automatic GPU promotion at
+7 → 13% host CPU. All six launches completed 111 GPU reductions
+on two uploads, retaining 105.5 MiB in textures at the last sample.
+Peak process memory was 214.156 → 309.172 MiB. All five RGB cases and two
+alpha cases cleared the median criterion. Late alpha results and
+fresh-source tails were inconsistent, so retest with balanced ordering.
+
+| Filter | RGB | Alpha |
+| --- | ---: | ---: |
+| Bicubic | 3.021 → 2.669 (5) | 3.156 → 2.564 (5) |
+| Spline16 | 2.982 → 2.569 (5) | 5.155 → 3.502 (4) |
+| Spline36 | 3.677 → 2.896 (5) | 6.364 → 6.541 (2) |
+| Lanczos3 | 4.346 → 3.715 (5) | 7.437 → 8.402 (0) |
+| Lanczos4 | 5.194 → 4.528 (5) | 9.242 → 9.143 (3) |
+
+### First paint after GPU tuning
+
+`fgpu/runs/20261229T1756233957950Z` compared `b6055d6` with `71a93b6`
+at 7 → 7% median host CPU. All 42 candidate launches, including
+warm-ups, reported zero GPU operations and zero uploads for new images.
+Final viewport hashes matched. The first correct view reached the
+viewport before folder indexing and refinement.
+
+**First correct frame**
+
+| Filter | Launch | Folder | Jump | CBZ |
+| --- | ---: | ---: | ---: | ---: |
+| Bilinear | 126.134 → 124.066 (3) | 46.558 → 41.789 (5) | 27.155 → 26.39 (5) | 3.446 → 3.173 (3) |
+| NearestNeighbor | 126.858 → 125.266 (3) | 47.254 → 41.778 (5) | 26.712 → 26.373 (5) | 3.247 → 3.475 (2) |
+| Bicubic | 175.829 → 123.637 (5) | 51.747 → 41.668 (5) | 32.529 → 24.812 (5) | 3.76 → 3.399 (5) |
+| Spline16 | 180.249 → 127.659 (5) | 51.744 → 41.772 (5) | 32.219 → 25.039 (5) | 3.743 → 3.563 (5) |
+| Spline36 | 182.135 → 124.613 (5) | 54.077 → 41.204 (5) | 33.552 → 24.824 (5) | 3.832 → 3.499 (5) |
+| Lanczos3 | 184.977 → 127.955 (5) | 55.982 → 41.559 (5) | 34.935 → 25 (5) | 3.977 → 3.649 (5) |
+| Lanczos4 | 191.006 → 127.79 (5) | 58.661 → 42.552 (5) | 35.931 → 24.841 (5) | 3.972 → 3.401 (5) |
+
+**Final quality**
+
+| Filter | Launch | Folder | Jump | CBZ |
+| --- | ---: | ---: | ---: | ---: |
+| Bilinear | 126.134 → 124.066 (3) | 46.558 → 41.789 (5) | 27.155 → 26.39 (5) | 3.446 → 3.173 (3) |
+| NearestNeighbor | 126.858 → 125.266 (3) | 47.254 → 41.778 (5) | 26.712 → 26.373 (5) | 3.247 → 3.475 (2) |
+| Bicubic | 175.829 → 137.258 (5) | 51.747 → 44.501 (5) | 32.529 → 27.404 (5) | 3.76 → 3.399 (5) |
+| Spline16 | 180.249 → 141.816 (5) | 51.744 → 44.994 (5) | 32.219 → 27.19 (5) | 3.743 → 3.563 (5) |
+| Spline36 | 182.135 → 138.399 (5) | 54.077 → 43.894 (5) | 33.552 → 30.462 (5) | 3.832 → 3.499 (5) |
+| Lanczos3 | 184.977 → 139.72 (5) | 55.982 → 44.577 (5) | 34.935 → 31.153 (5) | 3.977 → 3.649 (5) |
+| Lanczos4 | 191.006 → 138.806 (5) | 58.661 → 45.366 (5) | 35.931 → 29.806 (5) | 3.972 → 3.401 (5) |
+
+`7ea6497` rotates the first filter and alternates the first pixel format.
+Compare repeats directly against the hashed first raster to reduce
+unrelated work. `3bc5b5b` builds both axes concurrently with a spare
+worker. These follow-ups passed functional checks with
+(`fgpu/runs/20261229T1800004757647Z`) and without (`fcpu/runs/20261229T1800516730932Z`)
+Direct3D. Both matched baseline captures. Confirm performance with the
+final sources before choosing the next reference.
