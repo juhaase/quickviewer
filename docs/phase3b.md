@@ -117,3 +117,24 @@ callbacks capture the frame pointer by value.
 colors and enum names, negative list limits and unrelated keys. All eight
 saved profiles, shortcuts, filters and pixel checks still matched. Next,
 use explicit rendering inputs throughout the image pipeline.
+
+## Image data and rendering
+
+[ImageContent](../QuickViewer/src/models/imagecontent.h) holds source
+pixels, metadata and a fitted raster. PageContent owns scene items and
+checks the target, source identity and filter before accepting a resize.
+ImageView passes adjustments into painting. In `7c436fe` there is no
+pointer back from a displayed page to its view. The rendering and
+animation checks passed in `brel/runs/20261229T1223004661754Z`.
+
+An independent profile requested 64 × 32 pixels but received 320 × 160 in
+`20261229T1225129809667Z`. In `0840654`, [ImageDecoder](../QuickViewer/src/models/imagedecoder.cpp)
+takes the input bytes and a settings snapshot. A volume receives explicit
+updates on its owning thread. A change to decoding drops source pixels.
+A filter change keeps them. Both cases passed in `20261229T1226303129561Z`.
+
+`5b13903` moves pages into the spread and shares immutable camera
+metadata between cached, selected and displayed copies. In
+`brel/runs/20261229T1230110926215Z` all eight orientation cases checked
+the shared record and the painted corners. Captures, settings, rendering
+checks and shortcuts still matched. Next, separate catalog operations.
