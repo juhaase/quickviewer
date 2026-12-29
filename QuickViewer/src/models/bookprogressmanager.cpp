@@ -11,6 +11,7 @@ BookProgressManager::BookProgressManager(QObject *parent, const QString &path)
 
 void BookProgressManager::save()
 {
+    emit aboutToSave();
     QSettings settings(m_path, QSettings::IniFormat);
 
     const auto &current = books();

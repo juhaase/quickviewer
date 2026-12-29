@@ -91,6 +91,7 @@ private:
     void updateRendering();
     void rebuildSpread(bool opening = false, std::optional<Prefetch> turn = {});
     void finishTurn();
+    void commitPaintedProgress();
     struct Turn {
         Prefetch mode;
         bool saveProgress;

@@ -14,6 +14,8 @@ PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProg
     , m_volumes(m_profile.cache.volumes)
     , m_fileVolume(nullptr)
 {
+    // Closing or switching books can precede the queued post-paint update.
+    connect(&m_progress, &BookProgressManager::aboutToSave, this, &PageManager::commitPaintedProgress);
     m_refreshTimer.setSingleShot(true);
     connect(&m_refreshTimer, &QTimer::timeout, this, &PageManager::scanFolder);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] {
@@ -35,6 +37,7 @@ PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProg
 
 void PageManager::leaveVolume()
 {
+    commitPaintedProgress();
     if (m_fileVolume && !m_pages.isEmpty())
         m_fileVolume->rememberPage(m_currentPage);
     clearPages();
@@ -635,18 +638,23 @@ void PageManager::pagePainted()
         QMetaObject::invokeMethod(this, &PageManager::finishTurn, Qt::QueuedConnection);
 }
 
+void PageManager::commitPaintedProgress()
+{
+    if (m_turn && m_turn->painted && std::exchange(m_turn->saveProgress, false))
+        bookProgress();
+}
+
 void PageManager::finishTurn()
 {
     m_finishQueued = false;
     if (!m_turn || !m_turn->painted)
         return;
-    const auto turn = *m_turn;
+    commitPaintedProgress();
+    const auto mode = m_turn->mode;
     m_turn.reset();
     if (!m_fileVolume || openingImage())
         return;
-    if (turn.saveProgress)
-        bookProgress();
-    m_fileVolume->prefetch(m_currentPage, turn.mode, m_viewport);
+    m_fileVolume->prefetch(m_currentPage, mode, m_viewport);
     if (isFolder()) {
         watchPages();
         // Catch edits which arrived before the filesystem notification.
