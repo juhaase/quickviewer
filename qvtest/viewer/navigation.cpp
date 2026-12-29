@@ -249,6 +249,49 @@ void ViewerTest::startupBeforeLayout()
     }
 }
 
+void ViewerTest::staleFolderOpensImageFirst()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    const auto selected = directory.filePath("second.png");
+    QVERIFY(QFile::copy(page(1), directory.filePath("first.png")));
+    QVERIFY(QFile::copy(page(2), selected));
+    QVERIFY(pages.loadVolume(directory.path()));
+    QCOMPARE(pages.size(), 2);
+
+    // Reopening an image should not wait for a stale listing to be sorted or rebuilt.
+    QSignalSpy indexed(&pages, &PageManager::pageChanged);
+    QSignalSpy displayed(&pages, &PageManager::firstImageReady);
+    int expected = 2;
+    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QVERIFY(indexed.isEmpty());
+        QCOMPARE(pages.size(), 0);
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(expected));
+    });
+    profile.files.order = qvEnums::SortByFileNameDescending;
+    QVERIFY(pages.loadVolume(selected));
+    QVERIFY(pages.openingImage());
+    QTRY_COMPARE(indexed.count(), 1);
+    QCOMPARE(displayed.count(), 1);
+    QCOMPARE(pages.currentPage(), 0);
+    QCOMPARE(pages.currentPageName(), QString("second.png"));
+
+    const auto added = directory.filePath("third.png");
+    expected = 3;
+    QVERIFY(QFile::copy(page(3), added));
+    indexed.clear();
+    QVERIFY(pages.loadVolume(added));
+    QVERIFY(pages.openingImage());
+    QTRY_COMPARE(indexed.count(), 1);
+    QCOMPARE(displayed.count(), 2);
+    QCOMPARE(pages.size(), 3);
+    QCOMPARE(pages.currentPage(), 0);
+    QCOMPARE(pages.currentPageName(), QString("third.png"));
+}
+
 void ViewerTest::fileReplacedDuringOpen()
 {
     QTemporaryDir directory;
