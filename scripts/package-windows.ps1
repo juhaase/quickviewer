@@ -10,6 +10,11 @@ $root = (Resolve-Path "$PSScriptRoot/..").Path
 $build = (Resolve-Path -LiteralPath $BuildDir).Path
 $bin = "$build/bin"
 . "$PSScriptRoot/archive-checks.ps1"
+. "$PSScriptRoot/distribution.ps1"
+$tools = Get-Content "$PSScriptRoot/windows-tools.json" -Raw -Encoding utf8 | ConvertFrom-Json
+$nsisVersion = & $MakeNSIS /VERSION
+$rc = $LASTEXITCODE
+if ($rc -or $nsisVersion -ne "v$($tools.nsis.version)") { throw 'Use the pinned NSIS version to match its license and source.' }
 Assert-ArchiveBuild $build
 Assert-ArchivePayload $bin
 $archiveSdk = "$root/build/deps/libarchive/x64-windows"
@@ -46,10 +51,13 @@ Copy-Item "$root/QuickViewer/database/schema.sql", "$root/QuickViewer/database/t
 Copy-Item "$root/QuickViewer/shaders/*.frag" "$stage/shaders"
 Copy-Item "$root/AssociateFilesWithQuickViewer/icons/*.ico" "$stage/iconengines"
 $translations = "$root/QuickViewer/translations"
-# Qt doesn't ship a Greek catalog in the Windows kit. Keep the project's
-# fallback and build the application translations with this kit's lrelease.
-Copy-Item "$translations/qt_el.qm", "$translations/languages.ini" "$stage/translations"
+# Rebuild the older Greek Qt catalog from the credited revision too.
+Copy-Item "$translations/languages.ini" "$stage/translations"
 $qt = Split-Path -Parent (Split-Path -Parent (Get-Command windeployqt.exe).Source)
+$greek = Get-DistributionInput 'qtbase_el.ts'
+& "$qt/bin/lrelease.exe" $greek -qm "$stage/translations/qt_el.qm"
+$rc = $LASTEXITCODE
+if ($rc) { throw "Greek Qt translation failed ($rc)" }
 foreach ($ts in Get-ChildItem "$translations/quickviewer_*.ts") {
     & "$qt/bin/lrelease.exe" $ts.FullName -qm "$stage/translations/$($ts.BaseName).qm"
     $rc = $LASTEXITCODE
@@ -61,13 +69,7 @@ foreach ($ts in Get-ChildItem "$translations/quickviewer_*.ts") {
 $rc = $LASTEXITCODE
 if ($rc) { throw "windeployqt failed ($rc)" }
 
-# The Qt binary kit includes SPDX notices and versions for its bundled
-# libraries (SQLite, compression, font and image codecs).
-foreach ($module in 'qtbase','qtsvg','qtimageformats','qttranslations') {
-    $notices = @(Get-ChildItem "$qt/sbom/$module-*.spdx" -Exclude '*.source.spdx' -ErrorAction SilentlyContinue)
-    if ($notices.Count -ne 1) { throw "Expected one binary SPDX document for $module in $qt/sbom" }
-    Copy-Item -LiteralPath $notices[0].FullName -Destination "$stage/licenses"
-}
+Install-DistributionNotices $stage $qt $tools.nsis.version
 
 foreach ($handler in 'qjxl','qheif','qheic','qavif','qavif6') {
     if (Test-Path "$stage/imageformats/$handler.dll") {
@@ -101,6 +103,7 @@ foreach ($file in 'vcruntime140_1.dll','msvcp140.dll','platforms/qwindows.dll','
 }
 
 Assert-ArchivePayload $stage -WithNotices
+Assert-DistributionNotices $stage
 
 # Compile the exact file list into the uninstaller. Never recursively remove
 # an installation directory, which may contain a user's settings and catalog.

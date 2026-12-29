@@ -9,6 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/archive-checks.ps1"
+. "$PSScriptRoot/distribution.ps1"
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $stage = (Resolve-Path -LiteralPath $Stage).Path
 $installer = (Resolve-Path -LiteralPath $Installer).Path
@@ -111,6 +112,7 @@ try {
     $rc = $LASTEXITCODE
     if ($rc) { throw "7-Zip extraction failed ($rc)" }
     Assert-ArchivePayload $runtime -WithNotices
+    Assert-DistributionNotices $runtime
     foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File) {
         $relative = [IO.Path]::GetRelativePath($stage, $file.FullName)
         $copy = Join-Path $runtime $relative
