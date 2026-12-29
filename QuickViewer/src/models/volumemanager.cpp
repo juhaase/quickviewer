@@ -154,6 +154,7 @@ void VolumeManager::rememberPage(int index)
     m_imageCache.retain(second);
     m_imageCache.retain(first);
     qint64 remaining = 64 * 1024 * 1024;
+    QList<QImage> retired;
     for (const auto &name : m_imageCache.keys()) {
         const bool resume = name == first || name == second;
         const auto job = m_imageCache.value(name);
@@ -165,10 +166,19 @@ void VolumeManager::rememberPage(int index)
         }
         const auto image = job.result();
         const auto cost = image.pixels.sizeInBytes() + image.fitted.pixels().sizeInBytes();
-        if (cost > remaining && !resume)
+        if (cost > remaining && !resume) {
+            retired << image.pixels << image.fitted.pixels();
             m_imageCache.remove(name);
-        else
+        } else {
             remaining -= cost;
+        }
+    }
+    // Returning large raster allocations to the OS can take milliseconds.
+    // Keep only pixel storage alive for the worker. Movies stay on the GUI.
+    if (!retired.isEmpty()) {
+        QThreadPool::globalInstance()->start([retired = std::move(retired)]() mutable {
+            retired.clear();
+        }, 1);
     }
 }
 
