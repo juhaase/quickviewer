@@ -198,45 +198,43 @@ local modifications and integration separately from application-owned code.
 [links it into QuickViewer](https://github.com/juhaase/quickviewer/blob/v1.4.1/QuickViewer/QuickViewer.pro). This also
 occurred at `b69cb43`. The [UnRAR terms](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar/license.txt) restrict
 developing a compatible archiver and recreating the RAR compression algorithm.
-Absent a valid exception, that restriction conflicts with licensing the combined
-program under [GPLv3](../LICENSE) §§5 and 10. Shipping notices alone cannot
-resolve it. The [packaged 7z.dll](https://github.com/juhaase/quickviewer/blob/v1.4.1/scripts/package-windows.ps1) also contains
-[restricted RAR code](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/windll/License.txt). Its dynamic integration
-raises a separate compatibility concern. Keep GPLv3 and replace both paths.
-See the [published artifact review](../docs/archive-release-review.md) and [replacement reader](../docs/archive-reader.md).
+The project treated this restriction as a compatibility risk under
+[GPLv3](../LICENSE) §§5 and 10. The [packaged 7z.dll](https://github.com/juhaase/quickviewer/blob/v1.4.1/scripts/package-windows.ps1)
+also contained [restricted RAR code](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/windll/License.txt).
+Adding notices would have left both code paths in place.
 
-- [ ] **Review existing downloads promptly.** Inventory this fork's GitHub
-  installers, portable archives and other published binaries against their
-  source revisions and linked components. Preserve hashes, release notes,
-  source tags and matching source access. With release-owner authorization,
-  withdraw affected binaries as soon as confirmed, even if the replacement
-  is still in development. Keep unaffected releases available. If individual
-  assets are immutable, follow [GitHub's release procedure](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-  and preserve source access before withdrawing the affected release. Record
-  the action, honor existing source offers and review any GPLv3 §8 obligations.
-- [ ] Pin a stable [libarchive](https://www.libarchive.org/) release and verify
-  its source, checksum, BSD terms and enabled codec dependencies. Implement a
-  reader behind the existing file-loader interface. Compare against the old
-  build privately with redistributable fixtures for ZIP/CBZ, RAR4/5 and CBR,
-  7z/CB7, compressed TAR and other advertised formats. Check solid, encrypted,
-  split and nested archives, Unicode and duplicate names, ordering, timestamps,
-  rendered pixels, catalog covers, cancellation, cleanup and random page access.
-  Record support gaps and resolve regressions before switching.
-- [ ] Remove direct UnRAR and the restricted 7-Zip runtime from viewer builds
-  and packages. Retire obsolete adapters and vendored inputs after checking
-  platform users. Update build scripts, installer, notices and dependency
-  records. Keep any independent build-only tools clearly identified. Add a
-  release check for restricted static link inputs, runtime loads and packaged
-  files. Test clean installation and upgrade from an affected version.
-- [ ] Audit remaining dependency and asset notices, including the copied
-  [Qt FlowLayout example](../QuickViewer/src/widgets/flowlayout.cpp). Prepare
-  matching Corresponding Source with submodules, required dependency sources,
-  patches and build and installation scripts. Verify a clean rebuild and
-  provide equivalent free source access alongside downloads under GPLv3 §6.
-- [ ] At the [authorized release](#6-validate-and-prepare-a-release), publish
-  the corrected builds and matching source, explain the withdrawal, redirect
-  old download links and verify that affected binaries are no longer offered.
-  Track publication separately from the local Phase 2 engineering checks.
+**Archive replacement and withdrawal completed on 2026-12-29.** QuickViewer
+retains GPLv3. The [1.5.0 release record](../docs/archive-release-review.md)
+documents the affected downloads, replacement build, hashes and withdrawals.
+
+- [x] Inventory the published Windows installers and preserve their release
+  metadata, hashes and source revisions.
+- [x] Replace both readers with libarchive 3.8.12 and a shared unarr 1.2.1
+  fallback for single-volume solid RAR4. Pin sources and checksums, review
+  codec licenses and compare against the previous reader. The [reader audit](../docs/archive-reader.md)
+  records coverage and limitations, including unverified split solid RAR4.
+- [x] Remove static UnRAR and the restricted 7-Zip runtime from the viewer
+  and package. Check link inputs, runtime loads and package contents.
+  Keep the independent 7-Zip utility for build tasks only.
+- [x] Update [dependency and asset notices](../docs/distribution.md#materials-checked),
+  including Qt FlowLayout. Rebuild from the source export with pinned
+  submodules, dependency sources, patches and build and installation scripts.
+- [x] Publish [1.5.0](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0)
+  with matching source and checksums. Verify the public downloads and
+  upgrade the local 1.4.1 installation without changing the user profile.
+- [x] Return 1.3.0, 1.4.0 and 1.4.1 to draft with owner authorization.
+  Verify that the old downloads are unavailable and the source tags still
+  resolve. Point historical changelog links to those tags.
+
+**Remaining licensing work**
+
+- [ ] Keep affected binaries unpublished and honor earlier source offers.
+  Check historical SDKs, nested dependencies and build inputs for each
+  affected revision. Have a qualified reviewer assess earlier distribution,
+  any exceptions and GPLv3 §8 obligations. See the [owner follow-up](../docs/archive-release-review.md#release-owner-follow-up).
+- [ ] Confirm permissions for [older artwork](../docs/distribution.md#owner-checks-before-offering-a-download)
+  missing individual notices or replace unresolved assets. Contributor
+  history identifies who added a file but does not establish permission.
 
 ### Verify the corrected reference build
 
@@ -366,7 +364,8 @@ and file-association checks.
   document any platform or compatibility limitations.
 - [ ] Update the build guide, README, changelog and migration instructions.
   Include backup restoration steps, measured results and known limitations.
-  Keep the previous installer and tested recovery procedure available.
+  Keep a tested recovery procedure and use only an installer cleared for
+  redistribution. Keep withdrawn builds out of public recovery links.
 - [ ] Review the release candidate against the phase criteria. Resolve blocking
   failures or revert the offending change and retest. Choose the release version,
   tag and publish only when release work is authorized.
