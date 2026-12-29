@@ -213,27 +213,6 @@ QFrame.layout {
      <property name="frameShadow">
       <enum>QFrame::Raised</enum>
      </property>
-     <layout class="QHBoxLayout" name="horizontalLayout">
-      <property name="leftMargin">
-       <number>2</number>
-      </property>
-      <property name="topMargin">
-       <number>2</number>
-      </property>
-      <property name="rightMargin">
-       <number>2</number>
-      </property>
-      <property name="bottomMargin">
-       <number>2</number>
-      </property>
-      <item>
-       <widget class="QPushButton" name="pushButton">
-        <property name="text">
-         <string notr="true">PushButton</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
     </widget>
    </item>
    <item>
@@ -373,22 +352,6 @@ QFrame.layout {
     <string>&amp;CloseWindow</string>
    </property>
   </action>
-  <action name="actionTitleWithoutOptions">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string extracomment="Ability to remove and display (parenthesized) text from Volume title in the catalog">Remove (Options) from book title</string>
-   </property>
-  </action>
-  <action name="actionSearchTitleWithOptions">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string extracomment="Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog">Remove (Options) from book title when searching</string>
-   </property>
-  </action>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <resources>
@@ -404,54 +367,6 @@ QFrame.layout {
     <hint type="sourcelabel">
      <x>86</x>
      <y>45</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>356</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionFolderViewIcon</sender>
-   <signal>triggered()</signal>
-   <receiver>CatalogWindow</receiver>
-   <slot>onActionFolderViewIcon_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>356</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionFolderViewIconNoText</sender>
-   <signal>triggered()</signal>
-   <receiver>CatalogWindow</receiver>
-   <slot>onActionFolderViewNotext_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>356</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionFolderViewList</sender>
-   <signal>triggered()</signal>
-   <receiver>CatalogWindow</receiver>
-   <slot>onActionFolderViewList_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
     </hint>
     <hint type="destinationlabel">
      <x>356</x>
@@ -495,7 +410,7 @@ QFrame.layout {
    <sender>actionManageCatalogs</sender>
    <signal>triggered()</signal>
    <receiver>CatalogWindow</receiver>
-   <slot>onActionFolderViewNotext_triggered()</slot>
+   <slot>onManageCatalogButton_clicked()</slot>
    <hints>
     <hint type="sourcelabel">
      <x>-1</x>
@@ -525,15 +440,7 @@ QFrame.layout {
   </connection>
  </connections>
  <slots>
-  <slot>on_treeItemChanged(QString)</slot>
   <slot>onFolderViewButton_clicked()</slot>
-  <slot>onActionFolderViewList_triggered()</slot>
-  <slot>onActionFolderViewIcon_triggered()</slot>
-  <slot>onActionFolderViewNotext_triggered()</slot>
-  <slot>on_itemDoubleClicked(QListWidgetItem*)</slot>
-  <slot>on_searchTextFinished()</slot>
-  <slot>onActionSearchTitleWithOptions_triggered(bool)</slot>
-  <slot>onActionCatalogTitleWithoutOptions_triggered(bool)</slot>
   <slot>on_itemDoubleClicked(QModelIndex)</slot>
   <slot>onManageCatalogButton_clicked()</slot>
  </slots>

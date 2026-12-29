@@ -2906,6 +2906,93 @@ private slots:
     }
 
 
+    void catalogControls_data()
+    {
+        QTest::addColumn<QString>("control");
+        for (const auto *name : {"management", "main-mode", "panel-mode", "search"})
+            QTest::newRow(name) << QString(name);
+    }
+
+    void catalogControls()
+    {
+        QFETCH(QString, control);
+        auto &settings = qApp->profile().catalog;
+        const auto saved = settings;
+        const auto startup = qApp->profile().window.startupPanel;
+        auto *manager = window->findChild<ThumbnailManager *>();
+        QVERIFY(manager);
+        auto *searchOption = action("actionSearchTitleWithOptions");
+        auto *listAction = action("actionCatalogViewList");
+        auto *iconAction = action("actionCatalogViewIcon");
+        auto *plainAction = action("actionCatalogViewIconNoText");
+        QVERIFY(searchOption && listAction && iconAction && plainAction);
+        QTemporaryDir directory;
+        int temporaryId = 0;
+        const auto restore = qScopeGuard([&] {
+            window->closeAllDockedWindow();
+            if (temporaryId)
+                manager->deleteCatalog(temporaryId);
+            settings = saved;
+            searchOption->setChecked(saved.searchTitleWithOptions);
+            listAction->setChecked(saved.viewMode == qvEnums::List);
+            iconAction->setChecked(saved.viewMode == qvEnums::Icon);
+            plainAction->setChecked(saved.viewMode == qvEnums::IconNoText);
+            qApp->profile().window.startupPanel = startup;
+        });
+        if (control == "search") {
+            const auto path = directory.filePath("Book (filterpin)");
+            QVERIFY(directory.isValid() && QDir().mkpath(path));
+            QVERIFY(QFile::copy(page(1), QDir(path).filePath("cover.png")));
+            auto *job = indexCatalog(manager, {.name = "Search", .path = path});
+            QVERIFY(job && job->result().created);
+            temporaryId = job->result().id;
+            if (searchOption->isChecked())
+                searchOption->trigger();
+        }
+        iconAction->trigger();
+        window->createCatalogWindow(true);
+        auto *catalog = window->findChild<CatalogWindow *>();
+        QVERIFY(catalog);
+        auto *list = catalog->findChild<QListView *>("volumeList");
+        QVERIFY(list);
+        if (control == "management") {
+            auto *manage = catalog->findChild<QAction *>("actionManageCatalogs");
+            QVERIFY(manage);
+            bool opened = false;
+            QObject context;
+            QTimer::singleShot(0, &context, [&] {
+                if (auto *dialog = qobject_cast<ManageDatabaseDialog *>(QApplication::activeModalWidget())) {
+                    opened = true;
+                    dialog->reject();
+                }
+            });
+            manage->trigger();
+            QVERIFY(opened);
+            QCOMPARE(settings.viewMode, qvEnums::Icon);
+        } else if (control == "main-mode") {
+            listAction->trigger();
+            QCOMPARE(list->viewMode(), QListView::ListMode);
+            QCOMPARE(list->gridSize(), list->model()->index(0, 0).data(Qt::SizeHintRole).toSize());
+            auto *local = catalog->findChild<QAction *>("actionFolderViewList");
+            QVERIFY(local && local->isChecked());
+        } else if (control == "panel-mode") {
+            auto *local = catalog->findChild<QAction *>("actionFolderViewIconNoText");
+            QVERIFY(local);
+            local->trigger();
+            QCOMPARE(settings.viewMode, qvEnums::IconNoText);
+            QVERIFY(plainAction->isChecked());
+        } else {
+            auto *search = catalog->findChild<QComboBox *>("searchCombo");
+            QVERIFY(search);
+            search->setEditText("FILTERPIN -missing");
+            QCOMPARE(list->model()->rowCount(), 1);
+            searchOption->trigger();
+            QCOMPARE(list->model()->rowCount(), 0);
+            searchOption->trigger();
+            QCOMPARE(list->model()->rowCount(), 1);
+        }
+    }
+
     void catalogNavigation()
     {
         auto *pages = window->findChild<PageManager *>();
@@ -2920,7 +3007,9 @@ private slots:
         window->createCatalogWindow(true);
         auto *catalog = window->findChild<CatalogWindow *>();
         QVERIFY(catalog);
-        catalog->onActionFolderViewList_triggered();
+        auto *listAction = catalog->findChild<QAction *>("actionFolderViewList");
+        QVERIFY(listAction);
+        listAction->trigger();
         auto *search = catalog->findChild<QComboBox *>("searchCombo");
         auto *list = catalog->findChild<QListView *>("volumeList");
         QVERIFY(search && list);

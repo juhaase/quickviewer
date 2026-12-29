@@ -1,79 +1,52 @@
-#include <QtWidgets>
-#ifdef Q_OS_WIN
-#include <Windows.h>
-#endif
+#include "catalogwindow.h"
 
+#include <QtWidgets>
+#include "flowlayout.h"
+#include "managedatabasedialog.h"
+#include "thumbnailmanager.h"
 #include "ui_catalogwindow.h"
 #include "ui_mainwindow.h"
 
-#include "qc_init.h"
-#include "catalogwindow.h"
-#include "managedatabasedialog.h"
-#include "qvapplication.h"
-#include "flowlayout.h"
-
-static void clearLayout(QLayout* layout)
-{
-    QLayoutItem *item;
-    if(!layout)
-        return;
-    while((item = layout->takeAt(0))) {
-        if (item->layout()) {
-            clearLayout(item->layout());
-            delete item->layout();
-        }
-        if (item->widget()) {
-            delete item->widget();
-        }
-        delete item;
-    }
-}
-
-CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow *uiMain)
+CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow &actions, ThumbnailManager &manager,
+                             ViewerProfile::Catalog &settings)
     : QWidget(parent)
     , ui(new Ui::CatalogWindow)
+    , m_manager(manager)
+    , m_settings(settings)
     , m_folderViewMenu(this)
-    , m_itemModel(this)
+    , m_itemModel(this, settings)
 {
     ui->setupUi(this);
-
 #ifdef Q_OS_MACOS
     ui->menuBar->setNativeMenuBar(false);
 #endif
-
-    // VolumeView
-    m_itemModel.setViewMode(qApp->profile().catalog.viewMode);
     ui->volumeList->setModel(&m_itemModel);
-
-    // SearchCombo
-    connect(ui->searchCombo, &QComboBox::currentTextChanged, this, [this] { searchByWord(); });
+    connect(ui->searchCombo, &QComboBox::currentTextChanged, this, &CatalogWindow::searchByWord);
     connect(ui->searchCombo->lineEdit(), &QLineEdit::editingFinished, this, &CatalogWindow::onLineEdit_editingFinished);
     ui->searchCombo->lineEdit()->setPlaceholderText(tr("Field the search term and press enter key to search by the title.", "Gray text that prompts a keyword search of Volume"));
 
-    // TagFrame
-    if(!qApp->profile().catalog.showTagBar)
-        ui->tagFrame->setVisible(false);
-    if(ui->tagFrame->layout()) {
-        clearLayout(ui->tagFrame->layout());
-        delete ui->tagFrame->layout();
-    }
-    QLayout *layout = new FlowLayout;
+    ui->tagFrame->setVisible(settings.showTagBar);
+    auto *layout = new FlowLayout;
     layout->setContentsMargins(2, 2, 2, 2);
-    layout->setSpacing(2);
     ui->tagFrame->setLayout(layout);
-
-    // Status Bar
     ui->statusBar->addPermanentWidget(ui->statusLabel);
-    ui->statusLabel->setText(tr("Drop picture folder here and create a catalog.", "Status bar text briefly explaining how to use CatalogWindow"));
 
-    ui->menu_View->addAction(uiMain->actionShowTagBar);
-    ui->menu_View->addAction(uiMain->actionCatalogIconLongText);
-    ui->menu_View->addAction(uiMain->actionCatalogTitleWithoutOptions);
-    ui->menu_View->addAction(uiMain->actionSearchTitleWithOptions);
+    ui->menu_View->addAction(actions.actionShowTagBar);
+    ui->menu_View->addAction(actions.actionCatalogIconLongText);
+    ui->menu_View->addAction(actions.actionCatalogTitleWithoutOptions);
+    ui->menu_View->addAction(actions.actionSearchTitleWithOptions);
 
-    m_folderViewMenu.addAction(ui->actionFolderViewList);
-    m_folderViewMenu.addAction(ui->actionFolderViewIcon);
-    m_folderViewMenu.addAction(ui->actionFolderViewIconNoText);
+    // Keep the panel's translated labels but route both menus through
+    // the same exclusive action group, even after the panel is reopened.
+    auto bind = [this](QAction *local, QAction *main) {
+        m_folderViewMenu.addAction(local);
+        connect(local, &QAction::triggered, main, &QAction::trigger);
+    };
+    bind(ui->actionFolderViewList, actions.actionCatalogViewList);
+    bind(ui->actionFolderViewIcon, actions.actionCatalogViewIcon);
+    bind(ui->actionFolderViewIconNoText, actions.actionCatalogViewIconNoText);
+    refreshCatalog();
+    resetViewMode();
 }
 
 CatalogWindow::~CatalogWindow()
@@ -81,24 +54,20 @@ CatalogWindow::~CatalogWindow()
     delete ui;
 }
 
-void CatalogWindow::setThumbnailManager(ThumbnailManager *manager)
-{
-    m_thumbManager = manager;
-    m_volumes = m_thumbManager->volumes();
-    initTagButtons();
-
-    resetViewMode();
-    searchByWord(true);
-}
-
 void CatalogWindow::resetViewMode()
 {
-    switch(qApp->profile().catalog.viewMode) {
-    case qvEnums::List: onActionFolderViewList_triggered(); break;
-    case qvEnums::Icon: onActionFolderViewIcon_triggered(); break;
-    case qvEnums::IconNoText: onActionFolderViewNotext_triggered(); break;
-    }
+    const auto mode = m_settings.viewMode;
+    ui->actionFolderViewList->setChecked(mode == qvEnums::List);
+    ui->actionFolderViewIcon->setChecked(mode == qvEnums::Icon);
+    ui->actionFolderViewIconNoText->setChecked(mode == qvEnums::IconNoText);
 
+    auto *list = ui->volumeList;
+    list->setViewMode(mode == qvEnums::List ? QListView::ListMode : QListView::IconMode);
+    list->setResizeMode(QListView::Adjust);
+    list->setTextElideMode(m_settings.iconLongText ? Qt::ElideRight : Qt::ElideNone);
+    list->setGridSize(m_itemModel.cellSize());
+    list->setUniformItemSizes(true);
+    m_itemModel.refreshAppearance();
 }
 
 void CatalogWindow::setAsToplevelWindow()
@@ -114,213 +83,132 @@ void CatalogWindow::setAsInnerWidget()
     ui->searchCombo->setFocus();
 }
 
-bool CatalogWindow::isCatalogSearching()
+bool CatalogWindow::isCatalogSearching() const
 {
     return ui->searchCombo->hasFocus();
 }
 
-void CatalogWindow::resetTagButtons(QStringList buttons, QStringList checks)
+void CatalogWindow::resetTagButtons(const QStringList &buttons, const QStringList &checks)
 {
-    // Reset Tag Buttons
-    clearLayout(ui->tagFrame->layout());
-    for(int i = 0; i < buttons.size(); i++) {
-        QPushButton* b = new QPushButton;
-        QString name = buttons[i];
-        b->setText(name);
-        b->setCheckable(true);
-        if(checks.contains(name))
-            b->setChecked(true);
-        connect(b, SIGNAL(clicked(bool)), this, SLOT(on_tagButtonClicked(bool)));
-        ui->tagFrame->layout()->addWidget(b);
+    auto *layout = ui->tagFrame->layout();
+    while (auto *item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
     }
-
+    for (const auto &name : buttons) {
+        auto *button = new QPushButton(name);
+        button->setCheckable(true);
+        button->setChecked(checks.contains(name));
+        connect(button, &QPushButton::clicked, this, &CatalogWindow::searchByWord);
+        layout->addWidget(button);
+    }
 }
 
 void CatalogWindow::initTagButtons()
 {
     QStringList buttons;
-    if(qApp->profile().catalog.showTagBar) {
-        const auto tags = m_thumbManager->tagsByCount();
+    if (m_settings.showTagBar) {
+        const auto tags = m_manager.tagsByCount();
         for (const auto &tag : tags) {
             buttons << tag.name;
             if (buttons.size() == 8)
                 break;
         }
     }
-    resetTagButtons(buttons, QStringList());
+    resetTagButtons(buttons, {});
 }
 
-QStringList CatalogWindow::getTagWords()
+QStringList CatalogWindow::getTagWords() const
 {
     QStringList result;
-    QLayout* layout = ui->tagFrame->layout();
-    for(int i = 0; i < layout->count(); i++) {
-        QLayoutItem *item = layout->itemAt(i);
-        if (!item->widget())
-            continue;
-        QPushButton* b = dynamic_cast<QPushButton*>(item->widget());
-        if(!b || !b->isChecked())
-            continue;
-        result << b->text();
+    auto *layout = ui->tagFrame->layout();
+    for (int i = 0; i < layout->count(); ++i) {
+        auto *button = qobject_cast<QPushButton *>(layout->itemAt(i)->widget());
+        if (button && button->isChecked())
+            result << button->text();
     }
     return result;
 }
 
-void CatalogWindow::resetVolumes()
+void CatalogWindow::refreshTagBar()
 {
-    if (m_volumes.isEmpty()) {
+    ui->tagFrame->setVisible(m_settings.showTagBar);
+    initTagButtons();
+    searchByWord();
+}
+
+CatalogFilter CatalogWindow::filter() const
+{
+    const auto text = ui->searchCombo->currentText() + ' ' + getTagWords().join(' ');
+    return {text.trimmed(), m_settings.searchTitleWithOptions};
+}
+
+void CatalogWindow::refreshCatalog()
+{
+    initTagButtons();
+    m_itemModel.setVolumes(m_manager.volumes(), filter());
+    updateCount();
+}
+
+void CatalogWindow::searchByWord()
+{
+    m_itemModel.setFilter(filter());
+    updateCount();
+}
+
+void CatalogWindow::updateCount()
+{
+    if (m_itemModel.total() == 0) {
         ui->statusLabel->setText(tr("Drop picture folder here and create a catalog.", "Status bar text briefly explaining how to use CatalogWindow"));
         return;
     }
-    QString volumestxt = QString(tr("(%1/%2) volume display.", "Text of the status bar showing [the number of hits]/[total number] of Volume"))
-            .arg(m_itemModel.rowCount()).arg(m_volumes.size());
-    ui->statusLabel->setText(volumestxt);
-
-
+    ui->statusLabel->setText(tr("(%1/%2) volume display.", "Text of the status bar showing [the number of hits]/[total number] of Volume")
+                             .arg(m_itemModel.rowCount()).arg(m_itemModel.total()));
 }
 
-void CatalogWindow::searchByWord(bool doForce)
+void CatalogWindow::dragEnterEvent(QDragEnterEvent *event)
 {
-    QString search = ui->searchCombo->currentText();
-
-    // Tag Buttons as search words
-    search += " " + getTagWords().join(" ");
-
-
-    search = search.trimmed();
-    if(!doForce && search == m_lastSearchWord)
-        return;
-    m_lastSearchWord = search;
-
-    QList<CatalogVolume> visible;
-    SearchWords searchwords(search.toLower());
-    for (const auto &volume : std::as_const(m_volumes)) {
-        if (volume.thumbnail.isEmpty())
-            continue;
-        const auto &title = qApp->profile().catalog.searchTitleWithOptions ? volume.foldedTitle : volume.foldedFileName;
-        if (searchwords.match(title))
-            visible.append(volume);
-    }
-    m_itemModel.setVolumes(std::move(visible));
-    resetVolumes();
+    if (event->mimeData()->hasUrls())
+        event->acceptProposedAction();
 }
 
-void CatalogWindow::dragEnterEvent(QDragEnterEvent *e)
+void CatalogWindow::dropEvent(QDropEvent *event)
 {
-    if(e->mimeData()->hasFormat("text/uri-list"))
-    {
-        e->acceptProposedAction();
-    }
-}
-
-void CatalogWindow::dropEvent(QDropEvent *e)
-{
-    ManageDatabaseDialog dialog(this);
-    dialog.setThumbnailManager(m_thumbManager);
-    dialog.dropEvent(e);
-    dialog.exec();
-
-    m_volumes = m_thumbManager->volumes();
-    initTagButtons();
-    searchByWord(true);
-
-    resetVolumes();
+    manageCatalogs(event);
 }
 
 void CatalogWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     if (!isWindow())
-        qApp->profile().catalog.width = event->size().width();
-}
-
-void CatalogWindow::on_treeItemChanged(QString)
-{
-    //ui->pathCombo->setCurrentText(QDir::toNativeSeparators(path));
+        m_settings.width = event->size().width();
 }
 
 void CatalogWindow::onFolderViewButton_clicked()
 {
-    QWidget* widget = ui->folderViewButton;
-
-    QPoint p = widget->mapToGlobal(QPoint(0, widget->height()));
-    m_folderViewMenu.exec(p);
-}
-
-void CatalogWindow::onActionFolderViewList_triggered()
-{
-    qApp->profile().catalog.viewMode = qvEnums::List;
-    ui->actionFolderViewList->setChecked(true);
-    ui->actionFolderViewIcon->setChecked(false);
-    ui->actionFolderViewIconNoText->setChecked(false);
-    m_itemModel.setViewMode(qvEnums::List);
-    ui->volumeList->setResizeMode(QListView::Adjust);
-    if(qApp->profile().catalog.iconLongText) {
-        ui->volumeList->setGridSize(QSize(300, 100));
-        ui->volumeList->setTextElideMode(Qt::ElideRight);
-    } else {
-        ui->volumeList->setGridSize(QSize(200, 100));
-        ui->volumeList->setTextElideMode(Qt::ElideNone);
-    }
-    ui->volumeList->setViewMode(QListView::ListMode);
-    ui->volumeList->setUniformItemSizes(true);
-
-    resetVolumes();
-}
-
-void CatalogWindow::onActionFolderViewIcon_triggered()
-{
-    qApp->profile().catalog.viewMode = qvEnums::Icon;
-    ui->actionFolderViewList->setChecked(false);
-    ui->actionFolderViewIcon->setChecked(true);
-    ui->actionFolderViewIconNoText->setChecked(false);
-    m_itemModel.setViewMode(qvEnums::Icon);
-    ui->volumeList->setResizeMode(QListView::Adjust);
-    if(qApp->profile().catalog.iconLongText) {
-        ui->volumeList->setGridSize(QSize(150, 170));
-        ui->volumeList->setTextElideMode(Qt::ElideRight);
-    } else {
-        ui->volumeList->setGridSize(QSize(150, 120));
-        ui->volumeList->setTextElideMode(Qt::ElideNone);
-    }
-    ui->volumeList->setViewMode(QListView::IconMode);
-    ui->volumeList->setUniformItemSizes(true);
-
-    resetVolumes();
-}
-
-void CatalogWindow::onActionFolderViewNotext_triggered()
-{
-    qApp->profile().catalog.viewMode = qvEnums::IconNoText;
-    ui->actionFolderViewList->setChecked(false);
-    ui->actionFolderViewIcon->setChecked(false);
-    ui->actionFolderViewIconNoText->setChecked(true);
-    m_itemModel.setViewMode(qvEnums::IconNoText);
-    ui->volumeList->setResizeMode(QListView::Adjust);
-    ui->volumeList->setViewMode(QListView::IconMode);
-    ui->volumeList->setGridSize(QSize(100, 100));
-    ui->volumeList->setUniformItemSizes(true);
-
-    resetVolumes();
+    auto *button = ui->folderViewButton;
+    m_folderViewMenu.exec(button->mapToGlobal(QPoint(0, button->height())));
 }
 
 void CatalogWindow::onManageCatalogButton_clicked()
 {
-    ManageDatabaseDialog dialog(this);
-    dialog.setThumbnailManager(m_thumbManager);
-    dialog.exec();
+    manageCatalogs();
+}
 
-    m_volumes = m_thumbManager->volumes();
-    initTagButtons();
-    searchByWord(true);
+void CatalogWindow::manageCatalogs(QDropEvent *drop)
+{
+    ManageDatabaseDialog dialog(this);
+    dialog.setThumbnailManager(&m_manager);
+    if (drop)
+        dialog.dropEvent(drop);
+    dialog.exec();
+    refreshCatalog();
 }
 
 void CatalogWindow::onLineEdit_editingFinished()
 {
-    qDebug() << "on_searchTextFinished:";
     searchByWord();
 }
-
 
 void CatalogWindow::on_itemDoubleClicked(const QModelIndex &index)
 {
@@ -328,79 +216,17 @@ void CatalogWindow::on_itemDoubleClicked(const QModelIndex &index)
     if (!volume)
         return;
     const auto path = volume->path;
-    const auto tags = m_thumbManager->tagsForVolume(volume->id);
-    QStringList tagtxt;
-    foreach(const TagRecord& t, tags) {
-        tagtxt << t.name;
+    if (m_settings.showTagBar) {
+        QStringList labels;
+        for (const auto &tag : m_manager.tagsForVolume(volume->id))
+            labels << tag.name;
+        resetTagButtons(labels, getTagWords());
     }
-
-    resetTagButtons(tagtxt, getTagWords());
     emit openVolume(path);
 }
 
-void CatalogWindow::onActionSearchTitleWithOptions_triggered(bool enable)
+void CatalogWindow::closeEvent(QCloseEvent *event)
 {
-    qApp->profile().catalog.searchTitleWithOptions = enable;
-    searchByWord(true);
-}
-
-void CatalogWindow::onActionCatalogTitleWithoutOptions_triggered(bool enable)
-{
-    qApp->profile().catalog.titleWithoutOptions = enable;
-    searchByWord(true);
-}
-
-void CatalogWindow::on_tagButtonClicked(bool )
-{
-    searchByWord();
-}
-
-void CatalogWindow::on_showTagBar_triggered(bool enable)
-{
-    qApp->profile().catalog.showTagBar = enable;
-    ui->tagFrame->setVisible(enable);
-    if(enable) {
-        initTagButtons();
-    } else {
-        resetTagButtons(QStringList(),QStringList());
-    }
-    searchByWord();
-}
-
-void CatalogWindow::closeEvent(QCloseEvent *e)
-{
-    QWidget::closeEvent(e);
+    QWidget::closeEvent(event);
     emit closed();
-}
-
-SearchWords::SearchWords(const QString &searchNoCase)
-{
-    if(searchNoCase.isEmpty()) {
-        isEmpty = true;
-        return;
-    }
-    isEmpty = false;
-    foreach(const QString& s, searchNoCase.trimmed().split(" ")) {
-        if(s.isEmpty())
-            continue;
-        if(s[0] == '-')
-            nomatches << s.mid(1);
-        else
-            matches << s;
-    }
-}
-
-bool SearchWords::match(const QString &targetNoCase)
-{
-    if(isEmpty)
-        return true;
-    foreach(const QString& s, matches) {
-        if(!targetNoCase.contains(s))
-            return false;
-    }
-    foreach(const QString& s, nomatches) {
-        if(targetNoCase.contains(s))
-            return false;
-    }
-    return true;
 }

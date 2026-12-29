@@ -1,78 +1,57 @@
-#ifndef CATALOGWINDOW_H
-#define CATALOGWINDOW_H
+#pragma once
 
-#include <QtGui>
 #include <QMenu>
-#include <QMainWindow>
-#include "models/thumbnailmanager.h"
+#include <QWidget>
 #include "volumeitemmodel.h"
 
+class ThumbnailManager;
 namespace Ui {
 class CatalogWindow;
 class MainWindow;
 }
 
-class SearchWords
-{
-public:
-    bool isEmpty;
-    QStringList matches;
-    QStringList nomatches;
-    SearchWords(const QString& searchNoCase);
-    bool match(const QString& targetNoCase);
-};
-
-
 class CatalogWindow : public QWidget
 {
     Q_OBJECT
-
 public:
-    explicit CatalogWindow(QWidget *parent, Ui::MainWindow* uiMain);
-    ~CatalogWindow();
-    void setThumbnailManager(ThumbnailManager* manager);
+    CatalogWindow(QWidget *parent, Ui::MainWindow &actions, ThumbnailManager &manager,
+                  ViewerProfile::Catalog &settings);
+    ~CatalogWindow() override;
     void resetViewMode();
     void setAsToplevelWindow();
     void setAsInnerWidget();
-    void resetVolumes();
-    void searchByWord(bool doForce=false);
-    void dragEnterEvent(QDragEnterEvent *e);
-    void dropEvent(QDropEvent *e);
-    void resizeEvent(QResizeEvent *event);
-    bool isCatalogSearching();
-    void initTagButtons();
-    void resetTagButtons(QStringList buttons, QStringList checks);
-    QStringList getTagWords();
-    void on_showTagBar_triggered(bool enable);
+    bool isCatalogSearching() const;
+    void searchByWord();
+    void refreshTagBar();
 
 public slots:
-    void on_treeItemChanged(QString path);
     void onFolderViewButton_clicked();
-    void onActionFolderViewList_triggered();
-    void onActionFolderViewIcon_triggered();
-    void onActionFolderViewNotext_triggered();
     void onManageCatalogButton_clicked();
     void onLineEdit_editingFinished();
-    void on_itemDoubleClicked(const QModelIndex & index);
-    void onActionSearchTitleWithOptions_triggered(bool enable);
-    void onActionCatalogTitleWithoutOptions_triggered(bool enable);
-    void on_tagButtonClicked(bool checked);
+    void on_itemDoubleClicked(const QModelIndex &index);
 
 signals:
     void openVolume(QString path);
     void closed();
 
 protected:
-    void closeEvent(QCloseEvent *e);
+    void closeEvent(QCloseEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
+    CatalogFilter filter() const;
+    QStringList getTagWords() const;
+    void resetTagButtons(const QStringList &buttons, const QStringList &checks);
+    void initTagButtons();
+    void refreshCatalog();
+    void updateCount();
+    void manageCatalogs(QDropEvent *drop = nullptr);
+
     Ui::CatalogWindow *ui;
-    ThumbnailManager* m_thumbManager;
-    QList<int> m_enabledCatalogs;
-    QList<CatalogVolume> m_volumes;
+    ThumbnailManager &m_manager;
+    ViewerProfile::Catalog &m_settings;
     QMenu m_folderViewMenu;
-    QString m_lastSearchWord;
     VolumeItemModel m_itemModel;
 };
-
-#endif // CATALOGWINDOW_H

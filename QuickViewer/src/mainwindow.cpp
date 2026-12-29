@@ -26,15 +26,16 @@
 #include "fileassocdialog.h"
 #endif
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , m_profile(qApp->profile())
-    , m_shortcuts(qApp->getFilePathOfApplicationSetting(APP_INI))
+    , m_profile(app.profile())
+    , m_shortcuts(app.getFilePathOfApplicationSetting(APP_INI))
     , m_viewerWindowStateMaximized(false)
     , m_onWindowClosing(false)
-    , m_pageManager(this, m_profile, *qApp->bookshelfManager())
+    , m_pageManager(this, m_profile, *app.bookshelfManager())
     , m_imageString(m_profile)
+    , m_catalog(this, app.catalogDatabasePath())
     , m_folderWindow(nullptr)
     , m_catalogWindow(nullptr)
     , m_brightnessWindow(nullptr)
@@ -187,7 +188,7 @@ MainWindow::MainWindow(QWidget *parent)
     }, [this](qvEnums::CatalogViewMode mode) {
         m_profile.catalog.viewMode = mode;
         if (m_catalogWindow)
-            m_catalogWindow->resetVolumes();
+            m_catalogWindow->resetViewMode();
     });
 
     ui->statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -533,10 +534,8 @@ void MainWindow::makeBookmarkMenu()
     ui->menuLoadBookmark->addAction(ui->actionClearBookmarks);
 }
 
-void MainWindow::setThumbnailManager(ThumbnailManager *manager)
+void MainWindow::showStartupPanel()
 {
-    m_thumbManager = manager;
-
     switch(m_profile.window.startupPanel) {
     case qvEnums::NoViewStartup: break;
     case qvEnums::FolderStartup: createFolderWindow(!m_profile.window.separatePanels); break;
@@ -766,8 +765,7 @@ void MainWindow::createCatalogWindow(bool docked)
     onCatalogWindow_closed();
     if (docked)
         closeAllDockedWindow();
-    m_catalogWindow = new CatalogWindow(this, ui);
-    m_catalogWindow->setThumbnailManager(m_thumbManager);
+    m_catalogWindow = new CatalogWindow(this, *ui, m_catalog, m_profile.catalog);
     connect(m_catalogWindow, &CatalogWindow::closed, this, &MainWindow::onCatalogWindow_closed);
     connect(m_catalogWindow, &CatalogWindow::openVolume, this, &MainWindow::onCatalogWindow_openVolume);
     placePanel(m_catalogWindow, docked, m_profile.catalog.saveWidth ? m_profile.catalog.width : 200);
@@ -1189,21 +1187,21 @@ void MainWindow::onActionSearchTitleWithOptions_triggered(bool enable)
 {
     m_profile.catalog.searchTitleWithOptions = enable;
     if(m_catalogWindow)
-        m_catalogWindow->resetVolumes();
+        m_catalogWindow->searchByWord();
 }
 
 void MainWindow::onActionCatalogTitleWithoutOptions_triggered(bool enable)
 {
     m_profile.catalog.titleWithoutOptions = enable;
     if(m_catalogWindow)
-        m_catalogWindow->searchByWord(true);
+        m_catalogWindow->resetViewMode();
 }
 
 void MainWindow::onActionShowTagBar_triggered(bool enable)
 {
     m_profile.catalog.showTagBar = enable;
     if(m_catalogWindow)
-        m_catalogWindow->on_showTagBar_triggered(enable);
+        m_catalogWindow->refreshTagBar();
 }
 
 void MainWindow::onActionCatalogIconLongText_triggered(bool enable)

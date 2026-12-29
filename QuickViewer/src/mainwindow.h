@@ -2,7 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QtWidgets>
-#include "models/volumemanager.h"
+#include "models/thumbnailmanager.h"
 #include "imageview.h"
 #include "imagestring.h"
 #include "viewershortcuts.h"
@@ -14,7 +14,7 @@ class MainWindow;
 struct ViewerProfile;
 class FolderWindow;
 class CatalogWindow;
-class ThumbnailManager;
+class QVApplication;
 class BrightnessWindow;
 
 class MainWindow : public QMainWindow
@@ -22,7 +22,7 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = 0);
+    explicit MainWindow(QVApplication &app, QWidget *parent = nullptr);
     ~MainWindow();
     virtual bool setStayOnTop(bool ) {return false;}
     virtual void setWindowTop(bool ) {}
@@ -35,7 +35,7 @@ public:
     void resetShortcutKeys();
     void makeHistoryMenu();
     void makeBookmarkMenu();
-    void setThumbnailManager(ThumbnailManager* manager);
+    void showStartupPanel();
     void resetVolumeCaption();
     void setPageCaption(const QString &caption);
     ViewerShortcuts &shortcuts() { return m_shortcuts; }
@@ -202,7 +202,7 @@ protected:
 
     PageManager m_pageManager;
     ImageString m_imageString;
-    ThumbnailManager* m_thumbManager = nullptr;
+    ThumbnailManager m_catalog;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;
     BrightnessWindow* m_brightnessWindow;

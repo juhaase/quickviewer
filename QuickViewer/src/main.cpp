@@ -2,7 +2,6 @@
 
 #include "qv_init.h"
 #include "qvapplication.h"
-#include "thumbnailmanager.h"
 
 #if defined(Q_OS_WIN)
   #include <QLocalServer>
@@ -83,7 +82,7 @@ int main(int argc, char *argv[])
         QLocalServer server;
         if (app.profile().ui.singleInstance && forwardOrListen(server, request))
             return 0;
-        MainWindowForWindows w;
+        MainWindowForWindows w(app);
 #else
         QNamedPipe pipe(app.applicationName(), app.profile().ui.singleInstance);
         if (!pipe.isServerMode()) {
@@ -91,11 +90,9 @@ int main(int argc, char *argv[])
             return 0;
         }
         pipe.waitAsync();
-        MainWindow w;
+        MainWindow w(app);
 #endif
-        QString dbpath = app.catalogDatabasePath();
-        ThumbnailManager manager(&w, dbpath);
-        w.setThumbnailManager(&manager);
+        w.showStartupPanel();
         const auto receive = [&w](const QByteArray &bytes) {
             if (bytes.size() == 1)
                 w.setWindowTop(false);
