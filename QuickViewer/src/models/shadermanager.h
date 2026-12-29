@@ -27,17 +27,6 @@ public:
     void prepareFinished();
     void prepareInitialize() { m_oldEffect = qvEnums::UnPrepared; pageCnt=0;}
 
-    static QString shaderEffectToString(qvEnums::ShaderEffect effect)
-    {
-        QMetaEnum metaEnum = QMetaEnum::fromType<qvEnums::ShaderEffect>();
-        return metaEnum.valueToKey(effect);
-    }
-    static qvEnums::ShaderEffect stringToShaderEffect(QString effect)
-    {
-        QMetaEnum metaEnum = QMetaEnum::fromType<qvEnums::ShaderEffect>();
-        return (qvEnums::ShaderEffect)metaEnum.keysToValue(effect.toLatin1());
-    }
-
 private:
     void loadShader(QByteArray& target, QString path);
 

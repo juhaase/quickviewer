@@ -11,7 +11,7 @@ set(viewer_sources
     src/models/bookprogressmanager.cpp src/models/fileoperator.cpp src/models/imagestring.cpp
     src/models/pagecontent.cpp src/models/pagemanager.cpp src/models/qvapplication.cpp
     src/models/qvimagemetadata.cpp src/models/qvmovie.cpp src/models/shadermanager.cpp
-    src/models/thumbnailmanager.cpp
+    src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
     src/widgets/flowlayout.cpp src/widgets/pageslider.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}

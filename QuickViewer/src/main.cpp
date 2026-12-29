@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
             const auto directory = QFileInfo(QString::fromWCharArray(program.data(), int(length))).absolutePath();
             const auto path = QDir(QVApplication::settingsDirectory(directory)).filePath(APP_INI);
             QSettings settings(path, QSettings::IniFormat);
-            if (settings.value("View/UseDirect2D", false).toBool())
+            if (settings.value(QVApplication::direct2DKey).toBool())
                 qputenv("QT_QPA_PLATFORM", "direct2d");
         }
     }

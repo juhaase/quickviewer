@@ -272,7 +272,6 @@ public:
     void addBookMark(QString path, bool canDumplication=false);
 
     // Folder
-    QString getDefaultPictureFolderPath();
     QString HomeFolderPath() { return m_homeFolderPath; }
     void setHomeFolderPath(QString path) { m_homeFolderPath = path; }
     qvEnums::FolderViewSort FolderSortMode() { return m_folderSortMode; }
@@ -340,18 +339,13 @@ public:
     void registDefaultMouseMap();
     void registActions(Ui::MainWindow* ui);
 
-    /**
-     * @brief load settings from "quickviewer.ini"
-     */
-    void loadSettings();
-    /**
-     * @brief save settings int "quickviewer.ini"
-     */
+    // Qt selects its platform before the rest of the profile is loaded.
+    static constexpr char direct2DKey[] = "View/UseDirect2D";
     void saveSettings();
-    QThread* mainThread() { return m_mainThread; }
 
 private:
-    QThread* m_mainThread;
+    enum class ProfileMode { Load, Save };
+    void transferSettings(ProfileMode mode);
     int m_maxTextureSize;
 
     // Navigations
@@ -469,13 +463,11 @@ private:
 
     // Others
     QString m_uiLanguage;
-    QTranslator *m_translator;
     bool m_confirmDeletePage;
 
     // Appearance
     QString m_uiTheme;
 
-    QSettings* m_settings;
     BookProgressManager* m_bookshelfManager;
 
     QLanguageSelector m_languageSelector;
