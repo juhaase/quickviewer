@@ -171,12 +171,15 @@ void ViewerTest::progressAfterJump()
     pages->selectPage(8);
     QTRY_COMPARE(center(), pageColor(8));
     auto *books = qApp->bookshelfManager();
-    QCOMPARE(books->at(key).CurrenPage, QString("08.png"));
+    QTRY_COMPARE(books->at(key).CurrenPage, QString("08.png"));
     // Selection changes immediately. Record a bookmark only for a frame
     // that reached the viewport. The intermediate turns must coalesce.
     QSignalSpy controls(pages, &PageManager::pageChanged);
     pages->nextOnlyOnePage();
     QCOMPARE(pages->currentPage(), 9);
+    view->viewport()->repaint();
+    QCOMPARE(center(), pageColor(9));
+    // The paint handler itself must return before touching the bookshelf.
     QCOMPARE(books->at(key).Current, 8);
     QCOMPARE(controls.count(), 0);
     QTRY_COMPARE(controls.count(), 1);

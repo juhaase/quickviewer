@@ -358,9 +358,20 @@ void ViewerTest::finiteAnimation()
     QImageReader reader(file);
     QCOMPARE(reader.imageCount(), 2);
     QCOMPARE(reader.loopCount(), 0);
+    auto *manager = window->findChild<PageManager *>();
+    QVERIFY(manager);
+    QObject observer;
+    QPointer<QMovie> first;
+    connect(manager, &PageManager::firstImageReady, &observer, [&] {
+        if (!manager->size() && !view->pages().empty())
+            first = view->pages().front().image().animation.data();
+    });
     window->loadVolume(file);
     QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().path == "play-once.gif");
+    QTRY_VERIFY(!manager->openingImage());
+    QVERIFY(first);
     QPointer<QMovie> movie = view->pages().front().image().animation.data();
+    QCOMPARE(movie, first);
     QVERIFY(movie);
     QCOMPARE(movie->currentFrameNumber(), 0);
     QCOMPARE(center(), QColor(Qt::red));
