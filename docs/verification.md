@@ -309,7 +309,17 @@ color as before. Use the original metrics to compare with older drivers.
 The separate `singleTurns` interval measures ten turns each way, starting
 each request after the preceding page's slider has caught up. It reports
 `singlePaintMs/` and `singleMs/` for the same two endpoints. The wait for
-controls falls outside both measurements.
+controls falls outside both measurements. The `idleTurns` interval repeats
+the requests after another 30 ms of event processing before each request,
+with the `idle-` prefix on each direction.
+
+The separate `scrollMs/` and `scrollPaintMs/` intervals measure 47 turns
+forward and 47 in reverse in a 64-file folder. Only the opening window
+gets a chance to fill before the test starts. Each requested filename and
+displayed color must agree. `scrollReady/` counts how many of the 47 pages
+in each direction were already decoded on arrival. The driver uses the
+same 20 test images under different filenames and reverses before reaching
+the end of the folder.
 
 Add `-WorkloadDir` for the optional local PNG and JXL workload. After
 the parallel decode test, `book-png` and `book-jxl` trace the association
