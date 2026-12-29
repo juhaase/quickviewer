@@ -54,14 +54,14 @@ public:
     bool isFullscreen() { return m_isFullScreen; }
     void setWillFullscreen(bool fullscreen) { m_isFullScreen = fullscreen; }
     void resetBackgroundColor();
-    void setSceneRectMode(bool scrolled, const QRect& sceneRect);
+    void resetViewportFactors();
+    bool printSizeUnavailable() const { return m_printSizeUnavailable; }
     void scrollOnLoupeMode();
     void scrollOnZoomMode();
     bool isScrollMode() const { return m_scrollMode; }
     bool scrollsManually() const;
     bool isLoupeActive() const { return m_loupeEnable; }
     const DisplayPages &pages() const { return m_pages; }
-    void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
     void setCursor(const QCursor& cursor);
 
@@ -72,7 +72,7 @@ signals:
     void anchorHovered(Qt::AnchorPoint anchor) const;
     void viewportChanged(QWidget *viewport);
 
-    void fittingChanged(qvEnums::FitMode mode) const;
+    void fittingChanged(bool enabled) const;
     void scrollModeChanged(bool scrolling) const;
     void zoomingChanged() const;
     void slideShowStarted() const;
@@ -85,6 +85,7 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void showEvent(QShowEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 public slots:
@@ -115,8 +116,6 @@ public slots:
 
     // View
     void on_fitting_triggered(bool maximized);
-    void on_fitToWindow_triggered(bool enable);
-    void on_fitToWidth_triggered(bool enable);
     void on_dualView_triggered(bool viewdual);
     void on_rightSideBook_triggered(bool rightSideBook);
     void on_wideImageAsOneView_triggered(bool wideImage);
@@ -138,6 +137,11 @@ public slots:
     void onBrightness_valueChanged(ImageRetouch params);
 
 private:
+    PageLayout pageLayout() const;
+    void observeScreen(QScreen *display);
+    bool updatePixelRatio();
+    void setSceneRectMode(const PageLayout &layout, const QRect &sceneRect, bool printSizeUnavailable);
+    bool hideScrollBars() const;
     void changeZoom(bool increase);
     void turnPage(PageManager::Direction direction, bool crossVolumes);
 
@@ -160,6 +164,9 @@ private:
     bool m_lastLoupeMode = false;
     qreal m_beforeScale;
     qreal m_lastScreenPixelRatio;
+    QMetaObject::Connection m_resolutionChanged;
+    bool m_printSizeUnavailable = false;
+    bool m_centerHeightFit = false;
 
     bool m_isMouseDown;
     bool m_skipResizeEvent;

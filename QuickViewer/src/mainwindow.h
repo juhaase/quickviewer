@@ -162,9 +162,6 @@ public slots:
     virtual void onGraphicsView_anchorHovered(Qt::AnchorPoint anchor);
     void onScrollModeChanged(bool scrolled);
 
-private slots:
-    void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
-
 private:
     void makeHistoryMenu();
     void makeBookmarkMenu();

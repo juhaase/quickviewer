@@ -97,6 +97,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     });
     group(QVApplication::tr("Image", "Image Action Group"), {
         ui.actionRotate, ui.actionFitting, ui.actionFitToWindow, ui.actionFitToWidth,
+        ui.actionFitToHeight, ui.actionFitToRealSize,
         ui.actionZoomIn, ui.actionZoomOut, ui.actionDontEnlargeSmallImagesOnFitting,
         ui.actionScrollWithCursorWhenZooming, ui.actionLoupeTool,
     });

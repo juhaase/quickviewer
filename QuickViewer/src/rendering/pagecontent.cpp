@@ -63,18 +63,28 @@ bool PageContent::turnHalf(bool backward)
     return true;
 }
 
+PageLayout::Placement PageContent::placement(const PageLayout &layout, int index, int rotation) const
+{
+    const auto source = m_image.pixels.isNull() ? QSize()
+            : m_image.originalSize.isEmpty() ? m_image.pixels.size() : m_image.originalSize;
+    return layout.place(source, index, rotation, m_part, m_image.printDpi);
+}
+
 PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation,
                                                   qvEnums::ShaderEffect effect, const ImageRetouch &adjustments)
 {
-    const auto source = m_image.pixels.isNull() ? QSize() : m_image.originalSize.isEmpty() ? m_image.pixels.size() : m_image.originalSize;
-    const auto position = layout.place(source, index, rotation, m_part);
+    const auto position = placement(layout, index, rotation);
     m_scale = position.scale;
     m_part = position.part;
     if (m_image.pixels.isNull()) {
         m_item->setPos(position.visible.topLeft());
         return position;
     }
-    if (!m_image.animation.isNull() || layout.loupe > 1.0)
+    // A very low print density or an extreme panorama can span many screens.
+    // Let the scene draw just the visible source instead of filtering the entire raster.
+    const bool hugeFit = (layout.fit == qvEnums::FitToRealSize || layout.fit == qvEnums::FitToHeight)
+            && qint64(position.full.width()) * position.full.height() > 64 * 1024 * 1024;
+    if (!m_image.animation.isNull() || layout.loupe > 1.0 || hugeFit)
         effect = qvEnums::Bilinear;
     applyResize(rotation, position.full, effect, adjustments);
     // Keep a single raster for both halves without painting into the margins.

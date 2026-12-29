@@ -1,6 +1,7 @@
 #include "pagelayout.h"
 #include <algorithm>
 #include <iterator>
+#include <limits>
 
 qreal PageLayout::zoomStep(qreal scale, bool increase)
 {
@@ -15,7 +16,18 @@ qreal PageLayout::zoomStep(qreal scale, bool increase)
     return next == first ? *first : *std::prev(next);
 }
 
-PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Part part) const
+static QSize printSize(QSize page, QSizeF imageDpi, QSizeF screenPpi, qreal maxExtent)
+{
+    if (imageDpi.isEmpty() || screenPpi.isEmpty())
+        return {};
+    const QSizeF size(page.width() * screenPpi.width() / imageDpi.width(),
+                      page.height() * screenPpi.height() / imageDpi.height());
+    if (size.width() > 0 && size.width() <= maxExtent && size.height() > 0 && size.height() <= maxExtent)
+        return size.toSize().expandedTo({1, 1});
+    return {};
+}
+
+PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Part part, QSizeF imageDpi) const
 {
     const auto align = !dual ? Center : (index == 0) == rightToLeft ? Right : Left;
     const int width = dual ? viewport.width() / 2 : viewport.width();
@@ -31,25 +43,42 @@ PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Par
         else if (viewport.width() > viewport.height())
             part = Whole;
     }
-    if (rotation % 180)
+    if (rotation % 180) {
         page.transpose();
+        imageDpi.transpose();
+    }
     const bool split = splitWide && viewport.height() > width && part != Whole;
     if (split)
         page.setWidth(qMax(1, page.width() / 2));
 
     const auto available = QSize(width, viewport.height()).expandedTo({1, 1});
-    qreal scale = zoom;
+    // Leave room for both halves, page offsets and the loupe in scene coordinates.
+    const qreal maxExtent = std::numeric_limits<int>::max() / 4 / loupe;
     QSize size;
+    bool unavailable = false;
     if (fit == qvEnums::NoFitting) {
         size = page * zoom;
-    } else {
-        size = fit == qvEnums::FitToRect
-            ? page.scaled(available, Qt::KeepAspectRatio)
-            : QSize(available.width(), qRound(qreal(page.height()) * available.width() / page.width()));
-        if (preventEnlargement && size.width() > page.width())
+    } else if (fit == qvEnums::FitToRealSize) {
+        // Print size may require enlargement. Without physical units, show
+        // one original image pixel per physical display pixel.
+        size = printSize(page, imageDpi, screenPpi, maxExtent);
+        unavailable = size.isEmpty();
+        if (unavailable)
             size = page;
-        scale = qreal(size.width()) / page.width();
+    } else {
+        if (fit == qvEnums::FitToWidth) {
+            const auto height = qreal(page.height()) * available.width() / page.width();
+            size = {available.width(), qRound(qMin(maxExtent, height))};
+        } else if (fit == qvEnums::FitToHeight) {
+            const auto width = qreal(page.width()) * available.height() / page.height();
+            size = {qRound(qMin(maxExtent, width)), available.height()};
+        } else {
+            size = page.scaled(available, Qt::KeepAspectRatio);
+        }
+        if (preventEnlargement && (size.width() > page.width() || size.height() > page.height()))
+            size = page;
     }
+    const auto scale = fit == qvEnums::NoFitting ? zoom : qreal(size.width()) / page.width();
     size = (size * loupe).expandedTo({1, 1});
     const int dx = available.width() - size.width();
     const int x = align == Right ? 0 : align == Left ? dx : qMax(0, dx / 2);
@@ -61,5 +90,5 @@ PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Par
             full.translate(-size.width(), 0);
         full.setWidth(2 * size.width());
     }
-    return {visible, full, scale * loupe, align, part};
+    return {visible, full, scale * loupe, align, part, unavailable};
 }

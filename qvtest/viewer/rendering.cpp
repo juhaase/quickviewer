@@ -491,6 +491,46 @@ void ViewerTest::pagePlacement()
     QCOMPARE(split.full, QRect(-400, 10, 800, 780));
 }
 
+void ViewerTest::printPlacement()
+{
+    using enum PageLayout::Part;
+    PageLayout layout{{800, 600}, qvEnums::FitToRealSize, 1, 1, false, false, false, true, {111, 111}};
+    const auto oneInch = layout.place({300, 600}, 0, 0, Whole, {300, 300});
+    QCOMPARE(oneInch.visible, QRect(344, 189, 111, 222));
+    QCOMPARE(oneInch.scale, 0.37);
+    QVERIFY(!oneInch.printSizeUnavailable);
+    // Fitting to print dimensions may require enlargement even with "keep small" on.
+    QCOMPARE(layout.place({72, 72}, 0, 0, Whole, {72, 72}).full.size(), QSize(111, 111));
+    // A one-DPI tag should keep its geometry without scheduling an enormous
+    // CPU resize. Only the visible area needs to be painted.
+    QGraphicsScene scene;
+    QImage small(96, 64, QImage::Format_RGB32);
+    small.fill(Qt::cyan);
+    ImageContent poster(small, "poster", small.size(), 0);
+    poster.printDpi = {1, 1};
+    PageContent item(scene, std::move(poster));
+    item.setPageLayout(layout, 0, 0, qvEnums::CpuLanczos4, {});
+    QCOMPARE(item.bounds().size().toSize(), QSize(10656, 7104));
+    QVERIFY(!item.image().fitted.pending());
+    QCOMPARE(item.pixmapItem()->pixmap().size(), small.size());
+
+    layout.screenPpi = {110, 112};
+    QCOMPARE(layout.place({300, 600}, 0, 90, Whole, {300, 150}).full.size(), QSize(440, 112));
+    const auto missing = layout.place({1200, 1200}, 0, 0, Whole);
+    QVERIFY(missing.printSizeUnavailable);
+    QCOMPARE(missing.visible, QRect(0, 0, 1200, 1200));
+    QCOMPARE(missing.scale, 1.0);
+    QVERIFY(layout.place({300, 600}, 0, 0, Whole, {1e-10, 300}).printSizeUnavailable);
+    layout.screenPpi = {};
+    QVERIFY(layout.place({300, 600}, 0, 0, Whole, {300, 300}).printSizeUnavailable);
+
+    layout.fit = qvEnums::FitToHeight;
+    QCOMPARE(layout.place({300, 200}, 0, 0, Whole).full.size(), QSize(300, 200));
+    layout.preventEnlargement = false;
+    QCOMPARE(layout.place({300, 200}, 0, 0, Whole).full, QRect(0, 0, 900, 600));
+    QCOMPARE(layout.place({300, 200}, 0, 90, Whole).full, QRect(200, 0, 400, 600));
+}
+
 void ViewerTest::smallerPageRepaintsMargins()
 {
     const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
@@ -637,6 +677,14 @@ void ViewerTest::zoomControls()
     if (check == "print") {
         source.setDotsPerMeterX(11811); // 300 DPI, five inches wide
         source.setDotsPerMeterY(11811);
+        QBuffer jpeg;
+        QVERIFY(jpeg.open(QIODevice::WriteOnly));
+        QVERIFY(source.save(&jpeg, "jpg"));
+        auto untagged = jpeg.data();
+        const auto jfif = untagged.indexOf("JFIF");
+        QVERIFY(jfif >= 0);
+        untagged[jfif + 7] = 0; // Aspect ratio only.
+        QVERIFY(writeBytes(folder.filePath("untagged.jpg"), untagged));
     }
     QVERIFY(source.save(name));
     auto *manager = window->findChild<PageManager *>();
@@ -682,8 +730,13 @@ void ViewerTest::zoomControls()
             if (check == "height") {
                 QTRY_COMPARE(qRound(page.bounds().height()), view->viewport()->height());
                 QVERIFY(page.bounds().width() > view->viewport()->width());
-                QVERIFY(view->horizontalScrollBar()->maximum() > 0);
+                auto *bar = view->horizontalScrollBar();
+                QTRY_VERIFY(bar->maximum() > 0);
+                QTRY_VERIFY(qAbs(bar->value() - bar->maximum() / 2) <= 1);
                 QCOMPARE(view->verticalScrollBar()->maximum(), 0);
+                bar->setValue(bar->maximum());
+                view->readyForPaint();
+                QCOMPARE(bar->value(), bar->maximum());
             } else {
                 const auto *screen = view->screen();
                 const QSize expected(qRound(5 * screen->physicalDotsPerInchX() * screen->devicePixelRatio()),
@@ -695,6 +748,19 @@ void ViewerTest::zoomControls()
         QVERIFY(!qApp->profile().view.fitting);
         fit->trigger();
         QVERIFY(fit->isChecked() && qApp->profile().view.fitting);
+        if (check == "print") {
+            const auto inches = page.bounds().size().toSize();
+            action("actionNextPage")->trigger();
+            QTRY_VERIFY(!view->pages().empty() && view->pages().front().image().path == "untagged.jpg");
+            QTRY_COMPARE(view->pages().front().bounds().size().toSize(), original);
+            QTRY_VERIFY(status->text().contains("1:1"));
+            QCOMPARE(view->pages().front().scale(), 1.0);
+            QVERIFY(fit->isChecked() && qApp->profile().view.fitting);
+            action("actionPrevPage")->trigger();
+            QTRY_VERIFY(!view->pages().empty() && view->pages().front().image().path == "print.png");
+            QTRY_COMPARE(view->pages().front().bounds().size().toSize(), inches);
+            QTRY_VERIFY(!status->text().contains("1:1"));
+        }
         return;
     }
 

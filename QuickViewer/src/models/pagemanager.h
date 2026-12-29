@@ -101,6 +101,7 @@ private:
     void finishTurn();
     void publishTurn();
     void commitPaintedProgress();
+    QSize prefitViewport() const;
     struct Turn {
         Prefetch mode;
         bool saveProgress;
