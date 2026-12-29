@@ -125,10 +125,13 @@ PageManager::ImageOpen PageManager::beginImageOpen(const VolumeLocation &locatio
 
 void PageManager::cancelImageOpen()
 {
+    m_afterOpen.clear();
     m_latestOpen = nullptr;
     if (m_read) {
-        m_read->cancel();
-        delete std::exchange(m_read, nullptr);
+        auto *read = std::exchange(m_read, nullptr);
+        read->disconnect(this);
+        read->cancel();
+        read->deleteLater();
     }
 }
 
@@ -139,7 +142,7 @@ void PageManager::watchImageOpen(ImageOpen image)
     m_read = new QFutureWatcher<DirectoryImage>(this);
     connect(m_read, &QFutureWatcherBase::finished, this,
             [this, location = std::move(image.location), options = std::move(image.options)] {
-        auto *read = std::exchange(m_read, nullptr);
+        auto *read = m_read;
         read->deleteLater();
         auto source = read->future().takeResult();
         if (options != m_profile.decode)
@@ -151,8 +154,10 @@ void PageManager::watchImageOpen(ImageOpen image)
         }
         // The view has now painted the requested image. Only the folder
         // worker needs a sorted listing, validation and neighboring files.
-        if (!openingImage() && !m_fileVolume)
-            openSiblings(location, std::move(source));
+        if (m_read != read)
+            return;
+        m_read = nullptr;
+        openSiblings(location, std::move(source));
     });
     m_read->setFuture(image.job);
 }
@@ -188,6 +193,8 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
         emit volumeChanged(newer->volumePath());
         rebuildSpread(true);
         emit pageChanged();
+        for (auto &command : std::exchange(m_afterOpen, {}))
+            command();
     });
     opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
                                          member = location.member, viewport = m_viewport, source = std::move(source)] {
@@ -237,6 +244,8 @@ void PageManager::moveVolume(Direction direction)
 
 void PageManager::turnPage(Direction direction, bool crossVolumes)
 {
+    if (deferNavigation(&PageManager::turnPage, direction, crossVolumes))
+        return;
     const bool moved = direction == Forward ? nextPage() : prevPage();
     if (!moved && crossVolumes) {
         moveVolume(direction);
@@ -461,12 +470,16 @@ PageNavigation PageManager::navigation() const
 
 bool PageManager::nextPage()
 {
+    if (deferNavigation(&PageManager::nextPage))
+        return true;
     const auto position = navigation();
     return position.canAdvance() && selectPage(position.next(), Prefetch::Forward);
 }
 
 bool PageManager::prevPage()
 {
+    if (deferNavigation(&PageManager::prevPage))
+        return true;
     const auto position = navigation();
     if (!position.canRetreat())
         return false;
@@ -481,12 +494,16 @@ bool PageManager::prevPage()
 
 void PageManager::fastForwardPage()
 {
+    if (deferNavigation(&PageManager::fastForwardPage))
+        return;
     if (const auto position = navigation(); position.canAdvance())
         selectPage(position.jump(pageInterval), Prefetch::Jump);
 }
 
 void PageManager::fastBackwardPage()
 {
+    if (deferNavigation(&PageManager::fastBackwardPage))
+        return;
     if (const auto position = navigation(); position.canRetreat())
         selectPage(position.jump(-pageInterval), Prefetch::Jump);
 }
@@ -494,6 +511,8 @@ void PageManager::fastBackwardPage()
 bool PageManager::selectPage(int index, Prefetch mode)
 {
     QV_TRACE(SelectPage);
+    if (deferNavigation(&PageManager::selectPage, index, mode))
+        return true;
     if (index < 0 || index >= size())
         return false;
     const bool navigating = !m_pages.isEmpty();
@@ -515,17 +534,23 @@ void PageManager::firstPage()
 
 void PageManager::lastPage()
 {
+    if (deferNavigation(&PageManager::lastPage))
+        return;
     selectPage(size() - 1);
 }
 
 void PageManager::nextOnlyOnePage()
 {
+    if (deferNavigation(&PageManager::nextOnlyOnePage))
+        return;
     if (const auto position = navigation(); position.canAdvance())
         selectPage(position.first + 1);
 }
 
 void PageManager::prevOnlyOnePage()
 {
+    if (deferNavigation(&PageManager::prevOnlyOnePage))
+        return;
     if (const auto position = navigation(); position.canRetreat())
         selectPage(position.first - 1, Prefetch::Backward);
 }

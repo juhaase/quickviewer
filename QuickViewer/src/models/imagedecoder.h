@@ -3,13 +3,13 @@
 #include "imagecontent.h"
 #include "viewerprofile.h"
 
-// Copy this value into a read job. A decoder never owns a loader, scene,
-// application or mutable reference to the preferences.
+// Keep the bytes only until the index worker confirms the displayed snapshot.
 struct DirectoryImage {
     ImageContent page;
     QByteArray bytes;
 };
 
+// A job receives a copy with no reference to mutable viewer preferences.
 struct ImageDecoder
 {
     ViewerProfile::Decode options;

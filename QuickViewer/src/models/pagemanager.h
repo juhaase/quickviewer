@@ -2,6 +2,7 @@
 #define PAGEMANAGER_H
 
 #include <QtGui>
+#include <functional>
 #include "volumemanager.h"
 #include "volumelocation.h"
 #include "pagenavigation.h"
@@ -118,6 +119,15 @@ private:
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     QSize m_viewport;
 
+    // Only commands received while the selected file has no index yet.
+    bool deferNavigation(auto command, auto... args)
+    {
+        if (!openingImage())
+            return false;
+        m_afterOpen.append(std::bind_front(command, this, args...));
+        return true;
+    }
+    QList<std::function<void()>> m_afterOpen;
     QFutureWatcher<DirectoryImage> *m_read = nullptr;
     using FileOpen = QFutureWatcher<std::unique_ptr<VolumeManager>>;
     QSet<FileOpen *> m_fileOpens;
