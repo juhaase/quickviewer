@@ -1,0 +1,523 @@
+#include "tst_viewer.h"
+#include "qzimg.h"
+#include <utility>
+
+using namespace ViewerFixtures;
+
+void ViewerTest::lateResizeResult()
+{
+    FittedRaster cache;
+    const FittedRaster::Key older{1, {12, 8}, qvEnums::CpuBicubic};
+    const FittedRaster::Key newer{2, {12, 8}, qvEnums::CpuBicubic};
+    QImage first(older.target, QImage::Format_RGB32);
+    QImage second(newer.target, QImage::Format_RGB32);
+    first.fill(Qt::red);
+    second.fill(Qt::blue);
+
+    QVERIFY(cache.prepare(older));
+    QVERIFY(cache.prepare(newer));
+    cache.finish(newer, second);
+    cache.finish(older, first);
+    QVERIFY(!cache.prepare(newer));
+    QCOMPARE(cache.pixels(), second);
+
+    auto changed = newer;
+    changed.effect = qvEnums::CpuSpline36;
+    QVERIFY(cache.prepare(changed));
+    QVERIFY(cache.pixels().isNull());
+    cache.finish(changed, {});
+    QVERIFY(!cache.prepare(changed)); // Do not retry a failing filter every paint.
+    changed.target.rwidth() += 1;
+    QVERIFY(cache.prepare(changed));
+}
+
+void ViewerTest::fittedImage_data()
+{
+    QTest::addColumn<bool>("replace");
+    QTest::newRow("reuse") << false;
+    QTest::newRow("changed-source") << true;
+}
+
+void ViewerTest::fittedImage()
+{
+    QFETCH(bool, replace);
+    QGraphicsScene scene;
+    QImage source(160, 120, QImage::Format_RGB32);
+    source.fill(Qt::red);
+    ImageContent image(source, "test", source.size(), 0);
+    const PageLayout layout{{80, 60}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    image.resizeToFit(layout.viewport, qvEnums::CpuBicubic);
+    QCOMPARE(image.fitted.pixels().size(), layout.viewport);
+    const auto prefetched = image.fitted.pixels().cacheKey();
+    if (replace)
+        image.pixels.fill(Qt::blue);
+    PageContent page(scene, std::move(image));
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuBicubic, {});
+    const auto &raster = page.image().fitted.pixels();
+    QCOMPARE(raster.pixelColor(20, 20), replace ? QColor(Qt::blue) : QColor(Qt::red));
+    QCOMPARE(raster.cacheKey() != prefetched, replace);
+}
+
+void ViewerTest::fullscreenCaption()
+{
+    QGraphicsScene scene;
+    {
+        const QImage image(10, 10, QImage::Format_RGB32);
+        PageContent page(scene, ImageContent(image, "sample", image.size(), 0));
+        page.setSignage("sample (1/2)", {0, 0, 600, 400}, PageLayout::Right);
+        QPointer<QGraphicsTextItem> label;
+        for (auto *item : scene.items()) {
+            if (auto *text = qgraphicsitem_cast<QGraphicsTextItem *>(item))
+                label = text;
+        }
+        QVERIFY(label);
+        QCOMPARE(label->toPlainText(), QString("sample (1/2)"));
+        QCOMPARE(qRound(label->sceneBoundingRect().right()), 599);
+        page.setSignage("sample (1/2)", {0, 0, 900, 600}, PageLayout::Right);
+        QCOMPARE(qRound(label->sceneBoundingRect().right()), 899);
+        page.setSignage("sample (1/123)", {0, 0, 900, 600}, PageLayout::Left);
+        QCOMPARE(label->toPlainText(), QString("sample (1/123)"));
+        QCOMPARE(qRound(label->sceneBoundingRect().left()), 0);
+        page.setSignage({}, {0, 0, 900, 600}, PageLayout::Left);
+        QVERIFY(!label);
+    }
+    QVERIFY(scene.items().isEmpty());
+}
+
+void ViewerTest::pageCaptions_data()
+{
+    QTest::addColumn<QString>("format");
+    QTest::addColumn<bool>("rtl");
+    QTest::newRow("literal") << QString("%p %x %") << false;
+    QTest::newRow("spread") << QString("%n %Q%2 | %Q%2ignored") << false;
+    QTest::newRow("reverse") << QString("%n %Q%2 | %Q%2ignored") << true;
+    QTest::newRow("status") << QString("title %n") << false;
+}
+
+void ViewerTest::pageCaptions()
+{
+    QFETCH(QString, format);
+    QFETCH(bool, rtl);
+    auto *pages = window->findChild<PageManager *>();
+    auto *status = action("actionShowStatusBar");
+    QVERIFY(pages && status);
+    auto &profile = qApp->profile();
+    const auto oldWindow = profile.window;
+    const auto oldView = profile.view;
+    const bool disabled = profile.files.disableHistory;
+    const auto restore = qScopeGuard([&] {
+        if (status->isChecked() != oldWindow.showStatusBar)
+            status->trigger();
+        profile.window = oldWindow;
+        profile.view = oldView;
+        profile.files.disableHistory = disabled;
+    });
+    if (!status->isChecked())
+        status->trigger();
+    profile.files.disableHistory = true;
+    profile.view.dual = true;
+    profile.view.rightToLeft = rtl;
+    profile.view.coverAlone = false;
+    profile.window.titleFormat = format;
+    profile.window.statusFormat = "status %n";
+
+    const QDir folder(liveFolders.filePath(QString("caption-") + QTest::currentDataTag()));
+    QVERIFY(liveFolders.isValid() && folder.mkpath("."));
+    const bool literal = format.startsWith("%p");
+    const auto left = folder.filePath(literal ? "a%1.png" : "a.png");
+    const auto right = folder.filePath("b.png");
+    QVERIFY(QFile::copy(page(1), left));
+    QVERIFY(QFile::copy(page(2), right));
+    QVERIFY(pages->loadVolume(folder.path()));
+    QCOMPARE(pages->currentPageCount(), 2);
+    const auto suffix = " - " + qApp->applicationName();
+    if (literal) {
+        QCOMPARE(window->windowTitle(), "a%1.png %x %" + suffix);
+    } else if (format.contains("%Q")) {
+        const auto paths = (rtl ? right : left) + " | " + (rtl ? left : right);
+        QCOMPARE(window->windowTitle(), "1-2/2 " + QDir::toNativeSeparators(paths) + suffix);
+    } else {
+        QCOMPARE(window->windowTitle(), "title 1-2/2" + suffix);
+        status->trigger();
+        QCOMPARE(window->windowTitle(), "status 1-2/2" + suffix);
+        QVERIFY(pages->selectPage(1));
+        QCOMPARE(window->windowTitle(), "status 2/2" + suffix);
+        status->trigger();
+        QCOMPARE(window->windowTitle(), "title 2/2" + suffix);
+    }
+}
+
+void ViewerTest::largePage_data()
+{
+    QTest::addColumn<QSize>("original");
+    QTest::addColumn<QString>("format");
+    QTest::addColumn<bool>("keep");
+    QTest::newRow("portrait") << QSize(3000, 4484) << QString("jpg") << false;
+    QTest::newRow("landscape") << QSize(7360, 4700) << QString("jpg") << false;
+    QTest::newRow("odd-edges") << QSize(1031, 2075) << QString("png") << false;
+    QTest::newRow("full") << QSize(2049, 1025) << QString("jpg") << true;
+}
+
+void ViewerTest::largePage()
+{
+    QFETCH(QSize, original);
+    QFETCH(QString, format);
+    QFETCH(bool, keep);
+    auto *manager = window->findChild<PageManager *>();
+    QVERIFY(manager);
+    const QDir folder(liveFolders.filePath(QString("large-") + QTest::currentDataTag()));
+    QVERIFY(folder.mkpath("."));
+    const auto file = folder.filePath("first." + format);
+    {
+        QImage source(original, QImage::Format_RGB32);
+        QVERIFY(!source.isNull());
+        source.fill(Qt::green);
+        QPainter painter(&source);
+        painter.fillRect(source.width() - 3, 0, 3, source.height(), Qt::red);
+        painter.fillRect(0, source.height() - 1, source.width(), 1, Qt::blue);
+        painter.end();
+        QVERIFY(source.save(file));
+    }
+    const auto initialSize = window->size();
+    const int limit = qApp->profile().decode.textureLimit;
+    const auto shrink = qApp->profile().decode.dontShrink;
+    const auto effect = qApp->profile().shader.effect;
+    const bool follow = qApp->profile().view.scrollWithCursor;
+    const auto restore = qScopeGuard([&] {
+        qApp->profile().decode.textureLimit = limit;
+        window->resize(initialSize);
+        qApp->profile().decode.dontShrink = shrink;
+        qApp->profile().view.scrollWithCursor = follow;
+        if (!qApp->profile().view.fitting)
+            action("actionFitting")->trigger();
+        qApp->profile().shader.effect = effect;
+    });
+    window->resize(original.width() == 7360 ? QSize(1600, 900) : QSize(800, 620));
+    qApp->profile().decode.textureLimit = 1024;
+    qApp->profile().decode.dontShrink = keep;
+    qApp->profile().view.scrollWithCursor = false;
+    qApp->profile().shader.effect = qvEnums::Bilinear;
+    QVERIFY(manager->loadVolume(file, false));
+    QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().originalSize == original);
+    auto &page = view->pages().front();
+    const auto &decoded = page.image().pixels;
+    QVERIFY(!decoded.isNull());
+    if (keep)
+        QCOMPARE(decoded.size(), original);
+    else
+        QVERIFY(decoded.width() <= 1024 && decoded.height() <= 1024);
+    if (format == "png") {
+        QVERIFY(decoded.pixelColor(decoded.width() - 1, 0).red() > 100);
+        QVERIFY(decoded.pixelColor(0, decoded.height() - 1).blue() > 40);
+    }
+    for (auto filter : {qvEnums::Bilinear, qvEnums::NearestNeighbor, qvEnums::CpuBicubic,
+                        qvEnums::CpuLanczos4, qvEnums::BilinearAndCpuBicubic}) {
+        qApp->profile().shader.effect = filter;
+        view->readyForPaint();
+        const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
+        if (filter == qvEnums::BilinearAndCpuBicubic)
+            QTRY_COMPARE(page.image().fitted.pixels().size(), fit);
+        const auto bounds = page.bounds();
+        QCOMPARE(bounds.size().toSize(), fit);
+        const auto middle = view->mapToScene(view->viewport()->rect().center());
+        QVERIFY(QLineF(middle, bounds.center()).length() <= 2);
+        QVERIFY(qAbs(page.scale() - qreal(fit.width()) / original.width()) < 0.001);
+        QVERIFY(center().green() > 240);
+    }
+    qApp->profile().shader.effect = qvEnums::Bilinear;
+    for (int i = 0; i < 10 && (qApp->profile().view.fitting || page.scale() < 1); ++i)
+        action("actionZoomIn")->trigger();
+    QCOMPARE(page.scale(), 1.0);
+    QTRY_COMPARE(page.bounds().size().toSize(), original);
+    QCOMPARE(view->sceneRect().size().toSize(), original);
+    QCOMPARE(view->horizontalScrollBar()->maximum(), original.width() - view->viewport()->width());
+    QCOMPARE(view->verticalScrollBar()->maximum(), original.height() - view->viewport()->height());
+    action("actionRotate")->trigger();
+    QTRY_COMPARE(page.bounds().size().toSize(), original.transposed());
+    QCOMPARE(page.bounds().topLeft().toPoint(), QPoint());
+}
+
+void ViewerTest::resizeAspect()
+{
+    QImage wide(320, 40, QImage::Format_RGB32);
+    wide.fill(Qt::cyan);
+    wide.setColorSpace(QColorSpace::SRgb);
+    const auto resized = QZimg::scaled(wide, {160, 90}, Qt::KeepAspectRatio, QZimg::ResizeLanczos4);
+    QCOMPARE(resized.size(), QSize(160, 20));
+    QCOMPARE(resized.colorSpace(), wide.colorSpace());
+    for (int y = 0; y < resized.height(); ++y)
+        for (int x = 0; x < resized.width(); ++x)
+            QCOMPARE(qAlpha(reinterpret_cast<const QRgb *>(resized.constScanLine(y))[x]), 255);
+}
+
+void ViewerTest::viewportDimensions()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto initial = window->size();
+    const auto restore = qScopeGuard([&] { window->resize(initial); });
+    const auto before = view->viewport()->size();
+    QCOMPARE(pages->viewportSize(), before);
+    window->resize(initial + QSize(31, 47));
+    QTRY_VERIFY(view->viewport()->size() != before);
+    QCOMPARE(pages->viewportSize(), view->viewport()->size());
+}
+
+void ViewerTest::pagePlacement()
+{
+    QCOMPARE(PageLayout::zoomStep(1.0, true), 1.5);
+    QCOMPARE(PageLayout::zoomStep(1.0, false), 0.75);
+    QCOMPARE(PageLayout::zoomStep(0.9, true), 1.0);
+    QCOMPARE(PageLayout::zoomStep(8.0, true), 8.0);
+    QCOMPARE(PageLayout::zoomStep(0.1, false), 1.0 / 6);
+
+    PageLayout layout{{801, 600}, qvEnums::FitToRect, 1, 1, true, false, false, true};
+    const auto first = layout.place({200, 300}, 0, 0, PageLayout::Whole);
+    QCOMPARE(first.visible, QRect(200, 150, 200, 300));
+    QCOMPARE(first.scale, 1.0);
+    layout.rightToLeft = true;
+    QCOMPARE(layout.place({200, 300}, 0, 90, PageLayout::Whole).visible, QRect(400, 200, 300, 200));
+    layout.dual = false;
+    layout.viewport = {400, 800};
+    layout.splitWide = true;
+    const auto split = layout.place({801, 780}, 0, 0, PageLayout::Whole);
+    QCOMPARE(split.part, PageLayout::FirstHalf);
+    QCOMPARE(split.visible, QRect(0, 10, 400, 780));
+    QCOMPARE(split.full, QRect(-400, 10, 800, 780));
+}
+
+void ViewerTest::splitPagePixels()
+{
+    const auto initialSize = window->size();
+    const auto effect = qApp->profile().shader.effect;
+    const auto split = qApp->profile().view.splitWide;
+    const auto rtl = qApp->profile().view.rightToLeft;
+    const auto restore = qScopeGuard([&] {
+        qApp->profile().shader.effect = effect;
+        qApp->profile().view.splitWide = split;
+        qApp->profile().view.rightToLeft = rtl;
+        window->resize(initialSize);
+    });
+    qApp->profile().shader.effect = qvEnums::CpuLanczos4;
+    qApp->profile().view.splitWide = true;
+    qApp->profile().view.rightToLeft = false;
+    window->resize(580, 820);
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    QImage source(801, 780, QImage::Format_RGB32);
+    source.fill(Qt::blue);
+    QPainter painter(&source);
+    painter.fillRect(0, 0, 400, 780, Qt::red);
+    painter.end();
+    const auto file = folder.filePath("spread.png");
+    QVERIFY(source.save(file));
+    window->loadVolume(file);
+    QTRY_COMPARE(center(), QColor(Qt::red));
+    const auto atEdge = [&](bool right) {
+        const auto size = view->viewport()->size();
+        return view->viewport()->grab(QRect(right ? size.width() - 3 : 2,
+                                            size.height() / 2, 1, 1)).toImage().pixelColor(0, 0);
+    };
+    QVERIFY(atEdge(true) != QColor(Qt::blue));
+    action("actionNextPage")->trigger();
+    QTRY_COMPARE(center(), QColor(Qt::blue));
+    QVERIFY(atEdge(false) != QColor(Qt::red));
+
+    // Change target and filter before the first background result returns.
+    qApp->profile().shader.effect = qvEnums::BilinearAndCpuBicubic;
+    view->readyForPaint();
+    window->resize(720, 880);
+    qApp->profile().shader.effect = qvEnums::BilinearAndCpuSpline36;
+    view->readyForPaint();
+    auto &page = view->pages().front();
+    QTRY_VERIFY(!page.image().fitted.pixels().isNull());
+    QCOMPARE(page.image().fitted.key().effect, qvEnums::BilinearAndCpuSpline36);
+    const auto expected = QZimg::scaled(source, page.image().fitted.pixels().size(),
+                                        Qt::IgnoreAspectRatio, QZimg::ResizeSpline36);
+    QCOMPARE(page.image().fitted.pixels(), expected);
+    QCOMPARE(center(), QColor(Qt::blue));
+    qApp->profile().view.rightToLeft = true;
+    view->readyForPaint();
+    QTRY_COMPARE(center(), QColor(Qt::red));
+    QVERIFY(atEdge(true) != QColor(Qt::blue));
+    action("actionPrevPage")->trigger();
+    QTRY_COMPARE(center(), QColor(Qt::blue));
+    QVERIFY(atEdge(false) != QColor(Qt::red));
+}
+
+void ViewerTest::zoomControls_data()
+{
+    QTest::addColumn<QString>("check");
+    for (auto mode : {"center", "fit", "wheel", "percent", "elide"})
+        QTest::newRow(mode) << QString(mode);
+}
+
+void ViewerTest::zoomControls()
+{
+    QFETCH(QString, check);
+    const auto initialSize = window->size();
+    const auto effect = qApp->profile().shader.effect;
+    const bool follow = qApp->profile().view.scrollWithCursor;
+    const bool keepSmall = qApp->profile().view.dontEnlargeSmall;
+    const auto statusFormat = qApp->profile().window.statusFormat;
+    const auto statusOn = qApp->profile().window.showStatusBar;
+    const auto restore = qScopeGuard([&] {
+        qApp->profile().shader.effect = effect;
+        qApp->profile().view.scrollWithCursor = follow;
+        qApp->profile().view.dontEnlargeSmall = keepSmall;
+        qApp->profile().window.statusFormat = statusFormat;
+        if (!statusOn)
+            action("actionShowStatusBar")->trigger();
+        if (!qApp->profile().view.fitting)
+            action("actionFitting")->trigger();
+        window->resize(initialSize);
+    });
+    if (!statusOn)
+        action("actionShowStatusBar")->trigger();
+    qApp->profile().view.scrollWithCursor = false;
+    qApp->profile().view.dontEnlargeSmall = true;
+    qApp->profile().shader.effect = qvEnums::Bilinear;
+    window->resize(840, 620);
+    const QString longText = QString("Long page name ").repeated(80) + " (end)";
+    qApp->profile().window.statusFormat = check == "elide" ? longText : "%m";
+    const auto folder = QDir(liveFolders.filePath("zoom-" + check));
+    QVERIFY(folder.mkpath("."));
+    const auto name = folder.filePath(check + ".png");
+    const QSize original = check == "percent" ? QSize(60, 45) : QSize(1500, 900);
+    QImage source(original, QImage::Format_RGB32);
+    source.fill(Qt::cyan);
+    QVERIFY(source.save(name));
+    auto *manager = window->findChild<PageManager *>();
+    QVERIFY(manager && manager->loadVolume(name, false));
+    QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().path == check + ".png");
+    auto &page = view->pages().front();
+    auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
+    QVERIFY(status);
+    QVERIFY(qApp->profile().view.fitting);
+
+    if (check == "elide") {
+        for (int w : {640, 1720, 750}) {
+            window->resize(w, 600);
+            QTRY_COMPARE(window->width(), w);
+            const auto expected = [&] {
+                return status->fontMetrics().elidedText(longText, Qt::ElideMiddle,
+                                                       status->contentsRect().width());
+            };
+            QTRY_COMPARE(status->text(), expected());
+        }
+        return;
+    }
+
+    if (check == "percent") {
+        QTRY_COMPARE(status->text(), QString("100%"));
+        action("actionZoomIn")->trigger();
+        QTRY_COMPARE(status->text(), QString("150%"));
+        action("actionZoomIn")->trigger();
+        QTRY_COMPARE(status->text(), QString("200%"));
+        action("actionFitting")->trigger();
+        QTRY_COMPARE(status->text(), QString("100%"));
+        return;
+    }
+
+    action("actionZoomIn")->trigger();
+    QVERIFY(!qApp->profile().view.fitting);
+    if (check == "fit") {
+        for (auto *id : {"actionFitToWindow", "actionFitToWidth", "actionFitToWindow"}) {
+            action(id)->trigger();
+            QVERIFY(qApp->profile().view.fitting);
+            QVERIFY(action(id)->isChecked());
+            QVERIFY(action("actionFitting")->isChecked());
+            const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
+            const int width = qApp->profile().view.fitMode == qvEnums::FitToRect ? fit.width() : view->viewport()->width();
+            QCOMPARE(qRound(page.bounds().width()), width);
+            action("actionZoomIn")->trigger();
+        }
+        return;
+    }
+
+    if (check == "wheel") {
+        const auto before = page.scale();
+        const auto p = view->viewport()->rect().center();
+        const auto global = view->viewport()->mapToGlobal(p);
+        auto &mouse = window->shortcuts().mouse;
+        auto saved(mouse);
+        QAction context;
+        QSignalSpy clicked(&context, &QAction::triggered);
+        const auto restoreMouse = qScopeGuard([&] { mouse = saved; });
+        mouse.actions()["actionContextMenu"] = &context;
+        mouse.updateKey("actionContextMenu", QMouseSequence("+::RightButton, Ctrl+::RightButton"));
+        auto press = [&](Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+            QMouseEvent down(QEvent::MouseButtonPress, p, global, Qt::RightButton,
+                             Qt::RightButton, modifiers);
+            QApplication::sendEvent(view->viewport(), &down);
+        };
+        auto release = [&] {
+            QContextMenuEvent menu(QContextMenuEvent::Mouse, p, global);
+            QApplication::sendEvent(view->viewport(), &menu);
+        };
+        press();
+        release();
+        release();
+        QCOMPARE(clicked.size(), 1);
+        press(Qt::ControlModifier);
+        QCOMPARE(clicked.size(), 2);
+        release();
+        QCOMPARE(clicked.size(), 2);
+        for (bool right : {false, true}) {
+            if (right)
+                press();
+            for (int direction : {120, -120}) {
+                QWheelEvent event(p, view->viewport()->mapToGlobal(p), {}, QPoint(0, direction),
+                                  right ? Qt::RightButton : Qt::NoButton,
+                                  right ? Qt::NoModifier : Qt::ControlModifier, Qt::NoScrollPhase, false);
+                QApplication::sendEvent(view->viewport(), &event);
+                QVERIFY(event.isAccepted());
+                if (direction > 0)
+                    QVERIFY(page.scale() > before);
+            }
+            QCOMPARE(page.scale(), before);
+        }
+        release();
+        QCOMPARE(clicked.size(), 2); // A right-button wheel gesture consumes the click.
+        return;
+    }
+
+    const auto middle = [&] {
+        const auto rect = page.bounds();
+        const auto p = view->mapToScene(view->viewport()->rect().center()) - rect.topLeft();
+        return QPointF(p.x() / rect.width(), p.y() / rect.height());
+    };
+    QTRY_VERIFY2_WITH_TIMEOUT(QLineF(middle(), QPointF(0.5, 0.5)).length() < 0.003,
+                              qPrintable(QString("center %1, %2").arg(middle().x()).arg(middle().y())), 1000);
+    action("actionZoomIn")->trigger();
+    view->horizontalScrollBar()->setValue(170);
+    view->verticalScrollBar()->setValue(105);
+    const auto point = middle();
+    for (auto *id : {"actionZoomIn", "actionZoomIn", "actionZoomOut", "actionZoomOut"}) {
+        action(id)->trigger();
+        QTRY_VERIFY2_WITH_TIMEOUT(QLineF(middle(), point).length() < 0.003,
+                                  qPrintable(QString("center drift %1, %2")
+                                             .arg(middle().x() - point.x()).arg(middle().y() - point.y())), 1000);
+    }
+}
+
+void ViewerTest::spreadPageLifetime()
+{
+    PageManager pages(nullptr, qApp->profile(), *qApp->bookshelfManager());
+    ImageView display;
+    display.setPageManager(&pages);
+    QImage source(12, 16, QImage::Format_RGB32);
+    source.fill(Qt::cyan);
+    display.addImage(ImageContent(source, "second", source.size(), 0), true);
+    QPointer<const PageContent> saved = &display.pages()[0];
+    QSignalSpy destroyed(saved, &QObject::destroyed);
+    display.addImage(ImageContent(source, "first", source.size(), 0), false);
+    QCOMPARE(display.pages().size(), 2);
+    QCOMPARE(destroyed.count(), 0);
+    QCOMPARE(saved.data(), &display.pages()[1]);
+    QCOMPARE(display.scene()->items().size(), 2);
+    display.clearImages();
+    QCOMPARE(destroyed.count(), 1);
+    QVERIFY(!saved);
+    QVERIFY(display.scene()->items().isEmpty());
+}
