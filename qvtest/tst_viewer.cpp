@@ -3222,6 +3222,48 @@ private slots:
         }
     }
 
+    void optionsLifetime()
+    {
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        const auto initial = qApp->StatusTextFormat();
+#ifdef _DEBUG
+        _CrtMemState before{}, after{};
+        constexpr int rounds = 32;
+#else
+        constexpr int rounds = 3;
+#endif
+        for (int i = 0; i < rounds; ++i) {
+            QPointer<QLabel> preview;
+            {
+                OptionsDialog dialog(window);
+                auto *custom = dialog.findChild<QRadioButton *>("radioButtonStatusBarUserDefined");
+                auto *edit = dialog.findChild<QLineEdit *>("lineEditStatusBarUserStyle");
+                preview = dialog.findChild<QLabel *>("labelStatusBarSample");
+                QVERIFY(custom && edit && preview);
+                custom->click();
+                edit->setText("%n %s %m %2| %s %m");
+                dialog.resetStatusbarSample();
+                QCOMPARE(preview->text(), QString("11-12/20 1000x1200 50% | 1000x1200 50%"));
+                dialog.reject();
+            }
+            QVERIFY(!preview);
+            QCOMPARE(qApp->StatusTextFormat(), initial);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+#ifdef _DEBUG
+            if (i + 1 == rounds / 2)
+                _CrtMemCheckpoint(&before);
+#endif
+        }
+#ifdef _DEBUG
+        // Process-wide counts also include Qt's lazy style and font caches.
+        _CrtMemCheckpoint(&after);
+        qInfo() << "Options second-half heap delta (blocks, bytes)"
+                << qint64(after.lCounts[_NORMAL_BLOCK]) - qint64(before.lCounts[_NORMAL_BLOCK])
+                << qint64(after.lSizes[_NORMAL_BLOCK]) - qint64(before.lSizes[_NORMAL_BLOCK]);
+        QVERIFY(_CrtCheckMemory());
+#endif
+    }
+
     void closeWithDetachedPanel()
     {
         // Keep this last. Closing the main window should retire independent

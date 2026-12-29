@@ -12,16 +12,17 @@ public:
         , m_currentPage(10)
         , m_volumePath("C:\\SampleBook")
     {
+        const QImage preview(1000, 1200, QImage::Format_RGB32);
         m_pages = {PageContent(nullptr, nullptr,
                         ImageContent(
-                            QImage(1000, 1200, QImage::Format_RGB32),
+                            preview,
                             "page11.jpg",
                             QSize(1000,1200),
                             easyexif::EXIFInfo(),
                             1234567)),
                    PageContent(nullptr, nullptr,
                         ImageContent(
-                            QImage(1000, 1200, QImage::Format_RGB32),
+                            preview,
                             "page12.jpg",
                             QSize(1000,1200),
                             easyexif::EXIFInfo(),
@@ -47,16 +48,13 @@ private:
     QVector<PageContent> m_pages;
 };
 
-static SamplePageContent *stSamplePageContent;
-
 OptionsDialog::OptionsDialog(QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::OptionsDialog)
+    , m_sample(new SamplePageContent)
 {
     ui->setupUi(this);
-    if(!stSamplePageContent)
-        stSamplePageContent = new SamplePageContent;
-    m_imageString.initialize(stSamplePageContent, stSamplePageContent);
+    m_imageString.initialize(m_sample.data(), m_sample.data());
 #ifndef Q_OS_WIN
     ui->checkBoxUseDirect2D->setVisible(false);
 #endif
@@ -126,10 +124,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     ui->comboBoxThemeSelector->setCurrentText(qApp->UiTheme());
 }
 
-OptionsDialog::~OptionsDialog()
-{
-
-}
+OptionsDialog::~OptionsDialog() = default;
 
 void OptionsDialog::reflectResults()
 {
