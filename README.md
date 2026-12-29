@@ -4,12 +4,12 @@
 
 This fork continues KATO Kanryu's QuickViewer. [Download the latest Windows x64 installer](https://github.com/juhaase/quickviewer/releases/latest) or see the [build instructions](HowToBuild.md).
 
-QuickViewer 1.6.0 opens images sooner, keeps nearby pages ready in both
-directions and accelerates high-quality resizing. The Windows x64 installer
-includes HEIF and JPEG XL. The [release downloads](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0)
+QuickViewer 1.7.0 adds two fit modes and four scaling filters. Small images
+kept at 1:1 now open centered in fullscreen. The Windows x64 installer
+includes HEIF and JPEG XL. The [release downloads](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 include the installer, matching source ZIP and SHA-256 checksums.
 
-### Upgrading to 1.6.0
+### Upgrading to 1.7.0
 
 Close QuickViewer and run the Windows x64 installer. Keep the detected
 installation scope and **Keep existing settings** to upgrade in place.
@@ -18,13 +18,13 @@ defaults to **Just for me**. **All users** requires administrator access.
 
 To start fresh, clear **Keep existing settings**. Setup saves a dated
 backup of the existing profile. See the
-[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.6.0/HowToBuild.md#restoring-a-profile-backup)
-and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0).
+[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.7.0/HowToBuild.md#restoring-a-profile-backup)
+and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0).
 
-### Fit modes in development builds
+### Fit modes
 
-Open **Image → Fit mode** in a build after 1.6.0. Assign either command
-under **Help → Key Config**. Both start without a shortcut.
+Open **Image → Fit mode**. Assign either command under **Help → Key Config**.
+Both start without a shortcut.
 
 - **Fit to real size** uses the image’s print resolution and the physical
   density of the current monitor. A 300-pixel image tagged at 300 DPI spans
@@ -37,7 +37,7 @@ under **Help → Key Config**. Both start without a shortcut.
   **Image → Don't enlarge small images on Fitting**. This option has no
   effect on physical print size.
 
-### Scaling filters in development builds
+### Scaling filters
 
 Choose a filter under **Shader** in the menu bar or the right-click menu.
 It applies to both zoom directions. Assign a shortcut under **Help → Key Config**.
