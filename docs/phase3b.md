@@ -153,3 +153,27 @@ and metadata without holding SQL state. The independent title and scan
 checks in `20261229T1235107710052Z` covered Unicode, grouping, numeric
 order, an incomplete first file and archive discovery. All functional
 and capture comparisons passed. Next, isolate the catalog connections.
+
+## Catalog jobs and snapshots
+
+`e0545d4` gives the UI and each active indexer a separate
+[CatalogStore](../QuickViewer/src/models/catalog/catalogstore.cpp).
+A worker receives a path, requests and options. A Qt promise delivers
+one result per request, including failures. Only committed records
+produce a creation signal. The UI keeps its last successful snapshot
+on a failed read and refreshes again after a read begun during indexing.
+Shutdown cancels and joins the job before the UI connection is closed.
+
+[Catalog writes](../QuickViewer/src/models/catalog/catalogwriter.cpp)
+use one transaction per catalog. Its statements and tag IDs expire on
+commit or rollback. The scan queue limits active covers to the pool
+capacity available alongside the writer and drains them on every exit.
+The single-worker path scans inline. Existing databases and schema
+resources are unchanged.
+
+`brel/runs/20261229T1239524866302Z` passed the hierarchy, cancellation,
+deletion, failure, retry and connection lifetime cases.
+`20261229T1241063182140Z` also rolled back an import after allocating a
+tag, then imported the same tag successfully on a one-thread pool.
+Profiles and capture comparisons passed. Next, check catalog controls
+against the stored settings and displayed rows.
