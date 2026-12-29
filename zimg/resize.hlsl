@@ -35,12 +35,10 @@ uint pack(uint4 color)
 [numthreads(16, 8, 1)]
 void vertical(uint3 p : SV_DispatchThreadID)
 {
-    uint width, height;
-    intermediate.GetDimensions(width, height);
-    if (p.x >= width || p.y >= height)
+    if (p.x >= (uint)weights[2] || p.y >= (uint)weights[3])
         return;
     uint taps = weights[0];
-    uint offset = 2 + p.y * (1 + taps);
+    uint offset = 4 + p.y * (1 + taps);
     uint start = weights[offset];
     int4 sum = 0;
     for (uint i = 0; i < taps; ++i)
@@ -51,12 +49,10 @@ void vertical(uint3 p : SV_DispatchThreadID)
 [numthreads(16, 8, 1)]
 void horizontal(uint3 p : SV_DispatchThreadID)
 {
-    uint width, height;
-    result.GetDimensions(width, height);
-    if (p.x >= width || p.y >= height)
+    if (p.x >= (uint)weights[2] || p.y >= (uint)weights[3])
         return;
     uint taps = weights[0];
-    uint offset = 2 + p.x * (1 + taps);
+    uint offset = 4 + p.x * (1 + taps);
     uint start = weights[offset];
     int4 sum = 0;
     for (uint i = 0; i < taps; ++i)

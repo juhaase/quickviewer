@@ -3,8 +3,8 @@
 #include "qzimg.h"
 
 namespace QZimg::gpu {
-// Both paths receive a validated packed image. A null result requests
-// the normal CPU implementation, including during device contention.
+// Only resident packed images are processed here. A null result requests
+// the CPU while preparing a repeating source or handling contention.
 QImage reduce(const QImage &image, QSize target, FilterMode mode);
 
 struct Stats {

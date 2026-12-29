@@ -9,6 +9,7 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 #include <mutex>
+#include <QThreadPool>
 #include <vector>
 #include "horizontal.h"
 #include "vertical.h"
@@ -24,15 +25,17 @@ using Output = ComPtr<ID3D11UnorderedAccessView>;
 using Texture = ComPtr<ID3D11Texture2D>;
 
 bool makeWeights(ID3D11Device *device, Input &result, FilterMode mode,
-                 unsigned src, unsigned dst, bool alpha)
+                 unsigned src, unsigned dst, bool alpha, QSize extent)
 {
     const auto context = compute_filter(kernel(mode), src, dst, 0, src);
     const auto taps = context.filter_width;
-    std::vector<int> values(2 + dst * (taps + 1));
+    std::vector<int> values(4 + dst * (taps + 1));
     values[0] = taps;
     values[1] = alpha;
+    values[2] = extent.width();
+    values[3] = extent.height();
     for (unsigned i = 0; i < dst; ++i) {
-        auto *row = values.data() + 2 + i * (1 + taps);
+        auto *row = values.data() + 4 + i * (1 + taps);
         row[0] = context.left[i];
         std::copy_n(context.data_i16.data() + i * context.stride_i16, taps, row + 1);
     }
@@ -56,6 +59,11 @@ quint64 textureBytes(QSize src, QSize dst)
     // Packed input, RGBA16 intermediate, packed output and CPU staging copy.
     return quint64(src.width()) * (4 * src.height() + 8 * dst.height())
            + quint64(dst.width()) * dst.height() * 8;
+}
+
+QSize capacity(QSize src, QSize dst)
+{
+    return QSize((dst.width() + 255) & ~255, (dst.height() + 255) & ~255).boundedTo(src);
 }
 
 struct Surfaces {
@@ -84,11 +92,12 @@ struct Surfaces {
         };
         constexpr UINT read = D3D11_BIND_SHADER_RESOURCE;
         constexpr UINT write = D3D11_BIND_UNORDERED_ACCESS;
-        return texture(input, src, DXGI_FORMAT_R32_UINT, read)
-                && texture(intermediate, {src.width(), dst.height()}, DXGI_FORMAT_R16G16B16A16_UINT, read | write)
+        if (!input && (!texture(input, src, DXGI_FORMAT_R32_UINT, read)
+                || FAILED(device->CreateShaderResourceView(input.Get(), nullptr, &inputView))))
+            return false;
+        return texture(intermediate, {src.width(), dst.height()}, DXGI_FORMAT_R16G16B16A16_UINT, read | write)
                 && texture(output, dst, DXGI_FORMAT_R32_UINT, write)
                 && texture(staging, dst, DXGI_FORMAT_R32_UINT, 0)
-                && SUCCEEDED(device->CreateShaderResourceView(input.Get(), nullptr, &inputView))
                 && SUCCEEDED(device->CreateShaderResourceView(intermediate.Get(), nullptr, &intermediateView))
                 && SUCCEEDED(device->CreateUnorderedAccessView(intermediate.Get(), nullptr, &vertical))
                 && SUCCEEDED(device->CreateUnorderedAccessView(output.Get(), nullptr, &horizontal));
@@ -103,6 +112,7 @@ class Scaler
     Surfaces buffers;
     Input yTaps, xTaps;
     FilterMode filter{};
+    QSize extent;
     bool alpha = false;
     bool attempted = false;
 
@@ -128,38 +138,51 @@ class Scaler
         return true;
     }
 
+public:
+    bool resident(qint64 key) const { return key == buffers.uploaded && buffers.input; }
+    bool disabled() const { return attempted && !(device && vertical && horizontal); }
+
     bool prepare(const QImage &image, QSize target, FilterMode mode)
     {
         if (!create())
             return false;
         const auto src = image.size();
-        if (buffers.source != src || buffers.target != target) {
+        if (buffers.source != src
+            || buffers.target.width() < target.width() || buffers.target.height() < target.height()) {
+            Surfaces next;
+            if (buffers.source == src) {
+                next.input = std::move(buffers.input);
+                next.inputView = std::move(buffers.inputView);
+                next.uploaded = buffers.uploaded;
+            }
             buffers = {};
             metrics.textureBytes = 0;
-            Surfaces next;
-            if (!next.create(device.Get(), src, target))
+            if (!next.create(device.Get(), src, capacity(src, target)))
                 return false;
             buffers = std::move(next);
-            metrics.textureBytes = textureBytes(src, target);
+            metrics.textureBytes = textureBytes(src, buffers.target);
             filter = {};
         }
-        if (mode != filter || alpha != image.hasAlphaChannel() || !xTaps || !yTaps) {
+        if (extent != target || mode != filter || alpha != image.hasAlphaChannel() || !xTaps || !yTaps) {
             xTaps.Reset();
             yTaps.Reset();
             alpha = image.hasAlphaChannel();
-            if (!makeWeights(device.Get(), yTaps, mode, src.height(), target.height(), alpha)
-                    || !makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha))
+            if (!makeWeights(device.Get(), yTaps, mode, src.height(), target.height(), alpha, {src.width(), target.height()})
+                    || !makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target))
                 return false;
             filter = mode;
+            extent = target;
         }
         if (image.cacheKey() != buffers.uploaded) {
             context->UpdateSubresource(buffers.input.Get(), 0, nullptr, image.constBits(), UINT(image.bytesPerLine()), 0);
+            context->Flush();
             buffers.uploaded = image.cacheKey();
             ++metrics.uploads;
         }
         return true;
     }
 
+private:
     void dispatch(ID3D11ComputeShader *shader, ID3D11ShaderResourceView *weights,
                   ID3D11ShaderResourceView *pixels, ID3D11UnorderedAccessView *out,
                   UINT pass, QSize size)
@@ -186,7 +209,8 @@ public:
                  0, {image.width(), target.height()});
         dispatch(horizontal.Get(), xTaps.Get(), buffers.intermediateView.Get(), buffers.horizontal.Get(),
                  1, target);
-        context->CopyResource(buffers.staging.Get(), buffers.output.Get());
+        const D3D11_BOX area{0, 0, 0, UINT(target.width()), UINT(target.height()), 1};
+        context->CopySubresourceRegion(buffers.staging.Get(), 0, 0, 0, 0, buffers.output.Get(), 0, &area);
         QImage output(target, image.format());
         if (output.isNull())
             return {};
@@ -219,6 +243,34 @@ public:
 // use the CPU without waiting for an upload, dispatch or readback.
 std::mutex gate;
 Scaler scaler;
+qint64 candidate = 0;
+unsigned requests = 0;
+bool queued = false;
+
+void prepareLater(const QImage &image, QSize target, FilterMode mode)
+{
+    // One-off opens and page turns stay on the CPU. Only repeated
+    // resizes of the same pixels warrant paying the device startup cost.
+    if (candidate != image.cacheKey()) {
+        candidate = image.cacheKey();
+        requests = 0;
+    }
+    if (++requests < 3 || queued || scaler.disabled())
+        return;
+    QThreadPool::globalInstance()->start([image, target, mode] {
+        std::lock_guard lock(gate);
+        queued = false;
+        if (candidate != image.cacheKey())
+            return;
+        try {
+            scaler.prepare(image, target, mode);
+        } catch (const zimg::error::Exception &) {
+        } catch (const std::bad_alloc &) {
+        }
+    }, -1);
+    queued = true;
+    requests = 0;
+}
 }
 
 QImage reduce(const QImage &image, QSize target, FilterMode mode)
@@ -227,12 +279,18 @@ QImage reduce(const QImage &image, QSize target, FilterMode mode)
     if (!verticalFirst(src, target)
         || src.width() > 16384 || src.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()
-        || textureBytes(src, target) > 192 * 1024 * 1024)
+        || textureBytes(src, capacity(src, target)) > 192 * 1024 * 1024)
         return {};
     std::unique_lock lock(gate, std::try_to_lock);
     if (!lock)
         return {};
     try {
+        if (!scaler.resident(image.cacheKey())) {
+            prepareLater(image, target, mode);
+            return {};
+        }
+        candidate = image.cacheKey();
+        requests = 0;
         return scaler.run(image, target, mode);
     } catch (const zimg::error::Exception &) {
         return {};
