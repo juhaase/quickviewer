@@ -12,6 +12,7 @@ namespace ViewerFixtures {
 VolumeOptions volumeOptions();
 QString root();
 QString page(int index);
+bool makeScrollingFolder(const QDir &folder);
 QColor pageColor(int index);
 bool writeBytes(const QString &name, const QByteArray &data);
 QByteArray taggedJpeg(int orientation, bool dimensions = true);
@@ -34,7 +35,8 @@ class ViewerTest final : public QObject
     QJsonObject stages;
     void recordStages(const QString &name);
     void profileArchiveReads(const QString &path);
-    void profileSingleTurns();
+    void profileSingleTurns(bool idle);
+    void profileScrollingFolder();
     void profileInactiveVolume();
     void profileBook(const QDir &folder, const QString &type, const QString &start);
 #endif

@@ -491,10 +491,7 @@ void ViewerTest::rollingFolderCache()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    for (int i = 0; i < 64; ++i) {
-        const auto file = QString("%1.png").arg(i, 2, 10, QChar('0'));
-        QVERIFY(QFile::copy(page(i % 20), directory.filePath(file)));
-    }
+    QVERIFY(makeScrollingFolder(QDir(directory.path())));
 
     for (int capacity : {22, 6}) {
         auto options = volumeOptions();

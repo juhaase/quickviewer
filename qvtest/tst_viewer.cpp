@@ -24,6 +24,18 @@ QString page(int index)
     return root() + QStringLiteral("/fixtures/pages/%1.png").arg(index, 2, 10, QChar('0'));
 }
 
+bool makeScrollingFolder(const QDir &folder)
+{
+    if (!folder.mkpath("."))
+        return false;
+    for (int i = 0; i < 64; ++i) {
+        const auto file = QFileInfo(page(i)).fileName();
+        if (!QFile::copy(page(i % 20), folder.filePath(file)))
+            return false;
+    }
+    return true;
+}
+
 QColor pageColor(int index)
 {
     if (index == -1)

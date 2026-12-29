@@ -109,7 +109,9 @@ void ViewerTest::navigation()
     QTRY_COMPARE(slider->value(), 1);
     QVERIFY(window->grab().save("viewer.png"));
 #ifdef QV_PROFILE_VIEWER
-    profileSingleTurns();
+    profileSingleTurns(false);
+    if (!QTest::currentTestFailed())
+        profileSingleTurns(true);
     if (QTest::currentTestFailed())
         return;
 #endif
