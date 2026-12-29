@@ -1354,6 +1354,51 @@ private slots:
               [] { return qApp->ImageSortBy(); });
     }
 
+    void recentPaths()
+    {
+        const auto limit = qApp->MaxHistoryCount();
+        const auto history = qApp->History();
+        const auto bookmarks = qApp->Bookmarks();
+        const auto restore = qScopeGuard([&] {
+            qApp->setMaxHistoryCount(limit);
+            qApp->clearHistory();
+            for (auto it = history.crbegin(); it != history.crend(); ++it)
+                qApp->addHistory(*it);
+            qApp->Bookmarks() = bookmarks;
+        });
+        qApp->clearHistory();
+        qApp->clearBookmarks();
+        qApp->setMaxHistoryCount(2);
+        const QString path = "shelf/one.cbz::page1.png";
+        for (const auto &item : QStringList{path, "two", QDir::toNativeSeparators(path), "three"}) {
+            qApp->addHistory(item);
+            qApp->addBookMark(item);
+        }
+        QCOMPARE(qApp->History(), QStringList({"three", path}));
+        QCOMPARE(qApp->Bookmarks(), QStringList({"three", path, "two"}));
+        qApp->setMaxHistoryCount(0);
+        qApp->addHistory("four");
+        QVERIFY(qApp->History().isEmpty());
+    }
+
+    void historyMenu()
+    {
+        const auto history = qApp->History();
+        const auto restore = qScopeGuard([&] {
+            qApp->clearHistory();
+            for (auto it = history.crbegin(); it != history.crend(); ++it)
+                qApp->addHistory(*it);
+            window->makeHistoryMenu();
+        });
+        const QString path = "shelf/one & two.cbz";
+        qApp->addHistory(path);
+        window->makeHistoryMenu();
+        auto *menu = window->findChild<QMenu *>("menuHistory");
+        QVERIFY(menu && !menu->actions().isEmpty());
+        QCOMPARE(menu->actions().first()->data().toString(), path);
+        QVERIFY(menu->actions().first()->text().endsWith("one && two.cbz"));
+    }
+
     void openLocation_data()
     {
         QTest::addColumn<QString>("book");

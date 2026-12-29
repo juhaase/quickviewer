@@ -496,33 +496,36 @@ void MainWindow::loadVolume(const QString &path, bool allowSpread)
 }
 
 
+static QString pathMenuText(qsizetype index, QString label)
+{
+    static constexpr QLatin1StringView shortcuts("1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    label.replace('&', "&&");
+    if (index >= shortcuts.size())
+        return label;
+    return QString("&%1: %2").arg(shortcuts.at(index)).arg(label);
+}
+
 void MainWindow::makeHistoryMenu()
 {
-    static const QString shortcuts = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     ui->menuHistory->clear();
-    QStringList history = qApp->History();
-    for(int i = 0; i < history.size(); i++) {
-        QString text = QString("&%1: %2").arg(shortcuts.mid(i, 1)).arg(history.at(i));
-        ui->menuHistory->addAction(text);
+    const auto &history = qApp->History();
+    for (qsizetype i = 0; i < history.size(); ++i) {
+        const auto &path = history.at(i);
+        ui->menuHistory->addAction(pathMenuText(i, path))->setData(path);
     }
 }
 
 void MainWindow::makeBookmarkMenu()
 {
-    static const QString shortcuts = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     ui->menuLoadBookmark->clear();
-    QStringList bookmarks = qApp->Bookmarks();
-    if(!bookmarks.size())
+    const auto &bookmarks = qApp->Bookmarks();
+    if (bookmarks.isEmpty())
         return;
-    for(int i = 0; i < bookmarks.size(); i++) {
-        QString path = bookmarks[i];
-        QFileInfo info(path);
-        QString text = QString("&%1: %2 - %3")
-                .arg(shortcuts.mid(i, 1))
-                .arg(info.fileName())
-                .arg(info.dir().dirName());
-        QAction* action = ui->menuLoadBookmark->addAction(text);
-        action->setData(path);
+    for (qsizetype i = 0; i < bookmarks.size(); ++i) {
+        const auto &path = bookmarks.at(i);
+        const QFileInfo info(path);
+        const auto label = info.fileName() + " - " + info.dir().dirName();
+        ui->menuLoadBookmark->addAction(pathMenuText(i, label))->setData(path);
     }
     ui->menuLoadBookmark->addSeparator();
     ui->menuLoadBookmark->addAction(ui->actionClearBookmarks);
@@ -1054,8 +1057,7 @@ void MainWindow::onActionAutoLoaded_triggered(bool autoloaded)
 
 void MainWindow::onMenuHistory_triggered(QAction *action)
 {
-    //qDebug() << action;
-    loadVolume(action->text().mid(4));
+    loadVolume(action->data().toString());
 }
 
 
