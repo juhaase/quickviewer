@@ -4,9 +4,10 @@
 raster viewer. The [report](../docs/phase4.md#results-at-a-glance) covers
 the optimizations, [paired measurements](../docs/phase4.md#paired-measurements)
 and [final checks](../docs/phase4.md#final-windows-checks).
-[Phase 4b](#4b-first-image-and-advanced-scaling) is in progress. See the
-[filter baselines](../docs/phase4b.md#starting-profile) and the
-[folder comparisons](../docs/phase4b.md#warm-folder-and-application-results).
+[Phase 4b](#4b-first-image-and-advanced-scaling) is complete on Windows x64.
+See the [folder comparisons](../docs/phase4b.md#final-folder-results),
+[scaling results](../docs/phase4b.md#balanced-scaling-comparisons) and
+[Phase 5 reference](../docs/phase4b.md#phase-5-reference).
 [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
@@ -410,8 +411,10 @@ physical display timing remain unverified. Use the
 ## 4b. First image and advanced scaling
 
 Build on [Phase 4](../docs/phase4.md#next-comparison). Prioritize the
-first correct view of the requested image, followed by its final quality,
-uncached navigation and sustained browsing, in that order. Keep the
+first correct view and each single-image turn in a folder. Let the
+read-ahead window follow each painted page. Keep decoded images in both
+directions and use spare capacity at the ends. Spend memory where it
+avoids waiting on a turn, respecting the configured image count. Keep the
 chosen filter, original pixels, color, orientation and transparency.
 Ask the user to pause background tasks before measurements.
 
@@ -438,16 +441,17 @@ Ask the user to pause background tasks before measurements.
   startup, upload, synchronization, readback and memory in comparisons.
   Prefer reuse of resident data when it helps. Check results against CPU
   output, with a working fallback for unavailable or lost devices.
-- [ ] Beat the [original Phase 0 viewer](../docs/baseline.md) on the two
+- [x] Beat the [original Phase 0 viewer](../docs/baseline.md) on the two
   primary workloads. Open a single image directly in a folder and show the
   correct first frame sooner. Flip to the next or previous single image
   faster when scrolling. Check each direction separately with the original
   timer and distinguish completed image paint from later UI work. An
   eight-page burst cannot substitute for a faster individual turn.
-  The [layout comparisons](../docs/phase4b.md#warm-folder-and-application-results)
-  still show a gap on individual turns. Keep other work secondary and
-  investigate any slowdown approaching a doubling of elapsed time.
-- [ ] Verify the [Phase 4 limits](../docs/phase4.md#limits-set-before-tuning)
+  The [final comparisons](../docs/phase4b.md#final-folder-results) cover
+  both directions, idle turns and scrolling beyond a full cache. Keep
+  other work secondary and investigate any slowdown approaching a
+  doubling of elapsed time.
+- [x] Verify the [Phase 4 limits](../docs/phase4.md#limits-set-before-tuning)
   and set limits for new workloads before tuning. Compare matched pairs
   against Phase 4 and the original baseline. Recheck resource use, quality,
   optional codecs, packaging and source rebuild. Record rejected experiments,
