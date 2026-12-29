@@ -4,6 +4,27 @@
 [Phase 3b architecture](phase3b.md#where-to-make-changes) ·
 [Measurement protocol](verification.md#measurement-protocol)
 
+## Results at a glance
+
+The [two warm comparisons](#variation-against-phase-3b) against Phase 3b
+favored Phase 4 on every pair for navigation, the first usable thumbnail
+and indexing. Eight-page bursts took 35–43% less time. Typical file opens
+improved. The slowest open varied between runs. Phase 0 still leads on
+cached turns. The [full results](#paired-measurements) keep the first
+launch, repeated workload and long sessions separate.
+
+| Change | Evidence and trade-off |
+| --- | --- |
+| [Navigation](#navigation-experiments) | Reuse a bounded set of watches and reduce metadata overhead. Continue checking for file changes on a hit. |
+| [Catalog](#catalog-scheduling) | Let the database writer scan a cover while waiting. Preserve order and serial writes. |
+| [Resizing](#high-quality-cpu-resizing) | Convert rows with runtime-dispatched AVX2 or portable C++. Preserve pixel values and the selected filter. |
+| [Large pages](#opening-large-pages) | Give the first JPEG XL page priority. The complete six-image sequence takes slightly longer. |
+| [Startup](#overlap-launch-decoding-and-ui-setup) | Decode while constructing controls when a viewport is unnecessary. The large PNG reached first paint about 23% sooner. |
+| [Inactive books](#inactive-books) | Retain the saved spread and release other large rasters. A later page may need decoding again. |
+| [ZIP](#zip-readers) | Allow two independent reads. Batch throughput improved, individual turn times varied. |
+
+See the [Windows checks](#final-windows-checks) and [remaining limits](#next-comparison).
+
 ## Acceptance criteria
 
 The starting tree is `418f4abca21f699dd1b3091a273774a7e980fda6`. The user
@@ -573,3 +594,288 @@ benefit here (11%) and a 33% lower maximum. Six-page completion was
 3.9% slower with a 4.8% higher maximum. Retain the foreground priority
 within the stated limits. Both runs had 100% ready pages and zero interim
 frames. The original driver already included the AVX2 conversion.
+
+## Paired measurements
+
+The [normal Release driver](verification.md#measurement-protocol) on
+Windows x64 at `897c108641033e513da887040a398d99f2a108de` ran the original
+600 × 900 launch, navigation, jumps, bursts, view changes, animation,
+catalog, decoder and close workloads. It used the same six additional
+images as the reference runs. No profiling counters were enabled.
+Each comparison alternated order on the same host and storage. The
+first pair is shown separately. The remaining five pairs are repeats.
+
+- Phase 0 with Qt 6.9.0, `p4final/runs/20261229T1552476779369Z`.
+- Phase 3b with Qt 6.12.1, `p4final/runs/20261229T1555374542149Z`.
+- Phase 3b repeat, `p4final/runs/20261229T1600022888547Z`.
+
+The test host had a Ryzen 9 9950X3D with 32 logical processors, Windows
+build 26300, MSVC 19.53, a 3840 × 1600 desktop and a 96 DPI test profile.
+The runner verified 35 workload hashes per comparison. The host settings
+and kit in the Phase 4 receipts matched. Power settings were left alone.
+The runner did not log the active power policy or clock speeds.
+
+### First launches
+
+Each process had an empty application profile. Initial launch numbers
+are single observations with unknown OS cache state. The runner does
+not flush Windows file caches. They cannot establish disk-cold launch
+performance. The offscreen paint checks verify pixels, with no monitor
+or scan-out latency measurement.
+
+| Measurement | Phase 0 | Phase 4 paired with 0 | Phase 3b | Phase 4 paired with 3b | 3b repeat set | 4 repeat set |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 6 | 12 | 17 | 17 | 11 | 7 |
+| Startup | 177.789 | 133.756 | 136.718 | 124.579 | 126.203 | 118.008 |
+| Open | 8.021 | 5.912 | 7.094 | 8.062 | 6.959 | 5.732 |
+| First usable thumbnail | — | 26.072 | 33.685 | 26.529 | 31.999 | 92.218 |
+| Catalog | 31.208 | 25.66 | 33.166 | 26.111 | 31.585 | 91.739 |
+
+The repeat set included an unusually slow first index. It completed in
+91.739 ms, with a 1.53 ms maximum event gap and a 5.703 ms first progress
+signal. Every subsequent candidate index in this set finished within
+27 ms. The cause of the single delay is unknown. The warm-up rule
+applies to both sides of all three comparisons.
+
+### Warm repeats
+
+Each cell gives the median and nearest-rank p95. Units are milliseconds
+unless marked. The five repeats per side contain 950 next and 950 previous
+turns, 30 jumps, 30 animation intervals, 50 browsing samples and 15 extra
+decodes per format. Other rows have five values per side. Phase 0 did not
+record the first usable thumbnail. Its early progress message could be
+for an empty root. The full-process rows cover different test counts.
+
+| Measurement | Phase 0 | Phase 4 paired with 0 | Phase 3b | Phase 4 paired with 3b |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 15 / 22 | 17 / 22 | 11 / 16 | 8 / 19 |
+| Startup | 150.845 / 158.474 | 125.008 / 139.356 | 128.528 / 134.586 | 126.317 / 136.614 |
+| Open | 13.265 / 21.66 | 5.587 / 6.342 | 6.772 / 7.344 | 5.74 / 6.399 |
+| Next page | 0.591 / 0.826 | 0.792 / 1.049 | 0.803 / 0.958 | 0.729 / 0.967 |
+| Previous page | 0.592 / 0.808 | 0.781 / 0.963 | 0.811 / 0.951 | 0.719 / 0.848 |
+| Jump | 0.615 / 0.712 | 0.786 / 0.937 | 0.835 / 0.988 | 0.698 / 0.787 |
+| Eight-page burst | 0.736 / 0.805 | 1.159 / 1.31 | 1.718 / 1.802 | 1.124 / 1.283 |
+| Zoom | 2.517 / 2.607 | 2.314 / 2.384 | 2.183 / 2.235 | 2.419 / 2.478 |
+| Resize | 2.781 / 3.929 | 2.154 / 2.251 | 1.926 / 1.988 | 1.961 / 2.18 |
+| Frame interval | 109.034 / 216.654 | 108.57 / 123.951 | 108.64 / 124.087 | 108.73 / 124.032 |
+| First progress message | 1.031 / 1.215 | 5.961 / 6.469 | 6.162 / 6.545 | 5.806 / 7.605 |
+| First usable thumbnail | — | 26.041 / 29.875 | 32.012 / 34.098 | 28.864 / 31.6 |
+| Catalog | 32.766 / 34.82 | 25.625 / 29.434 | 31.627 / 33.726 | 28.445 / 31.126 |
+| Covers per second | 366.238 / 384.602 | 468.298 / 479.197 | 379.421 / 391.992 | 421.87 / 471.585 |
+| Longest catalog event gap | 1.523 / 1.633 | 1.526 / 1.634 | 1.527 / 1.591 | 1.518 / 2.058 |
+| Cancel indexing | 5.359 / 5.84 | 3.816 / 4.579 | 3.216 / 3.539 | 3.247 / 3.822 |
+| Pages ready (%) | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| Interim frames (count) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Browsing (MiB) | 87.711 / 87.941 | 85.805 / 85.922 | 85.75 / 85.801 | 85.98 / 86.133 |
+| Browsing handles (count) | 306 / 306 | 294 / 294 | 294 / 294 | 294 / 294 |
+| Private JXL decode | 77.679 / 86.737 | 81.237 / 92.214 | 76.532 / 84.763 | 79.259 / 87.036 |
+| Private PNG decode | 164.803 / 181.981 | 162.35 / 175.135 | 158.974 / 178.239 | 162.347 / 180.011 |
+| Peak threads (count) | 47 / 48 | 87 / 88 | 87 / 87 | 87 / 87 |
+| Process CPU time | 8531.25 / 9281.25 | 16812.5 / 16906.25 | 15062.5 / 15718.75 | 15531.25 / 16859.375 |
+| Peak working set (MiB) | 296.891 / 297.352 | 339.477 / 340.273 | 339.195 / 340.219 | 340.078 / 341.414 |
+| After close (MiB) | 179.031 / 179.824 | 118.047 / 119.828 | 115.766 / 117.828 | 118.828 / 120.859 |
+| After close (handles) | 373 / 373 | 533 / 541 | 533 / 533 | 499 / 533 |
+
+### Variation against Phase 3b
+
+The first set suggested slower zoom and occasional longer delays.
+The repeat set had 9% median host CPU on both sides (p95 15% for
+Phase 3b and 13% for Phase 4). The first two numeric columns below
+give pooled median / p95 in that repeat set only. The final two
+columns cover **all ten** warm pairs across both sets. They count
+strictly lower per-launch medians and show the range of changes
+relative to the paired control. A negative change means less time
+or lower resource use. A p95 of five values is their maximum.
+
+| Workload | Repeat 3b | Repeat 4 | Pairs lower | Range of paired median changes |
+| --- | ---: | ---: | ---: | ---: |
+| Startup | 127.793 / 133.732 | 120.963 / 125.171 | 7/10 | -9.7% to +6.4% |
+| Open | 6.579 / 6.616 | 5.682 / 7.257 | 9/10 | -23.6% to +9.7% |
+| Next page | 0.805 / 0.984 | 0.717 / 0.933 | 10/10 | -15.3% to -3% |
+| Previous page | 0.803 / 0.944 | 0.707 / 0.843 | 10/10 | -15.6% to -5.2% |
+| Jump | 0.79 / 0.938 | 0.676 / 0.749 | 10/10 | -20.5% to -10.1% |
+| Eight-page burst | 1.744 / 1.814 | 0.995 / 1.005 | 10/10 | -44.6% to -25.3% |
+| Zoom | 2.198 / 2.444 | 2.151 / 2.297 | 4/10 | -9.5% to +12.2% |
+| Resize | 1.988 / 2.12 | 1.909 / 1.974 | 4/10 | -6.9% to +14.6% |
+| Frame interval | 108.565 / 124.006 | 108.578 / 125.036 | 3/10 | -0.2% to +7.1% |
+| First progress message | 5.912 / 6.174 | 5.59 / 6.224 | 4/10 | -11.3% to +23.4% |
+| First usable thumbnail | 31.996 / 32.311 | 25.354 / 27.366 | 10/10 | -24.2% to -0.8% |
+| Catalog | 31.595 / 31.922 | 24.919 / 26.953 | 10/10 | -24.6% to -1% |
+| Longest catalog event gap | 1.538 / 2.012 | 1.506 / 1.538 | 7/10 | -25.1% to +38.7% |
+| Cancel indexing | 3.326 / 3.729 | 3.216 / 3.742 | 5/10 | -10.7% to +19.7% |
+| Browsing (MiB) | 85.883 / 85.918 | 85.855 / 86 | 4/10 | -0.1% to +0.4% |
+| Browsing handles (count) | 294 / 294 | 294 / 294 | 0/10 | 0% to 0% |
+| Private JXL decode | 76.777 / 84.272 | 78.823 / 84.766 | 2/10 | -1.7% to +11.3% |
+| Private PNG decode | 160.125 / 174.779 | 158.873 / 167.573 | 5/10 | -5.8% to +4.4% |
+| Peak threads (count) | 86 / 87 | 87 / 87 | 2/10 | -1.1% to +2.4% |
+| Process CPU time | 14781.25 / 15234.375 | 15265.625 / 16171.875 | 3/10 | -5.2% to +9.4% |
+| Peak working set (MiB) | 338.996 / 339.828 | 339.199 / 340.27 | 4/10 | -0.3% to +0.7% |
+| After close (MiB) | 115.133 / 117.957 | 116.258 / 121.41 | 3/10 | -1.7% to +5.5% |
+| After close (handles) | 503 / 533 | 533 / 534 | 5/10 | -6.4% to +7% |
+
+### What changed
+
+- Next and previous pages, jumps, bursts, indexing and the first usable
+  thumbnail improved in every pair against Phase 3b. The median time for
+  eight commands fell by 34.6% and 42.9% across the two sets. The repeat
+  p95 for a burst was 1.005 ms. The catalog indexed 12 new covers in
+  each process. Throughput rose from 379.808 to 481.553 covers/s in
+  the repeat. The first usable thumbnail is measured when the client
+  decodes the first cover from the completed catalog. These new databases
+  start with no cached covers. Page cache readiness is measured separately.
+- A small file opened faster in nine of ten pairs. The repeat included
+  one 7.257 ms open, 9.7% above the control maximum. The first set's
+  maximum was 12.9% lower. Median gains of 15.2% and 13.6% support
+  faster typical opens. The tail remains uncertain. Small-image startup
+  changed less than its normal variation. See the [large PNG comparison](#overlap-launch-decoding-and-ui-setup)
+  for a workload where overlapping startup with decoding helped.
+- Zoom took 10.8% longer in the first set and 2.1% less time in the
+  repeat. Initial alerts for maximum resize, first progress, catalog
+  event gap and cancellation did not repeat. The ordinary zoom and
+  resize cases show no reliable gain. The [bicubic measurements](#high-quality-cpu-resizing)
+  apply only to the high-quality CPU path.
+- Across all three comparisons, the candidate had 5,700 ready pages
+  in 5,700 warm forward and reverse turns with zero interim frames.
+  All six alternating color changes in each [100 ms GIF](../qvtest/viewer/interaction.cpp)
+  were observed. No candidate interval reached 200 ms (0/90). The
+  controls had 0/60 at or above 200 ms on Phase 3b and 5/30 on Phase 0.
+  Two frame periods are a stall indicator. The test cannot count
+  missed monitor refreshes.
+
+Against Phase 0, the small open improved in all five pairs, with
+a 58% lower median. Startup, zoom, resize and catalog completion also
+improved in every pair. The first progress signal arrives later.
+Phase 0 still turned cached pages faster by about 0.2 ms per page.
+It also finished an eight-command burst 0.423 ms sooner. The original
+viewer did not have the same [live folder handling](phase2.md). Phase 4
+still checks the selected file against its cached version before
+displaying it. Differences also include the Qt kit and test driver.
+Do not attribute the entire gap to a single feature.
+
+### Decode stages
+
+The [reader workload](../qvtest/viewer/workloads.cpp) records time to
+read bytes, decode, convert tagged colors to sRGB, pack ARGB32 and scale
+to fit 1024 × 740 with Qt smooth scaling. Each entry is Phase 4 median /
+p95 in ms from the repeat against Phase 3b. Rows group common sources
+and formats, including both listed sizes where applicable. Hashes of
+converted pixels matched. The open and turn tests measure painting on
+fixed pages. There is no separate paint time for every source below.
+
+| Source / type | Pixels | n | Read | Decode | Convert | Scale |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| generated / png | 4096 × 3072, 320 × 480 | 10 | 0.079 / 0.22 | 39.653 / 90.717 | 0.004 / 0.009 | 4.695 / 9.393 |
+| generated / jpg | 480 × 320, 320 × 480 | 10 | 0.106 / 0.179 | 0.579 / 0.701 | 0.009 / 0.015 | 0.75 / 1.346 |
+| generated / svg | 64 × 32 | 5 | 0.093 / 0.138 | 0.142 / 0.155 | 0.002 / 0.003 | 0.596 / 0.939 |
+| generated / bmp | 320 × 480 | 5 | 0.162 / 0.188 | 0.292 / 0.31 | 0.008 / 0.015 | 0.525 / 0.534 |
+| generated / tiff | 320 × 480 | 5 | 0.152 / 0.173 | 0.166 / 0.198 | 0.007 / 0.008 | 0.462 / 0.693 |
+| generated / webp | 320 × 480 | 5 | 0.087 / 0.1 | 0.302 / 0.33 | 0.01 / 0.014 | 0.65 / 0.683 |
+| sample / heic | 1280 × 854 | 5 | 0.234 / 0.259 | 16.026 / 16.371 | 0.1 / 0.125 | 1.663 / 1.675 |
+| sample / avif | 800 × 533 | 5 | 0.132 / 0.152 | 3.857 / 4.001 | 0.026 / 0.042 | 0.859 / 1.317 |
+| sample / heif | 128 × 128 | 5 | 0.102 / 0.135 | 2.168 / 2.205 | 0.001 / 0.001 | 0.681 / 0.742 |
+| extra / jxl | 2980 × 4160 | 15 | 3.518 / 5.662 | 78.823 / 84.766 | 0.001 / 0.001 | 8.615 / 11.092 |
+| extra / png | 2980 × 4160 | 15 | 5.051 / 8.32 | 158.873 / 167.573 | 0.001 / 0.001 | 8.173 / 8.514 |
+| archive / bmp | 600 × 600 | 5 | 2.823 / 3.04 | 0.668 / 0.701 | 0.019 / 0.027 | 0.842 / 1.076 |
+
+The extra JPEG XL decode median was 3.6% and 2.7% higher, within the
+6% alert band. The faster [first large page](#combined-profile) comes
+from scheduling. There is no evidence of a faster JPEG XL codec.
+
+### Long sessions and process totals
+
+Two additional launches at `p4final/runs/20261229T1551577538750Z` each
+ran 100 navigation cycles and 32 archive open/close cycles. Both had
+3,800 ready turns out of 3,800 with no interim frames. The table shows
+first and last samples, with archive samples after cycles 8 and 32.
+
+| Process | Browsing MiB | Browsing handles | Archive MiB | Archive handles |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 86.105 → 86.152 | 294 → 294 | 70.266 → 70.477 | 313 → 313 |
+| 2 | 86.051 → 86.078 | 294 → 294 | 70.379 → 70.680 | 313 → 313 |
+
+The repeat's peak working set and thread count were within the limits.
+After close, handle medians moved in opposite directions between sets.
+The repeat maximum was 534 versus 533. Neither long session showed
+growing handle counts across the repeated operations.
+
+Whole-process CPU medians increased by 3.1% and 3.3% against
+Phase 3b. Both maxima crossed the alert (7.3% and 6.2% higher).
+The timed driver now passes 167 viewer cases compared with 163 on
+Phase 3b and 12 on Phase 0. It also checks all 16,777,216 filtered
+channel/alpha combinations. The CPU totals include this work. They
+cannot isolate browsing cost. Do not claim lower total CPU use.
+
+## Final Windows checks
+
+At `897c108`, every build below started in its own empty directory.
+All passed 51 loader, 163 viewer and five forwarding checks. Four timed
+cases are deliberately skipped in functional mode. The totals include
+each enabled codec suite.
+
+| Configuration | JPEG XL | HEIF | Passed | Receipt |
+| --- | ---: | ---: | ---: | --- |
+| Release | 10 | 12 | 241 | `p4final/runs/20261229T1550495027939Z` |
+| Debug | 10 | 12 | 241 | `p4debug/runs/20261229T1604251197237Z` |
+| Neither optional codec | off | off | 219 | `p4min/runs/20261229T1607029130275Z` |
+| JPEG XL only | 10 | off | 229 | `p4jxl/runs/20261229T1608055491328Z` |
+| HEIF only | off | 12 | 231 | `p4heif/runs/20261229T1609099778806Z` |
+| Portable pixel rows | 10 | 12 | 241 | `p4fallback/runs/20261229T1609004147246Z` |
+
+Each of the first five configurations rejected missing SDKs for enabled
+plugins. CTest passed at `p4final/runs/20261229T1610516815363Z`. The
+[portable build](../HowToBuild.md) disabled `QV_WITH_AVX2_ROWS`. An
+additional check initially flagged five AVX2 objects from upstream zimg.
+Those existing routines dispatch independently. The final check compared
+the compile definition, Ninja rule and object for QuickViewer's row
+converter. All three are present in Release and absent in the portable
+build. Both builds retain the same five upstream objects.
+
+The five standard configurations matched their respective
+[Phase 3b controls](phase3b.md#final-windows-checks) on all three
+captures, shortcuts, 12 resize results, three adjustments, filters
+and linked-folder handling. The two paired comparisons against 3b
+also matched these checks and 96 normalized profiles across 12 pairs
+(8,322 settings values per set). In each main profile, the new repaint
+test inserts its directory after `zoom-center` and displaces the
+oldest entry in the 36-item recent history. The comparison checked
+this exact insertion and eviction. All other values matched.
+
+### Package and source archive
+
+The local 1.5.0 test installer matched 189 staged files. All 24 viewer
+and DLL hashes in the final timing receipt matched the stage. The paths
+matched Phase 3b. Only QuickViewer, its association helper, QSVGNative
+and the two image plugins differed by hash. All seven viewer launches
+passed (`package-checks/20261229T1609339705996Z`), as did the disposable
+clean file test (`file-checks/20261229T1609480640750Z`). The staged suite
+passed 386 checks at `p4final/runs/20261229T1609553282871Z`, including
+150 assertions across 30 separate forwarding profiles.
+
+The [source archive](../scripts/export-source.ps1) at
+`p4source/QuickViewer-897c10864103-source.zip` contains 5,977 files plus
+the manifest. Its SHA-256, revision and 18 dependency pins were verified
+after export. No pin changed. A fresh extraction outside the checkout
+used the local SDKs, samples and Qt kit. The Release rebuild passed
+241 checks at `build/rel/runs/20261229T1610154463872Z` there. The portable,
+CTest, staged and extracted builds each matched all eight normalized
+Release profiles (1,387 values) and the image and shortcut checks.
+
+[Source counter v1](../scripts/count-source.ps1) counted 23,114 → 23,867
+lines between `418f4ab` and `897c108`. Of the 753 added lines, 450
+belong to tests and 18 to the measurement reader. The remaining 285
+cover the viewer, loaders and pixel conversion.
+
+### Next comparison
+
+Use `p4final/runs/20261229T1600022888547Z` with `-ReferenceRun`
+for [Phase 5](../plans/modernization.md#5-modernize-the-interface). Keep the
+same workloads and recheck zoom, resize, open tails and process CPU.
+Measure large JPEG XL first-page latency and whole-book throughput
+together. Watch the third page after a return to a memory-heavy book.
+The differences against the original baseline still merit investigation.
+
+These results apply to the Windows x64 raster viewer on this host.
+They do not establish physical cold-start or display timing, behavior
+on a non-AVX2 CPU, native macOS or Linux performance, or the private
+OpenGL path. Clean-machine install, upgrade and removal remain separate
+[distribution checks](distribution.md). No release was published.
