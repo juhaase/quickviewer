@@ -8,6 +8,7 @@ param(
     [switch]$Rebuild,
     [switch]$ViewerChecks,
     [switch]$ProfileViewer,
+    [switch]$LargeStartup,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,
@@ -22,6 +23,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Build -and $Rebuild) { throw 'Choose a clean build or an incremental rebuild.' }
+if ($LargeStartup -and (!$ProfileViewer -or !$ViewerRuns -or $ViewerChecks)) {
+    throw 'Use -LargeStartup with -ProfileViewer and a positive -ViewerRuns count.'
+}
 if ($ViewerChecks) {
     if ($ViewerRuns -or $WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1) {
         throw 'Use -ViewerChecks alone for functional tests or -ViewerRuns for measurements.'
@@ -88,6 +92,7 @@ $run = [ordered]@{
     navigationCycles = $NavigationCycles
     viewerChecks = [bool]$ViewerChecks
     profileViewer = [bool]$ProfileViewer
+    largeStartup = [bool]$LargeStartup
     runtime = $bin
     host = [ordered]@{
         os = [Environment]::OSVersion.VersionString
@@ -182,6 +187,7 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     $previous = if ($old.withoutCodecs) { 'jxl,heif' } else { $old.disabledCodecs -join ',' }
     if ($old.viewerChecks -or $old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
         $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
+        [bool]$old.largeStartup -ne [bool]$LargeStartup -or
         [bool]$old.profileViewer -ne [bool]$ProfileViewer -or $previous -ne ($disabled -join ',')) {
         throw 'Reference must be a successful viewer run with matching configuration, profiling mode, codecs and cycles.'
     }
@@ -408,7 +414,8 @@ try {
         } else {
             $environment.QV_WORKLOAD = ''
         }
-        $startImage = [Drawing.Bitmap]::new(600, 900)
+        $startImage = if ($LargeStartup) { [Drawing.Bitmap]::new(2980, 4160) }
+                      else { [Drawing.Bitmap]::new(600, 900) }
         $graphics = [Drawing.Graphics]::FromImage($startImage)
         try {
             $graphics.Clear([Drawing.Color]::Magenta)

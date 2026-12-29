@@ -299,6 +299,18 @@ worker opening the first file of that type. `firstPage/`, `twoPages/` and
 (if present) and up to six consecutive pages in the folder, wrapping at
 the end. These measure page availability in the cache, before painting.
 
+`-LargeStartup` uses a generated 2980 × 4160 PNG for the initial launch
+in a profiling run. Use the same switch on both sides. The normal launch
+continues to use the 600 × 900 fixture. The input hash is checked.
+
+The `archiveMs/` rows measure ten parallel batches of twelve member
+reads per launch, verified byte for byte against the serial reader.
+`cacheMiB/` measures the working-set increase from eight full-size
+4096 × 3072 pages before and after saving the current position in an
+inactive volume. `resumeMs/spread` times reactivation through access to
+the saved page and its neighbor, checking their pixel values and cache
+keys. The test waits for further prefetch only after sampling that time.
+
 Use the same mode for both sides of `-ReferenceRun`. Use `-ByTrial` with
 the reader in either mode to report each launch separately. For example,
 `reference.2.forwardMs` and `2.forwardMs` are the first repeat pair.
