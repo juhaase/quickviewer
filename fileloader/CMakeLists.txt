@@ -1,0 +1,23 @@
+set(zlib ../zlib/zlib)
+add_library(fileloader STATIC fileloader.cpp fileloaderarchive.cpp fileloaderdirectory.cpp
+    fileloadersubdirectory.cpp ${zlib}/contrib/infback9/infback9.c
+    ${zlib}/contrib/infback9/inftree9.c ${zlib}/zutil.c)
+target_include_directories(fileloader PUBLIC . PRIVATE ${zlib})
+target_link_libraries(fileloader PUBLIC Qt6::Gui Qt6::Concurrent)
+if(WIN32)
+    set(archive "${deps}/libarchive/x64-windows")
+    foreach(file include/archive.h include/unarr.h lib/archive.lib lib/unarr.lib bin/archive.dll bin/unarr.dll)
+        if(NOT EXISTS "${archive}/${file}")
+            message(FATAL_ERROR "Missing ${file}. Run scripts/install-libarchive.ps1 first.")
+        endif()
+    endforeach()
+    target_include_directories(fileloader PUBLIC "${archive}/include")
+    target_compile_definitions(fileloader PUBLIC UNARR_IS_SHARED_LIBRARY)
+    target_link_libraries(fileloader PUBLIC "${archive}/lib/archive.lib" "${archive}/lib/unarr.lib"
+        user32 advapi32 shlwapi oleaut32 ole32 shell32)
+    qv_runtime(archive_runtime "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${archive}/bin/archive.dll" "${archive}/bin/unarr.dll")
+    add_dependencies(fileloader archive_runtime)
+else()
+    pkg_check_modules(archive REQUIRED IMPORTED_TARGET libarchive libunarr)
+    target_link_libraries(fileloader PUBLIC PkgConfig::archive)
+endif()

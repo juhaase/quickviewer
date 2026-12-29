@@ -2,23 +2,28 @@
 $archiveReaders = 'archive.dll', 'unarr.dll'
 $obsoleteArchiveName = '^(?:lib)?(?:qt7z|7z(?:a|g|ip|xa)?|unrar(?:64)?)(?:\.|$)|^7-zip(?:-lgpl)?\.txt$'
 
+function Get-ViewerLink([string]$Build) {
+    $link = & ninja.exe -C $Build -t commands -s bin/QuickViewer.exe
+    $rc = $LASTEXITCODE
+    if ($rc -or !$link) { throw 'Cannot identify viewer link inputs' }
+    $link
+}
+
 function Assert-ArchiveBuild([string]$Build) {
-    $makefile = Get-Content -LiteralPath "$Build/QuickViewer/Makefile" -Encoding utf8
-    $libs = $makefile -match '^LIBS\s*='
+    $libs = Get-ViewerLink $Build
     if (!$libs -or !($libs -match '\barchive\.lib\b') -or !($libs -match '\bunarr\.lib\b')) {
         throw 'Missing libarchive or unarr link inputs. Use a fresh shadow build.'
     }
-    foreach ($project in 'QuickViewer','fileloader') {
-        $inputs = Get-Content -LiteralPath "$Build/$project/Makefile" -Encoding utf8
-        if ($inputs -match '(?i)\b(?:unrar|qt7z|lib7zip|7z)\.(?:lib|dll)\b|\bfileloader(?:7z|rar)archive\.(?:cpp|obj)\b') {
-            throw "Obsolete archive input in $project. Use a fresh shadow build."
-        }
+    $inputs = & ninja.exe -C $Build -t commands bin/QuickViewer.exe
+    $rc = $LASTEXITCODE
+    if ($rc -or !$inputs -or $inputs -match '(?i)\b(?:unrar|qt7z|lib7zip|7z)\.(?:lib|dll)\b|\bfileloader(?:7z|rar)archive\.(?:cpp|obj)\b') {
+        throw 'Missing or obsolete archive inputs. Use a fresh build directory.'
     }
     # Reconfiguring an existing shadow directory can leave old library members.
     $members = & lib.exe /nologo /list "$Build/lib/fileloader.lib"
     $rc = $LASTEXITCODE
-    if ($rc -or !($members -match '\bfileloaderarchive\.obj$') -or
-        $members -match '(?:rarextractor|fileloader(?:rar|7z)archive|qt7z|unrar)\.obj$') {
+    if ($rc -or !($members -match '\bfileloaderarchive\.cpp\.obj$') -or
+        $members -match '(?:rarextractor|fileloader(?:rar|7z)archive|qt7z|unrar)(?:\.cpp)?\.obj$') {
         throw 'Unexpected archive objects in fileloader.lib'
     }
     $deps = & dumpbin.exe /nologo /dependents "$Build/bin/QuickViewer.exe"

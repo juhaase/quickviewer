@@ -47,7 +47,7 @@ foreach ($name in $Component) {
     }
     switch ($name) {
         'qt' {
-            # qmake itself needs the CRT, even for a Qt-only installation.
+            # qtpaths needs the CRT, even for a Qt-only installation.
             # Put it beside the tools before the first version query.
             $runtime = @($tools.msvc.archives | Where-Object url -Like '*.CRT.Redist.X64.base.vsix')
             if ($runtime.Count -ne 1) { throw 'Expected one pinned x64 CRT archive' }
@@ -56,7 +56,7 @@ foreach ($name in $Component) {
             $rc = $LASTEXITCODE
             if ($rc -or !(Test-Path "$stage/bin/msvcp140.dll")) { throw "Cannot deploy the Qt tools' runtime ($rc)" }
             Set-Content -LiteralPath "$stage/bin/qt.conf" -Encoding utf8 -Value '[Paths]', 'Prefix=..'
-            $version = & "$stage/bin/qmake.exe" -query QT_VERSION
+            $version = & "$stage/bin/qtpaths.exe" --query QT_VERSION
             $rc = $LASTEXITCODE
             if ($rc -or $version -ne $spec.version) { throw "Unexpected Qt version: $version" }
         }

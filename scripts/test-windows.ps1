@@ -6,6 +6,7 @@ param(
     [ValidateSet('Release', 'Debug')][string]$Configuration = 'Release',
     [switch]$Build,
     [switch]$Rebuild,
+    [switch]$ViewerChecks,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,
@@ -20,6 +21,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Build -and $Rebuild) { throw 'Choose a clean build or an incremental rebuild.' }
+if ($ViewerChecks) {
+    if ($ViewerRuns -or $WorkloadDir -or $ReferenceRun -or $NavigationCycles -ne 1) {
+        throw 'Use -ViewerChecks alone for functional tests or -ViewerRuns for measurements.'
+    }
+    $ViewerRuns = 1
+}
 $disabled = @()
 if ($WithoutCodecs -or $WithoutJxl) { $disabled += 'jxl' }
 if ($WithoutCodecs -or $WithoutHeif) { $disabled += 'heif' }
@@ -34,11 +41,17 @@ if ($Build) {
 }
 $buildPath = (Resolve-Path -LiteralPath $buildPath).Path
 $bin = if ($RuntimeDir) { (Resolve-Path -LiteralPath $RuntimeDir).Path } else { "$buildPath\bin" }
-$qmake = (Get-Command qmake.exe).Source
-$nmake = (Get-Command nmake.exe).Source
-$qtBin = Split-Path -Parent $qmake
-$config = @("CONFIG+=$($Configuration.ToLowerInvariant())", 'CONFIG-=debug_and_release', "QMAKE_CXXFLAGS+=/MP$Jobs")
-foreach ($codec in $disabled) { $config += "CONFIG+=qv_without_$codec" }
+$cmake = (Get-Command cmake.exe).Source
+$qtBin = Split-Path -Parent (Get-Command qtpaths.exe).Source
+$qtRoot = (Split-Path -Parent $qtBin).Replace('\','/')
+$settings = [ordered]@{
+    CMAKE_BUILD_TYPE = $Configuration
+    Qt6_DIR = "$qtRoot/lib/cmake/Qt6"
+    BUILD_TESTING = 'ON'
+    QV_WITH_JXL = if ('jxl' -in $disabled) { 'OFF' } else { 'ON' }
+    QV_WITH_HEIF = if ('heif' -in $disabled) { 'OFF' } else { 'ON' }
+}
+$config = @('-G','Ninja','-S',$root) + @($settings.Keys | ForEach-Object { "-D$_=$($settings[$_])" })
 $runDir = (New-Item -ItemType Directory -Path "$buildPath/runs/$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ'))").FullName
 Write-Host "Evidence: $runDir"
 
@@ -71,6 +84,7 @@ $run = [ordered]@{
     withoutCodecs = $disabled.Count -eq 2
     disabledCodecs = $disabled
     navigationCycles = $NavigationCycles
+    viewerChecks = [bool]$ViewerChecks
     runtime = $bin
     host = [ordered]@{
         os = [Environment]::OSVersion.VersionString
@@ -78,6 +92,9 @@ $run = [ordered]@{
         logicalCores = [Environment]::ProcessorCount
         compiler = (Get-Item (Get-Command cl.exe).Source).VersionInfo.FileVersion
         sdk = $env:WindowsSDKVersion
+        qtBin = $qtBin
+        cmake = (Get-Item $cmake).VersionInfo.FileVersion
+        ninja = (Get-Command ninja.exe).Source
         qt = (Get-Item "$qtBin\Qt6Core.dll").VersionInfo.FileVersion
     }
     inputs = [ordered]@{}
@@ -160,7 +177,7 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     $record = "$dir/run.json"
     $old = Get-Content -LiteralPath $record -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
     $previous = if ($old.withoutCodecs) { 'jxl,heif' } else { $old.disabledCodecs -join ',' }
-    if ($old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
+    if ($old.viewerChecks -or $old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
         $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
         $previous -ne ($disabled -join ',')) {
         throw 'Reference must be a successful viewer run with matching configuration, codecs and cycles.'
@@ -180,8 +197,11 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
         if ($key -match '^(fixtures/|reference/|loader/)|\.(exe|dll)$') { continue }
         if ($run.inputs[$key] -ne $old.inputs[$key]) { throw "Workload differs: $key" }
     }
-    $oldQmake = ($old.commands | Where-Object log -eq 'configure-viewer.log').exe
-    $oldQt = Split-Path -Parent $oldQmake
+    $oldQt = $old.host.qtBin
+    if (!$oldQt) {
+        # Phase 0–2 receipts recorded the kit in the viewer configuration command.
+        $oldQt = Split-Path -Parent ($old.commands | Where-Object log -eq 'configure-viewer.log').exe
+    }
     if ((Get-Item "$oldQt/Qt6Core.dll").VersionInfo.FileVersion -ne $old.host.qt) {
         throw 'Reference Qt kit changed.'
     }
@@ -296,18 +316,19 @@ try {
         foreach ($codec in 'jxl','heif') {
             if ($codec -in $disabled) { continue }
             $probe = (New-Item -ItemType Directory "$runDir/missing-$codec").FullName
-            $flags = @("$root/QVproject.pro", "$($codec.ToUpperInvariant())_ROOT=$probe/absent") + $config
-            Invoke-VerifiedProcess "missing-$codec" $qmake $flags $probe 60 -ExpectedError "Incomplete lib$codec SDK"
+            $flags = $config + @('-B', $probe, "-D$($codec.ToUpperInvariant())_ROOT=$probe/absent")
+            Invoke-VerifiedProcess "missing-$codec" $cmake $flags $probe 120 -ExpectedError "Incomplete lib$codec SDK"
         }
-        Invoke-VerifiedProcess configure $qmake (@('-recursive', "$root/QVproject.pro") + $config) $buildPath 180
+        Invoke-VerifiedProcess configure $cmake ($config + @('-B',$buildPath)) $buildPath 180
     }
-    if ($Rebuild) {
-        # nmake can regenerate a stale Makefile but still use its old rules
-        # for the current invocation. Regenerate first with the build's flags.
-        Invoke-VerifiedProcess reconfigure $nmake @('/NOLOGO', 'qmake_all') $buildPath 180
+    $cache = Get-Content -LiteralPath "$buildPath/CMakeCache.txt" -Encoding utf8
+    foreach ($key in $settings.Keys) {
+        if (!($cache -match "^${key}:[A-Z_]+=$([regex]::Escape($settings[$key]))$")) {
+            throw "Build setting $key differs from $($settings[$key]). Use a fresh build directory."
+        }
     }
     if ($Build -or $Rebuild) {
-        Invoke-VerifiedProcess build $nmake @('/NOLOGO') $buildPath 1500
+        Invoke-VerifiedProcess build $cmake @('--build',$buildPath,'--parallel',"$Jobs") $buildPath 1500
     }
     . "$PSScriptRoot/archive-checks.ps1"
     Assert-ArchiveBuild $buildPath
@@ -329,7 +350,7 @@ try {
     foreach ($file in Get-ChildItem -LiteralPath $archiveTests -File) {
         Add-RunInput "loader/$($file.Name)" $file.FullName
     }
-    $suites = [ordered]@{ fileloadertest = 'qvtest' }
+    $suites = @('fileloadertest')
     $optional = [ordered]@{ jpegxl = 'jxl'; heif = 'heif' }
     foreach ($suite in $optional.Keys) {
         $codec = $optional[$suite]
@@ -342,7 +363,7 @@ try {
             foreach ($name in $plugin, "$codec.dll") {
                 if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
             }
-            $suites[$suite] = $suite
+            $suites += $suite
         }
     }
     if ('heif' -notin $disabled) {
@@ -358,21 +379,14 @@ try {
         QV_TEST_JXL_ENABLED = [int]('jxl' -notin $disabled)
         QV_TEST_HEIF_ENABLED = [int]('heif' -notin $disabled)
     }
-    foreach ($suite in $suites.Keys) {
-        $dir = (New-Item -ItemType Directory -Force "$buildPath/test-$suite").FullName
-        $project = "$root/qvtest/$($suites[$suite]).pro"
-        Invoke-VerifiedProcess "configure-$suite" $qmake (@($project) + $config + @('-after','DESTDIR=.')) $dir 90
-        Invoke-VerifiedProcess "build-$suite" $nmake @('/NOLOGO') $dir 300
+    foreach ($suite in $suites) {
         $report = "$runDir/$suite.xml"
         $test = (New-Item -ItemType Directory "$runDir/$suite").FullName
-        Copy-Item "$dir/tst_$suite.exe" $test
+        Copy-Item "$buildPath/bin/tst_$suite.exe" $test
         Invoke-QtTest $suite "$test/tst_$suite.exe" $test $report @('-o', "$report,xml", '-o', '-,txt') $environment
     }
     if ($ViewerRuns) {
-        $dir = (New-Item -ItemType Directory -Force "$buildPath/test-viewer").FullName
-        $project = "$root/QuickViewer/QuickViewer.pro"
-        Invoke-VerifiedProcess configure-viewer $qmake (@($project, 'CONFIG+=qv_verify') + $config) $dir 120
-        Invoke-VerifiedProcess build-viewer $nmake @('/NOLOGO') $dir 600
+        $environment.QV_FUNCTIONAL_ONLY = [int]$ViewerChecks.IsPresent
         Add-RunInput 'tst_viewer.exe' "$buildPath/bin/tst_viewer.exe"
         $environment.QT_QPA_PLATFORM = 'offscreen'
         $environment.QT_QPA_FONTDIR = "$env:WINDIR\Fonts"

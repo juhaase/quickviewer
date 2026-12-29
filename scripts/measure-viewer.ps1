@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 foreach ($dir in $RunDir) {
     $dir = (Resolve-Path -LiteralPath $dir).Path
     $run = Get-Content -LiteralPath "$dir/run.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+    if ($run.viewerChecks) { throw "Functional checks have no benchmark results: $dir" }
     if ($run.schema -ne 1 -or $run.result -ne 'passed') { throw "Invalid or failed run: $dir" }
     $viewers = @($run.commands | Where-Object log -Match '^viewer-(reference-)?\d+\.log$')
     if (!$viewers.Count) { throw "No viewer results: $dir" }

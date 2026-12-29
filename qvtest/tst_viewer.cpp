@@ -171,6 +171,7 @@ class ViewerTest : public QObject
     int paints = 0;
     Q_INVOKABLE void captureVersionUrl(QUrl url) { setProperty("versionUrl", url); }
     int interimFrames = 0;
+    const bool functionalOnly = qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY");
     QJsonObject measurements;
     QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
 
@@ -282,6 +283,11 @@ class ViewerTest : public QObject
 private slots:
     void init()
     {
+        if (functionalOnly) {
+            static const QList<QByteArray> workloads{"decode", "linkedFolders", "memoryDiagnostics"};
+            if (workloads.contains(QTest::currentTestFunction()))
+                QSKIP("Timed workload requires -ViewerRuns");
+        }
         QTest::failOnWarning(QRegularExpression(
             "QObject::connect: No such (signal|slot)|QMetaObject::connectSlotsByName: No matching signal"
             "|QFutureWatcher::connect: connecting after calling setFuture"));
@@ -582,6 +588,14 @@ private slots:
 
     void navigation()
     {
+        if (functionalOnly) {
+            window->loadVolume(page(0));
+            QTRY_COMPARE(center(), pageColor(0));
+            QVERIFY(window->grab().save("viewer.png"));
+            window->loadVolume(page(8));
+            QTRY_COMPARE(center(), pageColor(8));
+            return;
+        }
         int before = paints;
         QElapsedTimer clock;
         clock.start();
@@ -643,7 +657,8 @@ private slots:
         clock.start();
         action("actionZoomIn")->trigger();
         QTRY_VERIFY(view->viewport()->grab().toImage() != upright);
-        measurements["zoomMs"] = clock.nsecsElapsed() / 1e6;
+        if (!functionalOnly)
+            measurements["zoomMs"] = clock.nsecsElapsed() / 1e6;
         const QImage enlarged = view->viewport()->grab().toImage();
         action("actionZoomOut")->trigger();
         QTRY_VERIFY(view->viewport()->grab().toImage() != enlarged);
@@ -669,7 +684,8 @@ private slots:
         clock.restart();
         window->resize(1160, 780);
         QVERIFY(waitForPage(8, before, clock) >= 0);
-        measurements["resizeMs"] = clock.nsecsElapsed() / 1e6;
+        if (!functionalOnly)
+            measurements["resizeMs"] = clock.nsecsElapsed() / 1e6;
     }
 
 #ifdef QV_WITH_LUMINOR
@@ -840,6 +856,8 @@ private slots:
         QVERIFY(writeBytes(file, gif));
         QImageReader reader(file);
         QCOMPARE(reader.imageCount(), 2);
+        if (functionalOnly)
+            QSKIP("Animation fixture ready, frame timing requires -ViewerRuns");
         window->loadVolume(file);
         QElapsedTimer clock;
         clock.start();
@@ -952,6 +970,14 @@ private slots:
             const auto directory = request.path + "/" + QString::number(i);
             QVERIFY(QDir().mkpath(directory));
             QVERIFY(QFile::copy(page(i), directory + "/cover.png"));
+        }
+        if (functionalOnly) {
+            // The edit, navigation and shutdown tests need a populated catalog.
+            auto *job = manager->createCatalogAsync({request});
+            QVERIFY(job);
+            QTRY_VERIFY_WITH_TIMEOUT(job->isFinished(), 15000);
+            QVERIFY(job->result().size() == 1 && job->result().first().created);
+            return;
         }
         auto *pool = QThreadPool::globalInstance();
         const int threads = pool->maxThreadCount();

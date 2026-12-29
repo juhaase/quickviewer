@@ -31,7 +31,7 @@ if (!$RuntimeDir) {
 }
 $version = (Get-Item "$bin/QuickViewer.exe").VersionInfo.FileVersion -replace '\.0$', ''
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or
-    !(Select-String -Quiet -Path "$root/QuickViewer/QuickViewer.pro" -Pattern "^VERSION = $([regex]::Escape($version))$")) {
+    !(Select-String -Quiet -LiteralPath "$root/CMakeLists.txt" -Encoding utf8 -Pattern "^project\(QuickViewer VERSION $([regex]::Escape($version)) ")) {
     throw 'Build QuickViewer with the current project version before packaging.'
 }
 
@@ -43,7 +43,7 @@ $stage = (New-Item -ItemType Directory "$work/QuickViewer").FullName
 foreach ($dir in 'database','shaders','translations','iconengines','imageformats','licenses') {
     New-Item -ItemType Directory "$stage/$dir" | Out-Null
 }
-Copy-Item "$bin/QuickViewer.exe", "$bin/AssociateFilesWithQuickViewer.exe", "$build/lib/QSVGNative0.dll" $stage
+Copy-Item "$bin/QuickViewer.exe", "$bin/AssociateFilesWithQuickViewer.exe", "$bin/QSVGNative0.dll" $stage
 Copy-Item "$root/LICENSE", "$root/README.md" $stage
 foreach ($reader in $archiveReaders) { Copy-Item -LiteralPath "$bin/$reader" -Destination $stage }
 Copy-Item -LiteralPath "$archiveSdk/licenses" -Destination "$stage/licenses/archive" -Recurse
