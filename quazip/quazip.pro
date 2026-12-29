@@ -1,4 +1,4 @@
-# Standalone legacy target. QuickViewer uses Qt7z for ZIP files.
+# Standalone legacy target. QuickViewer uses libarchive for ZIP files.
 QT = core
 TARGET = quazip
 TEMPLATE = lib
