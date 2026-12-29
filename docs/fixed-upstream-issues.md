@@ -8,7 +8,7 @@ Two open pull requests were excluded. No changes were made upstream.
 The sections reflect decisions in this fork. **Fixed** identifies a verified
 repair in the Windows build.
 See the [verification procedure](verification.md) for running the
-[viewer](../qvtest/tst_viewer.cpp) and [loader](../qvtest/tst_fileloadertest.cpp)
+[viewer](../qvtest/viewer/) and [loader](../qvtest/tst_fileloadertest.cpp)
 checks in isolated profiles. Generated images stand in for private photos.
 
 ## Open issues

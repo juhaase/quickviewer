@@ -130,6 +130,15 @@ It saves screenshots, action shortcuts, an XML report and raw measurements in
 `viewer-<n>/`. The screenshots characterize the Qt widgets on the offscreen
 platform. Native title bars and monitor changes need a separate Windows check.
 
+The [test fixture](../qvtest/tst_viewer.h) declares the running order.
+Add each case there and put its implementation in the matching file
+under [qvtest/viewer](../qvtest/viewer/). Keep data rows beside their
+case. The [driver](../qvtest/tst_viewer.cpp) creates fixtures before the
+cases run and writes the final report. Use the fixture's `liveFolders`
+directory for books that the viewer can still be watching at the end of
+a case. The [workloads](../qvtest/viewer/workloads.cpp) use the same
+driver. Keep timing-only cases out of `-ViewerChecks`.
+
 The live folder tests use temporary directories. They check in-place edits,
 atomic replacements, partial writes, sorting, two-page spreads, nested
 folders, bulk moves, switching folders and empty folders that fill again.
