@@ -227,6 +227,13 @@ void ViewerTest::startupBeforeLayout()
         QVERIFY(opening->job.isFinished());
         QSignalSpy changed(&pages, &PageManager::pageChanged);
         QSignalSpy displayed(&pages, &PageManager::firstImageReady);
+        QSignalSpy visited(&pages, &PageManager::volumeVisited);
+        connect(&pages, &PageManager::volumeVisited, &pages, [&](const QString &folder) {
+            QCOMPARE(displayed.count(), 1);
+            QVERIFY(changed.isEmpty());
+            QCOMPARE(pages.size(), 0);
+            QCOMPARE(folder, directory.path());
+        });
         bool ordered = false;
         QString displayedPath;
         connect(&pages, &PageManager::firstImageReady, &pages, [&] {
@@ -237,6 +244,7 @@ void ViewerTest::startupBeforeLayout()
         pages.watchImageOpen(std::move(*opening));
         QTRY_COMPARE(changed.count(), 1);
         QCOMPARE(displayed.count(), 1);
+        QCOMPARE(visited.count(), 1);
         QVERIFY(ordered);
         QCOMPARE(displayedPath, QDir::toNativeSeparators(QFileInfo(selected).canonicalFilePath()));
         QCOMPARE(pages.currentPagePath(), displayedPath);
