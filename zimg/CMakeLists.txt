@@ -2,6 +2,32 @@ add_library(zimg STATIC qzimg.cpp pixelrows.cpp)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/zimg/src/zimg")
 target_include_directories(zimg PUBLIC . PRIVATE "${src}" zimg/src/testcommon)
 target_link_libraries(zimg PRIVATE Qt6::Gui)
+
+# Ship bytecode with the application. Neither the shader compiler nor
+# the graphics runtime is required for a CPU-only build.
+if(WIN32 AND MSVC)
+    option(QV_WITH_D3D11 "Try Direct3D 11 compute for large image reductions" ON)
+    if(QV_WITH_D3D11)
+        find_program(QV_FXC NAMES fxc)
+        if(QV_FXC)
+            foreach(pass vertical horizontal)
+                set(header "${CMAKE_CURRENT_BINARY_DIR}/${pass}.h")
+                add_custom_command(OUTPUT "${header}"
+                    COMMAND "${QV_FXC}" /nologo /T cs_5_0 /E ${pass} /O3 /WX /Fh "${header}"
+                            /Vn ${pass}Shader "${CMAKE_CURRENT_SOURCE_DIR}/resize.hlsl"
+                    DEPENDS resize.hlsl VERBATIM)
+                target_sources(zimg PRIVATE "${header}")
+            endforeach()
+            target_sources(zimg PRIVATE gpu.cpp)
+            target_include_directories(zimg PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+            target_link_libraries(zimg PRIVATE d3d11 dxgi)
+            target_compile_definitions(zimg PUBLIC QV_WITH_D3D11)
+        else()
+            message(STATUS "Windows SDK shader compiler unavailable, using CPU scaling")
+        endif()
+    endif()
+endif()
+
 foreach(module api colorspace common depth graph resize unresize)
     file(GLOB files CONFIGURE_DEPENDS "${src}/${module}/*.cpp")
     target_sources(zimg PRIVATE ${files})

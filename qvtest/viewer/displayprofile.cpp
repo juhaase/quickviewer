@@ -1,5 +1,8 @@
 #include "tst_viewer.h"
 #include "viewermetrics.h"
+#ifdef QV_WITH_D3D11
+#include "gpu.h"
+#endif
 
 using namespace ViewerFixtures;
 
@@ -111,6 +114,11 @@ void ViewerTest::profileDisplay()
     const auto books = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
     measure("archive", {}, pageColor(1), [&] { window->loadVolume(books.filePath("pages.cbz")); });
     measurements["resizing"] = hashes;
+#ifdef QV_WITH_D3D11
+    const auto gpu = QZimg::gpu::stats();
+    measurements["gpu"] = QJsonObject{{"adapter", gpu.adapter}, {"uploads", qint64(gpu.uploads)},
+                                      {"frames", qint64(gpu.frames)}, {"textureBytes", qint64(gpu.textureBytes)}};
+#endif
 }
 
 void ViewerTest::profileScaling()
@@ -150,4 +158,9 @@ void ViewerTest::profileScaling()
         }
     }
     measurements["resizing"] = hashes;
+#ifdef QV_WITH_D3D11
+    const auto gpu = QZimg::gpu::stats();
+    measurements["gpu"] = QJsonObject{{"adapter", gpu.adapter}, {"uploads", qint64(gpu.uploads)},
+                                      {"frames", qint64(gpu.frames)}, {"textureBytes", qint64(gpu.textureBytes)}};
+#endif
 }

@@ -1,5 +1,8 @@
 #include "tst_viewer.h"
 #include "qzimg.h"
+#ifdef QV_WITH_D3D11
+#include "gpu.h"
+#endif
 #include <utility>
 
 using namespace ViewerFixtures;
@@ -93,6 +96,46 @@ void ViewerTest::decodedBeforePrefit()
     revisit.setPageLayout(layout, 0, 0, decoder.effect, {});
     QCOMPARE(revisit.image().fitted.pixels().cacheKey(), item.image().fitted.pixels().cacheKey());
 }
+
+#ifdef QV_WITH_D3D11
+void ViewerTest::gpuReductions()
+{
+    using namespace QZimg;
+    // Keep this pattern below the automatic GPU threshold to obtain the
+    // CPU reference from the same binary without a second public API.
+    for (const auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
+        QImage pattern(641, 457, format);
+        for (int y = 0; y < pattern.height(); ++y) {
+            auto *row = reinterpret_cast<QRgb *>(pattern.scanLine(y));
+            for (int x = 0; x < pattern.width(); ++x) {
+                const int a = format == QImage::Format_RGB32 ? 255 : (x * 19 + y * 31) & 255;
+                row[x] = qRgba((x * y) & 255, (x * 43 - y * 97) & 255, x % 4 ? 255 : 0, a);
+            }
+        }
+        QVERIFY(gpu::reduce(pattern, {900, 600}, ResizeBicubic).isNull());
+        for (const auto size : {QSize(257, 187), QSize(480, 321), QSize(63, 41)}) {
+            const auto before = gpu::stats();
+            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeLanczos4}) {
+                const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
+                const auto result = gpu::reduce(pattern, size, mode);
+                if (result.isNull() && gpu::stats().adapter.isEmpty())
+                    QSKIP("No Direct3D 11 hardware for comparison");
+                QVERIFY(!reference.isNull());
+                QCOMPARE(result, reference);
+            }
+            QCOMPARE(gpu::stats().uploads, before.uploads + 1);
+            const auto original = pattern;
+            pattern.fill(Qt::cyan);
+            QCOMPARE(gpu::reduce(pattern, size, ResizeBicubic),
+                     scaled(pattern, size, Qt::IgnoreAspectRatio, ResizeBicubic));
+            QCOMPARE(gpu::stats().uploads, before.uploads + 2);
+            pattern = original;
+        }
+    }
+    const auto stats = gpu::stats();
+    qInfo() << stats.adapter << stats.frames << "completed GPU reductions";
+}
+#endif
 
 void ViewerTest::fittedImage_data()
 {

@@ -2,6 +2,9 @@
 #include <memory>
 
 #include "qzimg.h"
+#ifdef QV_WITH_D3D11
+#include "gpu.h"
+#endif
 #include "pixelrows.h"
 #include "api/zimg++.hpp"
 #include "aligned_malloc.h"
@@ -217,6 +220,15 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     const QImage img = toPackedImage(src);
     if (img.isNull() || img.size() == target)
         return img;
+#ifdef QV_WITH_D3D11
+    if (qint64(img.width()) * img.height() >= 4 * 1024 * 1024) {
+        auto accelerated = gpu::reduce(img, target, mode);
+        if (!accelerated.isNull()) {
+            accelerated.setColorSpace(img.colorSpace());
+            return accelerated;
+        }
+    }
+#endif
     zimgxx::zimage_format in_format;
     in_format.width = img.width();
     in_format.height = img.height();
