@@ -16,6 +16,7 @@ $nsisVersion = & $MakeNSIS /VERSION
 $rc = $LASTEXITCODE
 if ($rc -or $nsisVersion -ne "v$($tools.nsis.version)") { throw 'Use the pinned NSIS version to match its license and source.' }
 Assert-ArchiveBuild $build
+Assert-FilterSources $build
 Assert-ArchivePayload $bin
 $archiveSdk = "$root/build/deps/libarchive/x64-windows"
 foreach ($reader in $archiveReaders) {
@@ -83,6 +84,7 @@ foreach ($plugin in 'jxl','heif') {
         Copy-Item -LiteralPath "$bin/$dll" -Destination $stage
     }
 }
+Copy-Item "$root/qjxl/libjxl/AUTHORS", "$root/qjxl/libjxl/PATENTS" "$stage/licenses/libjxl"
 if (Test-Path -LiteralPath "$build/lib/Halide.txt") {
     Copy-Item "$build/lib/Halide.txt" "$stage/licenses"
 }

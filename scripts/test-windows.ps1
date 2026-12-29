@@ -49,12 +49,24 @@ function Read-Revision([string[]]$Arguments) {
     $result
 }
 
+if (Test-Path -LiteralPath "$root/.git") {
+    $revision = Read-Revision @('rev-parse', 'HEAD')
+    $changes = @(Read-Revision @('status', '--short'))
+    $submodules = @(Read-Revision @('submodule', 'status'))
+} else {
+    . "$PSScriptRoot/source-state.ps1"
+    $state = Read-SourceState $root
+    $revision = $state.revision
+    $changes = $state.changes
+    $submodules = $state.submodules
+}
+
 $run = [ordered]@{
     schema = 1
     startedUtc = [DateTime]::UtcNow.ToString('o')
-    revision = Read-Revision @('rev-parse', 'HEAD')
-    changes = @(Read-Revision @('status', '--short'))
-    submodules = @(Read-Revision @('submodule', 'status'))
+    revision = $revision
+    changes = $changes
+    submodules = $submodules
     configuration = $Configuration
     withoutCodecs = $disabled.Count -eq 2
     disabledCodecs = $disabled

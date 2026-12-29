@@ -11,6 +11,10 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ### Set up the source
 
+If you have the matching [Windows source ZIP](docs/distribution.md), verify
+and extract it first. It already contains the pinned submodules. For a Git
+checkout use the commands below.
+
 ```shell
 git clone https://github.com/juhaase/quickviewer
 cd quickviewer
@@ -20,13 +24,13 @@ git -C qjxl/libjxl submodule update --init --depth 1 -- third_party/brotli third
 
 For an existing checkout that initialized the old QuaZip fork, run
 `git submodule sync -- quazip/quazip` before updating submodules.
+This switches the registered URL to the maintained upstream. The
+[optional sources](docs/dependencies.md#optional-source-trees) are
+outside the viewer build.
 
 Keep Git on PATH during compilation. The [easyexif project](easyexif/easyexif.pro)
 applies a [signed EXIF field patch](easyexif/signed-rationals.patch) to a
 copy in the build directory. The submodule stays at its pinned revision.
-This switches the registered URL to the maintained upstream. The
-[optional sources](docs/dependencies.md#optional-source-trees) are
-outside the viewer build.
 
 ### Set up the Windows x64 toolchain
 
@@ -80,6 +84,8 @@ The generators target baseline x64 and stay on the build machine.
 Without the generated files, qmake can still use the checked-in Luminor
 binaries. This is also the path for Windows x86, Linux x64 and macOS x64.
 Do not mix runtime headers or libraries from different generations.
+The x64 installer requires regenerated filters when Luminor is enabled
+so its license and matching [source bundle](docs/distribution.md) cover the runtime.
 
 ### Archive readers
 
