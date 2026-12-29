@@ -198,6 +198,26 @@ void ViewerTest::progressAfterJump()
     QCOMPARE(books->at(key).Current, 0);
     pages->firstPage();
     QTRY_VERIFY(!books->at(key).Completed);
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    QVERIFY(slider);
+    QTRY_COMPARE(slider->value(), 1);
+    controls.clear();
+
+    // Several correctly painted turns can fit in one display interval.
+    // Start read-ahead and record each painted position immediately.
+    // Publish only the latest controls when the event loop serves timers.
+    for (int i = 1; i <= 3; ++i) {
+        QVERIFY(pages->nextPage());
+        view->viewport()->repaint();
+        QCOMPARE(center(), pageColor(i));
+        QCoreApplication::sendPostedEvents(pages, QEvent::MetaCall);
+        QCOMPARE(books->at(key).Current, i);
+    }
+    QCOMPARE(controls.count(), 0);
+    QTRY_COMPARE(controls.count(), 1);
+    QCOMPARE(slider->value(), 4);
+    pages->firstPage();
+    QTRY_COMPARE(slider->value(), 1);
 }
 
 void ViewerTest::startupBeforeLayout()
