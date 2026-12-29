@@ -1,22 +1,44 @@
 # Phase 3b architecture
 
+[Phase 3b](../plans/modernization.md#3b-architectural-cleanup) separated
+page selection, reading ahead, rendering, input and catalog writes.
+The [source map](#where-to-make-changes) explains which component owns
+each decision. [Paired measurements](#paired-measurements) show where
+to profile next. Two isolated test failures are recorded under
+[remaining work](#remaining-work).
+
 ## Scope and baseline
 
-The [plan](../plans/modernization.md#3b-architectural-cleanup) keeps the
-[Phase 3 source rules](phase3.md#source-budget). Before edits on
-2026-12-29, counter v1 reported 22,924 lines in 105 files at
-`6f8e3586bc7d9b1b6389296d6c1022b0e1e39f17`. The Phase 2 ceiling remains
-24,011 lines in 103 files at `666821ccf51cab95afea9bec2765aac97d21f3a3`.
+[Windows checks](#final-windows-checks) cover the merged code at
+`96e1533cd632c34e22b4cd7b9ca82bc6e52c970a`. Compared with Phase 3,
+`QuickViewer/src/` has 612 fewer lines and `qvtest` has 802 more.
+The total stayed 897 lines below the Phase 2 ceiling. Counts exclude
+comments and blank lines under the [original rules](phase3.md#source-budget).
 
-```powershell
-./scripts/count-source.ps1 666821c
-./scripts/count-source.ps1 6f8e358
-```
+| Revision | Files | Viewer source | qvtest | All counted lines |
+| --- | ---: | ---: | ---: | ---: |
+| Phase 2, `666821c` | 103 | 17,688 | 3,905 | 24,011 |
+| Phase 3, `6f8e358` | 105 | 16,431 | 4,126 | 22,924 |
+| Phase 3b, `96e1533` | 137 | 15,819 | 4,928 | 23,114 |
 
-Preserve both [saved reference builds](phase3.md#paired-measurements).
-Keep their drivers, runtime and inputs intact. Functional runs use
-`-ViewerChecks` to exclude timed workloads. Local receipt paths below
-are relative to `build/` unless stated otherwise.
+The viewer column counts `QuickViewer/src/`. The last column also
+includes the rest of the [counter's paths](../scripts/count-source.ps1).
+Use `./scripts/count-source.ps1 96e1533 -ByFile` for the per-file list.
+Functional runs use `-ViewerChecks` to skip timed workloads. Local receipt
+paths below are relative to `build/` unless stated otherwise.
+
+## Where to make changes
+
+| Change | Entry point | What must stay true |
+| --- | --- | --- |
+| Open a file or archive member | [VolumeLocation](../QuickViewer/src/models/volumelocation.cpp) | A location keeps the book and its member distinct. Direct opens, history and bookmarks agree. |
+| Change page pairing or movement | [PageNavigation](../QuickViewer/src/models/pagenavigation.h) and [PageManager](../QuickViewer/src/models/pagemanager.cpp) | Only the page manager changes the selection. Reading ahead never moves the current page. |
+| Change prefetch or decoding | [Prefetch offsets](../QuickViewer/src/models/prefetch.h), [VolumeManager](../QuickViewer/src/models/volumemanager.cpp) and [ImageDecoder](../QuickViewer/src/models/imagedecoder.cpp) | The job owns its input, viewport and decoder options. It must finish safely after a switch or close. |
+| Add a display filter | [FittedRaster](../QuickViewer/src/models/imagecontent.cpp), [PageContent](../QuickViewer/src/rendering/pagecontent.cpp) and [ShaderManager](../QuickViewer/src/rendering/shadermanager.cpp) | Include every input affecting cached pixels in the key. A late completion cannot replace a newer request. |
+| Change page placement | [PageLayout](../QuickViewer/src/rendering/pagelayout.cpp) | Use the original dimensions for geometry, including when a decoder returns smaller pixels. |
+| Add an action or preference | [ViewerShortcuts](../QuickViewer/src/viewershortcuts.cpp), [ViewerInput](../QuickViewer/src/viewerinput.cpp) and [ViewerProfile](../QuickViewer/src/models/viewerprofile.cpp) | Bind actions per window. Keep saved IDs stable. Read and write each preference through one mapping. |
+| Change catalog indexing | [VolumeScan](../QuickViewer/src/models/catalog/volumescan.cpp), [CatalogWriter](../QuickViewer/src/models/catalog/catalogwriter.cpp) and [ThumbnailManager](../QuickViewer/src/models/thumbnailmanager.cpp) | Scans produce values. Only the writer uses the worker connection. Publish committed records and refresh the UI snapshot. |
+| Extend coverage | [Test declarations](../qvtest/tst_viewer.h) and [feature tests](../qvtest/viewer/) | Keep fixture order, captures and the [measurement protocol](verification.md#measurement-protocol) comparable. |
 
 ## Language mode
 
@@ -28,7 +50,7 @@ describes the C++20 minimum. Ninja selected `/std:c++latest` with
 MSVC 19.53.37101 for 172 compilation steps and C++17 for 11 vendor steps.
 The Release rerun at `20261229T1135227059189Z` passed 209 functional
 checks. The three PNG captures, shortcuts, filters, resizing and adjustment
-results matched Phase 3. Next, remove GUI references from volume work.
+results matched Phase 3.
 
 ## Viewport and workers
 
@@ -40,7 +62,6 @@ The builder remembers the requesting thread for delivery. Only the owner
 changes selection after a sort or shuffle. Resize reentry belongs to the
 individual view. The same checks, reader thread-affinity tests and pixel
 and shortcut comparisons passed in `brel/runs/20261229T1140539698620Z`.
-Next, make file and archive selection consistent across entry points.
 
 ## Opening books
 
@@ -52,8 +73,7 @@ a directory, loose image and explicit member at the entry point. The
 window, builder and page cache agree on the root and member. Existing
 archive bookmarks retain their spelling. All three new checks, including
 an image-like directory name, passed with the full functional suite and
-visual comparisons in `brel/runs/20261229T1147117235071Z`. Next, separate
-navigation from the cache's prefetch position.
+visual comparisons in `brel/runs/20261229T1147117235071Z`.
 
 ## Page selection and prefetch
 
@@ -75,13 +95,12 @@ status text. The 2,259 differing pixels in the 1024 × 740 capture were
 all in rows 701–735 below the image. Keep the corrected `dual.png` from
 that run for comparison. The label assertions passed in
 `20261229T1157475441117Z`. The two other captures, rendered pixels,
-filters and shortcuts matched Phase 3. Next, bind actions in the UI and
-separate preferences from application startup.
+filters and shortcuts matched Phase 3.
 
 ## Shortcuts
 
-In `brel/runs/20261229T1201143866137Z`, scrolling left one plain arrow
-bound when two were associated with the same action. In `7640203`,
+In `brel/runs/20261229T1201143866137Z`, an action had two plain arrow
+bindings. Switching to scroll mode left one of them active. In `7640203`,
 [ViewerShortcuts](../QuickViewer/src/viewershortcuts.cpp) applies each
 action's full list once. MainWindow owns the bindings. The form object
 names match the saved IDs and the translation context is unchanged.
@@ -94,7 +113,7 @@ in the Windows build. `d6fc3d0` keeps Show Toolbar in View and removes
 three duplicate registrations in Context Menu. Both editors have one row
 per action. In `brel/runs/20261229T1209481752526Z`, the functional suites,
 captures and shortcut dump passed. All eight INI files matched the first
-run after normalizing temporary paths. Next, isolate the preferences.
+run after normalizing temporary paths.
 
 ## Preferences and recent paths
 
@@ -115,17 +134,16 @@ callbacks capture the frame pointer by value.
 `brel/runs/20261229T1216433867522Z` passed after switching callers.
 `20261229T1218371505963Z` also covered an isolated INI with unrecognized
 colors and enum names, negative list limits and unrelated keys. All eight
-saved profiles, shortcuts, filters and pixel checks still matched. Next,
-use explicit rendering inputs throughout the image pipeline.
+saved profiles, shortcuts, filters and pixel checks still matched.
 
 ## Image data and rendering
 
 [ImageContent](../QuickViewer/src/models/imagecontent.h) holds source
-pixels, metadata and a fitted raster. PageContent owns scene items and
-checks the target, source identity and filter before accepting a resize.
-ImageView passes adjustments into painting. In `7c436fe` there is no
-pointer back from a displayed page to its view. The rendering and
-animation checks passed in `brel/runs/20261229T1223004661754Z`.
+pixels, metadata and a fitted raster. PageContent owns scene items. It asks
+FittedRaster to check the target, source identity and filter before
+accepting a resize. ImageView passes adjustments into painting.
+`7c436fe` removed the pointer from the displayed page to its view.
+Rendering and animation checks passed in `brel/runs/20261229T1223004661754Z`.
 
 An independent profile requested 64 × 32 pixels but received 320 × 160 in
 `20261229T1225129809667Z`. In `0840654`, [ImageDecoder](../QuickViewer/src/models/imagedecoder.cpp)
@@ -137,7 +155,7 @@ A filter change keeps them. Both cases passed in `20261229T1226303129561Z`.
 metadata between cached, selected and displayed copies. In
 `brel/runs/20261229T1230110926215Z` all eight orientation cases checked
 the shared record and the painted corners. Captures, settings, rendering
-checks and shortcuts still matched. Next, separate catalog operations.
+checks and shortcuts still matched.
 
 ## Catalog titles and covers
 
@@ -152,7 +170,7 @@ takes a path and captured options. It returns child names, cover bytes
 and metadata without holding SQL state. The independent title and scan
 checks in `20261229T1235107710052Z` covered Unicode, grouping, numeric
 order, an incomplete first file and archive discovery. All functional
-and capture comparisons passed. Next, isolate the catalog connections.
+and capture comparisons passed.
 
 ## Catalog jobs and snapshots
 
@@ -175,8 +193,7 @@ resources are unchanged.
 deletion, failure, retry and connection lifetime cases.
 `20261229T1241063182140Z` also rolled back an import after allocating a
 tag, then imported the same tag successfully on a one-thread pool.
-Profiles and capture comparisons passed. Next, check catalog controls
-against the stored settings and displayed rows.
+Profiles and capture comparisons passed.
 
 ## Catalog controls
 
@@ -193,7 +210,7 @@ the same dimensions for size hints and the grid.
 `brel/runs/20261229T1246331354216Z` passed all four cases, the existing
 catalog navigation cases and the rendering, shortcut and profile checks.
 The form has five valid connections and the viewer log contained no
-connection or database lifetime warnings. Next, check include boundaries.
+connection or database lifetime warnings.
 
 ## Build boundaries
 
@@ -209,7 +226,7 @@ establish the exact cause of the original crash.
 `f7e86a4` limits the default precompiled headers to Qt. A model change no
 longer invalidates a header containing every viewer component.
 `brel/runs/20261229T1257061334651Z` passed with the same captures,
-shortcut map and normalized profiles. Next, check input dispatch.
+shortcut map and normalized profiles.
 
 ## Input routing
 
@@ -225,8 +242,7 @@ names. Replacing the viewport reattaches the filter.
 The checks passed through the view and its viewport
 (`20261229T1303311839955Z` and `20261229T1304552508548Z`), including
 customized keys, Ctrl-click, plain click, repeated release, wheel zoom
-and touch. The captures and all eight profiles matched. Next, separate
-caption formatting from graphical resources.
+and touch. The captures and all eight profiles matched.
 
 ## Caption formatting
 
@@ -241,7 +257,7 @@ window composes its title from the current status or title format.
 
 All four rows and existing preview and rendering checks passed in
 `brel/runs/20261229T1309337569094Z`. The normalized profiles and captures
-matched. Next, check the scene items left after removing preview pages.
+matched.
 
 ## Scene ownership
 
@@ -256,8 +272,7 @@ groups [scene items](../QuickViewer/src/rendering/pagecontent.cpp),
 
 `brel/runs/20261229T1314519117290Z` and `20261229T1316333491038Z` passed
 including split pages, asynchronous resizing, animation and scene item
-lifetimes. Captures and profiles matched. Next, check when precomputed
-pixels can be reused.
+lifetimes. Captures and profiles matched.
 
 ## Reusing fitted pixels
 
@@ -272,8 +287,7 @@ image itself.
 `brel/runs/20261229T1320113321312Z` verified reuse and invalidation.
 `20261229T1322011082434Z` also passed a deliberately late completion,
 failure suppression and retry after a target change. All captures,
-filters, shortcuts and profiles matched. Next, organize the viewer tests
-without changing their order or measurements.
+filters, shortcuts and profiles matched.
 
 ## Test organization
 
@@ -287,5 +301,165 @@ All 135 slot bodies matched the previous revision after removing the
 class indentation. `brel/runs/20261229T1325593368896Z` matched all 163
 viewer rows including the four deliberate skips and all five forwarding
 rows in order. `bheaders/runs/20261229T1327550532219Z` passed again
-without precompiled headers. Next, rebuild from a clean tree and verify
-the staged and exported applications.
+without precompiled headers.
+
+## Final Windows checks
+
+At `96e1533`, each configuration passed 51 loader, 159 viewer and
+five forwarding checks. Four timed viewer cases were skipped by design.
+The table includes the additional codec checks. Each build started in an
+empty directory. The codec-free row gives the first successful rerun.
+
+| Configuration | JPEG XL | HEIF | Total passed | Receipt |
+| --- | ---: | ---: | ---: | --- |
+| Release | 10 | 12 | 237 | `bfinal/runs/20261229T1329248688573Z` |
+| Debug | 10 | 12 | 237 | `bfinaldbg/runs/20261229T1332060522710Z` |
+| Neither optional codec | off | off | 215 | `bfinalmin/runs/20261229T1338452727717Z` |
+| JPEG XL only | 10 | off | 225 | `bfinaljxl/runs/20261229T1340042138379Z` |
+| HEIF only | off | 12 | 227 | `bfinalheif/runs/20261229T1342335778837Z` |
+
+The first run without either codec (`bfinalmin/runs/20261229T1335116251042Z`)
+had one failure. Windows denied `QSaveFile::commit()` when the test
+replaced a watched PNG during a partial write. Two fresh-profile reruns
+of the same binary and runtime passed. The second was
+`20261229T1339255844881Z`. The reader allows delete sharing and closes
+the file after copying the bytes. The exact cause is still unknown.
+No assertion was weakened or made conditional.
+
+Each optional codec configuration rejected a missing SDK for each
+enabled plugin. The runner also rejected a copy of the full runtime missing
+`imageformats/qjxl.dll` (`bfinal/runs/20261229T1334033279163Z`).
+CTest passed at `bfinal/runs/20261229T1335494229481Z`. Captures, shortcuts,
+filters and rendered pixel results matched the corresponding Phase 3
+configuration, with the [corrected label](#page-selection-and-prefetch)
+in the dual-page capture.
+
+The default Release build used MSVC's latest mode. To exercise the
+fallback with the same compiler, the isolated `blean` build used a
+CMake project include to remove `cxx_std_23` and `cxx_std_26` from the
+available feature list for that build. Ninja used `-std:c++20` and kept
+the vendor units at C++17. The application linked with Luminor and
+test targets disabled. The project configuration was unchanged.
+
+### Package and source archive
+
+The local 1.5.0 installer matched all 189 staged paths. Only QuickViewer,
+its association helper, QSVGNative and the two image plugins changed by
+hash from Phase 3. Seven launches passed at
+`package-checks/20261229T1335145201491Z`. The disposable clean file check
+passed at `file-checks/20261229T1335254519783Z`. The staged suite passed
+with 30 separate forwarding profiles and 150 forwarding assertions at
+`bfinal/runs/20261229T1340206623134Z`.
+
+The [exporter](../scripts/export-source.ps1) included 5,971 source files
+and a manifest with 18 dependency pins. Fifteen are direct submodules.
+No pin changed. The archive
+`bsource/QuickViewer-96e1533cd632-source.zip` passed SHA-256 and
+manifest checks after extraction. A clean Release build reused the local
+SDKs and samples outside the checkout. All 237 checks passed in
+`build/rel/runs/20261229T1335551011207Z` there. The staged and exported
+runs matched the eight normalized profiles and all capture checks.
+
+These local artifacts describe the verified code before this final
+documentation update. Both digests are SHA-256.
+
+| Artifact under `build/` | Digest |
+| --- | --- |
+| `bfinal/dist/QuickViewer-1.5.0-windows-x64-setup.exe` | `803566c9545b238573183b2dbca10d212c4677e04e2924b71c72c07020c0efde` |
+| `bsource/QuickViewer-96e1533cd632-source.zip` | `287fd3af537ebcb4c910d72bf1e5483a3cd9f400322218f8308f7e23d360f638` |
+
+## Paired measurements
+
+Use `build/bfinal/runs/20261229T1349155448092Z` as the Phase 3b
+`-ReferenceRun` for [Phase 4](../plans/modernization.md#4-optimize-for-speed).
+Keep this run, the earlier references and their runtimes intact.
+
+On 2026-12-29, after the user paused background tasks, the
+[Windows runner](../scripts/test-windows.ps1) alternated the saved driver
+and the Release build at `96e1533` (Qt 6.12.1) in six pairs per reference.
+Both runs used `-ViewerRuns 6 -NavigationCycles 10` and
+`-WorkloadDir build/leg-measurements`. All 35 workload hashes matched,
+including six private PNG and JPEG XL images. Each process used a fresh
+profile. The first pair includes warm-up with existing OS caches.
+
+| Reference | Saved run | Paired run | First startup (ms), reference / Phase 3b |
+| --- | --- | --- | ---: |
+| Phase 0, `8c26445`, Qt 6.9.0 | `baseline-fixed/runs/20261228T1531122179894Z` | `bfinal/runs/20261229T1345457694530Z` | 359.593 / 201.692 |
+| Phase 3, `233c31e`, Qt 6.12.1 | `p3final/runs/20261229T1107501720172Z` | `bfinal/runs/20261229T1349155448092Z` | 250.821 / 133.217 |
+
+All 12 pairs passed. Each Phase 3b viewer ran 163 checks, Phase 3 ran
+135 and Phase 0 ran 12. The [reader](../scripts/measure-viewer.ps1)
+reported matching pixels on shared checks and no missing inputs.
+Every launch reproduced its own build's captures and shortcuts.
+Against Phase 3, only the [dual-page label](#page-selection-and-prefetch)
+changed in the captures. The other two images and shortcut list matched
+byte for byte. Filters, resizing, adjustments and folder handling matched.
+All 8,322 settings values matched across 48 Phase 3 profile comparisons
+after normalizing temporary paths.
+
+### Repeat results
+
+Each cell gives **median / p95** in milliseconds unless marked. Read
+the two comparisons separately. Each column covers five repeat launches,
+950 turns per direction, 30 jumps, 30 frame intervals, 50 browsing
+samples and 15 decodes per private format. In rows with five observations,
+p95 is the maximum. Phase 0 did not record a usable thumbnail. That
+measurement includes retrieval from the completed catalog and excludes
+painting. The [offscreen protocol](verification.md#measurement-protocol)
+does not measure display latency or a cold OS cache.
+
+| Check | Phase 0 | Phase 3b paired with 0 | Phase 3 | Phase 3b paired with 3 |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 64 / 66 | 60 / 68 | 31 / 35 | 31 / 38 |
+| Startup | 309.817 / 352.508 | 262.898 / 307.913 | 162.131 / 237.379 | 158.61 / 186.465 |
+| Open | 20.387 / 26.407 | 15.106 / 15.979 | 7.967 / 10.1 | 7.431 / 7.502 |
+| Next page | 1.867 / 3.418 | 2.837 / 4.473 | 1.119 / 1.443 | 1.073 / 1.331 |
+| Previous page | 1.819 / 3.056 | 2.749 / 4.462 | 1.111 / 1.421 | 1.064 / 1.297 |
+| Jump | 1.994 / 2.897 | 3.044 / 3.925 | 1.093 / 1.565 | 1.051 / 1.261 |
+| Eight-page burst | 1.945 / 3.258 | 5.167 / 11.701 | 2.27 / 3.469 | 2.089 / 3.068 |
+| Zoom | 10.289 / 10.971 | 8.617 / 10.214 | 2.885 / 2.901 | 2.957 / 3.313 |
+| Resize | 8.214 / 10.49 | 6.656 / 8.176 | 2.389 / 2.522 | 2.388 / 2.416 |
+| Frame interval | 109.001 / 230.317 | 108.673 / 123.93 | 108.609 / 124.143 | 108.527 / 124.339 |
+| First progress message | 2.718 / 3.572 | 12.861 / 22.706 | 9.892 / 15.324 | 6.651 / 7.615 |
+| First usable thumbnail | — | 59.832 / 78.498 | 31.346 / 33.561 | 33.567 / 35.621 |
+| Catalog | 54.792 / 66.422 | 59.267 / 77.488 | 30.889 / 33.092 | 33.131 / 35.171 |
+| Covers per second | 219.011 / 262.525 | 202.474 / 238.308 | 388.489 / 403.264 | 362.201 / 379.811 |
+| Longest catalog event gap | 1.919 / 2.9 | 2.455 / 3.26 | 1.513 / 1.615 | 1.559 / 1.593 |
+| Cancel indexing | 10.201 / 13.38 | 7.603 / 7.971 | 4.45 / 5.196 | 4.242 / 4.393 |
+| Pages ready (%) | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| Interim frames (count) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Browsing (MiB) | 87.688 / 87.809 | 85.84 / 85.93 | 85.977 / 86.098 | 85.797 / 85.965 |
+| Browsing handles (count) | 306 / 306 | 294 / 294 | 294 / 294 | 294 / 294 |
+| Private JXL decode | 132.112 / 144.679 | 132.289 / 146.417 | 89.022 / 94.147 | 86.686 / 92.742 |
+| Private PNG decode | 208.849 / 228.309 | 198.347 / 234.088 | 163.493 / 175.109 | 162.544 / 175.078 |
+
+### Interpreting the pairs
+
+- With the same Qt version as Phase 3, Phase 3b opened images sooner
+  in every repeat pair, by 0.022–2.668 ms. Startup and the eight-page
+  burst were faster in four pairs. Forward and reverse medians improved
+  in three. Every repeat reported all pages ready and zero interim frames.
+- The first progress message arrived 0.830–9.034 ms earlier than in Phase 3.
+  The first usable thumbnail and full catalog took longer in three pairs.
+  Catalog differences ranged from 1.498 ms faster to 5.073 ms slower.
+  Zoom took longer in four pairs. Median handle counts were unchanged.
+- Against Phase 0, page turns in both directions, jumps and bursts took
+  longer in every repeat pair. The extra time per burst ranged from
+  2.263 to 8.443 ms. Host load was much higher during this comparison.
+  Different Qt versions and driver coverage also limit attribution.
+  These results identify profiling priorities. They do not establish
+  a general speed improvement.
+
+## Remaining work
+
+1. In Phase 4, profile page turns and bursts first. Compare with Phase 0
+   and the saved Phase 3b run under similar, quieter host loads. Trace
+   catalog work through the first usable thumbnail and examine zoom
+   separately. Ask the user to pause background tasks before timing.
+2. If the [test crash](#build-boundaries) recurs, capture the failing
+   stack. If [file replacement](#final-windows-checks) fails again,
+   check which processes have the file open and record the Windows error.
+3. The [distribution checks](distribution.md) for a clean Windows system
+   and a real installation and upgrade are still open. Native macOS and
+   Unix builds and the private OpenGL path remain unverified. No version
+   change, installation or publication was part of Phase 3b.
