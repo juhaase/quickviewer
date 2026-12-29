@@ -22,7 +22,7 @@ void FolderItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &op
     style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
     // draw the read progless bar
     do {
-        if(!qApp->ShowReadProgress() || index.column()!=0)
+        if(!qApp->profile().folder.showProgress || index.column()!=0)
             break;
         QString path = QDir::fromNativeSeparators(m_folderWindow->itemPath(index));
         if(!qApp->bookshelfManager()->contains(path))

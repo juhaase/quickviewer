@@ -1,14 +1,7 @@
 #include "imagestring.h"
 #include <optional>
 
-#include "qvapplication.h"
-
-ImageString::ImageString()
-    : m_pageManager(nullptr)
-    , m_pages(nullptr)
-{
-
-}
+#include "viewerprofile.h"
 
 void ImageString::initialize(PageManagerProtocol *pm, PageContentProtocol *view)
 {
@@ -19,15 +12,15 @@ void ImageString::initialize(PageManagerProtocol *pm, PageContentProtocol *view)
 QString ImageString::getTitleBarText()
 {
     if(m_pageManager->size() == 0)
-        return QString("%1 v%2").arg(qApp->applicationName()).arg(qApp->applicationVersion());
+        return QString("%1 v%2").arg(QCoreApplication::applicationName()).arg(QCoreApplication::applicationVersion());
     return QString("%1 - %2")
-            .arg(formatString(qApp->ShowStatusBar() ? qApp->TitleTextFormat() : qApp->StatusTextFormat()))
-            .arg(qApp->applicationName());
+            .arg(formatString(m_profile.window.showStatusBar ? m_profile.window.titleFormat : m_profile.window.statusFormat))
+            .arg(QCoreApplication::applicationName());
 }
 
 QString ImageString::getStatusBarText()
 {
-    return m_pages->empty() ? "" : formatString(qApp->StatusTextFormat());
+    return m_pages->empty() ? "" : formatString(m_profile.window.statusFormat);
 }
 
 static void addString(QStringList& tags, QString key, QString value)
@@ -57,7 +50,7 @@ QString ImageString::getFormatUsage()
 
 QString ImageString::formatString(QString fmt)
 {
-    QList<int> pages = qApp->RightSideBook() ? QList<int>{1,0} : QList<int>{0,1};
+    QList<int> pages = m_profile.view.rightToLeft ? QList<int>{1,0} : QList<int>{0,1};
     QStringList result;
     int p = 0;
     // The formatting dialog can show a preview before any volume is open.

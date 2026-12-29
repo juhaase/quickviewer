@@ -225,7 +225,7 @@ class ViewerTest : public QObject
 
     void verifyFileHandoff()
     {
-        QVERIFY(qApp->ProhibitMultipleRunning());
+        QVERIFY(qApp->profile().ui.singleInstance);
         QVERIFY(qEnvironmentVariable("USERNAME").startsWith("QV-verify-"));
         const auto forwarded = root() + QStringLiteral("/fixtures/\u6b21\u306e\u30da\u30fc\u30b8 07.png");
         QVERIFY(QFile::copy(page(7), forwarded));
@@ -306,7 +306,7 @@ private slots:
         if (qEnvironmentVariableIsSet("QV_TEST_RESTART"))
             return;
         QVERIFY(QFileInfo::exists(root() + "/database/thumbnail.sqlite3.db"));
-        QCOMPARE(QFileInfo(qApp->CatalogDatabasePath()).absolutePath(), root() + "/database");
+        QCOMPARE(QFileInfo(qApp->catalogDatabasePath()).absolutePath(), root() + "/database");
         view->viewport()->installEventFilter(this);
         if (qApp->arguments().size() > 1) {
             QElapsedTimer clock;
@@ -318,7 +318,7 @@ private slots:
         QTRY_VERIFY(window->isVisible());
         if (action("actionShowFolder")->isChecked())
             action("actionShowFolder")->trigger();
-        qApp->setTitleTextFormat("%p");
+        qApp->profile().window.titleFormat = "%p";
         QJsonObject shortcuts;
         for (auto *item : window->findChildren<QAction *>()) {
             if (item->objectName().isEmpty())
@@ -483,25 +483,25 @@ private slots:
 
     void decoderSettingsInvalidatePixels()
     {
-        const int limit = qApp->MaxTextureSize();
-        const bool original = qApp->DontShrinkForLargeImage();
+        const int limit = qApp->profile().decode.textureLimit;
+        const bool original = qApp->profile().decode.dontShrink;
         const auto restore = qScopeGuard([&] {
-            qApp->setMaxTextureSize(limit);
-            qApp->setDontShrinkForLargeImage(original);
+            qApp->profile().decode.textureLimit = limit;
+            qApp->profile().decode.dontShrink = original;
         });
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QImage source(320, 160, QImage::Format_RGB32);
         source.fill(Qt::cyan);
         QVERIFY(source.save(directory.filePath("page.png")));
-        qApp->setMaxTextureSize(64);
-        qApp->setDontShrinkForLargeImage(false);
+        qApp->profile().decode.textureLimit = 64;
+        qApp->profile().decode.dontShrink = false;
         VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()));
         volume.enumerate();
         const auto reduced = volume.getIndexedImageContent(0);
         QCOMPARE(reduced.Image.size(), QSize(64, 32));
         QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
-        qApp->setDontShrinkForLargeImage(true);
+        qApp->profile().decode.dontShrink = true;
         QCOMPARE(volume.getIndexedImageContent(0).Image.size(), source.size());
     }
 
@@ -531,8 +531,8 @@ private slots:
 
     void svgOptions()
     {
-        const auto initial = qApp->HowToLoadSVG();
-        auto restore = qScopeGuard([&] { qApp->setHowToLoadSVG(initial); });
+        const auto initial = qApp->profile().decode.svg;
+        auto restore = qScopeGuard([&] { qApp->profile().decode.setSvg(initial); });
         // Qt supports text. SVG Native targets the restricted icon subset.
         const QByteArray svg =
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"32\" viewBox=\"0 0 128 32\">"
@@ -548,7 +548,7 @@ private slots:
         for (const QString &method : {QString("imageformat"), QString("qtsvg"), QString("svg-native-loader")}) {
             choice->setCurrentText(method);
             options.reflectResults();
-            QCOMPARE(qApp->HowToLoadSVG(), method);
+            QCOMPARE(qApp->profile().decode.svg, method);
             const auto image = volume.readImage("selection.svg").Image;
             QVERIFY(!image.isNull());
             QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));
@@ -563,8 +563,8 @@ private slots:
             }
             QCOMPARE(image.pixelColor(image.width() - 1, image.height() - 1).alpha(), 0);
         }
-        qApp->setHowToLoadSVG("qsvg");
-        QCOMPARE(qApp->HowToLoadSVG(), QString("qtsvg"));
+        qApp->profile().decode.setSvg("qsvg");
+        QCOMPARE(qApp->profile().decode.svg, QString("qtsvg"));
     }
 
     void bitmapAndIconFormats()
@@ -708,11 +708,11 @@ private slots:
             action("actionRotate")->trigger();
         QTRY_COMPARE(view->viewport()->grab().toImage(), fitted);
         action("actionDualView")->trigger();
-        QTRY_VERIFY(qApp->DualView());
+        QTRY_VERIFY(qApp->profile().view.dual);
         QTRY_VERIFY(view->scene()->items().size() >= 2);
         QVERIFY(window->grab().save("dual.png"));
         action("actionDualView")->trigger();
-        QTRY_VERIFY(!qApp->DualView());
+        QTRY_VERIFY(!qApp->profile().view.dual);
         action("actionFullscreen")->trigger();
         QTRY_VERIFY(window->isFullScreen());
         action("actionFullscreen")->trigger();
@@ -814,14 +814,14 @@ private slots:
         QVERIFY(folder);
         QPointer<FolderWindow> old = folder;
         window->createCatalogWindow(true);
-        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::CatalogStartup);
+        QCOMPARE(qApp->profile().window.startupPanel, qvEnums::CatalogStartup);
         QVERIFY(!action("actionShowFolder")->isChecked());
         QCOMPARE(splitter->count(), 2);
         QTRY_VERIFY(!old);
         QPointer<CatalogWindow> catalog = window->findChild<CatalogWindow *>();
         QVERIFY(catalog);
         window->createFolderWindow(true, root());
-        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
+        QCOMPARE(qApp->profile().window.startupPanel, qvEnums::FolderStartup);
         QCOMPARE(splitter->count(), 2);
         QTRY_VERIFY(!catalog);
         QPointer<FolderWindow> current = window->findChild<FolderWindow *>();
@@ -849,7 +849,7 @@ private slots:
             panel->close();
             QVERIFY(!toggle->isChecked());
             QTRY_VERIFY(!panel);
-            QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::NoViewStartup);
+            QCOMPARE(qApp->profile().window.startupPanel, qvEnums::NoViewStartup);
         }
     }
 #endif
@@ -1120,7 +1120,7 @@ private slots:
     void chineseZoomLabel()
     {
         auto *selector = qApp->languageSelector();
-        const auto original = qApp->UiLanguage();
+        const auto original = qApp->profile().ui.language;
         const auto restore = qScopeGuard([&] { selector->resetTranslator(original); });
         selector->resetTranslator("Chinese");
         QCOMPARE(action("actionShowRetouchWindow")->text(), QString("调整亮度、对比度或伽马值"));
@@ -1130,7 +1130,7 @@ private slots:
     void missingTextCatalog()
     {
         auto *selector = qApp->languageSelector();
-        const auto initial = qApp->UiLanguage();
+        const auto initial = qApp->profile().ui.language;
         const auto force = selector->ForceUseText();
         const auto restore = qScopeGuard([&] {
             selector->setForceUseText(force);
@@ -1145,12 +1145,12 @@ private slots:
 
     void missingTheme()
     {
-        const auto theme = qApp->UiTheme();
+        const auto theme = qApp->profile().ui.theme;
         const auto restore = qScopeGuard([&] { qApp->setUiTheme(theme); });
         qApp->setUiTheme("Dark");
         QVERIFY(!qApp->styleSheet().isEmpty());
         qApp->setUiTheme("UnknownTheme");
-        QCOMPARE(qApp->UiTheme(), QString("Default"));
+        QCOMPARE(qApp->profile().ui.theme, QString("Default"));
         QFile fallback(":/themes/Default.qss");
         QVERIFY(fallback.open(QIODevice::ReadOnly));
         QCOMPARE(qApp->styleSheet(), QString::fromUtf8(fallback.readAll()));
@@ -1173,7 +1173,7 @@ private slots:
         auto *next = action("actionNextPage");
         QVERIFY(languages && files && next);
         const auto shortcuts = next->shortcuts();
-        const auto original = qApp->UiLanguage();
+        const auto original = qApp->profile().ui.language;
         const auto choice = [languages](const QString &name) -> QAction * {
             for (auto *item : languages->actions()) {
                 if (item->text() == name)
@@ -1187,11 +1187,11 @@ private slots:
         QVERIFY2(initial && english && spanish, qPrintable(qApp->getTranslationPath()));
         auto restore = qScopeGuard([&] { initial->trigger(); });
         english->trigger();
-        QCOMPARE(qApp->UiLanguage(), QString("English"));
+        QCOMPARE(qApp->profile().ui.language, QString("English"));
         const auto originalTitle = files->title();
         QVERIFY(!originalTitle.isEmpty());
         spanish->trigger();
-        QCOMPARE(qApp->UiLanguage(), QString("Spanish"));
+        QCOMPARE(qApp->profile().ui.language, QString("Spanish"));
         QVERIFY(spanish->isChecked() && !english->isChecked());
         QCOMPARE(files->title(), QString("&Archivo"));
         QDialogButtonBox buttons(QDialogButtonBox::Cancel);
@@ -1345,53 +1345,74 @@ private slots:
             QCOMPARE(read(), selected);
         };
         check("actionCatalogViewIconNoText", "actionCatalogViewList", qvEnums::List,
-              [] { return qApp->CatalogViewModeSetting(); });
+              [] { return qApp->profile().catalog.viewMode; });
         action("actionCatalogViewIcon")->trigger();
         check("actionShaderNearestNeighbor", "actionShaderCpuSpline36", qvEnums::CpuSpline36,
-              [] { return qApp->Effect(); });
+              [] { return qApp->profile().shader.effect; });
         action("actionShaderBilinear")->trigger();
         check("actionSortByFileSizeDescending", "actionSortByFileName", qvEnums::SortByFileName,
-              [] { return qApp->ImageSortBy(); });
+              [] { return qApp->profile().files.order; });
+    }
+
+    void isolatedProfile()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+        const auto defaults = ViewerProfile::read(settings, 1920);
+        QCOMPARE(defaults.decode.textureLimit, 4096);
+        QCOMPARE(ViewerProfile::read(settings, 3840).decode.textureLimit, 8064);
+        settings.setValue("View/ImageFitMode", "NotAFitMode");
+        settings.setValue("View/BackgroundColor", "invalid");
+        settings.setValue("View/HowToLoadSVG", "qsvg");
+        settings.setValue("View/HideMenuBarParmanently", true);
+        settings.setValue("File/MaxBookmarkCount", -1);
+        settings.setValue("File/MaxHistoryCount", -5);
+        settings.setValue("Extension/Custom", "preserved");
+        auto profile = ViewerProfile::read(settings, 1920);
+        QCOMPARE(profile.view.fitMode, defaults.view.fitMode);
+        QCOMPARE(profile.view.background, defaults.view.background);
+        QCOMPARE(profile.decode.svg, QString("qtsvg"));
+        QVERIFY(profile.window.hideMenuBarPermanently);
+        QCOMPARE(profile.history.limit, 0);
+        QCOMPARE(profile.bookmarks.limit, 0);
+        profile.bookmarks.remember("book");
+        QVERIFY(profile.bookmarks.items.isEmpty());
+
+        profile.write(settings);
+        QVERIFY(!settings.contains("Catalog/CatalogDatabasePath"));
+        QCOMPARE(settings.value("Extension/Custom").toString(), QString("preserved"));
+        QCOMPARE(settings.value("View/ImageFitMode").toString(), QString("FitToRect"));
+        QCOMPARE(settings.value("View/HowToLoadSVG").toString(), QString("qtsvg"));
+        QVERIFY(settings.value("View/HideMenuBarParmanently").toBool());
     }
 
     void recentPaths()
     {
-        const auto limit = qApp->MaxHistoryCount();
-        const auto history = qApp->History();
-        const auto bookmarks = qApp->Bookmarks();
-        const auto restore = qScopeGuard([&] {
-            qApp->setMaxHistoryCount(limit);
-            qApp->clearHistory();
-            for (auto it = history.crbegin(); it != history.crend(); ++it)
-                qApp->addHistory(*it);
-            qApp->Bookmarks() = bookmarks;
-        });
-        qApp->clearHistory();
-        qApp->clearBookmarks();
-        qApp->setMaxHistoryCount(2);
+        RecentPaths history{2, {}};
+        RecentPaths bookmarks{20, {}};
         const QString path = "shelf/one.cbz::page1.png";
         for (const auto &item : QStringList{path, "two", QDir::toNativeSeparators(path), "three"}) {
-            qApp->addHistory(item);
-            qApp->addBookMark(item);
+            history.remember(item);
+            bookmarks.remember(item);
         }
-        QCOMPARE(qApp->History(), QStringList({"three", path}));
-        QCOMPARE(qApp->Bookmarks(), QStringList({"three", path, "two"}));
-        qApp->setMaxHistoryCount(0);
-        qApp->addHistory("four");
-        QVERIFY(qApp->History().isEmpty());
+        QCOMPARE(history.items, QStringList({"three", path}));
+        QCOMPARE(bookmarks.items, QStringList({"three", path, "two"}));
+        history.limit = 0;
+        history.remember("four");
+        QVERIFY(history.items.isEmpty());
     }
 
     void historyMenu()
     {
-        const auto history = qApp->History();
+        auto &history = qApp->profile().history;
+        const auto saved = history;
         const auto restore = qScopeGuard([&] {
-            qApp->clearHistory();
-            for (auto it = history.crbegin(); it != history.crend(); ++it)
-                qApp->addHistory(*it);
+            history = saved;
             window->makeHistoryMenu();
         });
         const QString path = "shelf/one & two.cbz";
-        qApp->addHistory(path);
+        history.remember(path);
         window->makeHistoryMenu();
         auto *menu = window->findChild<QMenu *>("menuHistory");
         QVERIFY(menu && !menu->actions().isEmpty());
@@ -1418,9 +1439,9 @@ private slots:
         QFETCH(QString, expected);
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
-        const bool disabled = qApp->DontSavingHistory();
-        const auto restore = qScopeGuard([&] { qApp->setDontSavingHistory(disabled); });
-        qApp->setDontSavingHistory(true);
+        const bool disabled = qApp->profile().files.disableHistory;
+        const auto restore = qScopeGuard([&] { qApp->profile().files.disableHistory = disabled; });
+        qApp->profile().files.disableHistory = true;
 
         QTemporaryDir rootDir;
         QVERIFY(rootDir.isValid());
@@ -1446,7 +1467,7 @@ private slots:
         const auto restore = qScopeGuard([&] { action("actionSortByFileName")->trigger(); });
         QVERIFY(!pages->loadVolume(liveFolders.filePath("missing")));
         action("actionSortByModifiedTime")->trigger();
-        QCOMPARE(qApp->ImageSortBy(), qvEnums::SortByModifiedTime);
+        QCOMPARE(qApp->profile().files.order, qvEnums::SortByModifiedTime);
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
         const auto book = liveFolders.filePath("sorted.cbz");
         QVERIFY(QFile::copy(src, book));
@@ -1470,17 +1491,17 @@ private slots:
         auto *slider = window->findChild<QSlider *>("pageSlider");
         auto *label = window->findChild<QLabel *>("pageLabel");
         QVERIFY(pages && slider && label);
-        const bool dual = qApp->DualView();
-        const bool cover = qApp->FirstImageAsOnePageInDualView();
-        const bool disabled = qApp->DontSavingHistory();
+        const bool dual = qApp->profile().view.dual;
+        const bool cover = qApp->profile().view.coverAlone;
+        const bool disabled = qApp->profile().files.disableHistory;
         const auto restore = qScopeGuard([&] {
-            qApp->setDualView(dual);
-            qApp->setFirstImageAsOnePageInDualView(cover);
-            qApp->setDontSavingHistory(disabled);
+            qApp->profile().view.dual = dual;
+            qApp->profile().view.coverAlone = cover;
+            qApp->profile().files.disableHistory = disabled;
         });
-        qApp->setDontSavingHistory(true);
-        qApp->setDualView(true);
-        qApp->setFirstImageAsOnePageInDualView(false);
+        qApp->profile().files.disableHistory = true;
+        qApp->profile().view.dual = true;
+        qApp->profile().view.coverAlone = false;
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         for (int i = 0; i < 6; ++i)
@@ -1502,7 +1523,7 @@ private slots:
         QCOMPARE(pages->currentPage(), 5);
         pages->fastBackwardPage();
         QCOMPARE(pages->currentPage(), 0);
-        qApp->setFirstImageAsOnePageInDualView(true);
+        qApp->profile().view.coverAlone = true;
         pages->firstPage();
         QCOMPARE(pages->currentPageCount(), 1);
         QVERIFY(pages->nextPage());
@@ -1513,7 +1534,7 @@ private slots:
         pages->selectPage(4);
         QCOMPARE(pages->currentPageCount(), 2);
         QCOMPARE(label->text(), QString("(5-6/6)"));
-        qApp->setDualView(false);
+        qApp->profile().view.dual = false;
         pages->reloadCurrentPage();
         QCOMPARE(label->text(), QString("(5/6)"));
         QCOMPARE(slider->maximum(), 6);
@@ -1669,9 +1690,9 @@ private slots:
 
     void removedBeforeNotification()
     {
-        const auto effect = qApp->Effect();
-        auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
-        qApp->setEffect(qvEnums::CpuLanczos4);
+        const auto effect = qApp->profile().shader.effect;
+        auto restore = qScopeGuard([&] { qApp->profile().shader.effect = effect; });
+        qApp->profile().shader.effect = qvEnums::CpuLanczos4;
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager);
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
@@ -1700,16 +1721,16 @@ private slots:
     {
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager);
-        const auto dual = qApp->DualView();
-        const auto firstAlone = qApp->FirstImageAsOnePageInDualView();
-        const auto split = qApp->SeparatePagesWhenWideImage();
+        const auto dual = qApp->profile().view.dual;
+        const auto firstAlone = qApp->profile().view.coverAlone;
+        const auto split = qApp->profile().view.splitWide;
         auto restore = qScopeGuard([&] {
-            qApp->setDualView(dual);
-            qApp->setFirstImageAsOnePageInDualView(firstAlone);
-            qApp->setSeparatePagesWhenWideImage(split);
+            qApp->profile().view.dual = dual;
+            qApp->profile().view.coverAlone = firstAlone;
+            qApp->profile().view.splitWide = split;
         });
-        qApp->setDualView(true);
-        qApp->setFirstImageAsOnePageInDualView(false);
+        qApp->profile().view.dual = true;
+        qApp->profile().view.coverAlone = false;
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
         QVERIFY(liveFolders.isValid() && dir.mkpath("."));
         const auto first = dir.filePath("first.png");
@@ -1727,7 +1748,7 @@ private slots:
         QVERIFY(QFile::remove(first));
         QVERIFY(QFile::remove(second));
         QTRY_COMPARE(manager->currentPageCount(), 0);
-        qApp->setSeparatePagesWhenWideImage(true);
+        qApp->profile().view.splitWide = true;
         action("actionNextPage")->trigger();
         action("actionPrevPage")->trigger();
         QCOMPARE(manager->currentPage(), 0);
@@ -1740,14 +1761,14 @@ private slots:
     {
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager);
-        const auto recursive = qApp->ShowSubfolders();
-        const auto order = qApp->ImageSortBy();
+        const auto recursive = qApp->profile().files.recursive;
+        const auto order = qApp->profile().files.order;
         auto restore = qScopeGuard([&] {
-            qApp->setShowSubfolders(recursive);
-            qApp->setImageSortBy(order);
+            qApp->profile().files.recursive = recursive;
+            qApp->profile().files.order = order;
         });
-        qApp->setShowSubfolders(true);
-        qApp->setImageSortBy(qvEnums::SortByFileNameDescending);
+        qApp->profile().files.recursive = true;
+        qApp->profile().files.order = qvEnums::SortByFileNameDescending;
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
         QVERIFY(liveFolders.isValid() && dir.mkpath("."));
         QVERIFY(QDir(dir.path()).mkpath("sub/empty"));
@@ -1786,9 +1807,9 @@ private slots:
 
     void partialAndRepeatedWrites()
     {
-        const auto effect = qApp->Effect();
-        auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
-        qApp->setEffect(qvEnums::CpuLanczos4);
+        const auto effect = qApp->profile().shader.effect;
+        auto restore = qScopeGuard([&] { qApp->profile().shader.effect = effect; });
+        qApp->profile().shader.effect = qvEnums::CpuLanczos4;
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager);
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
@@ -1833,9 +1854,9 @@ private slots:
     {
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager);
-        const auto order = qApp->ImageSortBy();
-        auto restore = qScopeGuard([&] { qApp->setImageSortBy(order); });
-        qApp->setImageSortBy(qvEnums::SortByFileSize);
+        const auto order = qApp->profile().files.order;
+        auto restore = qScopeGuard([&] { qApp->profile().files.order = order; });
+        qApp->profile().files.order = qvEnums::SortByFileSize;
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
         QVERIFY(liveFolders.isValid() && dir.mkpath("."));
         QFile source(page(1));
@@ -1972,9 +1993,9 @@ private slots:
                                       nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
             QVERIFY(held != INVALID_HANDLE_VALUE);
             const auto release = qScopeGuard([&] { CloseHandle(held); });
-            const auto confirm = qApp->ConfirmDeletePage();
-            const auto restore = qScopeGuard([&] { qApp->setConfirmDeletePage(confirm); });
-            qApp->setConfirmDeletePage(false);
+            const auto confirm = qApp->profile().files.confirmDelete;
+            const auto restore = qScopeGuard([&] { qApp->profile().files.confirmDelete = confirm; });
+            qApp->profile().files.confirmDelete = false;
             QObject context;
             bool warned = false;
             QTimer::singleShot(0, &context, [&] {
@@ -2021,9 +2042,9 @@ private slots:
         QVERIFY(pages->loadVolume(dir.path()));
         pages->lastPage();
         QTRY_COMPARE(center(), pageColor(2));
-        const auto confirm = qApp->ConfirmDeletePage();
-        const auto restore = qScopeGuard([&] { qApp->setConfirmDeletePage(confirm); });
-        qApp->setConfirmDeletePage(true);
+        const auto confirm = qApp->profile().files.confirmDelete;
+        const auto restore = qScopeGuard([&] { qApp->profile().files.confirmDelete = confirm; });
+        qApp->profile().files.confirmDelete = true;
         view->setFocus();
         // Exercise the real Delete prompt without touching the user's recycle bin.
         auto answer = [this](QMessageBox::StandardButton response) {
@@ -2080,9 +2101,9 @@ private slots:
         QCOMPARE(model->index(2, 0).data().toString(), QString("4.png"));
         auto *byDate = folder->findChild<QAction *>("actionOrderByUpdatedAt");
         QVERIFY(byDate);
-        const auto restoreOrder = qScopeGuard([&] { qApp->setFolderSortMode(qvEnums::OrderByName); });
+        const auto restoreOrder = qScopeGuard([&] { qApp->profile().folder.order = qvEnums::OrderByName; });
         byDate->trigger();
-        QCOMPARE(qApp->FolderSortMode(), qvEnums::OrderByUpdatedAt);
+        QCOMPARE(qApp->profile().folder.order, qvEnums::OrderByUpdatedAt);
         QCOMPARE(model->rowCount(), 3);
         QVERIFY(!model->index(-1, 0).isValid());
         QVERIFY(!model->index(3, 0).isValid());
@@ -2092,12 +2113,12 @@ private slots:
         folder->on_currentItem_triggered();
         QCOMPARE(opens.size(), 0);
 
-        const bool random = qApp->SlideShowRandomly();
-        qApp->setSlideShowRandomly(true);
+        const bool random = qApp->profile().slideshow.random;
+        qApp->profile().slideshow.random = true;
         pages->onSlideShowStarted();
         const auto stop = qScopeGuard([&] {
             pages->onSlideShowStopped();
-            qApp->setSlideShowRandomly(random);
+            qApp->profile().slideshow.random = random;
         });
         const auto removed = pages->currentPageName();
         QVERIFY(QFile::remove(dir.filePath(removed)));
@@ -2126,15 +2147,15 @@ private slots:
         // in date. Pages use the same solid colors as the folder fixtures.
         const auto path = liveFolders.filePath("本 " + archive);
         QVERIFY(QFile::copy(src, path));
-        const auto firstAlone = qApp->FirstImageAsOnePageInDualView();
+        const auto firstAlone = qApp->profile().view.coverAlone;
         const auto restore = qScopeGuard([&] {
-            qApp->setFirstImageAsOnePageInDualView(firstAlone);
-            if (qApp->DualView())
+            qApp->profile().view.coverAlone = firstAlone;
+            if (qApp->profile().view.dual)
                 action("actionDualView")->trigger();
             if (window->isFullScreen())
                 action("actionFullscreen")->trigger();
         });
-        qApp->setFirstImageAsOnePageInDualView(false);
+        qApp->profile().view.coverAlone = false;
         QVERIFY(manager->loadVolume(path));
         QCOMPARE(manager->size(), 12);
         manager->sort(qvEnums::SortByFileName);
@@ -2478,7 +2499,7 @@ private slots:
 
         const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("catalog-check"); });
         auto db = QSqlDatabase::addDatabase("QSQLITE", "catalog-check");
-        db.setDatabaseName(qApp->CatalogDatabasePath());
+        db.setDatabaseName(qApp->catalogDatabasePath());
         QVERIFY(db.open());
         QSqlQuery check(db);
         QVERIFY(check.exec(QString("SELECT count(*) FROM t_volumes v "
@@ -2538,7 +2559,7 @@ private slots:
         const auto initial = manager->catalogs().size();
         const auto remove = qScopeGuard([] { QSqlDatabase::removeDatabase("order-check"); });
         auto db = QSqlDatabase::addDatabase("QSQLITE", "order-check");
-        db.setDatabaseName(qApp->CatalogDatabasePath());
+        db.setDatabaseName(qApp->catalogDatabasePath());
         QVERIFY(db.open());
         QSqlQuery query(db);
         // Interrupt the final step of an otherwise valid catalog in the disposable profile.
@@ -2721,11 +2742,11 @@ private slots:
     {
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
-        const auto mode = qApp->CatalogViewModeSetting();
+        const auto mode = qApp->profile().catalog.viewMode;
         const auto restore = qScopeGuard([&] {
             window->closeAllDockedWindow();
             action("actionSortByFileName")->trigger();
-            qApp->setCatalogViewModeSetting(mode);
+            qApp->profile().catalog.viewMode = mode;
         });
         action("actionSortByFileNameDescending")->trigger();
         window->createCatalogWindow(true);
@@ -2863,9 +2884,9 @@ private slots:
     {
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
-        const auto recursive = qApp->ShowSubfolders();
-        const auto restore = qScopeGuard([&] { qApp->setShowSubfolders(recursive); });
-        qApp->setShowSubfolders(true);
+        const auto recursive = qApp->profile().files.recursive;
+        const auto restore = qScopeGuard([&] { qApp->profile().files.recursive = recursive; });
+        qApp->profile().files.recursive = true;
         QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
         QString nested;
         for (int i = 0; i < 32; ++i) {
@@ -2896,8 +2917,8 @@ private slots:
     {
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
-        const auto effect = qApp->Effect();
-        const auto restore = qScopeGuard([&] { qApp->setEffect(effect); });
+        const auto effect = qApp->profile().shader.effect;
+        const auto restore = qScopeGuard([&] { qApp->profile().shader.effect = effect; });
         const QDir source(root() + "/links/source-pages");
         const QDir linked(root() + "/links/linked-pages");
         const QFileInfo link(linked.path());
@@ -2907,7 +2928,7 @@ private slots:
         QJsonArray trials;
         int n = 0;
         for (auto filter : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
-            qApp->setEffect(filter);
+            qApp->profile().shader.effect = filter;
             for (const auto &folder : {source, linked}) {
                 const auto name = QString::number(++n) + "/photo.png";
                 QVERIFY(source.mkpath(QString::number(n)));
@@ -2984,7 +3005,7 @@ private slots:
     {
         const auto mode = qEnvironmentVariable("QV_TEST_RESTART");
         if (mode.isEmpty()) {
-            QVERIFY(QFileInfo(qApp->CatalogDatabasePath()).size() > 0);
+            QVERIFY(QFileInfo(qApp->catalogDatabasePath()).size() > 0);
             return;
         }
         const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
@@ -3003,7 +3024,7 @@ private slots:
             return;
         }
         if (mode == "renderer-auto" || mode == "renderer-explicit") {
-            QVERIFY(qApp->UseDirect2D());
+            QVERIFY(qApp->profile().ui.direct2D);
             // The test forces the offscreen integration on the command line.
             // Check the selection made before Qt parsed that argument.
             QCOMPARE(QGuiApplication::platformName(), QString("offscreen"));
@@ -3012,32 +3033,32 @@ private slots:
             return;
         }
         if (mode.startsWith("custom-profile")) {
-            QCOMPARE(qApp->ImageFitMode(), qvEnums::FitToWidth);
-            QCOMPARE(qApp->BackgroundColor(), QColor(0x33, 0x66, 0x99));
-            QCOMPARE(qApp->HowToLoadSVG(), QString("qtsvg"));
-            QVERIFY(qApp->HideMenuBarParmanently());
-            QVERIFY(qApp->SlideShowRandomly());
-            QCOMPARE(qApp->TitleTextFormat(), QString("Album %f"));
-            QCOMPARE(qApp->MaxHistoryCount(), 17);
-            QCOMPARE(qApp->Bookmarks(), QStringList({"one.cbz", "two.7z"}));
+            QCOMPARE(qApp->profile().view.fitMode, qvEnums::FitToWidth);
+            QCOMPARE(qApp->profile().view.background, QColor(0x33, 0x66, 0x99));
+            QCOMPARE(qApp->profile().decode.svg, QString("qtsvg"));
+            QVERIFY(qApp->profile().window.hideMenuBarPermanently);
+            QVERIFY(qApp->profile().slideshow.random);
+            QCOMPARE(qApp->profile().window.titleFormat, QString("Album %f"));
+            QCOMPARE(qApp->profile().history.limit, 17);
+            QCOMPARE(qApp->profile().bookmarks.items, QStringList({"one.cbz", "two.7z"}));
             QCOMPARE(window->shortcuts().keys.keyMaps().value("actionRotate"), QKeySequence("Ctrl+Shift+R"));
             QCOMPARE(window->shortcuts().mouse.keyMaps().value("actionNextPage").toString(),
                      QString("Alt+::WheelDown"));
             return;
         }
         if (mode == "limits") {
-            QVERIFY(qApp->MaxVolumesCache() >= 1);
-            QVERIFY(qApp->MaxImagesCache() >= 4);
-            QVERIFY(qApp->MaxTextureSize() >= 1024);
+            QVERIFY(qApp->profile().cache.volumes >= 1);
+            QVERIFY(qApp->profile().cache.images >= 4);
+            QVERIFY(qApp->profile().decode.textureLimit >= 1024);
             return;
         }
         if (mode == "write-path") {
-            qApp->setCatalogDatabasePath(path);
-            QCOMPARE(QDir::fromNativeSeparators(qApp->CatalogDatabasePath()), path);
+            qApp->profile().catalog.databasePath = path;
+            QCOMPARE(QDir::fromNativeSeparators(qApp->catalogDatabasePath()), path);
             return;
         }
         if (mode == "read-path" || mode == "check-path" || mode == "empty-db") {
-            QCOMPARE(QDir::fromNativeSeparators(qApp->CatalogDatabasePath()), path);
+            QCOMPARE(QDir::fromNativeSeparators(qApp->catalogDatabasePath()), path);
             QVERIFY(QFileInfo(path).size() > 0);
             auto *catalogs = window->findChild<ThumbnailManager *>();
             QVERIFY(catalogs);
@@ -3057,7 +3078,7 @@ private slots:
         auto *folder = window->findChild<FolderWindow *>();
         auto *splitter = window->findChild<QSplitter *>("catalogSplitter");
         QVERIFY(folder && splitter && folder->isVisible());
-        QVERIFY(qApp->RestoreWindowState());
+        QVERIFY(qApp->profile().window.restore);
         const QSize normal(680, 530);
         if (mode == "set-window") {
             window->resize(normal);
@@ -3235,24 +3256,24 @@ private slots:
             QVERIFY(source.save(file));
         }
         const auto initialSize = window->size();
-        const int limit = qApp->MaxTextureSize();
-        const auto shrink = qApp->DontShrinkForLargeImage();
-        const auto effect = qApp->Effect();
-        const bool follow = qApp->ScrollWithCursorWhenZooming();
+        const int limit = qApp->profile().decode.textureLimit;
+        const auto shrink = qApp->profile().decode.dontShrink;
+        const auto effect = qApp->profile().shader.effect;
+        const bool follow = qApp->profile().view.scrollWithCursor;
         const auto restore = qScopeGuard([&] {
-            qApp->setMaxTextureSize(limit);
+            qApp->profile().decode.textureLimit = limit;
             window->resize(initialSize);
-            qApp->setDontShrinkForLargeImage(shrink);
-            qApp->setScrollWithCursorWhenZooming(follow);
-            if (!qApp->Fitting())
+            qApp->profile().decode.dontShrink = shrink;
+            qApp->profile().view.scrollWithCursor = follow;
+            if (!qApp->profile().view.fitting)
                 action("actionFitting")->trigger();
-            qApp->setEffect(effect);
+            qApp->profile().shader.effect = effect;
         });
         window->resize(original.width() == 7360 ? QSize(1600, 900) : QSize(800, 620));
-        qApp->setMaxTextureSize(1024);
-        qApp->setDontShrinkForLargeImage(keep);
-        qApp->setScrollWithCursorWhenZooming(false);
-        qApp->setEffect(qvEnums::Bilinear);
+        qApp->profile().decode.textureLimit = 1024;
+        qApp->profile().decode.dontShrink = keep;
+        qApp->profile().view.scrollWithCursor = false;
+        qApp->profile().shader.effect = qvEnums::Bilinear;
         QVERIFY(manager->loadVolume(file, false));
         QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.BaseSize == original);
         auto &page = view->pages()->front();
@@ -3269,7 +3290,7 @@ private slots:
         }
         for (auto filter : {qvEnums::Bilinear, qvEnums::NearestNeighbor, qvEnums::CpuBicubic,
                             qvEnums::CpuLanczos4, qvEnums::BilinearAndCpuBicubic}) {
-            qApp->setEffect(filter);
+            qApp->profile().shader.effect = filter;
             view->readyForPaint();
             const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
             if (filter == qvEnums::BilinearAndCpuBicubic)
@@ -3281,8 +3302,8 @@ private slots:
             QVERIFY(qAbs(page.DrawScale - qreal(fit.width()) / original.width()) < 0.001);
             QVERIFY(center().green() > 240);
         }
-        qApp->setEffect(qvEnums::Bilinear);
-        for (int i = 0; i < 10 && (qApp->Fitting() || page.DrawScale < 1); ++i)
+        qApp->profile().shader.effect = qvEnums::Bilinear;
+        for (int i = 0; i < 10 && (qApp->profile().view.fitting || page.DrawScale < 1); ++i)
             action("actionZoomIn")->trigger();
         QCOMPARE(page.DrawScale, 1.0);
         QTRY_COMPARE(page.GrItem->sceneBoundingRect().size().toSize(), original);
@@ -3347,18 +3368,18 @@ private slots:
     void splitPagePixels()
     {
         const auto initialSize = window->size();
-        const auto effect = qApp->Effect();
-        const auto split = qApp->SeparatePagesWhenWideImage();
-        const auto rtl = qApp->RightSideBook();
+        const auto effect = qApp->profile().shader.effect;
+        const auto split = qApp->profile().view.splitWide;
+        const auto rtl = qApp->profile().view.rightToLeft;
         const auto restore = qScopeGuard([&] {
-            qApp->setEffect(effect);
-            qApp->setSeparatePagesWhenWideImage(split);
-            qApp->setRightSideBook(rtl);
+            qApp->profile().shader.effect = effect;
+            qApp->profile().view.splitWide = split;
+            qApp->profile().view.rightToLeft = rtl;
             window->resize(initialSize);
         });
-        qApp->setEffect(qvEnums::CpuLanczos4);
-        qApp->setSeparatePagesWhenWideImage(true);
-        qApp->setRightSideBook(false);
+        qApp->profile().shader.effect = qvEnums::CpuLanczos4;
+        qApp->profile().view.splitWide = true;
+        qApp->profile().view.rightToLeft = false;
         window->resize(580, 820);
         const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
         QVERIFY(folder.mkpath("."));
@@ -3382,10 +3403,10 @@ private slots:
         QVERIFY(atEdge(false) != QColor(Qt::red));
 
         // Change target and filter before the first background result returns.
-        qApp->setEffect(qvEnums::BilinearAndCpuBicubic);
+        qApp->profile().shader.effect = qvEnums::BilinearAndCpuBicubic;
         view->readyForPaint();
         window->resize(720, 880);
-        qApp->setEffect(qvEnums::BilinearAndCpuSpline36);
+        qApp->profile().shader.effect = qvEnums::BilinearAndCpuSpline36;
         view->readyForPaint();
         auto &page = view->pages()->front();
         QTRY_VERIFY(!page.Ic.ResizedImage.isNull());
@@ -3394,7 +3415,7 @@ private slots:
                                             Qt::IgnoreAspectRatio, QZimg::ResizeSpline36);
         QCOMPARE(page.Ic.ResizedImage, expected);
         QCOMPARE(center(), QColor(Qt::blue));
-        qApp->setRightSideBook(true);
+        qApp->profile().view.rightToLeft = true;
         view->readyForPaint();
         QTRY_COMPARE(center(), QColor(Qt::red));
         QVERIFY(atEdge(true) != QColor(Qt::blue));
@@ -3415,30 +3436,30 @@ private slots:
     {
         QFETCH(QString, check);
         const auto initialSize = window->size();
-        const auto effect = qApp->Effect();
-        const bool follow = qApp->ScrollWithCursorWhenZooming();
-        const bool keepSmall = qApp->DontEnlargeSmallImagesOnFitting();
-        const auto statusFormat = qApp->StatusTextFormat();
-        const auto statusOn = qApp->ShowStatusBar();
+        const auto effect = qApp->profile().shader.effect;
+        const bool follow = qApp->profile().view.scrollWithCursor;
+        const bool keepSmall = qApp->profile().view.dontEnlargeSmall;
+        const auto statusFormat = qApp->profile().window.statusFormat;
+        const auto statusOn = qApp->profile().window.showStatusBar;
         const auto restore = qScopeGuard([&] {
-            qApp->setEffect(effect);
-            qApp->setScrollWithCursorWhenZooming(follow);
-            qApp->setDontEnlargeSmallImagesOnFitting(keepSmall);
-            qApp->setStatusTextFormat(statusFormat);
+            qApp->profile().shader.effect = effect;
+            qApp->profile().view.scrollWithCursor = follow;
+            qApp->profile().view.dontEnlargeSmall = keepSmall;
+            qApp->profile().window.statusFormat = statusFormat;
             if (!statusOn)
                 action("actionShowStatusBar")->trigger();
-            if (!qApp->Fitting())
+            if (!qApp->profile().view.fitting)
                 action("actionFitting")->trigger();
             window->resize(initialSize);
         });
         if (!statusOn)
             action("actionShowStatusBar")->trigger();
-        qApp->setScrollWithCursorWhenZooming(false);
-        qApp->setDontEnlargeSmallImagesOnFitting(true);
-        qApp->setEffect(qvEnums::Bilinear);
+        qApp->profile().view.scrollWithCursor = false;
+        qApp->profile().view.dontEnlargeSmall = true;
+        qApp->profile().shader.effect = qvEnums::Bilinear;
         window->resize(840, 620);
         const QString longText = QString("Long page name ").repeated(80) + " (end)";
-        qApp->setStatusTextFormat(check == "elide" ? longText : "%m");
+        qApp->profile().window.statusFormat = check == "elide" ? longText : "%m";
         const auto folder = QDir(liveFolders.filePath("zoom-" + check));
         QVERIFY(folder.mkpath("."));
         const auto name = folder.filePath(check + ".png");
@@ -3452,7 +3473,7 @@ private slots:
         auto &page = view->pages()->front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
         QVERIFY(status);
-        QVERIFY(qApp->Fitting());
+        QVERIFY(qApp->profile().view.fitting);
 
         if (check == "elide") {
             for (int w : {640, 1720, 750}) {
@@ -3479,15 +3500,15 @@ private slots:
         }
 
         action("actionZoomIn")->trigger();
-        QVERIFY(!qApp->Fitting());
+        QVERIFY(!qApp->profile().view.fitting);
         if (check == "fit") {
             for (auto *id : {"actionFitToWindow", "actionFitToWidth", "actionFitToWindow"}) {
                 action(id)->trigger();
-                QVERIFY(qApp->Fitting());
+                QVERIFY(qApp->profile().view.fitting);
                 QVERIFY(action(id)->isChecked());
                 QVERIFY(action("actionFitting")->isChecked());
                 const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
-                const int width = qApp->ImageFitMode() == qvEnums::FitToRect ? fit.width() : view->viewport()->width();
+                const int width = qApp->profile().view.fitMode == qvEnums::FitToRect ? fit.width() : view->viewport()->width();
                 QCOMPARE(qRound(page.GrItem->sceneBoundingRect().width()), width);
                 action("actionZoomIn")->trigger();
             }
@@ -3648,7 +3669,7 @@ private slots:
 
     void spreadPageLifetime()
     {
-        PageManager pages(nullptr);
+        PageManager pages(nullptr, qApp->profile(), *qApp->bookshelfManager());
         ImageView display;
         display.setPageManager(&pages);
         QImage source(12, 16, QImage::Format_RGB32);
@@ -3727,7 +3748,7 @@ private slots:
     void optionsLifetime()
     {
         QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
-        const auto initial = qApp->StatusTextFormat();
+        const auto initial = qApp->profile().window.statusFormat;
 #ifdef _DEBUG
         _CrtMemState before{}, after{};
         constexpr int rounds = 32;
@@ -3749,7 +3770,7 @@ private slots:
                 dialog.reject();
             }
             QVERIFY(!preview);
-            QCOMPARE(qApp->StatusTextFormat(), initial);
+            QCOMPARE(qApp->profile().window.statusFormat, initial);
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 #ifdef _DEBUG
             if (i + 1 == rounds / 2)
@@ -3789,7 +3810,7 @@ private slots:
                 timer = child;
         }
         QVERIFY(timer);
-        QCOMPARE(timer->interval(), qApp->SlideShowWait());
+        QCOMPARE(timer->interval(), qApp->profile().slideshow.intervalMs);
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(4));
         QVERIFY(!view->isSlideShow());
@@ -3803,16 +3824,16 @@ private slots:
         QTRY_COMPARE(center(), pageColor(3));
         auto *pages = window->findChild<PageManager *>();
         QVERIFY(pages);
-        const auto random = qApp->SlideShowRandomly();
+        const auto random = qApp->profile().slideshow.random;
         auto restore = qScopeGuard([&] {
             pages->onSlideShowStopped();
-            qApp->setSlideShowRandomly(random);
+            qApp->profile().slideshow.random = random;
         });
-        qApp->setSlideShowRandomly(true);
+        qApp->profile().slideshow.random = true;
         pages->onSlideShowStarted();
         QVERIFY(pages->nextPage());
         QCOMPARE(pages->currentPage(), 1);
-        qApp->setSlideShowRandomly(false);
+        qApp->profile().slideshow.random = false;
         pages->onSlideShowStopped();
         QCOMPARE(pages->currentPage(), 0);
         QTRY_COMPARE(center(), pageColor(0));
@@ -3821,7 +3842,7 @@ private slots:
 
         // Enabling random order is a preference for the next slideshow.
         pages->onSlideShowStarted();
-        qApp->setSlideShowRandomly(true);
+        qApp->profile().slideshow.random = true;
         pages->onSlideShowStopped();
         QCOMPARE(pages->currentPage(), 1);
     }
@@ -3836,9 +3857,9 @@ private slots:
     void touchNavigation()
     {
         QFETCH(bool, rtl);
-        const auto original = qApp->RightSideBook();
-        const auto restore = qScopeGuard([&] { qApp->setRightSideBook(original); });
-        qApp->setRightSideBook(rtl);
+        const auto original = qApp->profile().view.rightToLeft;
+        const auto restore = qScopeGuard([&] { qApp->profile().view.rightToLeft = original; });
+        qApp->profile().view.rightToLeft = rtl;
         window->loadVolume(page(6));
         QTRY_COMPARE(center(), pageColor(6));
         auto *device = QTest::createTouchDevice();
@@ -3918,15 +3939,15 @@ private slots:
                 pane = folder;
         }
         QVERIFY(pane && pane->isVisible());
-        const auto width = qApp->FolderViewWidth();
+        const auto width = qApp->profile().folder.width;
         pane->resize(width + 53, 360);
         QCoreApplication::processEvents();
-        const int dockedWidth = qApp->FolderViewWidth();
+        const int dockedWidth = qApp->profile().folder.width;
         QVERIFY(window->close());
         QVERIFY(!pane || !pane->isVisible());
         QTRY_VERIFY(!pane);
         QCOMPARE(dockedWidth, width);
-        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
+        QCOMPARE(qApp->profile().window.startupPanel, qvEnums::FolderStartup);
     }
 
     void cleanupTestCase()

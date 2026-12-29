@@ -17,9 +17,9 @@ using namespace SVGNative;
 
 VolumeOptions VolumeOptions::current()
 {
-    return {qApp->MaxImagesCache(), qApp->ShowSubfolders(), qApp->ExtractSolidArchiveToTemporaryDir(),
-            qApp->ImageSortBy(), qApp->Effect(), qApp->MaxTextureSize(), !qApp->DontShrinkForLargeImage(),
-            qApp->UseFastDCTForJPEG(), qApp->HowToLoadSVG()};
+    return {qApp->profile().cache.images, qApp->profile().files.recursive, qApp->profile().decode.extractSolid,
+            qApp->profile().files.order, qApp->profile().shader.effect, qApp->profile().decode.textureLimit, !qApp->profile().decode.dontShrink,
+            qApp->profile().decode.fastDct, qApp->profile().decode.svg};
 }
 
 VolumeManager::VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions options)

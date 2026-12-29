@@ -11,6 +11,7 @@
 namespace Ui {
 class MainWindow;
 }
+struct ViewerProfile;
 class FolderWindow;
 class CatalogWindow;
 class ThumbnailManager;
@@ -120,7 +121,6 @@ public slots:
     void onActionMaximizeOrNormal_triggered();
     void onActionOpenOptionsDialog_triggered();
     void onActionBeginAsFullscreen_triggered(bool enable);
-//    void onActionShowFullscreenTitleBar_triggered(bool enable);
     void onActionShowPanelSeparateWindow_triggered(bool enable);
     void onActionLargeToolbarIcons_triggered(bool enable);
 
@@ -187,6 +187,7 @@ private:
 
 protected:
     Ui::MainWindow *ui;
+    ViewerProfile &m_profile;
     ViewerShortcuts m_shortcuts;
     bool m_viewerWindowStateMaximized;
     bool m_onWindowClosing;

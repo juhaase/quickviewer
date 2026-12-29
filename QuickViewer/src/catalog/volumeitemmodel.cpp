@@ -17,11 +17,11 @@ QVariant VolumeItemModel::data(const QModelIndex &index, int role) const
     case Qt::DisplayRole:
         if(m_catalogViewMode == qvEnums::IconNoText)
            return QVariant();
-        return qApp->TitleWithoutOptions() ? vtr->name :  vtr->realname;
+        return qApp->profile().catalog.titleWithoutOptions ? vtr->name :  vtr->realname;
     case Qt::DecorationRole:
         return QIcon(QPixmap::fromImage(QImage::fromData(vtr->thumbnail)));
     case Qt::SizeHintRole:
-        if(qApp->IconLongText())
+        if(qApp->profile().catalog.iconLongText)
             return m_catalogViewMode == qvEnums::List ? QSize(300, 100) :
                    m_catalogViewMode == qvEnums::Icon ? QSize(150, 170) : QSize(100, 100);
         else

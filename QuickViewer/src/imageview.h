@@ -10,6 +10,7 @@
 #include "models/shadermanager.h"
 #include "models/pagecontent.h"
 
+struct ViewerProfile;
 class ViewerShortcuts;
 
 class SavedPoint : public QPoint
@@ -144,6 +145,7 @@ private:
     DisplayPages m_pages;
 
     SavedPoint m_ptLeftTop;
+    ViewerProfile &m_profile;
     Qt::AnchorPoint m_hoverState;
     qreal m_zoom = 1.0;
     QHash<QString, int> m_pageRotations;

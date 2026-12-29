@@ -47,7 +47,7 @@ QVariant FolderItemModel::data(const QModelIndex &index, int role) const
         }
         return QVariant();
 //    case Qt::SizeHintRole:
-//        if(qApp->IconLongText())
+//        if(qApp->profile().catalog.iconLongText)
 //            return m_catalogViewMode == qvEnums::List ? QSize(300, 100) :
 //                   m_catalogViewMode == qvEnums::Icon ? QSize(150, 170) : QSize(100, 100);
 //        else

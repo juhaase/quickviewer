@@ -95,7 +95,7 @@ void FolderWindow::onActionSetAsHomeFolder_triggered()
 {
     const auto path = itemPath(m_contextIndex);
     if (!path.isEmpty())
-        qApp->setHomeFolderPath(path);
+        qApp->profile().folder.home = path;
 }
 
 
@@ -126,7 +126,7 @@ void FolderWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     if (!isWindow())
-        qApp->setFolderViewWidth(event->size().width());
+        qApp->profile().folder.width = event->size().width();
     resetPathLabel(event->size().width());
 
 }
@@ -199,7 +199,7 @@ void FolderWindow::setFolderPath(QString path, bool showParent)
                 volumes << QvFolderItem(ar, QvFolderItem::Archive, fi.lastModified());
             }
         }
-        qvEnums::FolderViewSort sortmode = qApp->FolderSortMode();
+        qvEnums::FolderViewSort sortmode = qApp->profile().folder.order;
         if(sortmode == qvEnums::OrderByName) {
             std::sort(volumes.begin(), volumes.end(), filenameLessThan);
         } else {
@@ -237,7 +237,7 @@ void FolderWindow::reset()
 
 void FolderWindow::resetSortMode()
 {
-    qvEnums::FolderViewSort sortMode = qApp->FolderSortMode();
+    qvEnums::FolderViewSort sortMode = qApp->profile().folder.order;
     ui->actionOrderByName->setChecked(sortMode == qvEnums::OrderByName);
     ui->actionOrderByUpdatedAt->setChecked(sortMode == qvEnums::OrderByUpdatedAt);
     ui->sortModeButton->setText(sortMode == qvEnums::OrderByName
@@ -303,8 +303,8 @@ void FolderWindow::onHomeButton_clicked()
     if(m_historyPrev.contains(m_currentPath))
         m_historyPrev.removeOne(m_currentPath);
     m_historyPrev << m_currentPath;
-    setFolderPath(qApp->HomeFolderPath());
-    emit openVolume(qApp->HomeFolderPath());
+    setFolderPath(qApp->profile().folder.home);
+    emit openVolume(qApp->profile().folder.home);
 }
 
 void FolderWindow::onPrevButton_clicked()
@@ -406,14 +406,14 @@ void FolderWindow::onSortModeButton_clicked()
 
 void FolderWindow::onActionOrderByName_triggered()
 {
-    qApp->setFolderSortMode(qvEnums::OrderByName);
+    qApp->profile().folder.order = qvEnums::OrderByName;
     resetSortMode();
     onReloadButton_clicked();
 }
 
 void FolderWindow::onActionOrderByUpdatedAt_triggered()
 {
-    qApp->setFolderSortMode(qvEnums::OrderByUpdatedAt);
+    qApp->profile().folder.order = qvEnums::OrderByUpdatedAt;
     resetSortMode();
     onReloadButton_clicked();
 }

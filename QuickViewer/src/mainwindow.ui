@@ -2791,7 +2791,6 @@
   <slot>onActionShowFullscreenSignage_triggered(bool)</slot>
   <slot>onActionConfirmDeletePage_triggered(bool)</slot>
   <slot>onActionRegistAssocsUAC_triggered()</slot>
-  <slot>onActionShowFullscreenTitleBar_triggered(bool)</slot>
   <slot>onActionContextMenu_triggered()</slot>
   <slot>onActionOpenMouseConfig_triggered()</slot>
   <slot>onActionRecyclePage_triggered()</slot>

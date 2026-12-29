@@ -42,7 +42,7 @@ CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow *uiMain)
 #endif
 
     // VolumeView
-    m_itemModel.setViewMode(qApp->CatalogViewModeSetting());
+    m_itemModel.setViewMode(qApp->profile().catalog.viewMode);
     ui->volumeList->setModel(&m_itemModel);
 
     // SearchCombo
@@ -51,7 +51,7 @@ CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow *uiMain)
     ui->searchCombo->lineEdit()->setPlaceholderText(tr("Field the search term and press enter key to search by the title.", "Gray text that prompts a keyword search of Volume"));
 
     // TagFrame
-    if(!qApp->ShowTagBar())
+    if(!qApp->profile().catalog.showTagBar)
         ui->tagFrame->setVisible(false);
     if(ui->tagFrame->layout()) {
         clearLayout(ui->tagFrame->layout());
@@ -93,7 +93,7 @@ void CatalogWindow::setThumbnailManager(ThumbnailManager *manager)
 
 void CatalogWindow::resetViewMode()
 {
-    switch(qApp->CatalogViewModeSetting()) {
+    switch(qApp->profile().catalog.viewMode) {
     case qvEnums::List: onActionFolderViewList_triggered(); break;
     case qvEnums::Icon: onActionFolderViewIcon_triggered(); break;
     case qvEnums::IconNoText: onActionFolderViewNotext_triggered(); break;
@@ -139,7 +139,7 @@ void CatalogWindow::resetTagButtons(QStringList buttons, QStringList checks)
 void CatalogWindow::initTagButtons()
 {
     QStringList buttons;
-    if(qApp->ShowTagBar()) {
+    if(qApp->profile().catalog.showTagBar) {
         const auto tags = m_thumbManager->tagsByCount();
         for (const auto &tag : tags) {
             buttons << tag.name;
@@ -197,7 +197,7 @@ void CatalogWindow::searchByWord(bool doForce)
     for (const auto &volume : std::as_const(m_volumes)) {
         if (volume.thumbnail.isEmpty())
             continue;
-        const auto &title = qApp->SearchTitleWithOptions() ? volume.nameNoCase : volume.realnameNoCase;
+        const auto &title = qApp->profile().catalog.searchTitleWithOptions ? volume.nameNoCase : volume.realnameNoCase;
         if (searchwords.match(title))
             visible.append(volume);
     }
@@ -231,7 +231,7 @@ void CatalogWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     if (!isWindow())
-        qApp->setCatalogViewWidth(event->size().width());
+        qApp->profile().catalog.width = event->size().width();
 }
 
 void CatalogWindow::on_treeItemChanged(QString)
@@ -249,13 +249,13 @@ void CatalogWindow::onFolderViewButton_clicked()
 
 void CatalogWindow::onActionFolderViewList_triggered()
 {
-    qApp->setCatalogViewModeSetting(qvEnums::List);
+    qApp->profile().catalog.viewMode = qvEnums::List;
     ui->actionFolderViewList->setChecked(true);
     ui->actionFolderViewIcon->setChecked(false);
     ui->actionFolderViewIconNoText->setChecked(false);
     m_itemModel.setViewMode(qvEnums::List);
     ui->volumeList->setResizeMode(QListView::Adjust);
-    if(qApp->IconLongText()) {
+    if(qApp->profile().catalog.iconLongText) {
         ui->volumeList->setGridSize(QSize(300, 100));
         ui->volumeList->setTextElideMode(Qt::ElideRight);
     } else {
@@ -270,13 +270,13 @@ void CatalogWindow::onActionFolderViewList_triggered()
 
 void CatalogWindow::onActionFolderViewIcon_triggered()
 {
-    qApp->setCatalogViewModeSetting(qvEnums::Icon);
+    qApp->profile().catalog.viewMode = qvEnums::Icon;
     ui->actionFolderViewList->setChecked(false);
     ui->actionFolderViewIcon->setChecked(true);
     ui->actionFolderViewIconNoText->setChecked(false);
     m_itemModel.setViewMode(qvEnums::Icon);
     ui->volumeList->setResizeMode(QListView::Adjust);
-    if(qApp->IconLongText()) {
+    if(qApp->profile().catalog.iconLongText) {
         ui->volumeList->setGridSize(QSize(150, 170));
         ui->volumeList->setTextElideMode(Qt::ElideRight);
     } else {
@@ -291,7 +291,7 @@ void CatalogWindow::onActionFolderViewIcon_triggered()
 
 void CatalogWindow::onActionFolderViewNotext_triggered()
 {
-    qApp->setCatalogViewModeSetting(qvEnums::IconNoText);
+    qApp->profile().catalog.viewMode = qvEnums::IconNoText;
     ui->actionFolderViewList->setChecked(false);
     ui->actionFolderViewIcon->setChecked(false);
     ui->actionFolderViewIconNoText->setChecked(true);
@@ -340,13 +340,13 @@ void CatalogWindow::on_itemDoubleClicked(const QModelIndex &index)
 
 void CatalogWindow::onActionSearchTitleWithOptions_triggered(bool enable)
 {
-    qApp->setSearchTitleWithOptions(enable);
+    qApp->profile().catalog.searchTitleWithOptions = enable;
     searchByWord(true);
 }
 
 void CatalogWindow::onActionCatalogTitleWithoutOptions_triggered(bool enable)
 {
-    qApp->setTitleWithoutOptions(enable);
+    qApp->profile().catalog.titleWithoutOptions = enable;
     searchByWord(true);
 }
 
@@ -357,7 +357,7 @@ void CatalogWindow::on_tagButtonClicked(bool )
 
 void CatalogWindow::on_showTagBar_triggered(bool enable)
 {
-    qApp->setShowTagBar(enable);
+    qApp->profile().catalog.showTagBar = enable;
     ui->tagFrame->setVisible(enable);
     if(enable) {
         initTagButtons();
