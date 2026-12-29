@@ -1,4 +1,6 @@
 #include "tst_viewer.h"
+#include <algorithm>
+#include <array>
 #include "viewermetrics.h"
 #ifdef QV_WITH_D3D11
 #include "gpu.h"
@@ -140,10 +142,19 @@ void ViewerTest::profileScaling()
             row[x] = qRgba(x, y, (x ^ y) * 31, x + 17 * y);
     }
     QJsonObject hashes, sizes;
-    for (const auto &source : {pattern.convertToFormat(QImage::Format_RGB32), pattern}) {
-        for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
-                                   qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
+    // Each filter leads once per five warm trials. Alternate the first
+    // pixel format so that extended runs don't always penalize alpha.
+    const auto trial = qEnvironmentVariableIntValue("QV_SCALE_TRIAL");
+    std::array sources{pattern.convertToFormat(QImage::Format_RGB32), pattern};
+    if (trial % 2)
+        std::swap(sources.front(), sources.back());
+    std::array effects{qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
+                       qvEnums::CpuLanczos3, qvEnums::CpuLanczos4};
+    std::rotate(effects.begin(), effects.begin() + (trial > 1 ? (trial - 2) % effects.size() : 0), effects.end());
+    for (const auto &source : sources) {
+        for (const auto effect : effects) {
             const auto key = filterName(effect) + (source.hasAlphaChannel() ? "/alpha" : "/opaque");
+            QImage first;
             QJsonArray samples;
             for (int i = 0; i < 6; ++i) {
                 clock.restart();
@@ -152,10 +163,11 @@ void ViewerTest::profileScaling()
                 QCOMPARE(scaled.size(), QSize(1440, 1080));
                 if (i) {
                     samples.append(elapsed);
-                    QCOMPARE(pixelHash(scaled), hashes[key].toString());
+                    QCOMPARE(scaled, first);
                 } else {
                     measurements["scale/" + key] = elapsed;
-                    hashes[key] = pixelHash(scaled);
+                    first = scaled;
+                    hashes[key] = pixelHash(first);
                 }
             }
             measurements["repeatScaleMs/" + key] = samples;
@@ -168,7 +180,7 @@ void ViewerTest::profileScaling()
                 clock.restart();
                 const auto scaled = FittedRaster::scale(next, {next.cacheKey(), {1440, 1080}, effect});
                 changed.append(clock.nsecsElapsed() / 1e6);
-                QCOMPARE(pixelHash(scaled), hashes[key].toString());
+                QCOMPARE(scaled, first);
             }
             measurements["newImageMs/" + key] = changed;
             QJsonArray changing;

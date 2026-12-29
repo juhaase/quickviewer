@@ -271,6 +271,9 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     $Environment = $Environment.Clone()
     $Environment.QV_TEST_HANDOFF = '0'
     $Environment.QV_PROFILE_FOCUS = $ProfileFocus
+    if ($ProfileFocus -eq 'Scale') {
+        $Environment.QV_SCALE_TRIAL = $Index -replace '^reference-',''
+    }
     if ($ProfileFocus -eq 'Display' -and $Effect) {
         $ini = "[Shader]`nEffect=$Effect`n[View]`nMaxImagesCache=6`nDontShrinkForLargeImage=true"
         Set-Content -LiteralPath "$profile/quickviewer.ini" -Encoding utf8 -Value $ini
