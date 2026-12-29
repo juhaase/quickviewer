@@ -317,6 +317,31 @@ the reader in either mode to report each launch separately. For example,
 `reference.2.forwardMs` and `2.forwardMs` are the first repeat pair.
 Keep the full driver for acceptance checks and end-to-end comparisons.
 
+### First paint and scaling
+
+Use a separate Release build with `-ProfileViewer`. The two optional
+`-ProfileFocus` choices select smaller workloads in that test executable.
+Use the same focus and launch size on both sides of `-ReferenceRun`.
+The [reader](../scripts/measure-viewer.ps1) reports individual trial
+medians with `-ByTrial`, or separate first and repeat samples by default.
+
+- `-ProfileFocus Display -LargeStartup` opens a patterned 2980 × 4160
+  PNG in a fresh profile for each of the seven menu filters. The same
+  viewer opens the requested image among 1,024 entries, jumps outside
+  the six-image cache to a 3600 × 2400 JPEG and opens a CBZ. The driver
+  observes completed viewport paints, checks the expected page and
+  center color and hashes the final viewport. `firstMs` and `finalMs`
+  include launch overhead for the startup case. Other cases start at
+  the request. The fixture creation and hashes are outside the intervals.
+- `-ProfileFocus Scale` uses identical 4096 × 3072 RGB and alpha patterns
+  at a 1440 × 1080 target for all five CPU filters. `scale` measures the
+  first request and `repeatScaleMs` measures five more. The reader checks
+  final pixel hashes on each repetition and against the paired reference.
+
+These modes are disabled for `-ViewerChecks`. Use the normal driver for
+workload comparisons across phases. A new process or profile does not
+imply cold storage.
+
 ## Evidence
 
 Each invocation creates `runs/<UTC timestamp>/` inside the supplied build

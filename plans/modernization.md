@@ -4,7 +4,8 @@
 raster viewer. The [report](../docs/phase4.md#results-at-a-glance) covers
 the optimizations, [paired measurements](../docs/phase4.md#paired-measurements)
 and [final checks](../docs/phase4.md#final-windows-checks).
-[Phase 4b](#4b-first-image-and-advanced-scaling) is in progress.
+[Phase 4b](#4b-first-image-and-advanced-scaling) is in progress. See the
+[filter baselines](../docs/phase4b.md#starting-profile).
 [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
@@ -413,7 +414,7 @@ uncached navigation and sustained browsing, in that order. Keep the
 chosen filter, original pixels, color, orientation and transparency.
 Ask the user to pause background tasks before measurements.
 
-- [ ] Measure launch and in-app opening to the first visible frame and
+- [x] Measure launch and in-app opening to the first visible frame and
   separately to the final-quality frame. Include large folders, archives,
   different formats, dimensions, scaling filters, cache misses and rapid
   changes of request. Check the requested content at paint time.

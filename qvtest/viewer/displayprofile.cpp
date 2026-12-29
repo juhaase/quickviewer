@@ -1,0 +1,137 @@
+#include "tst_viewer.h"
+#include "viewermetrics.h"
+
+using namespace ViewerFixtures;
+
+namespace {
+QString filterName(qvEnums::ShaderEffect effect)
+{
+    return QString::fromLatin1(QMetaEnum::fromType<qvEnums::ShaderEffect>().valueToKey(effect));
+}
+
+QString pixelHash(const QImage &image)
+{
+    const auto pixels = image.convertToFormat(QImage::Format_ARGB32);
+    const QByteArrayView data(reinterpret_cast<const char *>(pixels.constBits()), pixels.sizeInBytes());
+    return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+}
+
+struct Frame {
+    QElapsedTimer clock;
+    QString file;
+    QColor color;
+    bool launch;
+    double first = -1;
+    double final = -1;
+};
+
+// Only the currently observed viewport paint on the GUI thread writes here.
+Frame *observed = nullptr;
+}
+
+void recordDisplayPaint(ImageView &view)
+{
+    if (!observed || observed->final >= 0 || view.pages().size() != 1)
+        return;
+    const auto &image = view.pages().front().image();
+    if (image.pixels.isNull() || (!observed->file.isEmpty() && image.path != observed->file))
+        return;
+    const auto color = image.pixels.pixelColor(image.pixels.rect().center());
+    const auto matches = [&](QColor sample) {
+        return qAbs(sample.red() - observed->color.red()) <= 3
+            && qAbs(sample.green() - observed->color.green()) <= 3
+            && qAbs(sample.blue() - observed->color.blue()) <= 3;
+    };
+    if (!matches(color))
+        return;
+    const double now = observed->launch ? processSample()["elapsedMs"].toDouble()
+                                        : observed->clock.nsecsElapsed() / 1e6;
+    if (observed->first < 0)
+        observed->first = now;
+    const auto effect = qApp->profile().shader.effect;
+    if (effect >= qvEnums::UsingFixedShader || image.fitted.key().target == image.pixels.size()
+        || (!image.fitted.pixels().isNull() && image.fitted.key().effect == effect))
+        observed->final = now;
+}
+
+void ViewerTest::profileDisplay()
+{
+    if (functionalOnly)
+        QSKIP("Display profiling requires a measured run");
+    const auto effect = filterName(qApp->profile().shader.effect);
+    const QDir folder(qEnvironmentVariable("QV_DISPLAY_DIR"));
+    QVERIFY(folder.exists("0700.jpg"));
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    QVERIFY(slider);
+    QJsonObject hashes;
+    const auto measure = [&](QString name, QString file, QColor color, auto request) {
+        Frame frame{{}, file, color, name == "startup"};
+        observed = &frame;
+        const auto clear = qScopeGuard([] { observed = nullptr; });
+        frame.clock.start();
+        request();
+        while (frame.final < 0 && frame.clock.elapsed() < 15000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            if (frame.final < 0)
+                QThread::usleep(250);
+        }
+        QVERIFY2(frame.first >= 0 && frame.final >= frame.first, qPrintable(name + "/" + effect));
+        const auto sample = center();
+        QVERIFY(qAbs(color.red() - sample.red()) <= 3 && qAbs(color.green() - sample.green()) <= 3
+                && qAbs(color.blue() - sample.blue()) <= 3);
+        const auto key = name + "/" + effect;
+        hashes[key] = pixelHash(view->viewport()->grab().toImage());
+        measurements["firstMs/" + key] = frame.first;
+        measurements["finalMs/" + key] = frame.final;
+        recordStages(name);
+    };
+    measure("startup", "start.png", Qt::magenta, [&] { view->viewport()->update(); });
+    measure("folder", "0512.png", Qt::magenta, [&] { window->loadVolume(folder.filePath("0512.png")); });
+    QCOMPARE(slider->maximum(), 1024);
+    ViewerMetrics::requests = ViewerMetrics::ready = 0;
+    measure("jump", "0700.jpg", pageColor(2), [&] { slider->setValue(701); });
+    QCOMPARE(ViewerMetrics::ready.load(), 0);
+    QVERIFY(ViewerMetrics::requests.load() > 0);
+    const auto books = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
+    measure("archive", {}, pageColor(1), [&] { window->loadVolume(books.filePath("pages.cbz")); });
+    measurements["resizing"] = hashes;
+}
+
+void ViewerTest::profileScaling()
+{
+    if (functionalOnly)
+        QSKIP("Scaling profiling requires a measured run");
+    QElapsedTimer clock;
+    clock.start();
+    QVERIFY(waitForPage(-1, -1, clock) >= 0);
+    QImage pattern(4096, 3072, QImage::Format_ARGB32);
+    for (int y = 0; y < pattern.height(); ++y) {
+        auto *row = reinterpret_cast<QRgb *>(pattern.scanLine(y));
+        for (int x = 0; x < pattern.width(); ++x)
+            row[x] = qRgba(x, y, (x ^ y) * 31, x + 17 * y);
+    }
+    QJsonObject hashes;
+    for (const auto &source : {pattern.convertToFormat(QImage::Format_RGB32), pattern}) {
+        for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
+                                   qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
+            const auto key = filterName(effect) + (source.hasAlphaChannel() ? "/alpha" : "/opaque");
+            QJsonArray samples;
+            for (int i = 0; i < 6; ++i) {
+                clock.restart();
+                const auto scaled = FittedRaster::scale(source, {source.cacheKey(), {1440, 1080}, effect});
+                const auto elapsed = clock.nsecsElapsed() / 1e6;
+                QCOMPARE(scaled.size(), QSize(1440, 1080));
+                if (i) {
+                    samples.append(elapsed);
+                    QCOMPARE(pixelHash(scaled), hashes[key].toString());
+                } else {
+                    measurements["scale/" + key] = elapsed;
+                    hashes[key] = pixelHash(scaled);
+                }
+            }
+            measurements["repeatScaleMs/" + key] = samples;
+            recordStages(key);
+        }
+    }
+    measurements["resizing"] = hashes;
+}

@@ -62,6 +62,8 @@ QJsonObject take()
 }
 }
 
+void recordDisplayPaint(ImageView &view);
+
 // Group synchronous and nested Qt events without changing their order.
 bool QVApplication::notify(QObject *receiver, QEvent *event)
 {
@@ -71,9 +73,12 @@ bool QVApplication::notify(QObject *receiver, QEvent *event)
         return QApplication::notify(receiver, event);
     }
     case QEvent::Paint:
-        if (qobject_cast<ImageView *>(receiver->parent())) {
+        if (auto *view = qobject_cast<ImageView *>(receiver->parent())) {
             QV_TRACE(ViewportPaint);
-            return QApplication::notify(receiver, event);
+            const auto result = QApplication::notify(receiver, event);
+            if (view->viewport() == receiver)
+                recordDisplayPaint(*view);
+            return result;
         }
         if (qobject_cast<QLabel *>(receiver)) {
             QV_TRACE(LabelPaint);

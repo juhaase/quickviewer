@@ -9,6 +9,7 @@ param(
     [switch]$ViewerChecks,
     [switch]$ProfileViewer,
     [switch]$LargeStartup,
+    [ValidateSet('Display','Scale')][string]$ProfileFocus,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,
@@ -23,6 +24,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Build -and $Rebuild) { throw 'Choose a clean build or an incremental rebuild.' }
+if ($ProfileFocus -and (!$ProfileViewer -or !$ViewerRuns -or $ViewerChecks)) {
+    throw 'Use -ProfileFocus with -ProfileViewer and a positive -ViewerRuns count.'
+}
 if ($LargeStartup -and (!$ProfileViewer -or !$ViewerRuns -or $ViewerChecks)) {
     throw 'Use -LargeStartup with -ProfileViewer and a positive -ViewerRuns count.'
 }
@@ -93,6 +97,7 @@ $run = [ordered]@{
     viewerChecks = [bool]$ViewerChecks
     profileViewer = [bool]$ProfileViewer
     largeStartup = [bool]$LargeStartup
+    profileFocus = $ProfileFocus
     runtime = $bin
     host = [ordered]@{
         os = [Environment]::OSVersion.VersionString
@@ -187,6 +192,7 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     $previous = if ($old.withoutCodecs) { 'jxl,heif' } else { $old.disabledCodecs -join ',' }
     if ($old.viewerChecks -or $old.schema -ne 1 -or $old.result -ne 'passed' -or !$old.suites['viewer-1'].pass -or
         $old.configuration -ne $Configuration -or $old.navigationCycles -ne $NavigationCycles -or
+        [string]$old.profileFocus -ne $ProfileFocus -or
         [bool]$old.largeStartup -ne [bool]$LargeStartup -or
         [bool]$old.profileViewer -ne [bool]$ProfileViewer -or $previous -ne ($disabled -join ',')) {
         throw 'Reference must be a successful viewer run with matching configuration, profiling mode, codecs and cycles.'
@@ -227,7 +233,16 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
     @{ driver = $driver; environment = $envOld }
 }
 
-function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environment, [string]$Index) {
+function Invoke-ViewerGroup([string]$Name, [string]$Driver, [hashtable]$Environment, [string]$Index) {
+    Invoke-ViewerTrial $Name $Driver $Environment $Index 'Bilinear'
+    if ($ProfileFocus -eq 'Display') {
+        foreach ($mode in 'NearestNeighbor','CpuBicubic','CpuSpline16','CpuSpline36','CpuLanczos3','CpuLanczos4') {
+            Invoke-ViewerTrial "$Name-$mode" $Driver $Environment "$Index-$mode" $mode
+        }
+    }
+}
+
+function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environment, [string]$Index, [string]$Effect) {
     $profile = (New-Item -ItemType Directory "$runDir/$Name").FullName
     Copy-Item -LiteralPath $Driver -Destination $profile
     Copy-Item "$root/QuickViewer/database", "$root/QuickViewer/shaders" $profile -Recurse
@@ -255,9 +270,15 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
     # The Windows transport uses USERNAME to build its pipe name.
     $Environment = $Environment.Clone()
     $Environment.QV_TEST_HANDOFF = '0'
+    $Environment.QV_PROFILE_FOCUS = $ProfileFocus
+    if ($ProfileFocus -eq 'Display' -and $Effect) {
+        $ini = "[Shader]`nEffect=$Effect`n[View]`nMaxImagesCache=6`nDontShrinkForLargeImage=true"
+        Set-Content -LiteralPath "$profile/quickviewer.ini" -Encoding utf8 -Value $ini
+    }
     if ($Name -like 'viewer-routing*') {
         $Environment.USERNAME = "QV-verify-$([guid]::NewGuid())"
         $Environment.QV_TEST_HANDOFF = '1'
+        $Environment.QV_PROFILE_FOCUS = ''
         Copy-Item -LiteralPath "$($Environment.QV_TEST_BIN)/QuickViewer.exe" -Destination $profile
         Set-Content -LiteralPath "$profile/quickviewer.ini" -Encoding utf8 -Value "[File]`nProhibitMultipleRunning=true`n[View]`nTopWindowWhenRunWithAssoc=false"
     }
@@ -280,7 +301,7 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
         $run.host["cpuBefore$Index"] = $null
     }
     Invoke-QtTest $Name "$profile/tst_viewer.exe" $profile "$profile/viewer.xml" @("$launch/start.png") $Environment
-    if ($Name -in 'viewer-1', 'viewer-reference-1') {
+    if (!$ProfileFocus -and $Name -in 'viewer-1', 'viewer-reference-1') {
         $prefix = if ($Name -eq 'viewer-1') { '' } else { 'reference/' }
         foreach ($fixture in Get-ChildItem "$profile/fixtures" -Recurse -File) {
             $relative = [IO.Path]::GetRelativePath($profile, $fixture.FullName).Replace('\', '/')
@@ -419,21 +440,49 @@ try {
         $graphics = [Drawing.Graphics]::FromImage($startImage)
         try {
             $graphics.Clear([Drawing.Color]::Magenta)
+            if ($ProfileFocus -eq 'Display') {
+                $graphics.FillRectangle([Drawing.Brushes]::Blue, 0, 0, 310, 245)
+            }
             $startImage.Save("$runDir/start.png", [Drawing.Imaging.ImageFormat]::Png)
         } finally {
             $graphics.Dispose()
             $startImage.Dispose()
         }
         Add-RunInput 'start.png' "$runDir/start.png"
+        if ($ProfileFocus -eq 'Display') {
+            # One immutable folder for both sides. The requested page is in
+            # the middle. Jump beyond the cache to a large JPEG.
+            $folder = (New-Item -ItemType Directory "$runDir/display").FullName
+            $environment.QV_DISPLAY_DIR = $folder
+            Copy-Item "$runDir/start.png" "$folder/0512.png"
+            $next = [Drawing.Bitmap]::new(3600,2400)
+            $graphics = [Drawing.Graphics]::FromImage($next)
+            try {
+                $graphics.Clear([Drawing.Color]::FromArgb(50,166,98))
+                $graphics.FillRectangle([Drawing.Brushes]::Orange, 0, 0, 810, 475)
+                $next.Save("$folder/0700.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+            } finally {
+                $graphics.Dispose()
+                $next.Dispose()
+            }
+            Add-RunInput 'display/0700.jpg' "$folder/0700.jpg"
+            $tiny = [Drawing.Bitmap]::new(16,16)
+            try { $tiny.Save("$folder/0000.png", [Drawing.Imaging.ImageFormat]::Png) }
+            finally { $tiny.Dispose() }
+            Add-RunInput 'display/0000.png' "$folder/0000.png"
+            foreach ($i in 1..1023) {
+                if ($i -notin 512,700) { [IO.File]::Copy("$folder/0000.png", ("$folder/{0:D4}.png" -f $i)) }
+            }
+        }
         if ($ReferenceRun) { $reference = Get-ReferenceViewer $ReferenceRun $environment }
         for ($i = 1; $i -le $ViewerRuns; $i++) {
             # Warm both once, then alternate which build goes first in each pair.
             if ($ReferenceRun -and $i % 2 -eq 1) {
-                Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
+                Invoke-ViewerGroup "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
-            Invoke-ViewerTrial "viewer-$i" "$buildPath/bin/tst_viewer.exe" $environment $i
+            Invoke-ViewerGroup "viewer-$i" "$buildPath/bin/tst_viewer.exe" $environment $i
             if ($ReferenceRun -and $i % 2 -eq 0) {
-                Invoke-ViewerTrial "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
+                Invoke-ViewerGroup "viewer-reference-$i" $reference.driver $reference.environment "reference-$i"
             }
         }
         # Additional client processes have their own trial and profile.
