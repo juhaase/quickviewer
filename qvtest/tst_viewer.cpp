@@ -232,25 +232,33 @@ class ViewerTest : public QObject
         QVERIFY(QFile::copy(page(8), relative));
         for (const bool fromOtherFolder : {false, true}) {
             const QFileInfo target(fromOtherFolder ? relative : forwarded);
-            QProcess client;
-            client.setProgram(root() + "/QuickViewer.exe");
-            client.setArguments({fromOtherFolder ? target.fileName() : QDir::toNativeSeparators(forwarded)});
-            client.setWorkingDirectory(fromOtherFolder ? target.absolutePath() : root());
+            QProcess fileClient, activationClient;
+            fileClient.setArguments({fromOtherFolder ? target.fileName() : QDir::toNativeSeparators(forwarded)});
+            QList<QProcess *> launches{&fileClient};
+            // Overlap the relative request with a second launch that only raises the window.
+            if (fromOtherFolder)
+                launches.append(&activationClient);
             const int before = paints;
-            client.start();
-            QVERIFY2(client.waitForStarted(5000), qPrintable(client.errorString()));
-            // The receiver processes launches on its event loop.
-            QDeadlineTimer deadline(10000);
-            while (client.state() != QProcess::NotRunning && !deadline.hasExpired())
-                QTest::qWait(10);
-            if (client.state() != QProcess::NotRunning) {
-                client.kill();
-                client.waitForFinished(5000);
-                QFAIL(qPrintable("A second viewer remained open for " + target.fileName()
-                                 + ": " + QString::fromLocal8Bit(client.readAllStandardError())));
+            for (auto *client : launches) {
+                client->setProgram(root() + "/QuickViewer.exe");
+                client->setWorkingDirectory(fromOtherFolder ? target.absolutePath() : root());
+                client->start();
+                QVERIFY2(client->waitForStarted(5000), qPrintable(client->errorString()));
             }
-            QCOMPARE(client.exitStatus(), QProcess::NormalExit);
-            QCOMPARE(client.exitCode(), 0);
+            // Let the receiver process both launches on its event loop.
+            QDeadlineTimer deadline(10000);
+            for (auto *client : launches) {
+                while (client->state() != QProcess::NotRunning && !deadline.hasExpired())
+                    QTest::qWait(10);
+                if (client->state() != QProcess::NotRunning) {
+                    client->kill();
+                    client->waitForFinished(5000);
+                    QFAIL(qPrintable("A second viewer remained open for " + target.fileName()
+                                     + ": " + QString::fromLocal8Bit(client->readAllStandardError())));
+                }
+                QCOMPARE(client->exitStatus(), QProcess::NormalExit);
+                QCOMPARE(client->exitCode(), 0);
+            }
             QElapsedTimer clock;
             clock.start();
             QVERIFY(waitForPage(fromOtherFolder ? 8 : 7, before, clock) >= 0);
