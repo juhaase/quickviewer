@@ -3263,11 +3263,19 @@ private slots:
         QCOMPARE(registered.value("OtherProgram").toString(), QString("keep"));
     }
 
+    void fileMetadataSize_data()
+    {
+        QTest::addColumn<QString>("suffix");
+        for (auto extension : {"jpg", "JPEG", "Jif", "jfif", "JFI"})
+            QTest::newRow(extension) << QString::fromLatin1(extension);
+    }
+
     void fileMetadataSize()
     {
+        QFETCH(QString, suffix);
         const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
         QVERIFY(folder.mkpath("."));
-        const QString file("camera.jfif");
+        const QString file = "camera." + suffix;
         QVERIFY(writeBytes(folder.filePath(file), taggedJpeg(6)));
         VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, folder.path()), nullptr);
         QvImageMetadata metadata(&volume, file);
