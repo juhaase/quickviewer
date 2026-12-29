@@ -31,8 +31,12 @@ The [test setup](../scripts/prepare-archive-fixtures.ps1) pins a
 [SharpCompress test corpus](https://github.com/adamhathcock/sharpcompress/tree/a4f65fdd1c4c8eae0b397293c786ae574d1fc780/tests/TestArchives)
 and its MIT notice by commit and [SHA-256](../scripts/archive-test-sources.json).
 It copies the test archives into a new test directory. Only the original
-JPEG is used to generate CAB and TAR fixtures. Test inputs stay outside
-the application and installer. Windows tar and makecab are test tools.
+JPEG is used to generate the CAB, TAR, AR, CPIO, ISO and stored LHA
+fixtures. The LHA header is specific to the pinned JPEG. Regenerate its
+length, CRC and header sum if that input changes. The numbered ZIP and 7z
+parts come from the [generated page sets](verification.md). Test inputs
+stay outside the application and installer. Windows tar and makecab are
+test tools.
 The six-part solid example named `Rar.multi.solid` is actually RAR5.
 
 The original readers at `408aaf2` were exercised locally with the extended
@@ -48,6 +52,17 @@ loader tests. See `p2/runs/20261228T2343157846896Z` and the more specific
 | Compressed TAR, split 7z | No pages in tar.gz, tar.bz2 or tar.xz. The reader rejects the first 7z part. |
 | Encrypted RAR4, RAR5 and 7z | No page data returned. No password support. |
 | TAR containing a CBZ | Listed as a nested archive. Opening embedded books recursively is outside the existing interface. |
+
+A private comparison of the remaining suffixes used the `b02d3ce`
+test driver source with twelve additional data rows and the earlier
+`build/p2` libraries. See `build/phase2/archive-extended-20261229T0259`
+for the input hashes and `driver/compare.xml`. AR, CPIO, ISO, LHA and LZH
+passed on the old libraries. TAR with LZMA or compress, TGZ, TBZ, TBZ2
+and TXZ returned no JPEG. The old reader rejected the first numbered ZIP
+part. In `build/p2final/runs/20261229T0305555575996Z` all 32 compatibility
+cases passed. Together with the original ZIP and solid 7z cases the
+suite exercises all 24 advertised archive suffixes. The LHA and LZH
+cases use stored data. Other LHA compression methods remain unverified.
 
 ## Replacement reader
 

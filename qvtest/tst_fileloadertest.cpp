@@ -130,6 +130,8 @@ private Q_SLOTS:
         for (auto file : {"Rar.rar", "Rar.solid.rar", "Rar5.rar", "Rar5.solid.rar",
                           "Rar.multi.part01.rar", "Rar.multi.solid.part01.rar", "Rar5.multi.part01.rar",
                           "書籍.cbr", "image.cab", "image.tar", "image.tar.gz", "image.tar.bz2", "image.tar.xz",
+                          "image.ar", "image.cpio", "image.iso", "image.lha", "image.lzh", "image.tar.lzma",
+                          "image.tar.Z", "image.tgz", "image.tbz", "image.tbz2", "image.txz", "pages.zip.001",
                           "pages.cbz", "pages.cb7", "pages.7z.001", "nested.tar", "7Zip.encryptedFiles.7z",
                           "Rar.encrypted_filesAndHeader.rar", "Rar5.encrypted_filesAndHeader.rar"})
             QTest::newRow(file) << QString::fromUtf8(file);
