@@ -101,7 +101,7 @@ if(WIN32)
         "${assoc}/resources.qrc" ${languages})
     target_include_directories(AssociateFilesWithQuickViewer PRIVATE src/qlanguageselector)
     target_compile_definitions(AssociateFilesWithQuickViewer PRIVATE EXECUTE_ON_UAC)
-    target_link_libraries(AssociateFilesWithQuickViewer PRIVATE Qt6::Widgets ole32)
+    target_link_libraries(AssociateFilesWithQuickViewer PRIVATE Qt6::Widgets imageformats ole32)
     qv_version(AssociateFilesWithQuickViewer 0.0.0 "Associate Files Tool for QuickViewer"
         "(C) 2017 KATO Kanryu" "${assoc}/app_icon2.ico")
     if(MSVC)

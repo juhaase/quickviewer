@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include <QString>
 #include <QtTest>
 #include <QCoreApplication>
@@ -33,16 +34,16 @@ private Q_SLOTS:
     }
     void classifyBeforeDiscovery()
     {
-        QVERIFY(IFileLoader::isAnimatedImageFile("preview.GIF"));
-        QVERIFY(IFileLoader::isExifJpegImageFile("preview.JPEG"));
-        QVERIFY(IFileLoader::isExifRawImageFile("preview.TIFF"));
-        QVERIFY(IFileLoader::isImageFile("preview.jfi"));
-        QVERIFY(!IFileLoader::isImageFile("preview.txt"));
-        QVERIFY(!IFileLoader::isImageFile("png"));
-        QVERIFY(!IFileLoader::isExifJpegImageFile("notejpg"));
-        QVERIFY(!IFileLoader::isExifRawImageFile("notiff"));
-        QVERIFY(!IFileLoader::isAnimatedImageFile("notgif"));
-        QVERIFY(IFileLoader::isImageFile("a.b/cover.JFIF"));
+        QCOMPARE(ImageFormats::hint("preview.GIF"), QByteArray("gif"));
+        QCOMPARE(ImageFormats::hint("preview.JPEG"), QByteArray("jpg"));
+        QVERIFY(ImageFormats::hasRawMetadata("preview.TIFF"));
+        QVERIFY(ImageFormats::isImage("preview.jfi"));
+        QVERIFY(!ImageFormats::isImage("preview.txt"));
+        QVERIFY(!ImageFormats::isImage("png"));
+        QVERIFY(ImageFormats::hint("notejpg").isEmpty());
+        QVERIFY(!ImageFormats::hasRawMetadata("notiff"));
+        QVERIFY(ImageFormats::hint("notgif").isEmpty());
+        QVERIFY(ImageFormats::isImage("a.b/cover.JFIF"));
     }
     void folderSnapshots()
     {
@@ -114,7 +115,7 @@ private Q_SLOTS:
                 continue;
             const bool enabled = qEnvironmentVariableIntValue(key) != 0;
             QCOMPARE(supported.contains(ext), enabled);
-            QCOMPARE(IFileLoader::isImageFile("preview." + QString::fromLatin1(ext)), enabled);
+            QCOMPARE(ImageFormats::isImage("preview." + QString::fromLatin1(ext)), enabled);
         }
     }
     void closeRar();

@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "qvimagemetadata.h"
 #include "volumemanager.h"
 
@@ -34,9 +35,7 @@ QSize QvImageMetadata::getDimension()
         return m_dimension;
     QByteArray bytes = m_volume->loadByteArrayByName(m_filename);
     QBuffer buffer(&bytes);
-    const auto suffix = IFileLoader::isExifJpegImageFile(m_filename)
-        ? QByteArray("jpg") : QFileInfo(m_filename).suffix().toLower().toLatin1();
-    QImageReader reader(&buffer, suffix);
+    QImageReader reader(&buffer, ImageFormats::hint(m_filename));
     if (!reader.canRead())
         reader.setFormat({});
     m_dimension = reader.size();

@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "fileloaderarchive.h"
 
 #include <archive.h>
@@ -178,7 +179,7 @@ void FileLoaderArchive::addEntry(const QString &name, const Entry &entry)
 {
     // One visible page per path. Use the same last entry for bytes and metadata.
     if (!m_entries.contains(name)) {
-        if (isImageFile(name))
+        if (ImageFormats::isImage(name))
             m_images.append(name);
         else if (isArchiveFile(name))
             m_books.append(name);
@@ -217,7 +218,7 @@ bool FileLoaderArchive::scan(bool cacheSolid)
         }
         // A 7z block can span pages and intervening non-images. Stream only
         // images into one private file, independent of the member paths.
-        if (cacheSolid && archive_format(a) == ARCHIVE_FORMAT_7ZIP && isImageFile(name)) {
+        if (cacheSolid && archive_format(a) == ARCHIVE_FORMAT_7ZIP && ImageFormats::isImage(name)) {
             if (!cache)
                 cache = std::make_unique<QTemporaryFile>();
             entry.offset = cache->isOpen() ? cache->pos() : 0;
@@ -261,7 +262,7 @@ bool FileLoaderArchive::scanSolidRar()
 QByteArray FileLoaderArchive::getFile(QString name, QMutex &mutex)
 {
     const auto it = m_entries.constFind(name);
-    if (it == m_entries.cend() || !isImageFile(name) || it->size <= 0
+    if (it == m_entries.cend() || !ImageFormats::isImage(name) || it->size <= 0
         || it->size > QByteArray::maxSize())
         return {};
     if (!m_cachePath.isEmpty()) {

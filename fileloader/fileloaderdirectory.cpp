@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "fileloaderdirectory.h"
 
 #ifdef Q_OS_WIN
@@ -53,7 +54,7 @@ FileLoaderDirectory::Listing FileLoaderDirectory::scan(const QString &path, bool
                     listing.subArchives.append(name);
                 else if (!info.isSymLink() && !info.isJunction())
                     children.append(name);
-            } else if (isImageFile(name)) {
+            } else if (ImageFormats::isImage(name)) {
                 const auto relative = QDir::toNativeSeparators(prefix + name);
                 images.append(relative);
                 listing.versions.insert(relative, version(info));

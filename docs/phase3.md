@@ -75,3 +75,23 @@ QColorSpace include that the narrower Luminor header exposed as missing.
 Captures, shortcuts, filters and pixel checks matched 1.5.0. The remaining
 historical Windows filter binaries are excluded from the build and export.
 Next, consolidate format discovery for the viewer and association helper.
+
+## Image formats
+
+`dcbf15f` covered the five JPEG suffixes before moving the rules. `7f3e63f`
+centralized installed reader discovery and hints in
+[ImageFormats](../fileloader/imageformats.cpp). The viewer, association
+helper, metadata reader, directory and archive loaders and cover workers
+share those rules. The association dialog retains its supported choices.
+Archive types and multipart rules stay in IFileLoader. Both kinds of cover
+use the same scaling steps and retain JPEG quality 90 for directories and
+85 for archives. Workers return encoded bytes and dimensions.
+
+`e958112` removed redundant attempts to recognize unchanged bytes after
+the hinted and automatic readers fail. A PNG named as a JPEG opened before
+and after the change. See `p3rel/runs/20261229T1016297238218Z` and
+`20261229T1018005889548Z`. The latter matched 1.5.0 on pixel results,
+filters, shortcuts and PNGs. The codec permutations passed in
+`p3min/runs/20261229T1010061526574Z`, `p3jxl/runs/20261229T1012419405592Z`
+and `p3heif/runs/20261229T1014383258799Z`. Check the final package for
+missing plugins separately. Next, clarify ownership and cache invalidation.

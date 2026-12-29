@@ -23,27 +23,12 @@ public:
     IFileLoader(QObject* parent) : QObject(parent) {}
     virtual ~IFileLoader() {}
     /**
-     * @brief isImageFile check the file will be a image file
-     * @param path
-     * @return return true, if path of file maybe a image file
-     */
-    static const QStringList &imageExtensions();
-    static bool isImageFile(QString path);
-    /**
      * @brief isArchiveFile check the file will be an archive file
      * @param path
      * @return return true, if path of file maybe an archive file
      */
     static const QStringList &archiveExtensions();
     static bool isArchiveFile(QString path);
-    /**
-     * @brief isExifImageFile check the file will have exif
-     * @param path
-     * @return return true, if path of file maybe have exif
-     */
-    static bool isExifJpegImageFile(QString path);
-    static bool isExifRawImageFile(QString path);
-    static bool isAnimatedImageFile(QString path);
     /**
      * @brief fileSort sort the filenames as current sorting policy
      * @param filenames

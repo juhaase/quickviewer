@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include <QtGui>
 #include <random>
 #include <QSvgRenderer>
@@ -348,30 +349,26 @@ static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
 }
 
 
-static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteArray bytes, QString aformat, uint loopcount)
+static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray bytes)
 {
-    for(;;) {
+    if (bytes.isEmpty())
+        return ImageContent(path, 0);
+    auto aformat = ImageFormats::pageHint(path);
+    for (;;) {
         const int maxTextureSize = qApp->MaxTextureSize();
         const QSize limit(maxTextureSize, maxTextureSize);
         const bool shrink = !qApp->DontShrinkForLargeImage();
         easyexif::EXIFInfo info;
         QBuffer buffer(&bytes);
 
-        // I think the excessive normalization of recent years is really ridiculous.
-        // Calling what we've traditionally called JPEG something else, like JFIF, is causing confusion for many people.
-        // And it hasn't helped solve any of the problems with the JPEG file format.
-        // The incompatibility with EXIF remains unresolved.
-        if (aformat == "jif"
-            || aformat == "jfif"
-            || aformat == "jfi") {
-            aformat = "jpg";
-        }
-        QImageReader reader(&buffer, aformat.toUtf8());
+        QImageReader reader(&buffer, aformat);
 
-//        QElapsedTimer et_canRead; et_canRead.start();
-        if(!reader.canRead()) {
-            aformat = "";
-            break;
+        if (!reader.canRead()) {
+            // Retry by content once. The bytes cannot change between attempts.
+            if (aformat.isEmpty())
+                return ImageContent(path, bytes.length());
+            aformat.clear();
+            continue;
         }
 
         if (aformat == "svg") {
@@ -408,32 +405,23 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             return ImageContent(image, path, size, info, bytes.length());
         }
 
-//        qint64 t_canRead = et_canRead.elapsed();
-//        // Emptying the format of QImageReader will get the format of the internal QImageIoHandler
-//        reader.setFormat("");
-
-//        QElapsedTimer et_supportsAnimation; et_supportsAnimation.start();
-        if(reader.supportsAnimation()) {
-            QvMovie movie = QvMovie(bytes, aformat.toUtf8());
+        if (reader.supportsAnimation()) {
             ImageContent ic(path, bytes.length());
-            ic.Movie = movie;
+            ic.Movie = QvMovie(bytes, aformat);
             ic.BaseSize = ic.ImportSize = reader.size();
             return ic;
         }
-//        qint64 t_supportsAnimation = et_supportsAnimation.elapsed();
-//        qDebug() << path << t_canRead << t_supportsAnimation;
 
-        if(aformat == "apng") {
-            bool lodepng_exist = IFileLoader::imageExtensions().contains("lodepng");
-            aformat = lodepng_exist ? "lodepng" : "png";
-            break;
+        if (aformat == "apng") {
+            aformat = ImageFormats::extensions().contains("lodepng") ? "lodepng" : "png";
+            continue;
         }
         // Apply the image handler's transform once, before caching, fitting
         // or copying the pixels. Keep the original camera tags for the pane.
         reader.setAutoTransform(true);
         const auto transform = reader.transformation();
         QSize baseSize = reader.size();
-        if (reader.format() == TURBO_JPEG_FMT && !qApp->UseFastDCTForJPEG())
+        if (reader.format() == ImageFormats::turboJpeg && !qApp->UseFastDCTForJPEG())
             reader.setQuality(0);
         // Prefer decoder-side scaling, including the stock Qt JPEG plugin.
         if (shrink && !baseSize.isEmpty() && baseSize.boundedTo(limit) != baseSize
@@ -462,7 +450,7 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
                 if (!info.ImageHeight)
                     info.ImageHeight = baseSize.height();
             }
-        } else if (IFileLoader::isExifRawImageFile(path)) {
+        } else if (ImageFormats::hasRawMetadata(path)) {
             parseExifTextExtents(src, info);
         }
         if (transform.testFlag(QImageIOHandler::TransformationRotate90))
@@ -479,23 +467,6 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             ic.resizeToFit(pageSize, qApp->Effect());
         return ic;
     }
-    if(!loopcount)
-        return ImageContent(path, bytes.length());
-    return loadWithSpecifiedFormat(path, pageSize, bytes, aformat, loopcount-1);
-}
-
-
-
-static ImageContent decodeImage(const QString &path, QSize pageSize, const QByteArray &bytes)
-{
-    if (bytes.isEmpty())
-        return ImageContent(path, 0);
-    const auto &formats = IFileLoader::imageExtensions();
-    QString aformat = IFileLoader::isExifJpegImageFile(path) && formats.contains(TURBO_JPEG_FMT)
-            ? TURBO_JPEG_FMT : QFileInfo(path).suffix().toLower();
-    if (aformat == "png" && formats.contains("apng"))
-        aformat = "apng";
-    return loadWithSpecifiedFormat(path, pageSize, bytes, aformat, 5);
 }
 
 VolumeManager::future_image VolumeManager::loadImage(const QString &name, QSize viewport)
