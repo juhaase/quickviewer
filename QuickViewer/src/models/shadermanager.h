@@ -2,20 +2,16 @@
 #define IMAGESHADEREFFECT_H
 
 #include <QtWidgets>
-#include "qv_init.h"
+#include "viewerprofile.h"
 
 struct ImageContent;
 
-/**
- * @brief The ShaderManager class
- * customizing the shader effec oft QGraphicsPixmapItem,
- * which can use a fragment shader
- */
+// Applies the selected graphics effect to each item in one view.
 class ShaderManager : public QObject
 {
     Q_OBJECT
 public:
-    ShaderManager(QObject *parent = 0);
+    ShaderManager(QObject *parent, const ViewerProfile::Shader &settings);
     /**
      * @brief prepare shader for each page
      * @param ic
@@ -25,14 +21,13 @@ public:
      * @brief prepareFinished must be called once after all prepare()
      */
     void prepareFinished();
-    void prepareInitialize() { m_oldEffect = qvEnums::UnPrepared; pageCnt=0;}
+    void prepareInitialize() { m_oldEffect = qvEnums::UnPrepared; }
 
 private:
     void loadShader(QByteArray& target, QString path);
 
-//    ShaderEffect m_effect;
-    qvEnums::ShaderEffect m_oldEffect;
-    int pageCnt;
+    const ViewerProfile::Shader &m_settings;
+    qvEnums::ShaderEffect m_oldEffect = qvEnums::Bilinear;
     QByteArray m_bicubic;
     QByteArray m_lanczos;
 };

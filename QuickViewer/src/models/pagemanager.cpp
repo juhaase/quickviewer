@@ -504,7 +504,7 @@ void PageManager::rebuildSpread()
 
 void PageManager::addNewPage(ImageContent ic, bool pageNext)
 {
-    ic.initialize();
+    ic.startAnimation();
     if(pageNext)
         m_pages.push_back(ic);
     else

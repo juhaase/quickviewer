@@ -13,7 +13,7 @@ ImageView::ImageView(QWidget *parent)
     , m_hoverState(Qt::AnchorHorizontalCenter)
     , m_loupeCursor(QCursor(QPixmap(":/icons/loupe_cursor"), 20, 23))
     , m_pageManager(nullptr)
-    , m_effectManager(this)
+    , m_effectManager(this, m_profile.shader)
     , m_slideshowTimer(nullptr)
     , m_loupeFactor(3.0)
     , m_isMouseDown(false)
@@ -99,8 +99,8 @@ bool ImageView::on_addImage_triggered(ImageContent ic, bool pageNext)
     if(m_pageManager == nullptr) return false;
     m_ptLeftTop.reset();
     QGraphicsScene *s = scene();
-    auto &page = pageNext ? m_pages.emplace_back(this, s, std::move(ic))
-                          : m_pages.emplace_front(this, s, std::move(ic));
+    auto &page = pageNext ? m_pages.emplace_back(s, std::move(ic), m_profile.view.splitWide)
+                          : m_pages.emplace_front(s, std::move(ic), m_profile.view.splitWide);
     if (m_pageBacking && page.part == PageLayout::FirstHalf)
         page.part = PageLayout::SecondHalf;
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
@@ -129,7 +129,8 @@ void ImageView::readyForPaint()
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
-            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path));
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path),
+                                                     m_profile.shader.effect, m_retouchParams);
             page.Text = m_profile.window.fullscreenSignage && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
             page.resetSignage(viewport()->rect(), position.align);
             m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());

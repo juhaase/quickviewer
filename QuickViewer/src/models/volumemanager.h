@@ -12,7 +12,7 @@
 #include "fileloaderdirectory.h"
 #include "futurecache.h"
 #include "volumelocation.h"
-#include "pagecontent.h"
+#include "imagecontent.h"
 #include "qvimagemetadata.h"
 
 // Captured before starting a volume or catalog job. Directory reads and

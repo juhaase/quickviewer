@@ -14,7 +14,7 @@ public:
     {
         const QImage preview(1000, 1200, QImage::Format_RGB32);
         for (const auto &name : {"page11.jpg", "page12.jpg"}) {
-            auto &page = m_pages.emplace_back(nullptr, nullptr,
+            auto &page = m_pages.emplace_back(nullptr,
                 ImageContent(preview, name, preview.size(), {}, 1234567));
             page.DrawScale = 0.5;
         }
