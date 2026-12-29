@@ -1,6 +1,7 @@
 #include "tst_viewer.h"
 #include "fileloader.h"
 #include "volumemanagerbuilder.h"
+#include "viewermetrics.h"
 #include <QtConcurrent>
 #include <algorithm>
 #include <atomic>
@@ -428,6 +429,34 @@ void ViewerTest::prefetchOrder()
     QVERIFY(check(Prefetch::Backward, 1, {0}));
     QVERIFY(check(Prefetch::Jump, 4, {0, 1, 10, 11}));
     QVERIFY(check(Prefetch::Cover, 12, {0, 1}));
+}
+
+void ViewerTest::folderReadAhead()
+{
+    // At either end, spend unused slots on the reachable side. In the
+    // middle keep both directions ready, including with a small cache.
+    struct Window { int selected, capacity, first; };
+    for (const auto [selected, capacity, first] : {Window{0, 12, 0}, Window{19, 12, 8},
+                                                  Window{9, 6, 7}, Window{0, 22, 0}}) {
+        auto options = volumeOptions();
+        options.imageLimit = capacity;
+        auto volume = VolumeManagerBuilder(QFileInfo(page(0)).absolutePath(), options).build(false);
+        QVERIFY(volume);
+        volume->prefetch(selected, Prefetch::Normal, {});
+        QCOMPARE(volume->size(), 20);
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        const int before = ViewerMetrics::ready.load();
+        const int count = std::min(capacity, volume->size());
+        for (int i = first; i < first + count; ++i) {
+            const auto image = volume->getIndexedImageContent(i, VolumeManager::Read::Display);
+            QCOMPARE(image.pixels.pixelColor(300, 450), pageColor(i));
+            QCOMPARE(ViewerMetrics::ready.load() - before, i - first + 1);
+        }
+        if (count < volume->size()) {
+            volume->getIndexedImageContent(first ? first - 1 : count, VolumeManager::Read::Display);
+            QCOMPARE(ViewerMetrics::ready.load() - before, count);
+        }
+    }
 }
 
 void ViewerTest::imageCacheOrder()
