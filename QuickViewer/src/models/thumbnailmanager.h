@@ -9,17 +9,6 @@
 
 #include "volumemanager.h"
 
-// t_thumbnails
-class ThumbnailRecord
-{
-public:
-    int id;
-    int width;
-    int height;
-    QByteArray thumbnail;
-    QDateTime created_at;
-};
-
 // t_catalogs
 class CatalogRecord
 {
@@ -35,20 +24,6 @@ public:
     bool operator ==(const CatalogRecord& rhs) {return id == rhs.id;}
 };
 Q_DECLARE_METATYPE(CatalogRecord)
-
-// t_volumes
-class VolumeRecord
-{
-public:
-    int id;
-    QString name;
-    QString realname;
-    QString path;
-    int frontpage_id;
-    int thumb_id;
-    int parent_id;
-    int catalog_id;
-};
 
 class VolumeOrder
 {
@@ -103,54 +78,6 @@ public:
     QList<TagRecord> tags;
 };
 
-class VolumeTag
-{
-public:
-    int volume_id;
-    int tag_id;
-    int catalog_id;
-};
-
-// t_files
-class FileRecord
-{
-public:
-    int id;
-    int volume_id;
-    QString name;
-    int size;
-    int width;
-    int height;
-    int thumb_id;
-    QDateTime created_at;
-    QDateTime updated_at;
-    QByteArray thumbnail;
-};
-
-class FileWorker
-{
-public:
-    QString filename;
-    QString filepath;
-    QFileInfo info;
-    QSize imagesize;
-    QImage thumb;
-    QByteArray thumbbytes;
-    QDateTime created_at;
-    int asc = -1;
-    QByteArray alternated;
-};
-
-class VolumeWorker
-{
-public:
-    QString dirpath;
-    int volume_id;
-    FileWorker frontPage;
-    QStringList subpaths;
-};
-
-
 class ThumbnailManager : public QObject
 {
     Q_OBJECT
@@ -181,25 +108,8 @@ public:
     QList<TagRecord> getTagsFromVolumeId(int volume_id);
 
     /**
-     * @brief isImageFile check the file will be a image file
-     * @param path
-     * @return return true, if path of file maybe a image file
+     * Sort catalog names with the same platform order used for volume records.
      */
-    static bool isImageFile(QString path);
-    /**
-     * @brief isExifImageFile check the file will have exif
-     * @param path
-     * @return return true, if path of file maybe have exif
-     */
-    static bool isJpegImageFile(QString path);
-    static bool isHeavyImageFile(QString path);
-    /**
-     * @brief fileSort sort the filenames as current sorting policy
-     * @param filenames
-     * @return
-     */
-    static void sortFiles(QStringList& filenames);
-    static bool caseInsensitiveLessThan(const QString &s1, const QString &s2);
     static bool caseInsensitiveLessThanWString(const std::wstring &s1, const std::wstring &s2);
 
     static QString DateTimeToIsoString(QDateTime datetime);
@@ -223,9 +133,6 @@ private:
     using Progress = QPromise<QList<CatalogRecord>>;
     CatalogRecord createCatalog(QString name, QString path, Progress &progress);
     int createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress);
-    static VolumeWorker createSubVolumesConcurrent(QString dirpath, int volume_id);
-    static FileWorker createFileRecord(QString filename, QString filepath, int filename_asc);
-    static FileWorker createFileRecordFromArchive(QString archivePath, ImageContent& ic, int filename_asc);
 };
 
 #endif // THUMBNAILMANAGER_H

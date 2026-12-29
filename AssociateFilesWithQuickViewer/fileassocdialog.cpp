@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "fileassocdialog.h"
 #include "ui_fileassocdialog.h"
 #include <windows.h>
@@ -34,7 +35,7 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     m_assocOfActions["Jpeg"] = ui->checkBoxJpeg;
     m_assocs["Jpeg"] = AssocInfo{"Jpeg", tr("JPEG Image", "description of File format on Explorer(.jpeg)"), "qv_jpeg.ico", {".jpg",".jpeg"}};
 
-    const auto formats = QImageReader::supportedImageFormats();
+    const auto &formats = ImageFormats::extensions();
     auto addOptionalImage = [&](const QString &name, const QString &description, QCheckBox *box) {
         const auto extension = name.toLower();
         m_assocOfActions[name] = box;
@@ -90,7 +91,7 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
         // Keep the names of old handlers so a saved selection can also
         // clear entries left behind by a previously installed plugin.
         auto &extensions = info.Extensions;
-        extensions.removeIf([&](const QString &ext) { return !formats.contains(ext.mid(1).toLatin1()); });
+        extensions.removeIf([&](const QString &ext) { return !formats.contains(ext.mid(1)); });
         if (extensions.isEmpty()) {
             m_assocOfActions.take(info.Name)->hide();
             continue;

@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "volumemanagerbuilder.h"
 #include "fileloaderdirectory.h"
 #include "fileloadersubdirectory.h"
@@ -18,7 +19,7 @@ VolumeManager* VolumeManagerBuilder::CreateVolume(QObject* parent, QString path,
         auto *archive = new FileLoaderArchive(parent, path, !thumbnail && qApp->ExtractSolidArchiveToTemporaryDir());
         return new VolumeManager(parent, archive, pageManager);
     }
-    if(IFileLoader::isImageFile(path)) {
+    if(ImageFormats::isImage(path)) {
         dir.cdUp();
         QString dirpath = dir.canonicalPath();
         VolumeManager* fvd = new VolumeManager(parent, qApp->ShowSubfolders() ? new FileLoaderSubDirectory(parent, dirpath) : new FileLoaderDirectory(parent, dirpath), pageManager);

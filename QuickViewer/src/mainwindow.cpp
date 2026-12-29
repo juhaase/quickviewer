@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include <QtWidgets>
 
 
@@ -497,7 +498,7 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
 void MainWindow::loadVolume(QString path, bool prohibitProhibit2Page)
 {
     QStringList seps = path.split("::");
-    if(!IFileLoader::isArchiveFile(seps[0]) && IFileLoader::isImageFile(path)) {
+    if(!IFileLoader::isArchiveFile(seps[0]) && ImageFormats::isImage(path)) {
         m_pageManager.loadVolumeWithFile(path, prohibitProhibit2Page);
         changeFolderPath(m_pageManager.volumePath());
         return;
@@ -1323,7 +1324,7 @@ void MainWindow::onActionOpenfolder_triggered()
 {
     const auto filter = tr("All Files (*.*);;Images (%1);;Archives (%2)",
                            "The two placeholders contain image and archive filename patterns")
-        .arg("*." + IFileLoader::imageExtensions().join(" *."),
+        .arg("*." + ImageFormats::extensions().join(" *."),
              "*." + IFileLoader::archiveExtensions().join(" *."));
     QString folder = QFileDialog::getOpenFileName(
                 this,

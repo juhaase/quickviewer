@@ -1,5 +1,6 @@
 // Opt-in driver linked only into tst_viewer. Exercise the normal application
 // entry point and keep all files beside a disposable copy of the test binary.
+#include "imageformats.h"
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QImageReader>
@@ -480,6 +481,18 @@ private slots:
         }
     }
 
+    void readerFallback()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QImage original(24, 16, QImage::Format_RGB32);
+        original.fill(Qt::cyan);
+        QVERIFY(original.save(directory.filePath("renamed.jpg"), "PNG"));
+        VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, directory.path()), nullptr);
+        const auto result = VolumeManager::futureLoadImageFromFileVolume(&volume, "renamed.jpg", {});
+        QCOMPARE(result.Image, original);
+    }
+
     void truncatedJpeg()
     {
         VolumeManager volume(nullptr, new FileLoaderDirectory(nullptr, root() + "/fixtures"), nullptr);
@@ -948,12 +961,12 @@ private slots:
 
     void catalogFormats()
     {
-        // The cover workers make the first isImageFile calls concurrently.
+        // The cover workers can discover installed readers concurrently.
         // Other classifiers must also work before any worker starts.
-        QVERIFY(ThumbnailManager::isJpegImageFile("cover.JPEG"));
-        QVERIFY(ThumbnailManager::isHeavyImageFile("cover.NEF"));
-        QVERIFY(!ThumbnailManager::isJpegImageFile("cover.png"));
-        QVERIFY(!ThumbnailManager::isHeavyImageFile("cover.png"));
+        QCOMPARE(ImageFormats::hint("cover.JPEG"), QByteArray("jpg"));
+        QVERIFY(ImageFormats::hasRawMetadata("cover.NEF"));
+        QCOMPARE(ImageFormats::hint("cover.png"), QByteArray("png"));
+        QVERIFY(!ImageFormats::hasRawMetadata("cover.png"));
     }
 
     void catalog()
@@ -3196,7 +3209,7 @@ private slots:
             QVERIFY2(images.contains(pattern), qPrintable(pattern));
         }
         for (const auto &pattern : images)
-            QVERIFY2(IFileLoader::isImageFile(pattern), qPrintable(pattern));
+            QVERIFY2(ImageFormats::isImage(pattern), qPrintable(pattern));
         for (const auto &ext : IFileLoader::archiveExtensions())
             QVERIFY2(archives.contains("*." + ext), qPrintable(ext));
         QCOMPARE(archives.size(), IFileLoader::archiveExtensions().size());
@@ -3205,11 +3218,11 @@ private slots:
 
     void catalogFileSuffixes()
     {
-        QVERIFY(!ThumbnailManager::isImageFile("folder/notjpg"));
-        QVERIFY(!ThumbnailManager::isJpegImageFile("textjpg"));
-        QVERIFY(!ThumbnailManager::isHeavyImageFile("testDNG"));
-        QVERIFY(ThumbnailManager::isImageFile("cover.JFIF"));
-        QVERIFY(ThumbnailManager::isJpegImageFile("cover.JIF"));
+        QVERIFY(!ImageFormats::isImage("folder/notjpg"));
+        QVERIFY(ImageFormats::hint("textjpg").isEmpty());
+        QVERIFY(!ImageFormats::hasRawMetadata("testDNG"));
+        QVERIFY(ImageFormats::isImage("cover.JFIF"));
+        QCOMPARE(ImageFormats::hint("cover.JIF"), QByteArray("jpg"));
     }
 
     void fileAssociationFormats()

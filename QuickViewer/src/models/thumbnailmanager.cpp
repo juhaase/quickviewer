@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include <QtGui>
 #include <QtSql>
 #include <QDebug>
@@ -13,52 +14,17 @@
 #include "volumemanager.h"
 #include "volumemanagerbuilder.h"
 
-bool ThumbnailManager::isImageFile(QString path)
-{
-    return IFileLoader::isImageFile(path);
-}
-
-bool ThumbnailManager::isJpegImageFile(QString path)
-{
-    return IFileLoader::isExifJpegImageFile(path);
-}
-
-bool ThumbnailManager::isHeavyImageFile(QString path)
-{
-    static const QStringList formats = {"crw", "cr2", "arw", "nef", "raf", "dng"};
-    return formats.contains(QFileInfo(path).suffix().toLower());
-}
-
-void ThumbnailManager::sortFiles(QStringList &filenames)
-{
-    std::sort(filenames.begin(), filenames.end(), caseInsensitiveLessThan);
-}
-
-
 QString ThumbnailManager::DateTimeToIsoString(QDateTime datetime)
 {
     return datetime.toString(ISO_DATETIMEFMT);
 }
 
 #ifdef Q_OS_WIN
-// Windows Filename sorting is not usual caseInsensitive, so call Win32Api
-// to see https://msdn.microsoft.com/ja-jp/library/windows/desktop/bb759947(v=vs.85).aspx
-bool ThumbnailManager::caseInsensitiveLessThan(const QString &s1, const QString &s2)
-{
-    std::wstring ss1(s1.toStdWString());
-    std::wstring ss2(s2.toStdWString());
-    return ::StrCmpLogicalW(ss1.c_str(), ss2.c_str()) < 0;
-}
-
 bool ThumbnailManager::caseInsensitiveLessThanWString(const std::wstring &s1, const std::wstring &s2)
 {
     return ::StrCmpLogicalW(s1.c_str(), s2.c_str()) < 0;
 }
 #else
-bool ThumbnailManager::caseInsensitiveLessThan(const QString &s1, const QString &s2)
-{
-    return s1.toLower() < s2.toLower();
-}
 bool ThumbnailManager::caseInsensitiveLessThanWString(const std::wstring &s1, const std::wstring &s2)
 {
     return s1 < s2;
@@ -109,32 +75,70 @@ ThumbnailManager::~ThumbnailManager()
     QSqlDatabase::removeDatabase(connection);
 }
 
-VolumeWorker ThumbnailManager::createSubVolumesConcurrent(QString dirpath, int volume_id)
+namespace {
+struct Cover {
+    QString filename;
+    QFileInfo info;
+    QSize imageSize;
+    QSize thumbnailSize;
+    QByteArray jpeg;
+    QDateTime created;
+};
+
+struct VolumeScan {
+    QString dirpath;
+    int volume_id;
+    Cover frontPage;
+    QStringList subpaths;
+};
+
+Cover makeCover(const QString &name, const QString &path, const QImage &image, int quality)
 {
-    VolumeWorker volume{};
-    volume.dirpath = dirpath;
-    volume.volume_id = volume_id;
-    if (QFileInfo(dirpath).isFile()) {
-        VolumeManagerBuilder builder(dirpath);
-        auto cover = builder.thumbnail();
-        if (!cover.Image.isNull())
-            volume.frontPage = createFileRecordFromArchive(dirpath, cover, 0);
+    if (image.isNull())
+        return {};
+    auto thumb = image.scaledToWidth(2 * THUMB_WIDTH, Qt::FastTransformation);
+    thumb = thumb.scaledToWidth(THUMB_WIDTH, Qt::SmoothTransformation);
+    QBuffer buffer;
+    if (!buffer.open(QBuffer::WriteOnly) || !thumb.save(&buffer, "JPEG", quality))
+        return {};
+    return {name, QFileInfo(path), image.size(), thumb.size(), buffer.data(), QDateTime::currentDateTime()};
+}
+
+Cover readCover(const QString &name, const QString &path)
+{
+    QFile file(path);
+    if (!FileLoaderDirectory::openImage(file))
+        return {};
+    QImageReader reader(&file);
+    if (!reader.canRead() && file.seek(0))
+        reader.setFormat(ImageFormats::hint(name));
+    reader.setAutoTransform(true);
+    return makeCover(name, path, reader.read(), 90);
+}
+
+VolumeScan scanVolume(const QString &path, int id)
+{
+    VolumeScan volume{path, id, {}, {}};
+    if (QFileInfo(path).isFile()) {
+        const auto cover = VolumeManagerBuilder(path).thumbnail();
+        volume.frontPage = makeCover(cover.Path, path, cover.Image, 85);
         return volume;
     }
 
-    QDir dir(dirpath);
+    QDir dir(path);
     volume.subpaths = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Unsorted);
-    sortFiles(volume.subpaths);
+    IFileLoader::sortFiles(volume.subpaths);
     auto files = dir.entryList(QDir::Files, QDir::Unsorted);
-    sortFiles(files);
+    IFileLoader::sortFiles(files);
     for (const auto &name : std::as_const(files)) {
         if (IFileLoader::isArchiveFile(name))
             volume.subpaths.append(name);
-        else if (volume.frontPage.asc < 0 && isImageFile(name))
-            volume.frontPage = createFileRecord(name, dir.filePath(name), 0);
+        else if (volume.frontPage.jpeg.isEmpty() && ImageFormats::isImage(name))
+            volume.frontPage = readCover(name, dir.filePath(name));
     }
     return volume;
 }
+} // namespace
 
 int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress)
 {
@@ -153,7 +157,7 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
     QSqlQuery t_volumes(m_db);
     t_volumes.prepare("UPDATE t_volumes SET frontpage_id=:frontpage_id, thumb_id=:thumb_id WHERE id=:id");
 
-    QList<QFuture<VolumeWorker>> workers;
+    QList<QFuture<VolumeScan>> workers;
     const auto drain = qScopeGuard([&] {
         for (auto &job : workers)
             job.cancel();
@@ -164,7 +168,7 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
     int completed = progress.future().progressValue();
     int scheduled = completed;
     auto schedule = [&](const QString &path, int id) {
-        workers.append(QtConcurrent::run(&ThumbnailManager::createSubVolumesConcurrent, path, id));
+        workers.append(QtConcurrent::run(scanVolume, path, id));
         progress.setProgressRange(0, ++scheduled);
     };
     schedule(dirpath, volume_id);
@@ -174,26 +178,26 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
         const auto v = workers.takeFirst().result();
         if (progress.isCanceled())
             return -1;
-        if (v.frontPage.asc >= 0) {
-            t_thumbs.bindValue(":width", v.frontPage.thumb.width());
-            t_thumbs.bindValue(":height", v.frontPage.thumb.height());
-            t_thumbs.bindValue(":thumbnail", v.frontPage.thumbbytes);
+        if (!v.frontPage.jpeg.isEmpty()) {
+            t_thumbs.bindValue(":width", v.frontPage.thumbnailSize.width());
+            t_thumbs.bindValue(":height", v.frontPage.thumbnailSize.height());
+            t_thumbs.bindValue(":thumbnail", v.frontPage.jpeg);
             t_thumbs.bindValue(":created_at", QDateTime::currentDateTime());
             if(!execInsertQuery(t_thumbs, "t_thumbs")) return -1;
 
             t_files.bindValue(":volume_id", v.volume_id);
             t_files.bindValue(":name", v.frontPage.filename);
             t_files.bindValue(":size", v.frontPage.info.size());
-            t_files.bindValue(":width", v.frontPage.imagesize.width());
-            t_files.bindValue(":height", v.frontPage.imagesize.height());
+            t_files.bindValue(":width", v.frontPage.imageSize.width());
+            t_files.bindValue(":height", v.frontPage.imageSize.height());
             t_files.bindValue(":thumb_id", t_thumbs.lastInsertId());
-            t_files.bindValue(":created_at", v.frontPage.created_at);
+            t_files.bindValue(":created_at", v.frontPage.created);
             t_files.bindValue(":updated_at", v.frontPage.info.lastModified());
             if(!execInsertQuery(t_files, "t_files")) return -1;
 
             t_fileorders.bindValue(":volume_id", v.volume_id);
             t_fileorders.bindValue(":id", t_files.lastInsertId());
-            t_fileorders.bindValue(":filename_asc", v.frontPage.asc);
+            t_fileorders.bindValue(":filename_asc", 0);
             if(!execInsertQuery(t_fileorders, "t_fileorders")) return -1;
 
             t_volumes.bindValue(":frontpage_id", t_files.lastInsertId());
@@ -433,85 +437,6 @@ bool ThumbnailManager::updateVolumeOrders()
         if (!execInsertQuery(t_volumeorders, "t_volumeorders")) return false;
     }
     return true;
-}
-
-FileWorker ThumbnailManager::createFileRecord(QString filename, QString filepath, int filename_asc)
-{
-    FileWorker result;
-    result.filename = filename;
-    result.filepath = filepath;
-    result.info.setFile(filepath);
-    result.asc = filename_asc;
-    QFile file(filepath);
-    if (!FileLoaderDirectory::openImage(file)) {
-        result.asc = -1;
-        return result;
-    }
-    QImageReader reader(&file);
-    if (!reader.canRead() && file.seek(0))
-        reader.setFormat(result.info.suffix().toLower().toLatin1());
-    reader.setAutoTransform(true);
-    QImage img = reader.read();
-    file.close();
-    if(!img.width()) {
-        result.asc = -1;
-        return result;
-    }
-    result.imagesize = img.size();
-
-    QImage thumb = img.scaledToWidth(2*THUMB_WIDTH, Qt::FastTransformation);
-    thumb = thumb.scaledToWidth(THUMB_WIDTH, Qt::SmoothTransformation);
-    QBuffer thumbdat;
-    thumbdat.open(QBuffer::ReadWrite);
-    if(!thumb.save(&thumbdat, "JPEG", 90)) {
-        result.asc = -1;
-        return result;
-    }
-    result.thumb = thumb;
-    result.thumbbytes = thumbdat.data();
-    result.created_at = QDateTime::currentDateTime();
-
-//    QBuffer alternated;
-//    if(ThumbnailManager::isHeavyImageFile(filename) || img.width() > MAX_WIDTH || img.height() > MAX_HEIGHT) {
-//        QDesktopWidget* desktop = QApplication::desktop();
-//        QRect rect = desktop->screenGeometry();
-////            qDebug() << rect;
-//        QImage alter = img.scaled(rect.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
-//        alternated.open(QBuffer::ReadWrite);
-//        if(!alter.save(&alternated, "JPEG", 90)) {
-//            return result;
-//        }
-//        result.alternated = alternated.data();
-//    }
-    return result;
-}
-
-FileWorker ThumbnailManager::createFileRecordFromArchive(QString archivePath, ImageContent &ic, int filename_asc)
-{
-    FileWorker result;
-    result.filename = ic.Path;
-    result.filepath = ic.Path;
-    result.info.setFile(archivePath);
-    result.asc = filename_asc;
-    QImage img = ic.Image;
-    if(!img.width()) {
-        result.asc = -1;
-        return result;
-    }
-    result.imagesize = img.size();
-
-    QImage thumb = img.scaledToWidth(2*THUMB_WIDTH, Qt::FastTransformation);
-    thumb = thumb.scaledToWidth(THUMB_WIDTH, Qt::SmoothTransformation);
-    QBuffer thumbdat;
-    thumbdat.open(QBuffer::ReadWrite);
-    if(!thumb.save(&thumbdat, "JPEG", 85)) {
-        result.asc = -1;
-        return result;
-    }
-    result.thumb = thumb;
-    result.thumbbytes = thumbdat.data();
-    result.created_at = QDateTime::currentDateTime();
-    return result;
 }
 
 CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progress &progress)

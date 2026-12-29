@@ -1,9 +1,13 @@
+add_library(imageformats STATIC imageformats.cpp)
+target_include_directories(imageformats PUBLIC .)
+target_link_libraries(imageformats PUBLIC Qt6::Gui)
+
 set(zlib ../zlib/zlib)
 add_library(fileloader STATIC fileloader.cpp fileloaderarchive.cpp fileloaderdirectory.cpp
     fileloadersubdirectory.cpp ${zlib}/contrib/infback9/infback9.c
     ${zlib}/contrib/infback9/inftree9.c ${zlib}/zutil.c)
-target_include_directories(fileloader PUBLIC . PRIVATE ${zlib})
-target_link_libraries(fileloader PUBLIC Qt6::Gui Qt6::Concurrent)
+target_include_directories(fileloader PRIVATE ${zlib})
+target_link_libraries(fileloader PUBLIC imageformats Qt6::Concurrent)
 if(WIN32)
     set(archive "${deps}/libarchive/x64-windows")
     foreach(file include/archive.h include/unarr.h lib/archive.lib lib/unarr.lib bin/archive.dll bin/unarr.dll)

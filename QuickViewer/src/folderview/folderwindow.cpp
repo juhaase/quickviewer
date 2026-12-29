@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include <QtWidgets>
 
 #include "ui_folderwindow.h"
@@ -189,7 +190,7 @@ void FolderWindow::setFolderPath(QString path, bool showParent)
         {
             QStringList archives;
             foreach(const QString name, dir.entryList(QDir::NoDotAndDotDot | QDir::Files, QDir::Unsorted)) {
-                if(!IFileLoader::isArchiveFile(name) && !IFileLoader::isImageFile(name))
+                if(!IFileLoader::isArchiveFile(name) && !ImageFormats::isImage(name))
                     continue;
                 archives << name;
             }
