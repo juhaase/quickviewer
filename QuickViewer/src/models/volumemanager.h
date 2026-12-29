@@ -8,6 +8,7 @@
 
 #include "fileloaderdirectory.h"
 #include "futurecache.h"
+#include "volumelocation.h"
 #include "pagecontent.h"
 #include "qvimagemetadata.h"
 
@@ -59,8 +60,6 @@ public:
     IFileLoader* FileLoader() { return m_loader; }
 
     ImageContent readImage(const QString &name);
-    static QString FullPathToVolumePath(QString path);
-    static QString FullPathToSubFilePath(QString path);
 
     bool isArchive() const { return m_loader->isArchive(); }
     bool hasSubDirectories() const { return m_loader->hasSubDirectories(); }
@@ -75,27 +74,12 @@ public:
     qvEnums::ImageSortBy sortOrder() const { return m_sortOrder; }
     bool setRandomOrder(bool random);
 
-    QString currentPath() {
-        return getPathByFileName(getIndexedFileName(m_cnt));
-    }
-    QString currentPathWithSeparator() {
-        return QDir::fromNativeSeparators(volumePath()) + "::" + getIndexedFileName(m_cnt);
-    }
-
-    QString getPathByFileName(QString name) {
-        if(m_loader->isArchive())
-            return QString("%1::%2")
-                    .arg(QDir::fromNativeSeparators(m_loader->volumePath()))
-                    .arg(name);
-        else
-            return QDir(m_loader->realVolumePath()).absoluteFilePath(name);
+    QString getPathByFileName(const QString &name) const {
+        if (isArchive())
+            return VolumeLocation{m_loader->volumePath(), name}.path();
+        return QDir(m_loader->realVolumePath()).absoluteFilePath(name);
     }
     QString getIndexedFileName(int idx) const;
-    QString getPathByIndex(int idx) {
-        if(idx < 0 || idx >= m_filelist.size())
-            return "";
-        return getPathByFileName(getIndexedFileName(idx));
-    }
     void setCacheMode(CacheMode cachemode) { m_cacheMode = cachemode; }
     CacheMode cacheMode() const { return m_cacheMode; }
 
@@ -132,8 +116,6 @@ public:
     int pageCount() { return m_cnt; }
 
     const ImageContent getIndexedImageContent(int idx);
-    bool openedWithSpecifiedImageFile() { return m_openedWithSpecifiedImageFile; }
-    void setOpenedWithSpecifiedImageFile(bool openedWithSpecifiedImageFile) { m_openedWithSpecifiedImageFile = openedWithSpecifiedImageFile; }
 
 private:
     void refreshOptions();
@@ -149,7 +131,6 @@ private:
     IFileLoader *m_loader;
     CacheMode m_cacheMode = Normal;
     bool m_enumerated = false;
-    bool m_openedWithSpecifiedImageFile = false;
 };
 
 #endif // VOLUMEMANAGER_H

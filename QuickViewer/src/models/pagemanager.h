@@ -3,7 +3,7 @@
 
 #include <QtGui>
 #include "volumemanager.h"
-#include "volumemanagerbuilder.h"
+#include "volumelocation.h"
 
 class VolumeManager;
 
@@ -24,8 +24,7 @@ public:
     ~PageManager() override;
 
     // Volumes
-    bool loadVolume(QString path, bool coverOnly=false);
-    bool loadVolumeWithFile(QString path, bool prohibitProhibit2Page=false);
+    bool loadVolume(const QString &path, bool allowSpread = false);
     enum Direction { Forward, Backward };
     void nextVolume() { moveVolume(Forward); }
     void prevVolume() { moveVolume(Backward); }
@@ -113,7 +112,8 @@ private:
     static constexpr int pageInterval = 10;
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
-    VolumeManager* addVolumeCache(QString path, bool onlyCover, bool immediate);
+    bool activateVolume(const VolumeLocation &location, bool coverOnly = false);
+    VolumeManager *addVolumeCache(const VolumeLocation &location, bool onlyCover, bool immediate);
     void stopWatching();
     void watchDirectories();
     void watchPages();
