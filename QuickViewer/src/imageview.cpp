@@ -116,10 +116,10 @@ void ImageView::toggleSlideShow()
         emit slideShowStopped();
         return;
     }
-    emit slideShowStarted();
-    m_slideshowTimer = new QTimer();
+    m_slideshowTimer = new QTimer(this);
     connect(m_slideshowTimer, SIGNAL(timeout()), this, SLOT(on_slideShowChanging_triggered()));
     m_slideshowTimer->start(qApp->SlideShowWait());
+    emit slideShowStarted();
 }
 
 void ImageView::resetBackgroundColor()

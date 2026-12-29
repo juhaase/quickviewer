@@ -61,8 +61,7 @@ public:
     void sort(qvEnums::ImageSortBy sortBy);
     void sortForReady(qvEnums::ImageSortBy sortBy);
     qvEnums::ImageSortBy sortOrder() const { return m_sortOrder; }
-    void startSlideShow();
-    void stopSlideShow();
+    bool setRandomOrder(bool random);
 
     QString currentPath() {
         return getPathByFileName(getIndexedFileName(m_cnt));
