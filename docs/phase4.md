@@ -156,3 +156,17 @@ The burst improved in four pairs (3.204 → 2.332 ms), jumps in five and
 reverse turns in four. Browsing handles stayed at 294. Host CPU ranged
 from 26% to 79% including warm-up. Check open and zoom again at lower
 load. Keep the bounded watches.
+
+### Metadata lookup
+
+`75f760e` queries both attributes of a regular Windows file in one call.
+Other platforms, long paths, reparse points and failed queries use Qt.
+Tests compare the live version with the scan and check missing files
+and directories (`p4tune/runs/20261229T1435487470959Z`).
+
+The first comparison with `f71a762` (`p4tune/runs/20261229T1436518281146Z`)
+favored the candidate even on unchanged drawing code. The repeat
+(`p4tune/runs/20261229T1438467146392Z`) had equal median host load.
+The metadata check improved in every repeat pair (median
+85.873 → 76.822 µs). Turns improved in four forward and five reverse
+pairs (1.03 → 0.938 and 1.018 → 0.914 ms). Retain the fast path.
