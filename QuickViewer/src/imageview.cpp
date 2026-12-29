@@ -366,63 +366,21 @@ void ImageView::resizeEvent(QResizeEvent *event)
     }
 }
 
-void ImageView::on_nextPage_triggered()
+void ImageView::turnPage(PageManager::Direction direction, bool crossVolumes)
 {
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
-        m_pages[0].Separation = PageContent::SecondSeparated;
-        readyForPaint();
-        return;
-    }
-    if(m_pageManager)
-        m_pageManager->nextPage();
-    if(isSlideShow())
-        toggleSlideShow();
-}
-
-void ImageView::on_prevPage_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
-        m_pages[0].Separation = PageContent::FirstSeparated;
-        readyForPaint();
-        return;
-    }
-    m_pageBacking = true;
-    if(m_pageManager)
-        m_pageManager->prevPage();
-    if(isSlideShow())
-        toggleSlideShow();
-    m_pageBacking = false;
-}
-
-void ImageView::onActionNextPageOrVolume_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
-        m_pages[0].Separation = PageContent::SecondSeparated;
-        readyForPaint();
-        return;
-    }
-    if(m_pageManager)
-        if(!m_pageManager->nextPage()) {
-            m_pageManager->nextVolume();
-            m_pageManager->firstPage();
+    const bool back = direction == PageManager::Backward;
+    if (!m_pages.empty() && qApp->SeparatePagesWhenWideImage()) {
+        auto &half = m_pages.front().Separation;
+        if (half == (back ? PageContent::SecondSeparated : PageContent::FirstSeparated)) {
+            half = back ? PageContent::FirstSeparated : PageContent::SecondSeparated;
+            readyForPaint();
+            return;
         }
-    if(isSlideShow())
-        toggleSlideShow();
-}
-
-void ImageView::onActionPrevPageOrVolume_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
-        m_pages[0].Separation = PageContent::FirstSeparated;
-        readyForPaint();
-        return;
     }
-    if(m_pageManager)
-        if(!m_pageManager->prevPage()) {
-            m_pageManager->prevVolume();
-            m_pageManager->lastPage();
-        }
-    if(isSlideShow())
+    const QScopedValueRollback backing(m_pageBacking, back && !crossVolumes);
+    if (m_pageManager)
+        m_pageManager->turnPage(direction, crossVolumes);
+    if (isSlideShow())
         toggleSlideShow();
 }
 

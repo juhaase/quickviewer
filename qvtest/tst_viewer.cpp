@@ -1402,6 +1402,12 @@ private slots:
         QTRY_COMPARE(center(), pageColor(2));
         action("actionPrevVolume")->trigger();
         QTRY_COMPARE(center(), pageColor(0));
+
+        QVERIFY(root.mkpath("AA"));
+        QVERIFY(QFile::copy(page(7), root.filePath("AA/inserted.png")));
+        action("actionNextVolume")->trigger();
+        QCOMPARE(pages->currentPageName(), QString("inserted.png"));
+        QTRY_COMPARE(center(), pageColor(7));
     }
 
     void progressAfterJump()

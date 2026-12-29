@@ -93,10 +93,10 @@ public slots:
     void readyForPaint();
 
     // Navigation
-    void on_nextPage_triggered();
-    void on_prevPage_triggered();
-    void onActionNextPageOrVolume_triggered();
-    void onActionPrevPageOrVolume_triggered();
+    void on_nextPage_triggered() { turnPage(PageManager::Forward, false); }
+    void on_prevPage_triggered() { turnPage(PageManager::Backward, false); }
+    void onActionNextPageOrVolume_triggered() { turnPage(PageManager::Forward, true); }
+    void onActionPrevPageOrVolume_triggered() { turnPage(PageManager::Backward, true); }
     void on_fastForwardPage_triggered();
     void on_fastBackwardPage_triggered();
     void on_firstPage_triggered();
@@ -140,6 +140,7 @@ public slots:
 private:
 //    qreal getZoomScale() {return 1.0*viewSizeList[viewSizeIdx].first/viewSizeList[viewSizeIdx].second;}
     qreal getZoomScale();
+    void turnPage(PageManager::Direction direction, bool crossVolumes);
 
     RendererType m_renderer;
     DisplayPages m_pages;
