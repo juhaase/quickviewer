@@ -307,7 +307,8 @@ The `archiveMs/` rows measure ten parallel batches of twelve member
 reads per launch, verified byte for byte against the serial reader.
 `cacheMiB/` measures the working-set increase from eight full-size
 4096 × 3072 pages before and after saving the current position in an
-inactive volume. `resumeMs/spread` times reactivation through access to
+inactive volume. `leaveMs/spread` measures just the synchronous work on
+switching away, before worker cleanup. `resumeMs/spread` measures access to
 the saved page and its neighbor, checking their pixel values and cache
 keys. The test waits for further prefetch only after sampling that time.
 

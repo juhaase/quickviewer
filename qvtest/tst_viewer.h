@@ -185,6 +185,7 @@ private slots:
     void prefetchOrder();
     void imageCacheOrder();
     void cancelQueuedPages();
+    void resumeSpread();
     void cacheReplacement();
     void cacheEviction();
     void recursiveSwitch();

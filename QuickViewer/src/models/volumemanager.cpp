@@ -144,6 +144,57 @@ int VolumeManager::indexOf(const QString &name) const
     return files.indexOf(QDir::fromNativeSeparators(name));
 }
 
+void VolumeManager::rememberPage(int index)
+{
+    m_bookmark = index;
+    // Keep the resume spread, even if it alone exceeds the inactive
+    // budget (one 4096 x 4096 RGBA raster). Count completed rasters only.
+    const auto first = getIndexedFileName(index);
+    const auto second = getIndexedFileName(index + 1);
+    m_imageCache.retain(second);
+    m_imageCache.retain(first);
+    qint64 remaining = 64 * 1024 * 1024;
+    QList<QImage> retired;
+    QList<ImageJob> pending;
+    for (const auto &name : m_imageCache.keys()) {
+        const bool resume = name == first || name == second;
+        const auto job = m_imageCache.value(name);
+        if (!job.isFinished()) {
+            // Evicting a running archive read here could block the UI.
+            if (directory() && !resume)
+                m_imageCache.remove(name);
+            else
+                pending.append(job);
+            continue;
+        }
+        const auto image = job.result();
+        const auto cost = image.pixels.sizeInBytes() + image.fitted.pixels().sizeInBytes();
+        if (cost > remaining && !resume) {
+            retired << image.pixels << image.fitted.pixels();
+            m_imageCache.remove(name);
+        } else {
+            remaining -= cost;
+        }
+    }
+    if (!pending.isEmpty() && !m_trimPending) {
+        m_trimPending = true;
+        // Account for late rasters only if the volume is still inactive.
+        // A resumed or re-sorted volume has already cleared its bookmark.
+        QtFuture::whenAll(pending.begin(), pending.end()).then(this, [this](const QList<ImageJob> &) {
+            m_trimPending = false;
+            if (m_bookmark)
+                rememberPage(*m_bookmark);
+        });
+    }
+    // Returning large raster allocations to the OS can take milliseconds.
+    // Keep only pixel storage alive for the worker. Movies stay on the GUI.
+    if (!retired.isEmpty()) {
+        QThreadPool::globalInstance()->start([retired = std::move(retired)]() mutable {
+            retired.clear();
+        }, 1);
+    }
+}
+
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 {
     QV_TRACE(Prefetch);
@@ -159,7 +210,11 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     const bool openingJxl = mode == Prefetch::Opening
             && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
     int parallelPages = 0;
-    for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
+    // A quick return only needs the saved spread. Resume directional
+    // read-ahead on the next turn instead of rebuilding a discarded window.
+    const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
+    const int limit = resuming ? std::min(2, m_imageCache.capacity()) : m_imageCache.capacity();
+    for (int step : prefetchOffsets(mode, limit)) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;

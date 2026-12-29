@@ -290,6 +290,23 @@ void ViewerTest::cancelQueuedPages()
     QCOMPARE(cache.value("replaced").result(), 1);
 }
 
+void ViewerTest::resumeSpread()
+{
+    auto volume = VolumeManagerBuilder(QFileInfo(page(0)).absolutePath(), volumeOptions()).build(false);
+    QVERIFY(volume);
+    const auto first = volume->getIndexedImageContent(4).pixels;
+    const auto second = volume->getIndexedImageContent(5).pixels;
+    QVERIFY(!first.isNull() && !second.isNull());
+    volume->rememberPage(4);
+    QCOMPARE(volume->bookmark(), std::optional<int>(4));
+    volume->prefetch(4, Prefetch::Normal, {});
+    QVERIFY(!volume->bookmark());
+    QCOMPARE(volume->getIndexedImageContent(4).pixels.cacheKey(), first.cacheKey());
+    QCOMPARE(volume->getIndexedImageContent(5).pixels.cacheKey(), second.cacheKey());
+    volume->prefetch(6, Prefetch::Forward, {});
+    QCOMPARE(volume->getIndexedImageContent(6).pixels.pixelColor(300, 450), pageColor(6));
+}
+
 void ViewerTest::cacheReplacement()
 {
     OwnedFutureCache<QObject> cache(1);
