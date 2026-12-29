@@ -99,6 +99,7 @@ private:
     ImageContent pageForTurn(int index);
     void rebuildSpread(bool opening = false, std::optional<Prefetch> turn = {});
     void finishTurn();
+    void publishTurn();
     void commitPaintedProgress();
     struct Turn {
         Prefetch mode;
@@ -107,6 +108,7 @@ private:
     };
     std::optional<Turn> m_turn;
     bool m_finishQueued = false;
+    QTimer m_folderDetails;
     void appendPage(ImageContent page);
     void leaveVolume();
     void resetVolume();
