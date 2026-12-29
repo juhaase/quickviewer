@@ -227,6 +227,12 @@ class ViewerTest : public QObject
     }
 
 private slots:
+    void init()
+    {
+        QTest::failOnWarning(QRegularExpression(
+            "QObject::connect: No such (signal|slot)|QMetaObject::connectSlotsByName: No matching signal"));
+    }
+
     void initTestCase()
     {
         for (auto *widget : QApplication::topLevelWidgets()) {
@@ -964,7 +970,10 @@ private slots:
         FileAssocDialog::RegFormat = QSettings::IniFormat;
         auto restore = qScopeGuard([&] { FileAssocDialog::RegFormat = previous; });
         FileAssocDialog dialog;
-        dialog.on_allOn_triggered();
+        auto *all = dialog.findChild<QPushButton *>("btnAllOn");
+        auto *none = dialog.findChild<QPushButton *>("btnAllOff");
+        QVERIFY(all && none);
+        all->click();
         const auto selected = dialog.enumrateFormats();
         QVERIFY(selected.contains("Jpeg") && selected.contains("Png"));
         const auto plugins = QDir(qEnvironmentVariable("QV_TEST_BIN") + "/imageformats");
@@ -975,7 +984,7 @@ private slots:
             QCOMPARE(box->isHidden(), !available);
             QCOMPARE(selected.contains(format), available);
         }
-        dialog.on_allOff_triggered();
+        none->click();
         QVERIFY(dialog.enumrateFormats().isEmpty());
         const auto app = QDir::toNativeSeparators(root() + "/QuickViewer.exe");
         QCOMPARE(dialog.getExecuteApplication(), "\"" + app + "\" \"%1\"");
@@ -1581,14 +1590,18 @@ private slots:
             QVERIFY(warned);
         }
         RenameDialog dialog(window, dir.path(), "one.png");
+        auto *box = dialog.findChild<QDialogButtonBox *>("buttonBox");
+        QVERIFY(box);
+        auto *accept = box->button(QDialogButtonBox::Ok);
+        QVERIFY(accept);
         auto *name = dialog.findChild<QLineEdit *>("editFilename");
         QVERIFY(name);
         name->setText("two.png");
-        dialog.on_tryChangingFilenameAndAccept_triggered();
+        accept->click();
         QVERIFY(dialog.result() != QDialog::Accepted);
         QVERIFY(QFileInfo::exists(src) && QFileInfo::exists(other));
         name->setText("新 50%.png");
-        dialog.on_tryChangingFilenameAndAccept_triggered();
+        accept->click();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
         QVERIFY(!QFileInfo::exists(src));
         QVERIFY(pages->loadVolumeWithFile(dir.filePath(dialog.newName())));

@@ -148,7 +148,7 @@ QStringList FileAssocDialog::enumrateFormats()
     return result;
 }
 
-void FileAssocDialog::on_allOn_triggered()
+void FileAssocDialog::selectAllFormats()
 {
     foreach(QCheckBox* c, m_assocOfActions.values()) {
         if(c)
@@ -156,7 +156,7 @@ void FileAssocDialog::on_allOn_triggered()
     }
 }
 
-void FileAssocDialog::on_allOff_triggered()
+void FileAssocDialog::clearFormatSelection()
 {
     foreach(QCheckBox* c, m_assocOfActions.values()) {
         if(c)
@@ -164,7 +164,7 @@ void FileAssocDialog::on_allOff_triggered()
     }
 }
 
-void FileAssocDialog::on_tryRegist_triggered()
+void FileAssocDialog::applyAssociations()
 {
     auto formats = enumrateFormats();
     if(formats.isEmpty())

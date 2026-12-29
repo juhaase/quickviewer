@@ -36,9 +36,9 @@ public:
     static QSettings::Format RegFormat;
 
 public slots:
-    void on_allOn_triggered();
-    void on_allOff_triggered();
-    void on_tryRegist_triggered();
+    void selectAllFormats();
+    void clearFormatSelection();
+    void applyAssociations();
 
 signals:
     void closed();

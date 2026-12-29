@@ -46,7 +46,8 @@ CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow *uiMain)
     ui->volumeList->setModel(&m_itemModel);
 
     // SearchCombo
-    connect(ui->searchCombo->lineEdit(), SIGNAL(editingFinished()), this, SLOT(onLineEdit_editingFinished()));
+    connect(ui->searchCombo, &QComboBox::currentTextChanged, this, [this] { searchByWord(); });
+    connect(ui->searchCombo->lineEdit(), &QLineEdit::editingFinished, this, &CatalogWindow::onLineEdit_editingFinished);
     ui->searchCombo->lineEdit()->setPlaceholderText(tr("Field the search term and press enter key to search by the title.", "Gray text that prompts a keyword search of Volume"));
 
     // TagFrame
@@ -312,20 +313,6 @@ void CatalogWindow::onManageCatalogButton_clicked()
     m_volumes = m_thumbManager->volumes();
     initTagButtons();
     searchByWord(true);
-}
-
-void CatalogWindow::onSearchCombo_editTextChanged(QString search)
-{
-    qDebug() << search;
-//    if(m_volumes.size() < qApp->MaxSearchByCharChanged())
-        searchByWord();
-    return;
-}
-
-void CatalogWindow::onSearchCombo_currentIndexChanged(QString search)
-{
-    qDebug() << "on_searchTextIndexChanged: " << search;
-    searchByWord();
 }
 
 void CatalogWindow::onLineEdit_editingFinished()
