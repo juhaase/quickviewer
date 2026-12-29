@@ -190,6 +190,56 @@ local modifications and integration separately from application-owned code.
 - [x] Use compiler diagnostics, supported memory diagnostics and repeated
   open/navigate/close cycles to check lifetimes. Exercise slow I/O and shutdown
   during indexing. Keep diagnostic timings separate from release benchmarks.
+
+### Resolve archive licensing before distribution
+
+**Release blocker identified on 2026-12-28.** The 1.4.1 Windows build
+[statically builds UnRAR](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar.pro) and
+[links it into QuickViewer](https://github.com/juhaase/quickviewer/blob/v1.4.1/QuickViewer/QuickViewer.pro). This also
+occurred at `b69cb43`. The [UnRAR terms](https://github.com/juhaase/quickviewer/blob/v1.4.1/unrar/unrar/license.txt) restrict
+developing a compatible archiver and recreating the RAR compression algorithm.
+Absent a valid exception, that restriction conflicts with licensing the combined
+program under [GPLv3](../LICENSE) §§5 and 10. Shipping notices alone cannot
+resolve it. The [packaged 7z.dll](https://github.com/juhaase/quickviewer/blob/v1.4.1/scripts/package-windows.ps1) also contains
+[restricted RAR code](https://github.com/juhaase/quickviewer/blob/v1.4.1/Qt7z/Qt7z/windll/License.txt). Its dynamic integration
+raises a separate compatibility concern. Keep GPLv3 and replace both paths.
+See the [published artifact review](../docs/archive-release-review.md) and [replacement reader](../docs/archive-reader.md).
+
+- [ ] **Review existing downloads promptly.** Inventory this fork's GitHub
+  installers, portable archives and other published binaries against their
+  source revisions and linked components. Preserve hashes, release notes,
+  source tags and matching source access. With release-owner authorization,
+  withdraw affected binaries as soon as confirmed, even if the replacement
+  is still in development. Keep unaffected releases available. If individual
+  assets are immutable, follow [GitHub's release procedure](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+  and preserve source access before withdrawing the affected release. Record
+  the action, honor existing source offers and review any GPLv3 §8 obligations.
+- [ ] Pin a stable [libarchive](https://www.libarchive.org/) release and verify
+  its source, checksum, BSD terms and enabled codec dependencies. Implement a
+  reader behind the existing file-loader interface. Compare against the old
+  build privately with redistributable fixtures for ZIP/CBZ, RAR4/5 and CBR,
+  7z/CB7, compressed TAR and other advertised formats. Check solid, encrypted,
+  split and nested archives, Unicode and duplicate names, ordering, timestamps,
+  rendered pixels, catalog covers, cancellation, cleanup and random page access.
+  Record support gaps and resolve regressions before switching.
+- [ ] Remove direct UnRAR and the restricted 7-Zip runtime from viewer builds
+  and packages. Retire obsolete adapters and vendored inputs after checking
+  platform users. Update build scripts, installer, notices and dependency
+  records. Keep any independent build-only tools clearly identified. Add a
+  release check for restricted static link inputs, runtime loads and packaged
+  files. Test clean installation and upgrade from an affected version.
+- [ ] Audit remaining dependency and asset notices, including the copied
+  [Qt FlowLayout example](../QuickViewer/src/widgets/flowlayout.cpp). Prepare
+  matching Corresponding Source with submodules, required dependency sources,
+  patches and build and installation scripts. Verify a clean rebuild and
+  provide equivalent free source access alongside downloads under GPLv3 §6.
+- [ ] At the [authorized release](#6-validate-and-prepare-a-release), publish
+  the corrected builds and matching source, explain the withdrawal, redirect
+  old download links and verify that affected binaries are no longer offered.
+  Track publication separately from the local Phase 2 engineering checks.
+
+### Verify the corrected reference build
+
 - [x] Recheck outstanding findings and rerun phase 0. Preserve this corrected
   build as the behavior reference for refactoring.
 
