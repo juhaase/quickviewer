@@ -298,22 +298,6 @@ bool VolumeManager::findImageByName(QString name, QSize viewport) {
     return findImageByIndex(idx, viewport);
 }
 
-QString VolumeManager::FullPathToVolumePath(QString path)
-{
-    if(!path.contains("::")) {
-        return path;
-    }
-    return path.left(path.indexOf("::"));
-}
-
-QString VolumeManager::FullPathToSubFilePath(QString path)
-{
-    if(!path.contains("::")) {
-        return "";
-    }
-    return path.mid(path.indexOf("::")+2);
-}
-
 static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
 {
     info.Make = img.text("Make").toStdString();

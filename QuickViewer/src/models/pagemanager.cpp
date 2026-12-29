@@ -30,7 +30,7 @@ PageManager::PageManager(QObject* parent)
     });
 }
 
-bool PageManager::loadVolume(QString path, bool coverOnly)
+bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
 {
     m_latestOpen = nullptr;
     stopWatching();
@@ -39,7 +39,7 @@ bool PageManager::loadVolume(QString path, bool coverOnly)
     }
     clearPages();
     m_fileVolume = nullptr;
-    VolumeManager* newer = addVolumeCache(path, coverOnly, true);
+    VolumeManager* newer = addVolumeCache(location, coverOnly, true);
     if(!newer) {
         emit volumeChanged("");
         return false;
@@ -61,17 +61,14 @@ bool PageManager::loadVolume(QString path, bool coverOnly)
     return true;
 }
 
-bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
+bool PageManager::loadVolume(const QString &path, bool allowSpread)
 {
-    QString qpath = QDir::fromNativeSeparators(path);
-    QDir dir(qpath);
-    dir.cdUp();
-    QString pathbase = dir.canonicalPath();
-    if(m_volumes.contains(pathbase) || (prohibitProhibit2Page && qApp->DualView())) {
-        m_prohibit2Pages = !prohibitProhibit2Page;
-        bool result = loadVolume(QString("%1::%2").arg(pathbase, QFileInfo(qpath).fileName()));
-        m_prohibit2Pages = false;
-        return result;
+    const auto location = VolumeLocation::parse(path);
+    if (!location.imageFile)
+        return activateVolume(location);
+    if (m_volumes.contains(location.root) || (allowSpread && qApp->DualView())) {
+        const QScopedValueRollback guard(m_prohibit2Pages, !allowSpread);
+        return activateVolume(location);
     }
 
     // Build the volume in the background. Publish its pages and change the
@@ -80,7 +77,7 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
     auto *opening = new FileOpen(this);
     m_fileOpens.insert(opening);
     m_latestOpen = opening;
-    connect(opening, &FileOpen::finished, this, [this, opening, pathbase, qpath] {
+    connect(opening, &FileOpen::finished, this, [this, opening, location] {
         m_fileOpens.remove(opening);
         opening->deleteLater();
         if (opening != m_latestOpen) {
@@ -90,15 +87,15 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         m_latestOpen = nullptr;
         auto *newer = opening->result();
         if (!newer) {
-            loadVolume(QString("%1::%2").arg(pathbase, QFileInfo(qpath).fileName()));
+            activateVolume(location);
             return;
         }
         if (newer->sortOrder() != qApp->ImageSortBy()) {
             newer->sort(qApp->ImageSortBy());
-            newer->findImageByName(QFileInfo(qpath).fileName(), m_viewport);
+            newer->findImageByName(location.member, m_viewport);
         }
         clearPages();
-        m_volumes.insert(pathbase, opening->future());
+        m_volumes.insert(location.root, opening->future());
         m_fileVolume = newer;
         m_currentPage = newer->pageCount();
         watchDirectories();
@@ -108,9 +105,9 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         reloadCurrentPage(true);
         emit pageChanged();
     });
-    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(qpath),
-                                          viewport = viewportSize()] {
-        return builder.buildForAssoc(viewport);
+    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root),
+                                          member = location.member, viewport = m_viewport] {
+        return builder.buildForAssoc(member, viewport);
     }));
     return true;
 }
@@ -148,8 +145,8 @@ void PageManager::moveVolume(Direction direction)
     for (index += step; index >= 0 && index < names.size() && loaded < limit; index += step) {
         const auto path = parent.filePath(names.at(index));
         if (loaded)
-            addVolumeCache(path, true, false);
-        else if (!loadVolume(path, true))
+            addVolumeCache({path, {}}, true, false);
+        else if (!activateVolume({path, {}}, true))
             continue;
         ++loaded;
     }
@@ -172,7 +169,7 @@ void PageManager::reloadVolumeAfterRemoveImage()
     if (!isFolder())
         return;
     if (m_fileVolume->hasSubDirectories() != qApp->ShowSubfolders())
-        loadVolume(m_fileVolume->currentPathWithSeparator());
+        activateVolume({QDir::fromNativeSeparators(volumePath()), currentPageName()});
     else
         scheduleRefresh(0);
 }
@@ -315,13 +312,13 @@ void PageManager::applyListing(VolumeManager::Listing listing)
     emit pageChanged();
 }
 
-VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool immediate)
+VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool onlyCover, bool immediate)
 {
-    QString pathbase = QDir::fromNativeSeparators(VolumeManager::FullPathToVolumePath(path));
-    QString subfilename = VolumeManager::FullPathToSubFilePath(path);
+    const auto &pathbase = location.root;
+    const auto &subfilename = location.member;
     const bool cached = m_volumes.contains(pathbase);
     if (!cached) {
-        VolumeManagerBuilder builder(path);
+        VolumeManagerBuilder builder(pathbase);
         if (!immediate) {
             m_volumes.insert(pathbase, QtConcurrent::run([builder, onlyCover] {
                 return builder.buildAsync(onlyCover);
@@ -347,7 +344,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
             (qApp->ShowSubfolders() != newer->hasSubDirectories()
              || (!subfilename.isEmpty() && newer->indexOf(subfilename) < 0))) {
         m_volumes.remove(pathbase);
-        return addVolumeCache(path, onlyCover, immediate);
+        return addVolumeCache(location, onlyCover, immediate);
     }
     m_volumes.retain(pathbase);
     qDebug() << "addVolumeCache:retain";
@@ -361,7 +358,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
     if (!subfilename.isEmpty()) {
         newer->findImageByName(subfilename, m_viewport);
     } else if (!cached && !onlyCover && qApp->OpenVolumeWithProgress()
-               && !newer->openedWithSpecifiedImageFile() && qApp->bookshelfManager()->contains(pathbase)) {
+               && qApp->bookshelfManager()->contains(pathbase)) {
         const auto book = qApp->bookshelfManager()->at(pathbase);
         if (!book.Completed && !newer->findImageByName(book.CurrenPage, m_viewport))
             newer->findPageByIndex(book.Current, m_viewport);

@@ -495,15 +495,9 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
     return QObject::eventFilter(obj, event);
 }
 
-void MainWindow::loadVolume(QString path, bool prohibitProhibit2Page)
+void MainWindow::loadVolume(const QString &path, bool allowSpread)
 {
-    QStringList seps = path.split("::");
-    if(!IFileLoader::isArchiveFile(seps[0]) && ImageFormats::isImage(path)) {
-        m_pageManager.loadVolumeWithFile(path, prohibitProhibit2Page);
-        changeFolderPath(m_pageManager.volumePath());
-        return;
-    }
-    if(m_pageManager.loadVolume(path)) {
+    if (m_pageManager.loadVolume(path, allowSpread)) {
         changeFolderPath(m_pageManager.volumePath());
         return;
     }
@@ -1495,7 +1489,7 @@ void MainWindow::onActionRenameImageFile_triggered()
         return;
     RenameDialog dialog(this, m_pageManager.realVolumePath(), m_pageManager.currentPageName());
     if(dialog.exec() == QDialog::Accepted) {
-        m_pageManager.loadVolumeWithFile(QDir(m_pageManager.realVolumePath()).absoluteFilePath(dialog.newName()));
+        m_pageManager.loadVolume(QDir(m_pageManager.realVolumePath()).absoluteFilePath(dialog.newName()));
     }
 }
 
@@ -1605,6 +1599,5 @@ void MainWindow::onMenuLoadBookmark_triggered(QAction *action)
     if(action == ui->actionClearBookmarks) {
         return;
     }
-    QString path = action->data().toString();
-    m_pageManager.loadVolume(QDir::toNativeSeparators(path));
+    loadVolume(action->data().toString(), true);
 }

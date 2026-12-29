@@ -1,7 +1,6 @@
 #include "volumemanagerbuilder.h"
 #include "fileloadersubdirectory.h"
 #include "fileloaderarchive.h"
-#include "imageformats.h"
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::create(const QString &path, bool thumbnail) const
 {
@@ -23,17 +22,12 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::create(const QString &path,
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::build(bool onlyCover) const
 {
-    const auto path = QDir::toNativeSeparators(VolumeManager::FullPathToVolumePath(m_path));
-    const QFileInfo file(path);
-    const bool image = !file.isDir() && ImageFormats::isImage(path);
-    auto volume = create(image ? file.canonicalPath() : path);
+    auto volume = create(m_path);
     if (!volume)
         return {};
     volume->enumerate();
     if (!volume->size() && (onlyCover || volume->isArchive()))
         return {};
-    if (image)
-        volume->setOpenedWithSpecifiedImageFile(true);
     if (onlyCover) {
         volume->setCacheMode(VolumeManager::CoverOnly);
         volume->on_ready({});
@@ -49,14 +43,13 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
     return volume.release();
 }
 
-VolumeManager *VolumeManagerBuilder::buildForAssoc(QSize viewport) const
+VolumeManager *VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
 {
-    const QFileInfo file(m_path);
-    auto volume = create(file.canonicalPath());
+    auto volume = create(m_path);
     if (!volume || volume->isArchive())
         return nullptr;
     volume->enumerate();
-    if (!volume->findImageByName(file.fileName(), viewport))
+    if (!volume->findImageByName(member, viewport))
         return nullptr;
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(volume->pageCount());

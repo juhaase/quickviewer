@@ -41,3 +41,16 @@ changes selection after a sort or shuffle. Resize reentry belongs to the
 individual view. The same checks, reader thread-affinity tests and pixel
 and shortcut comparisons passed in `brel/runs/20261229T1140539698620Z`.
 Next, make file and archive selection consistent across entry points.
+
+## Opening books
+
+`brel/runs/20261229T1143562513811Z` reproduced two ways to open the
+wrong image. A file bookmark and a `folder::member` request for the
+second page both displayed the first. In `25eab40`,
+[VolumeLocation](../QuickViewer/src/models/volumelocation.cpp) distinguishes
+a directory, loose image and explicit member at the entry point. The
+window, builder and page cache agree on the root and member. Existing
+archive bookmarks retain their spelling. All three new checks, including
+an image-like directory name, passed with the full functional suite and
+visual comparisons in `brel/runs/20261229T1147117235071Z`. Next, separate
+navigation from the cache's prefetch position.

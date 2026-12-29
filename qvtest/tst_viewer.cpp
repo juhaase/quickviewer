@@ -1354,6 +1354,46 @@ private slots:
               [] { return qApp->ImageSortBy(); });
     }
 
+    void openLocation_data()
+    {
+        QTest::addColumn<QString>("book");
+        QTest::addColumn<QString>("suffix");
+        QTest::addColumn<bool>("bookmark");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("bookmark") << QString("book") << QString("/second.png") << true << QString("second.png");
+        QTest::newRow("member") << QString("book") << QString("::second.png") << false << QString("second.png");
+        QTest::newRow("directory") << QString("book.png") << QString() << false << QString("first.png");
+    }
+
+    void openLocation()
+    {
+        QFETCH(QString, book);
+        QFETCH(QString, suffix);
+        QFETCH(bool, bookmark);
+        QFETCH(QString, expected);
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const bool disabled = qApp->DontSavingHistory();
+        const auto restore = qScopeGuard([&] { qApp->setDontSavingHistory(disabled); });
+        qApp->setDontSavingHistory(true);
+
+        QTemporaryDir rootDir;
+        QVERIFY(rootDir.isValid());
+        const auto folder = rootDir.filePath(book);
+        QVERIFY(QDir().mkpath(folder));
+        QVERIFY(QFile::copy(page(1), folder + "/first.png"));
+        QVERIFY(QFile::copy(page(2), folder + "/second.png"));
+        const auto path = folder + suffix;
+        if (bookmark) {
+            QAction action;
+            action.setData(path);
+            window->onMenuLoadBookmark_triggered(&action);
+        } else {
+            window->loadVolume(path);
+        }
+        QTRY_COMPARE(pages->currentPagePath(), QDir::toNativeSeparators(folder + "/" + expected));
+    }
+
     void cachedSortOrder()
     {
         auto *pages = window->findChild<PageManager *>();
@@ -1859,7 +1899,7 @@ private slots:
         accept->click();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
         QVERIFY(!QFileInfo::exists(src));
-        QVERIFY(pages->loadVolumeWithFile(dir.filePath(dialog.newName())));
+        QVERIFY(pages->loadVolume(dir.filePath(dialog.newName())));
         QTRY_COMPARE(pages->currentPageName(), dialog.newName());
         QTRY_COMPARE(center(), pageColor(1));
     }
@@ -2696,7 +2736,7 @@ private slots:
             QVERIFY(pages->nextPage());
         QTRY_COMPARE(center(), pageColor(11));
         for (int i = 0; i < 6; ++i) {
-            QVERIFY(pages->loadVolumeWithFile(dir.filePath(nested + "cover.png"), false));
+            QVERIFY(pages->loadVolume(dir.filePath(nested + "cover.png"), false));
             QVERIFY(pages->loadVolume(other));
         }
         QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
@@ -2729,7 +2769,7 @@ private slots:
                 const int before = paints;
                 QElapsedTimer clock;
                 clock.start();
-                QVERIFY(pages->loadVolumeWithFile(folder.filePath(name), false));
+                QVERIFY(pages->loadVolume(folder.filePath(name), false));
                 const auto elapsed = waitForPage(n, before, clock);
                 QVERIFY(elapsed >= 0);
                 trials.append(elapsed);
@@ -3067,7 +3107,7 @@ private slots:
         qApp->setDontShrinkForLargeImage(keep);
         qApp->setScrollWithCursorWhenZooming(false);
         qApp->setEffect(qvEnums::Bilinear);
-        QVERIFY(manager->loadVolumeWithFile(file, false));
+        QVERIFY(manager->loadVolume(file, false));
         QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.BaseSize == original);
         auto &page = view->pages()->front();
         const auto &decoded = page.Ic.Image;
@@ -3261,7 +3301,7 @@ private slots:
         source.fill(Qt::cyan);
         QVERIFY(source.save(name));
         auto *manager = window->findChild<PageManager *>();
-        QVERIFY(manager && manager->loadVolumeWithFile(name, false));
+        QVERIFY(manager && manager->loadVolume(name, false));
         QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->front().Ic.Path == check + ".png");
         auto &page = view->pages()->front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
