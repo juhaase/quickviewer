@@ -248,6 +248,14 @@ that folder and check the normalized pixel hashes in each `viewer.json`.
   Check host CPU load and the spread before drawing conclusions. Repeat
   ambiguous results on a quieter system. Never use Debug timings for speed claims.
 
+The timed viewer saves `opening.png` immediately after the requested pixels
+appear. Controls can still be waiting for the folder index. It saves
+`viewer.png` with the settled controls on returning to the first page.
+The functional driver also compares the preview and indexed viewport
+pixel for pixel. When a Direct3D comparison runs, `beforeGpuCheck` and
+`afterGpuCheck` give working set, peak working set and handle counts
+around the forced device test. Use the browsing samples for steady turns.
+
 To compare a candidate with a previous successful run, pass the run directory
 as `-ReferenceRun`. Use trusted local runs. Keep the referenced runtime and Qt
 kit in place. Use the same `-WorkloadDir` for both if one was supplied.
