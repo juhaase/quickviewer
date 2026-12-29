@@ -46,6 +46,8 @@
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
+#include "models/catalog/catalogtitle.h"
+#include "models/catalog/volumescan.h"
 #include "viewermetrics.h"
 #ifdef QV_WITH_LUMINOR
 #include "qluminor.h"
@@ -2509,6 +2511,92 @@ private slots:
         pages->nextPage();
         open->trigger();
         QVERIFY(!open->isChecked());
+    }
+
+    void catalogTitle()
+    {
+        const auto empty = CatalogTitle::parse({});
+        QVERIFY(empty.name.isEmpty() && empty.tags.isEmpty());
+        const auto title = CatalogTitle::parse(u"  [絵] Chapter #7 (2024) (Color)  ");
+        QCOMPARE(title.name, QString("[絵] Chapter #7"));
+        QCOMPARE(title.tags.size(), 3);
+        QCOMPARE(title.tags.first().name, QString("絵"));
+        QCOMPARE(title.tags.first().kind, TagKind::Publisher);
+        QCOMPARE(title.tags.at(1).name, QString("2024"));
+        QCOMPARE(title.tags.last().name, QString("Color"));
+        QCOMPARE(title.tags.last().kind, TagKind::Label);
+    }
+
+    void catalogScan()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QDir root(directory.path());
+        QVERIFY(root.mkpath("book 10"));
+        QVERIFY(root.mkpath("book 2"));
+        QVERIFY(writeBytes(root.filePath("00.jpg"), "incomplete"));
+        QVERIFY(QFile::copy(page(1), root.filePath("01.png")));
+        QVERIFY(QFile::copy(page(2), root.filePath("02.png")));
+        QVERIFY(QFile::copy(qEnvironmentVariable("QV_TEST_ZIP"), root.filePath("archive.zip")));
+
+        const auto scan = VolumeScan::read(root.path(), volumeOptions());
+        QCOMPARE(scan.children, QStringList({"book 2", "book 10", "archive.zip"}));
+        QCOMPARE(scan.cover.filename, QString("01.png"));
+        QCOMPARE(scan.cover.imageSize, QImageReader(page(1)).size());
+        const auto thumbnail = QImage::fromData(scan.cover.jpeg);
+        QVERIFY(!thumbnail.isNull());
+        QCOMPARE(thumbnail.size(), scan.cover.thumbnailSize);
+        QCOMPARE(thumbnail.width(), 96);
+    }
+
+    void catalogBatchSnapshots()
+    {
+        QTemporaryDir rootDir;
+        QVERIFY(rootDir.isValid());
+        const QDir root(rootDir.path());
+        const QString first = "[Studio(Mai)] 空 (Travel)";
+        const QString last = "# [Daily] [Press(Sam)] Part 2 (Digital)";
+        QVERIFY(root.mkpath(first));
+        QVERIFY(root.mkpath(last));
+        auto request = [&](const QString &name) {
+            CatalogRecord record{};
+            record.name = name;
+            record.path = root.filePath(name);
+            return record;
+        };
+        ThumbnailManager manager(nullptr, root.filePath("catalog.db"));
+        QVERIFY(manager.volumes().isEmpty());
+        auto *job = manager.idleCatalogWatcher();
+        QVERIFY(job);
+        QSignalSpy created(&manager, &ThumbnailManager::catalogCreated);
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QCOMPARE(manager.createCatalogAsync({request(first), request("missing"), request(last)}, volumeOptions()), job);
+        manager.volumes(); // An intermediate snapshot must not mask either commit.
+        QVERIFY(!finished.isEmpty() || finished.wait(15000));
+        const auto batch = job->result();
+        QCOMPARE(batch.size(), 3);
+        QVERIFY(batch.at(0).created && !batch.at(1).created && batch.at(2).created);
+        QCOMPARE(created.size(), 2);
+        QCOMPARE(job->progressValue(), job->progressMaximum());
+        const auto snapshot = manager.volumes();
+        QCOMPARE(snapshot.size(), 2);
+        QMap<QString, QString> titles;
+        QMap<QString, int> tags;
+        for (const auto &volume : snapshot) {
+            titles.insert(volume.realname, volume.name);
+            for (const auto &tag : manager.getTagsFromVolumeId(volume.id))
+                tags.insert(tag.name, static_cast<int>(tag.kind));
+        }
+        QCOMPARE(titles.value(first), QString("[Studio(Mai)] 空"));
+        QCOMPARE(titles.value(last), QString("[Press(Sam)] Part 2"));
+        const QMap<QString, int> expected{{"Studio", 2}, {"Mai", 3}, {"Studio(Mai)", 1}, {"Travel", 0},
+                                          {"Daily", 0}, {"Press", 2}, {"Sam", 3}, {"Press(Sam)", 1}, {"Digital", 0}};
+        QCOMPARE(tags, expected);
+        QVERIFY(manager.deleteCatalog(batch.first().id));
+        QCOMPARE(manager.volumes().size(), 1);
+        QCOMPARE(snapshot.size(), 2);
+        QVERIFY(manager.deleteAllCatalogs());
+        QVERIFY(manager.volumes().isEmpty());
     }
 
     void catalogHierarchy()

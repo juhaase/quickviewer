@@ -138,3 +138,18 @@ metadata between cached, selected and displayed copies. In
 `brel/runs/20261229T1230110926215Z` all eight orientation cases checked
 the shared record and the painted corners. Captures, settings, rendering
 checks and shortcuts still matched. Next, separate catalog operations.
+
+## Catalog titles and covers
+
+`017e681` exercised a batch with two successful imports and a missing
+folder, committed results, tag types, final progress and a snapshot held
+across deletion. The checks passed before the move in
+`brel/runs/20261229T1232470059611Z`. In `fb23235`,
+[CatalogTitle](../QuickViewer/src/models/catalog/catalogtitle.cpp)
+parses names using string buffers, retaining the stored tag IDs.
+[VolumeScan](../QuickViewer/src/models/catalog/volumescan.cpp)
+takes a path and captured options. It returns child names, cover bytes
+and metadata without holding SQL state. The independent title and scan
+checks in `20261229T1235107710052Z` covered Unicode, grouping, numeric
+order, an incomplete first file and archive discovery. All functional
+and capture comparisons passed. Next, isolate the catalog connections.
