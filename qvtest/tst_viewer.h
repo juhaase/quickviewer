@@ -136,6 +136,7 @@ private slots:
     void spreadNavigation();
     void volumeBoundaryActions();
     void progressAfterJump();
+    void controlsDuringScroll();
     void startupBeforeLayout();
     void staleFolderOpensImageFirst();
     void fileReplacedDuringOpen();

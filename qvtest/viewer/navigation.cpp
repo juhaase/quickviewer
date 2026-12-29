@@ -221,6 +221,34 @@ void ViewerTest::progressAfterJump()
     QTRY_COMPARE(slider->value(), 1);
 }
 
+void ViewerTest::controlsDuringScroll()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    QSignalSpy changed(&pages, &PageManager::pageChanged);
+    QVERIFY(pages.loadVolume(page(0)));
+    QTRY_COMPARE(changed.count(), 1);
+    changed.clear();
+
+    QVERIFY(pages.nextPage());
+    pages.pagePainted();
+    QCoreApplication::sendPostedEvents(&pages, QEvent::MetaCall);
+    QVERIFY(changed.isEmpty());
+    // Simulate the timer falling between selection and paint. Publishing
+    // must wait for the frame, but cannot slip another interval on each turn.
+    QVERIFY(pages.nextPage());
+    QTest::qWait(50);
+    QVERIFY(changed.isEmpty());
+    pages.pagePainted();
+    QVERIFY(changed.isEmpty());
+    QCoreApplication::sendPostedEvents(&pages, QEvent::MetaCall);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(pages.currentPage(), 2);
+}
+
 void ViewerTest::startupBeforeLayout()
 {
     QTemporaryDir directory;
