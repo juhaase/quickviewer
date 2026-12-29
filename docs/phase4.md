@@ -186,3 +186,35 @@ Both latency measures improved in all five pairs. Both sides had 16%
 median host load. The longest event gap stayed within the alert band.
 Review the cancellation maximum and the whole-process thread peak
 again with the full driver. Keep the extra work on the writer.
+
+## High-quality CPU resizing
+
+`03cf840` separated packed pixels from zimg's planar buffers.
+`752197a` added [AVX2 row conversion](../zimg/pixelrows_avx2.cpp).
+The bundled CPU detector checks both hardware and OS support. Other
+targets and partial rows use [portable C++](../zimg/pixelrows.cpp).
+Both paths retain the original kernels, alpha precision and rounding.
+In `a78d18e`, a separate object target removed MSVC's conflicting
+whole-program flags without exposing the rest of the build to AVX2.
+
+The functional runs at `p4tune/runs/20261229T1444459117178Z`,
+`p4tune/runs/20261229T1445488635422Z` and
+`p4tune/runs/20261229T1448101095586Z` cover the portable refactor,
+AVX2 and final object target. Tests include unaligned slices, tails,
+65,536 color/alpha pairs and all 16,777,216 filtered channel/alpha
+combinations. Twelve filter results, three adjustments, captures and
+shortcuts matched. The first fallback configuration used mixed Qt path
+separators and failed validation (`p4portable/runs/20261229T1449032210568Z`).
+With a normalized path, `-DQV_WITH_AVX2_ROWS=OFF` excluded the object
+and passed all 238 checks (`p4scalar/runs/20261229T1449296158653Z`).
+
+The probe resizes 4096 × 3072 to 1440 × 1080 with bicubic filtering.
+The first comparison with `e0667f4` (`p4tune/runs/20261229T1446227395036Z`)
+gave medians of 17.291 → 11.574 ms for opaque pixels and
+35.204 → 17.506 ms for translucent pixels. The repeat with the final
+object target (`p4tune/runs/20261229T1450498926636Z`) had higher host
+load (43% median on both sides). The opaque and translucent medians
+were 40.82 → 24.397 and 66.522 → 41.893 ms. All five repeat pairs
+improved in both comparisons, with matching large-image hashes.
+Retain SIMD conversion. This probe measures high-quality CPU resampling
+separately from ordinary bilinear display.
