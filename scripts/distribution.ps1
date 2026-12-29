@@ -13,8 +13,7 @@ function Get-DistributionInput([string]$Name) {
 }
 
 function Assert-FilterSources([string]$Build) {
-    $libs = (Select-String -LiteralPath "$Build/QuickViewer/Makefile" -Encoding utf8 -Pattern '^LIBS\s*=').Line
-    if (!$libs) { throw 'Cannot identify viewer link inputs' }
+    $libs = Get-ViewerLink $Build
     if ($libs -match 'halide_runtime\.lib' -and
         ($libs -match 'luminor-msvc2015-' -or !(Test-Path -LiteralPath "$Build/lib/Halide.txt" -PathType Leaf))) {
         throw 'Regenerate the image filters with build-luminor.ps1 and use a clean shadow build before packaging.'
@@ -25,7 +24,7 @@ function Install-DistributionNotices([string]$Stage, [string]$Qt, [string]$NsisV
     $root = "$PSScriptRoot/.."
     $licenses = "$Stage/licenses"
     $qtNotices = (New-Item -ItemType Directory "$licenses/qt").FullName
-    $version = & "$Qt/bin/qmake.exe" -query QT_VERSION
+    $version = & "$Qt/bin/qtpaths.exe" --query QT_VERSION
     $rc = $LASTEXITCODE
     if ($rc -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unable to identify Qt version' }
     foreach ($module in 'qtbase','qtsvg','qtimageformats','qttranslations') {

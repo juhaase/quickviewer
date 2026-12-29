@@ -1,23 +1,17 @@
 
 #include "bookprogressmanager.h"
-#include "qvapplication.h"
 
-BookProgressManager::BookProgressManager(QObject *parent)
+BookProgressManager::BookProgressManager(QObject *parent, const QString &path)
     : QObject(parent)
+    , m_path(path)
+    , m_initial(QtConcurrent::run(&BookProgressManager::load, path))
 {
-    m_initial = QtConcurrent::run(&BookProgressManager::initializeAsync);
-}
-
-static QString getProgressIniPath()
-{
-    return qApp->getFilePathOfApplicationSetting(PROGRESS_INI);
 }
 
 
 void BookProgressManager::save()
 {
-    QSettings settings(getProgressIniPath(), QSettings::IniFormat, this);
-    //settings.setIniCodec(QTextCodec::codecForName("UTF-8"));
+    QSettings settings(m_path, QSettings::IniFormat);
 
     const auto &current = books();
     QSet<QString> titles;
@@ -43,10 +37,9 @@ void BookProgressManager::save()
     settings.sync();
 }
 
-BookProgressManager::BookProgressMap BookProgressManager::initializeAsync()
+BookProgressManager::BookProgressMap BookProgressManager::load(const QString &fileName)
 {
-    QSettings settings(getProgressIniPath(), QSettings::IniFormat);
-    //settings.setIniCodec(QTextCodec::codecForName("UTF-8"));
+    QSettings settings(fileName, QSettings::IniFormat);
 
     BookProgressMap result;
     QStringList groups = settings.childGroups();

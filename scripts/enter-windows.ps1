@@ -13,11 +13,14 @@ $ver = ([version]$tools.winsdk.version).ToString(3) + '.0'
 $qt = "$base\qt-$($tools.qt.version)"
 $nsis = "$base\nsis-$($tools.nsis.version)"
 $paths = @("$vc\bin\Hostx64\x64", "$sdk\bin\$ver\x64", "$qt\bin", $nsis)
-foreach ($file in "$($paths[0])\cl.exe", "$($paths[0])\nmake.exe", "$($paths[1])\rc.exe",
-                  "$qt\bin\qmake.exe", "$nsis\makensis.exe", "$redist\x64\Microsoft.VC145.CRT\msvcp140.dll") {
+foreach ($file in "$($paths[0])\cl.exe", "$($paths[1])\rc.exe",
+                  "$qt\bin\qtpaths.exe", "$nsis\makensis.exe", "$redist\x64\Microsoft.VC145.CRT\msvcp140.dll") {
     if (!(Test-Path -LiteralPath $file)) { throw "Missing $file. Run install-windows-tools.ps1 first." }
 }
 $paths += "$base\cmake-$($tools.cmake.version)\bin", "$base\ninja-$($tools.ninja.version)"
+foreach ($tool in "$($paths[4])\cmake.exe", "$($paths[5])\ninja.exe") {
+    if (!(Test-Path -LiteralPath $tool)) { throw "Missing $tool. Run install-windows-tools.ps1 first." }
+}
 $paths += "$base\nasm-$($tools.nasm.version)", "$base\meson-$($tools.meson.version)\Scripts"
 $env:PATH = (($paths + ($env:PATH -split ';') | Select-Object -Unique) -join ';')
 $env:INCLUDE = "$vc\include;$sdk\Include\$ver\ucrt;$sdk\Include\$ver\shared;$sdk\Include\$ver\um;$sdk\Include\$ver\winrt"

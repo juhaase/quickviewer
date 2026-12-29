@@ -1,11 +1,9 @@
 # How to build
 
-Since I was told before that it is hard to understand how to build from this source code, I wrote this document.
-
-With GPLv 3, if you have cloned this source code, the freedom of building it yourself is guaranteed. So please build it if you are interested in this application.
-
-If you have something you do not recognize or aware of by way of building, please send me an e-mail or open an [issue](https://github.com/kanryu/quickviewer/issues) in the project's page.
-
+Build QuickViewer with CMake 3.24 or newer, the single-configuration
+Ninja generator, Git, a C++17 compiler and Qt 6. The verified platform is
+Windows x64 with the [pinned kit](scripts/windows-tools.json).
+Use a separate build directory per configuration and codec selection.
 
 ## 1. Setup
 
@@ -32,7 +30,7 @@ This switches the registered URL to the maintained upstream. The
 [optional sources](docs/dependencies.md#optional-source-trees) are
 outside the viewer build.
 
-Keep Git on PATH during compilation. The [easyexif project](easyexif/easyexif.pro)
+Keep Git on PATH during compilation. The [easyexif build rule](cmake/Rendering.cmake)
 applies a [signed EXIF field patch](easyexif/signed-rationals.patch) to a
 copy in the build directory. The submodule stays at its pinned revision.
 
@@ -50,21 +48,21 @@ in each new PowerShell session.
 ```powershell
 & ./scripts/install-windows-tools.ps1
 & ./scripts/enter-windows.ps1
-Get-Command cl.exe, nmake.exe, rc.exe, qmake.exe, makensis.exe, cmake.exe, ninja.exe, meson.exe, nasm.exe
-qmake.exe -query QT_VERSION
+Get-Command cl.exe, rc.exe, qtpaths.exe, makensis.exe, cmake.exe, ninja.exe, meson.exe, nasm.exe
+qtpaths.exe --query QT_VERSION
 ```
 
 The [kit manifest](scripts/windows-tools.json) pins the archives by SHA-256.
 These scripts keep versioned kits under `build/tools` and change only the
 current process environment. Even a Qt-only install extracts the matching
-MSVC release runtime beside qmake so the tools find it before searching
+MSVC release runtime beside qtpaths so the tools find it before searching
 system directories. The installer keeps existing kits. Move a versioned
 directory aside to reinstall it from a fresh extraction. Use a
 separate shadow build after changing the compiler, SDK or Qt.
 
 Alternatively, in a configured MSVC 2022 or 2026 x64 developer prompt
 use a matching [Qt SDK](https://www.qt.io/download-open-source/) with Base
-(qmake, Qt Test, SQLite and windeployqt), SVG, Image Formats, Tools and
+(qtpaths, Qt Test, SQLite and windeployqt), SVG, Image Formats, Tools and
 Translations. To get just the pinned Qt kit, run
 `./scripts/install-windows-tools.ps1 -Component qt` and prepend
 `build\tools\qt-6.12.1\bin` to PATH. Keep tools and DLLs from the same kit.
@@ -73,7 +71,7 @@ Translations. To get just the pinned Qt kit, run
 ### Image adjustment filters
 
 After checkout, enter the x64 compiler environment and run the following
-from the repository root before qmake.
+from the repository root before configuring.
 
 ```powershell
 & ./scripts/build-luminor.ps1
@@ -85,16 +83,14 @@ generates the Luminor filters, a shared static runtime and matching headers
 under `build/deps/luminor`. Use a new shadow directory when switching SDKs.
 The generators target baseline x64 and stay on the build machine.
 
-Without the generated files, qmake can still use the checked-in Luminor
-binaries. This is also the path for Windows x86, Linux x64 and macOS x64.
-Do not mix runtime headers or libraries from different generations.
-The x64 installer requires regenerated filters when Luminor is enabled
-so its license and matching [source bundle](docs/distribution.md) cover the runtime.
+Windows builds use the regenerated x64 filters. Use `-DQV_WITH_LUMINOR=OFF`
+to omit the adjustments. The Linux and macOS paths use the existing x64
+objects. Keep their headers and runtime together.
 
 ### Archive readers
 
 Enter the x64 MSVC environment and initialize the zlib submodule. Run the
-following before qmake, including for builds without optional image codecs.
+following before configuring, including for builds without optional image codecs.
 
 ```powershell
 & ./scripts/install-libarchive.ps1
@@ -111,12 +107,12 @@ with pkg-config metadata. Native Linux and macOS builds remain unverified.
 
 A normal build requires both [JPEG XL](#jpeg-xl) and
 [HEIC, HEIF and AVIF](#heic-heif-and-avif). Prepare the SDKs before
-running qmake on `QVproject.pro`. On Windows, run both scripts below in
+configuring [QuickViewer](CMakeLists.txt). On Windows, run both scripts below in
 the x64 compiler environment. Rebuild them after changing source pins or
 compilers. Prebuilt SDK directories from older checkouts may be incomplete.
 
-For a deliberately limited build, add `CONFIG+=qv_without_jxl` or
-`CONFIG+=qv_without_heif` to the qmake command. Pass both to exclude both
+For a deliberately limited build, add `-DQV_WITH_JXL=OFF` or
+`-DQV_WITH_HEIF=OFF` to the CMake command. Pass both to exclude both
 readers. Use a fresh shadow directory so old plugins cannot survive a change.
 The Windows release installer always requires both readers.
 
@@ -139,7 +135,7 @@ viewer displays 8-bit sRGB with alpha, including when the source has higher
 bit depth. The plugin does not encode files.
 
 For **Windows x64**, use the [Qt and MSVC kit](#set-up-the-windows-x64-toolchain).
-Before running qmake, run this once from the repository root in PowerShell.
+Before running CMake, run this once from the repository root in PowerShell.
 
 ```powershell
 & .\scripts\install-libjxl.ps1
@@ -150,9 +146,9 @@ the environment when updating an older kit. The script builds the pinned
 [libjxl submodule](qjxl/libjxl) and its three dependencies from source.
 The two codec scripts use fresh directories, keeping the previous SDK under
 `build/deps/` when replacing it. The [JPEG XL](qjxl/runtime.txt) and
-[HEIF](qheif/runtime.txt) DLL lists drive both qmake and packaging.
+[HEIF](qheif/runtime.txt) DLL lists drive both CMake and packaging.
 
-Rerun qmake on `QVproject.pro` after installing the SDK. The normal build
+Rerun CMake after installing the SDK. The normal build
 puts `qjxl.dll` in `bin/imageformats`, the
 codec DLLs alongside `QuickViewer.exe`, and the notices in `bin/licenses/libjxl`.
 Keep those files together when copying the viewer to another machine. The
@@ -160,7 +156,7 @@ viewer needs no system installation of libjxl or command-line decoder.
 
 On Linux and macOS, use the system `libjxl` and `libjxl_cms` development
 packages or build the pinned sources with the same [CMake options](qjxl/libjxl.cmake).
-For a local prefix, keep `PKG_CONFIG_PATH` set while running qmake and make the
+For a local prefix, keep `PKG_CONFIG_PATH` set while running CMake and make the
 installed libraries available to the system loader when running the viewer.
 
 ```sh
@@ -170,18 +166,7 @@ cmake --build build/jxl --target install
 export PKG_CONFIG_PATH="$PWD/build/codecs/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 ```
 
-To run the JPEG XL tests in a Qt/MSVC developer shell, start in the release
-build directory (the one containing `bin`). The example assumes `build/x64`.
-
-```powershell
-$env:QT_PLUGIN_PATH = "$PWD\bin"
-$env:PATH = "$PWD\bin;$env:PATH"
-New-Item -ItemType Directory -Force jxl-test | Out-Null
-Set-Location jxl-test
-qmake ../../../qvtest/jpegxl.pro "CONFIG+=release" "CONFIG-=debug_and_release"
-nmake
-.\tst_jpegxl.exe
-```
+The Windows runner builds and runs `tst_jpegxl` with the selected plugin.
 
 ### HEIC, HEIF and AVIF
 
@@ -191,7 +176,7 @@ image of a collection and plays image sequences through Qt's movie reader.
 The viewer uses 8-bit sRGB output with transparency. The plugin is read-only.
 
 For **Windows x64**, use the [Qt and MSVC kit](#set-up-the-windows-x64-toolchain).
-Run this in PowerShell from the repository root before running qmake.
+Run this in PowerShell from the repository root before running CMake.
 Omit `-WithTestImages` to skip downloading the test images.
 
 ```powershell
@@ -218,18 +203,7 @@ cmake --build build/heif --target install
 export PKG_CONFIG_PATH="$PWD/build/codecs/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 ```
 
-To run the tests, download the samples with the script above. In a Qt/MSVC
-developer shell, start in the release build directory (here `build/x64`).
-
-```powershell
-$env:QT_PLUGIN_PATH = "$PWD\bin"
-$env:PATH = "$PWD\bin;$env:PATH"
-New-Item -ItemType Directory -Force heif-test | Out-Null
-Set-Location heif-test
-qmake ../../../qvtest/heif.pro "CONFIG+=release" "CONFIG-=debug_and_release"
-nmake
-.\tst_heif.exe
-```
+Use the installer's `-WithTestImages` option before running `tst_heif`.
 
 ### Repeatable Windows verification
 
@@ -257,17 +231,14 @@ See the [dependency inventory](docs/dependencies.md) for the source pins,
 Start at the repository root and use a clean shadow build for releases.
 
 ```powershell
-New-Item -ItemType Directory -Force build/release-x64 | Out-Null
-Push-Location build/release-x64
-qmake -recursive ../../QVproject.pro "CONFIG+=release" "CONFIG-=debug_and_release"
-nmake
-Pop-Location
-& .\scripts\package-windows.ps1 -BuildDir build/release-x64
+& ./scripts/test-windows.ps1 -BuildDir build/release-x64 -Build -ViewerChecks
+cmake --build build/release-x64 --target package-windows
 ```
 
-Optional overrides include `-MakeNSIS` for the path to `makensis.exe` and
-`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder.
-The script checks the executable version against `QuickViewer.pro`, stages
+The target runs [package-windows.ps1](scripts/package-windows.ps1).
+For a custom tool location run that script with `-BuildDir build/release-x64`
+and `-MakeNSIS` or `-RuntimeDir` for the matching x64 CRT directory.
+The script checks the executable version against `CMakeLists.txt`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.
 
@@ -316,93 +287,47 @@ it goes beside the INI files in `%APPDATA%\QuickViewer`. Reopen the viewer
 and check the settings, reading positions and catalog.
 
 
-## 2. Make a project to build
+## 2. Configure and build
 
-Note: For Linux builds [linuxdeployqt](https://github.com/probonopd/linuxdeployqt) and [appimagetool](https://github.com/AppImage/AppImageKit) are required.
+From the repository root, after preparing the SDKs and samples above,
+run the following in the same developer shell. For automated checks use
+the [Windows runner](docs/verification.md) instead of configuring by hand.
 
-
-### For QtCreator
-
-Open `QVproject.pro` with the configured kit. For the full Windows x64
-MSVC Release build, run the normal build first. Add `install` as a
-subsequent Make step to invoke the [Windows packaging script](#windows-x64-installer).
-Both approaches stage the executable from the shadow build’s `bin` directory.
-Look for the installer in `dist` under that build directory. This step
-only creates the installer. It leaves installed copies alone.
-
-### For command line builders
-
-```shell
-$ cd ../
-$ mkdir build
-$ cd build
-$ [QTSDK]/bin/qmake -o Makefile -recursive ../quickviewer/QVProject.pro
-```
-Makefile for compiler will be generated to build QuickViewer. All you have to do is build it with that Makefile.
-
-
-#### MinGW
-
-```shell
-$ mingw32-make
-$ mingw32-make install
-(created QuickViewer distribution)
+```powershell
+cmake -S . -B build/x64 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/x64 --parallel 12
+ctest --test-dir build/x64 --output-on-failure
 ```
 
-#### VisualStudio2015
+For Debug use another directory and `-DCMAKE_BUILD_TYPE=Debug`.
+The Windows CTest entry runs the functional suites with disposable profiles.
+It skips timing workloads. To build just the applications, configure with
+`-DBUILD_TESTING=OFF`. For Qt Creator, open [CMakeLists.txt](CMakeLists.txt)
+with a kit matching the developer shell and select Ninja. Use
+`-DCMAKE_PREFIX_PATH=<Qt prefix>` if Qt is outside the search path.
 
-You need nmake instead of MinGW make. Of course there are distinct versions: x86 / x64.
+### Other platforms
 
-```shell
-$ [amd64]/vsvars64.bat
-$ nmake
-$ nmake install
-(created QuickViewer distribution)
-```
+On Linux and macOS, use the same configure and build commands with a
+native Qt 6 kit, pkg-config, libarchive, libunarr and the enabled codecs.
+The checked-in adjustment filters are x64. Disable them on other architectures.
+The [installation rules](cmake/Install.cmake) define `package-appimage` on
+Linux with linuxdeployqt and appimagetool and `package-dmg` on macOS with
+macdeployqt. Each stages files in the build tree. For a conventional Linux
+prefix, configure with `-DQV_PORTABLE=OFF` and use
+`cmake --install build/x64 --prefix <destination>`. Check the plugins,
+translations, catalog initialization and bundle on a native host before
+distribution. These paths have not been tested on the Windows build host.
 
-### For Visual Studio 2015
+## 3. Directory structure at build time
 
-Normal project generation method consist of following steps:
-
-1. Install VisualStudio2015Community, QtSDK(msvc2015 or msvc2015_64), QtVSTools
-1. Select menu [Qt VS Tools] -> [Open Qt Project File(.pro)]
-1. Select QVProject.pro
-
-However, I think it would be better to run qmake in the command line. With this method it is hard to make a mistake:
-
-```shell
-$ cd ../
-$ mkdir build
-$ cd build
-$ [QTSDK]/bin/qmake  -tp vc ..\quickviewer\QVProject.pro -recursive QMAKE_INCDIR_QT=$(QTDIR)\include QMAKE_LIBDIR=$(QTDIR)\lib QMAKE_MOC
-=$(QTDIR)\bin\moc.exe QMAKE_QMAKE=$(QTDIR)\bin\qmake.exe
-```
-
-If you debug the x64 version of QuickViewer, you may encounter an error that QtCored.dll is missing.
-In this case, drag and drop of the "QuickViewer.exe" which you built onto [QtSDK]/bin/windeployqt.exe will copy required DLLs.
-
-
-## 3. Directory structure at time of build
-
-You can find the directories in the build directory named e.g. *'build-QVproject-Desktop_Qt_5_7_1_MSVC2015_64bit-Debug'* after building completed. (VisualStudio won't make [build])
-
-- bin
-- lib
-- (each sub projects)
-
-**lib** has static libraries built from each subproject.
-
-**bin** has executable programs built from each subproject.
-
-To experience all the functions of QuickViewer, please do following:
-
-```shell
-$ cd [build]/bin
-$ ln -s ../../quickviewer/QuickViewer/database database
-$ ln -s ../../quickviewer/QuickViewer/shaders shaders
-$ ln -s ../../quickviewer/QuickViewer/translations translations
-```
-
+- `build/tools` holds the pinned Windows toolchain. Generated dependencies
+  live under `build/deps`. Download caches are separate from build outputs.
+- `<build>/bin` contains the viewer, Windows helper, test executables and
+  Windows runtime libraries. Qt image plugins go into `bin/imageformats`.
+- `<build>/lib` holds static and import libraries. The Windows runner stores
+  evidence under `<build>/runs`. The installer target copies only release
+  files into a fresh stage and writes setup under `<build>/dist`.
 
 ## 4. Directory structure at runtime
 
@@ -451,35 +376,16 @@ Note: For Linux builds [linuxdeployqt](https://github.com/probonopd/linuxdeployq
 > Successfully built example (not `.AppImage`) may be found [here](https://github.com/kanryu/quickviewer/issues/158#issuecomment-814652108).
 
 
-## 5. Selection of rendering method
+## 5. Rendering
 
-QuickViewer renders images primarily in three ways:
+Windows uses the standard Qt Widgets backend by default. Direct2D can be
+selected in the application settings. The experimental OpenGL path requires
+`-DQV_WITH_OPENGL=ON` and compatible private Qt APIs. It is unverified with
+the current Qt kit.
 
-1. Standard rendering method of each OS
-   - on Windows, it is Windows GDI
-1. OpenGL
-1. Direct2D
+## 6. Profiles
 
-If you want to use QuickViewer with OpenGL, you need to comment out the **QV_WITHOUT_OPENGL** switch in QuickViewer.pro.
-
-I read a document that Windows GDI doesn't use hardware acceleration in Windows Vista and later, but in bilinear interpolation drawing of 2D graphics, there is no difference from GPU and it is not necessary to transfer it to drawing texture, so it is even faster.
-
-Direct2D is implemented as a QPA plugin, and rendering method is automatically changed when plug-in is enabled at application startup.
-
-Although it was not tested yet, in other OSs it should be possible to change the drawing method by other QPAs.
-
-
-## 6. Portable or System Standards
-
-There will be different opinions whether an application should be able to start on any PC from your USB flash drive or as a part of the system of the PC.
-
-In QuickViewer, QV_PORTABLE in QVproject.pri makes possible to select these two policies.
-
-When QV_PORTABLE is defined, it becomes an application that can copy to your USB flash drive. Would you like to store data files such as `.ini` files and `.DB`s in the same drive as much as possible? For Linux and Mac, they are output as `.AppImage`, `.dmg` respectively.
-
-If not, QuickViewer will be built as an application embedded in the system. On Windows it will be installed into "C:\Program FIles".
-On Linux it will be /usr/local/bin. That may be executed with the system-specific shared libraries (e.g. libarchive).
-
-
-
-Enjoy! :)
+The Windows profile location depends on the installation directory. See
+[restoring a profile backup](#restoring-a-profile-backup). The portable
+Linux build stages an AppDir with a launcher that initializes the catalog
+under `$HOME/.quickviewer`. Keep that directory when replacing the AppImage.

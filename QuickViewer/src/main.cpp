@@ -68,6 +68,9 @@ int main(int argc, char *argv[])
 #endif
 
     QVApplication app(argc, argv);
+    // Forwarding clients return before exec(). Finish progress and directory reads
+    // while the application and its settings are still alive on every exit path.
+    const auto finishReads = qScopeGuard([] { QThreadPool::globalInstance()->waitForDone(); });
     app.setEffectEnabled(Qt::UI_AnimateCombo, false);
     app.myInstallTranslator();
     int result = 0;
@@ -120,8 +123,5 @@ int main(int argc, char *argv[])
         }
         result = app.exec();
     }
-    // Detached directory reads can still use the application settings and
-    // image plugins. Finish them after the window and named pipe have closed.
-    QThreadPool::globalInstance()->waitForDone();
     return result;
 }
