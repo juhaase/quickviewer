@@ -22,7 +22,7 @@ public:
     DecodePool()
     {
         // Leave capacity for the calling threads, resizing and the UI.
-        setMaxThreadCount(qBound(1, QThread::idealThreadCount() * 3 / 4, 24));
+        setMaxThreadCount(qBound(1, QThread::idealThreadCount() / 2, 16));
     }
 };
 
