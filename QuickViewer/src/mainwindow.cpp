@@ -178,6 +178,8 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     // Lay out a direct launch at its final size, before the first fit.
     if (!startup)
         ui->pageFrame->hide();
+    else
+        ui->pageSlider->setEnabled(false);
 
     // Build these lists from the current profile only when requested.
     connect(ui->menuHistory, &QMenu::aboutToShow, this, &MainWindow::makeHistoryMenu);
