@@ -6,7 +6,6 @@
 #ifdef QV_VERIFY
 #include "viewermetrics.h"
 #endif
-#include "ResizeHalf.h"
 #include "qvapplication.h"
 #include "qzimg.h"
 #include "pagemanager.h"
@@ -239,9 +238,9 @@ void VolumeManager::on_ready(QSize viewport)
         if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.object(name).isFinished()) {
             ImageContent ic = m_imageCache.object(name).result();
             if (!ic.ImportSize.isEmpty()) {
-                const QSize resized = ic.ImportSize.scaled(viewport, Qt::KeepAspectRatio);
+                const QSize resized = ic.BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
 
-                if(ic.ResizedImage.size() != resized && !ic.Image.isNull()) {
+                if (!ic.Image.isNull() && (ic.ResizedImage.size() != resized || ic.ResizeMode != qApp->Effect())) {
                     qDebug() << ic.ResizedImage.size() << resized;
                     m_imageCache.insert(name, QtConcurrent::run(futureReizeImage, ic, viewport));
                 }
@@ -355,24 +354,12 @@ static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
 }
 
 
-static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
-{
-    switch (effect) {
-    case qvEnums::CpuBicubic: return QZimg::ResizeBicubic;
-    case qvEnums::CpuSpline16: return QZimg::ResizeSpline16;
-    case qvEnums::CpuSpline36: return QZimg::ResizeSpline36;
-    case qvEnums::CpuLanczos3: return QZimg::ResizeLanczos3;
-    case qvEnums::BilinearAndCpuBicubic: return QZimg::ResizeBicubic;
-    case qvEnums::BilinearAndCpuSpline16: return QZimg::ResizeSpline16;
-    case qvEnums::BilinearAndCpuSpline36: return QZimg::ResizeSpline36;
-    case qvEnums::BilinearAndCpuLanczos: return QZimg::ResizeLanczos3;
-    default:return QZimg::ResizeBicubic;
-    }
-}
 static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteArray bytes, QString aformat, uint loopcount)
 {
     for(;;) {
-        int maxTextureSize = qApp->MaxTextureSize();
+        const int maxTextureSize = qApp->MaxTextureSize();
+        const QSize limit(maxTextureSize, maxTextureSize);
+        const bool shrink = !qApp->DontShrinkForLargeImage();
         easyexif::EXIFInfo info;
         QBuffer buffer(&bytes);
 
@@ -447,22 +434,18 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             aformat = lodepng_exist ? "lodepng" : "png";
             break;
         }
-        // turbjpeg can turbo rescaling when loading
         // Apply the image handler's transform once, before caching, fitting
         // or copying the pixels. Keep the original camera tags for the pane.
         reader.setAutoTransform(true);
         const auto transform = reader.transformation();
         QSize baseSize = reader.size();
-        QSize loadingSize = baseSize;
-        // qrawspeed plugin can also load rescaled raw images(using built in thumbnail),
-        // but usualy thumbnails are too small, so we don't use
-        if(reader.format() == TURBO_JPEG_FMT) {
-            if(!qApp->UseFastDCTForJPEG())
-                reader.setQuality(0);
-            while(loadingSize.width() > maxTextureSize || loadingSize.height() > maxTextureSize)
-                loadingSize = QSize((loadingSize.width()+1) >> 1,(loadingSize.height()+1) >> 1);
-            reader.setScaledSize(loadingSize);
-        }
+        if (reader.format() == TURBO_JPEG_FMT && !qApp->UseFastDCTForJPEG())
+            reader.setQuality(0);
+        // Prefer decoder-side scaling, including the stock Qt JPEG plugin.
+        if (shrink && !baseSize.isEmpty() && baseSize.boundedTo(limit) != baseSize
+                && reader.supportsOption(QImageIOHandler::ScaledSize))
+            reader.setScaledSize(baseSize.scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1}));
+
         QImage src;
         ImageContent ic(path, bytes.length());
         {
@@ -472,7 +455,7 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
             if (tmp.isNull())
                 return ic;
             if(baseSize.isEmpty())
-                baseSize = loadingSize = tmp.size();
+                baseSize = tmp.size();
             src = QZimg::toPackedImage(tmp);
             if(src.isNull()) return ImageContent(path, bytes.length());
         }
@@ -491,76 +474,15 @@ static ImageContent loadWithSpecifiedFormat(QString path, QSize pageSize, QByteA
         if (transform.testFlag(QImageIOHandler::TransformationRotate90))
             baseSize.transpose();
 
-
-    //    ImageContent ic(QPixmap::fromImage(src), path, baseSize, info);
-        ic.BaseSize = baseSize;
-        ic.Info = info;
-        if(src.isNull())
-            return ic;
-        if(qApp->DontShrinkForLargeImage() || (src.width() <= maxTextureSize && src.height() <= maxTextureSize)) {
-            ic = ImageContent(src, path, baseSize, info, bytes.length());
-        } else {
-            // resample for too big images
-            QSize srcSizeReal = src.size();
-            QImage src2;
-            switch(src.depth()) {
-            case 32:
-                if((src.width() | 0x3) > 0) {
-                    // QImage processing sometimes fails
-                    for(int count = 1; ; count++) {
-                        src2 = src.copy(QRect(0, 0, src.width() >> 2 << 2, src.height() >> 1 << 1));
-                        if(!src2.isNull()) break;
-                        qDebug() << "[2]" << path << src2 << count;
-                        if(count >= 100) return ImageContent(path, bytes.length());
-                        QThread::currentThread()->usleep(40000);
-                    }
-                    src.swap(src2);
-                }
-                break;
-            default:
-                if(src.format() != QImage::Format::Format_Grayscale8 && src.format() != QImage::Format::Format_RGB888) {
-                    src = src.convertToFormat(QImage::Format::Format_RGB888);
-                }
-                if((src.width() | 0xF) > 0) {
-                    // QImage processing sometimes fails
-                    int count = 0;
-                    do {
-                        src2 = src.copy(QRect(0, 0, src.width() >> 4 << 4, src.height() >> 1 << 1));
-                        qDebug() << "[2]" << path << src2 << count;
-                        if(!src2.isNull())
-                            break;
-                        if(src2.isNull() && count++ < 1000) {
-                            QThread::currentThread()->usleep(1000);
-                            continue;
-                        }
-                        return ImageContent(path, bytes.length());
-                    } while(1);
-                    src.swap(src2);
-                }
-                break;
-            }
-
-            QSize srcSize = src.size();
-            QSize halfSize = QSize((srcSize.width())/2, (srcSize.height())/2);
-
-            //qDebug() << path << "[3]width:" << srcSize;
-            QImage half = QImage(halfSize.width(), halfSize.height(), src.format());
-            //qDebug() << path << "[2]Dest:" <<  half;
-
-    //        qDebug() << path << src;
-            ResizeHalf::FMT fmt = (ResizeHalf::FMT)(src.depth() >> 3);
-            ResizeHalf resizer(fmt);
-            resizer.resizeHV(half.bits(), src.bits(), src.width(), srcSize.height(), half.bytesPerLine(), src.bytesPerLine());
-
-    //        ImageContent ic(QPixmap::fromImage(half), path, srcSizeReal, info);
-            ic.Image = half;
-            ic.ImportSize = half.size();
+        if (shrink && src.size().boundedTo(limit) != src.size()) {
+            const QSize target = src.size().scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1});
+            src = src.scaled(target, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+            if (src.isNull())
+                return ic;
         }
-        // CPU resizing before Page Viewing
-        if(!pageSize.isEmpty() && !ic.Image.isNull()) {
-            ic.ResizeMode = qApp->Effect();
-            ic.ResizedImage = QZimg::scaled(ic.Image, pageSize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
-        }
+        ic = ImageContent(src, path, baseSize, info, bytes.length());
+        if (!pageSize.isEmpty())
+            ic.resizeToFit(pageSize, qApp->Effect());
         return ic;
     }
     if(!loopcount)
@@ -612,8 +534,7 @@ ImageContent VolumeManager::futureLoadImageFromFileVolume(VolumeManager* volume,
 ImageContent VolumeManager::futureReizeImage(ImageContent ic, QSize pageSize)
 {
 //    qDebug() << "futureReizeImage:" << ic.Path;
-    ic.ResizeMode = qApp->Effect();
-    ic.ResizedImage = QZimg::scaled(ic.Image, pageSize, Qt::KeepAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
+    ic.resizeToFit(pageSize, qApp->Effect());
     return ic;
 }
 

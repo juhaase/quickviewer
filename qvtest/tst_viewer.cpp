@@ -2681,6 +2681,171 @@ private slots:
         }
     }
 
+    void largePage_data()
+    {
+        QTest::addColumn<QSize>("original");
+        QTest::addColumn<QString>("format");
+        QTest::addColumn<bool>("keep");
+        QTest::newRow("portrait") << QSize(3000, 4484) << QString("jpg") << false;
+        QTest::newRow("landscape") << QSize(7360, 4700) << QString("jpg") << false;
+        QTest::newRow("odd-edges") << QSize(1031, 2075) << QString("png") << false;
+        QTest::newRow("full") << QSize(2049, 1025) << QString("jpg") << true;
+    }
+
+    void largePage()
+    {
+        QFETCH(QSize, original);
+        QFETCH(QString, format);
+        QFETCH(bool, keep);
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager);
+        const QDir folder(liveFolders.filePath(QString("large-") + QTest::currentDataTag()));
+        QVERIFY(folder.mkpath("."));
+        const auto file = folder.filePath("first." + format);
+        {
+            QImage source(original, QImage::Format_RGB32);
+            QVERIFY(!source.isNull());
+            source.fill(Qt::green);
+            QPainter painter(&source);
+            painter.fillRect(source.width() - 3, 0, 3, source.height(), Qt::red);
+            painter.fillRect(0, source.height() - 1, source.width(), 1, Qt::blue);
+            painter.end();
+            QVERIFY(source.save(file));
+        }
+        const auto initialSize = window->size();
+        const int limit = qApp->MaxTextureSize();
+        const auto shrink = qApp->DontShrinkForLargeImage();
+        const auto effect = qApp->Effect();
+        const bool follow = qApp->ScrollWithCursorWhenZooming();
+        const auto restore = qScopeGuard([&] {
+            qApp->setMaxTextureSize(limit);
+            window->resize(initialSize);
+            qApp->setDontShrinkForLargeImage(shrink);
+            qApp->setScrollWithCursorWhenZooming(follow);
+            if (!qApp->Fitting())
+                action("actionFitting")->trigger();
+            qApp->setEffect(effect);
+        });
+        window->resize(original.width() == 7360 ? QSize(1600, 900) : QSize(800, 620));
+        qApp->setMaxTextureSize(1024);
+        qApp->setDontShrinkForLargeImage(keep);
+        qApp->setScrollWithCursorWhenZooming(false);
+        qApp->setEffect(qvEnums::Bilinear);
+        QVERIFY(manager->loadVolumeWithFile(file, false));
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.BaseSize == original);
+        auto &page = view->pages()->first();
+        const auto &decoded = page.Ic.Image;
+        QCOMPARE(page.Ic.ImportSize, decoded.size());
+        QVERIFY(!decoded.isNull());
+        if (keep)
+            QCOMPARE(decoded.size(), original);
+        else
+            QVERIFY(decoded.width() <= 1024 && decoded.height() <= 1024);
+        if (format == "png") {
+            QVERIFY(decoded.pixelColor(decoded.width() - 1, 0).red() > 100);
+            QVERIFY(decoded.pixelColor(0, decoded.height() - 1).blue() > 40);
+        }
+        for (auto filter : {qvEnums::Bilinear, qvEnums::NearestNeighbor, qvEnums::CpuBicubic,
+                            qvEnums::CpuLanczos4, qvEnums::BilinearAndCpuBicubic}) {
+            qApp->setEffect(filter);
+            view->readyForPaint();
+            const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
+            if (filter == qvEnums::BilinearAndCpuBicubic)
+                QTRY_COMPARE(page.Ic.ResizedImage.size(), fit);
+            const auto bounds = page.GrItem->sceneBoundingRect();
+            QCOMPARE(bounds.size().toSize(), fit);
+            const auto middle = view->mapToScene(view->viewport()->rect().center());
+            QVERIFY(QLineF(middle, bounds.center()).length() <= 2);
+            QVERIFY(qAbs(page.NotationalScale - qreal(fit.width()) / original.width()) < 0.001);
+            QVERIFY(center().green() > 240);
+        }
+        qApp->setEffect(qvEnums::Bilinear);
+        for (int i = 0; i < 10 && (qApp->Fitting() || page.DrawScale < 1); ++i)
+            action("actionZoomIn")->trigger();
+        QCOMPARE(page.DrawScale, 1.0);
+        QTRY_COMPARE(page.GrItem->sceneBoundingRect().size().toSize(), original);
+        QCOMPARE(view->sceneRect().size().toSize(), original);
+        QCOMPARE(view->horizontalScrollBar()->maximum(), original.width() - view->viewport()->width());
+        QCOMPARE(view->verticalScrollBar()->maximum(), original.height() - view->viewport()->height());
+        action("actionRotate")->trigger();
+        QTRY_COMPARE(page.GrItem->sceneBoundingRect().size().toSize(), original.transposed());
+        QCOMPARE(page.GrItem->sceneBoundingRect().topLeft().toPoint(), QPoint());
+    }
+
+    void resizeAspect()
+    {
+        QImage wide(320, 40, QImage::Format_RGB32);
+        wide.fill(Qt::cyan);
+        wide.setColorSpace(QColorSpace::SRgb);
+        const auto resized = QZimg::scaled(wide, {160, 90}, Qt::KeepAspectRatio, QZimg::ResizeLanczos4);
+        QCOMPARE(resized.size(), QSize(160, 20));
+        QCOMPARE(resized.colorSpace(), wide.colorSpace());
+        for (int y = 0; y < resized.height(); ++y)
+            for (int x = 0; x < resized.width(); ++x)
+                QCOMPARE(qAlpha(reinterpret_cast<const QRgb *>(resized.constScanLine(y))[x]), 255);
+    }
+
+
+    void splitPagePixels()
+    {
+        const auto initialSize = window->size();
+        const auto effect = qApp->Effect();
+        const auto split = qApp->SeparatePagesWhenWideImage();
+        const auto rtl = qApp->RightSideBook();
+        const auto restore = qScopeGuard([&] {
+            qApp->setEffect(effect);
+            qApp->setSeparatePagesWhenWideImage(split);
+            qApp->setRightSideBook(rtl);
+            window->resize(initialSize);
+        });
+        qApp->setEffect(qvEnums::CpuLanczos4);
+        qApp->setSeparatePagesWhenWideImage(true);
+        qApp->setRightSideBook(false);
+        window->resize(580, 820);
+        const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(folder.mkpath("."));
+        QImage source(801, 780, QImage::Format_RGB32);
+        source.fill(Qt::blue);
+        QPainter painter(&source);
+        painter.fillRect(0, 0, 400, 780, Qt::red);
+        painter.end();
+        const auto file = folder.filePath("spread.png");
+        QVERIFY(source.save(file));
+        window->loadVolume(file);
+        QTRY_COMPARE(center(), QColor(Qt::red));
+        const auto atEdge = [&](bool right) {
+            const auto size = view->viewport()->size();
+            return view->viewport()->grab(QRect(right ? size.width() - 3 : 2,
+                                                size.height() / 2, 1, 1)).toImage().pixelColor(0, 0);
+        };
+        QVERIFY(atEdge(true) != QColor(Qt::blue));
+        action("actionNextPage")->trigger();
+        QTRY_COMPARE(center(), QColor(Qt::blue));
+        QVERIFY(atEdge(false) != QColor(Qt::red));
+
+        // Change target and filter before the first background result returns.
+        qApp->setEffect(qvEnums::BilinearAndCpuBicubic);
+        view->readyForPaint();
+        window->resize(720, 880);
+        qApp->setEffect(qvEnums::BilinearAndCpuSpline36);
+        view->readyForPaint();
+        auto &page = view->pages()->first();
+        QTRY_VERIFY(!page.Ic.ResizedImage.isNull());
+        QCOMPARE(page.Ic.ResizeMode, qvEnums::BilinearAndCpuSpline36);
+        const auto expected = QZimg::scaled(source, page.Ic.ResizedImage.size(),
+                                            Qt::IgnoreAspectRatio, QZimg::ResizeSpline36);
+        QCOMPARE(page.Ic.ResizedImage, expected);
+        QCOMPARE(center(), QColor(Qt::blue));
+        qApp->setRightSideBook(true);
+        view->readyForPaint();
+        QTRY_COMPARE(center(), QColor(Qt::red));
+        QVERIFY(atEdge(true) != QColor(Qt::blue));
+        action("actionPrevPage")->trigger();
+        QTRY_COMPARE(center(), QColor(Qt::blue));
+        QVERIFY(atEdge(false) != QColor(Qt::red));
+    }
+
+
     void closeWithDetachedPanel()
     {
         // Keep this last. Closing the main window should retire independent

@@ -196,28 +196,15 @@ void ImageView::readyForPaint() {
                     m_pages[i].Separation = PageContent::NoSeparated;
             }
             PageContent::PageAlign pageAlign = PageContent::PageCenter;
-            QRect pageRect = QRect(QPoint(), viewport()->size());
-            // if(m_lastScreenPixelRatio != 1.0) {
-            //     pageRect = QRect(pageRect.left()*m_lastScreenPixelRatio,pageRect.top()*m_lastScreenPixelRatio,
-            //                      pageRect.width()*m_lastScreenPixelRatio,pageRect.height()*m_lastScreenPixelRatio);
-            // }
+            QRect pageRect(QPoint(), viewport()->size() * m_lastScreenPixelRatio);
             if(m_pages.size() == 2) {
                 pageAlign = ((i==0 && !qApp->RightSideBook()) || (i==1 && qApp->RightSideBook()))
                             ? PageContent::PageLeft : PageContent::PageRight;
                 pageRect = QRect(QPoint(pageAlign==PageContent::PageRight ? pageRect.width()/2 : 0 , 0), QSize(pageRect.width()/2,pageRect.height()));
             }
-            QRect drawRect;
-            qreal scalefactor = m_loupeEnable ? m_loupeFactor : 1.0;
-            if(fitMode != qvEnums::NoFitting) {
-                drawRect = m_pages[i].setPageLayoutFitting(
-                            pageRect, pageAlign, fitMode, scalefactor,
-                            m_pageRotations.value(m_pages[i].Ic.Path));
-            } else {
-                drawRect = m_pages[i].setPageLayoutManual(
-                            pageRect, pageAlign, getZoomScale() * scalefactor,
-                            m_pageRotations.value(m_pages[i].Ic.Path),
-                            m_loupeEnable);
-            }
+            const auto drawRect = m_pages[i].setPageLayout(pageRect, pageAlign, fitMode,
+                getZoomScale(), m_loupeEnable ? m_loupeFactor : 1.0,
+                m_pageRotations.value(m_pages[i].Ic.Path));
             m_pages[i].Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(i) : "";
             m_pages[i].resetSignage(QRect(QPoint(), viewport()->size()), pageAlign);
             m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem*>(m_pages[i].GrItem), m_pages[i].Ic, drawRect.size());

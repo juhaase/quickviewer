@@ -46,6 +46,8 @@ static std::pair<zimgxx::zimage_buffer, std::shared_ptr<void>> allocate_buffer(c
     }
 
     handle.reset(aligned_malloc(channel_size[0] + channel_size[1] + channel_size[2], 64), &aligned_free);
+    if (!handle)
+        throw std::bad_alloc();
     ptr = static_cast<unsigned char *>(handle.get());
 
     for (unsigned p = 0; p < (format.color_family == ZIMG_COLOR_GREY ? 1U : 3U); ++p) {
@@ -58,7 +60,10 @@ static std::pair<zimgxx::zimage_buffer, std::shared_ptr<void>> allocate_buffer(c
 
 static std::shared_ptr<void> allocate_buffer(size_t size)
 {
-    return{ aligned_malloc(size, 64), &aligned_free };
+    std::shared_ptr<void> buffer(aligned_malloc(size, 64), &aligned_free);
+    if (size && !buffer)
+        throw std::bad_alloc();
+    return buffer;
 }
 
 void unpack_bgra_straight(const void *bgra, void * const planar[4], unsigned left, unsigned right)
@@ -202,6 +207,8 @@ static void pack_bgr(const void * const planar[3], void *bgr, unsigned bit_depth
         packed_bgr[j * step + 0] = b;
         packed_bgr[j * step + 1] = g;
         packed_bgr[j * step + 2] = r;
+        if (step == 4)
+            packed_bgr[j * step + 3] = 255;
     }
 }
 
@@ -259,52 +266,9 @@ QImage QZimg::createPackedImage(QSize size, QImage::Format fmt, int stridePack)
 
 QImage QZimg::toPackedImage(const QImage &src, int stridePack)
 {
-    QImage converted;
-    // QImage processing sometimes fails
-    for(int count = 1; ; count++) {
-        switch(src.format()) {
-//        case QImage::Format_RGBA8888:
-        case QImage::Format_ARGB32:
-        case QImage::Format_RGB32:
-            return src;
-        case QImage::Format_RGB555:
-        case QImage::Format_RGB666:
-        case QImage::Format_RGB888:
-        case QImage::Format_RGB444:
-#if QT_VERSION_MAJOR >= 5
-        case QImage::Format_RGB30:
-        case QImage::Format_BGR30:
-        case QImage::Format_RGBX8888:
-        case QImage::Format_Grayscale8:
-#endif
-            converted = src.convertToFormat(QImage::Format_RGB32);
-            break;
-//        case QImage::Format_Indexed8:
-//            converted = src.convertToFormat(QImage::Format_ARGB32);
-//            break;
-//        case QImage::Format_ARGB32_Premultiplied:
-//        case QImage::Format_ARGB8565_Premultiplied:
-//        case QImage::Format_ARGB6666_Premultiplied:
-//        case QImage::Format_ARGB8555_Premultiplied:
-//        case QImage::Format_ARGB4444_Premultiplied:
-//        case QImage::Format_RGBA8888:
-//        case QImage::Format_RGBA8888_Premultiplied:
-//        case QImage::Format_A2BGR30_Premultiplied:
-//        case QImage::Format_A2RGB30_Premultiplied:
-        default:
-            converted = src.convertToFormat(QImage::Format_ARGB32);
-            break;
-        }
-        if(!converted.isNull()) break;
-        if(count >= 100) return QImage();
-#if QT_VERSION_MAJOR >= 5
-        QThread::currentThread()->usleep(40000);
-#else
-        QThread::currentThread()->wait(40);
-#endif
-
-    }
-    return converted;
+    if (src.isNull() || src.format() == QImage::Format_RGB32 || src.format() == QImage::Format_ARGB32)
+        return src;
+    return src.convertToFormat(src.hasAlphaChannel() ? QImage::Format_ARGB32 : QImage::Format_RGB32);
 }
 
 static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
@@ -330,18 +294,9 @@ static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
 
 static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format, QZimg::FilterMode mode)
 {
-    QImage oimg;
-    // QImage processing sometimes fails
-    for(int count = 1; ; count++) {
-        oimg = QImage(QSize(out_format.width, out_format.height), img.format());
-        if(!oimg.isNull()) break;
-        if(count >= 100) return QImage();
-#if QT_VERSION_MAJOR >= 5
-        QThread::currentThread()->usleep(40000);
-#else
-        QThread::currentThread()->wait(40);
-#endif
-    }
+    QImage oimg(QSize(out_format.width, out_format.height), img.format());
+    if (oimg.isNull())
+        return {};
     try {
         const auto params = resizeParameters(mode);
 
@@ -372,9 +327,11 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
 
         qint64 t_qt = et_qt.elapsed();
 //        qDebug() << "resize end. time: " << t_qt;
-    } catch(zimgxx::zerror e) {
-        qDebug() << e.code;
-        qDebug() << e.msg;
+    } catch (const zimgxx::zerror &e) {
+        qWarning() << e.code << e.msg;
+        return {};
+    } catch (const std::bad_alloc &) {
+        return {};
     }
     return oimg;
 
@@ -383,18 +340,9 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
 static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format,
                   zimgxx::zimage_format in_format_alpha, zimgxx::zimage_format out_format_alpha, QZimg::FilterMode mode)
 {
-    QImage oimg;
-    // QImage processing sometimes fails
-    for(int count = 1; ; count++) {
-        oimg = QImage(QSize(out_format.width, out_format.height), img.format());
-        if(!oimg.isNull()) break;
-        if(count >= 100) return QImage();
-#if QT_VERSION_MAJOR >= 5
-        QThread::currentThread()->usleep(40000);
-#else
-        QThread::currentThread()->wait(40);
-#endif
-    }
+    QImage oimg(QSize(out_format.width, out_format.height), img.format());
+    if (oimg.isNull())
+        return {};
     try {
         const auto params = resizeParameters(mode);
 
@@ -433,9 +381,11 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
 
         qint64 t_qt = et_qt.elapsed();
 //        qDebug() << "resize end. time: " << t_qt;
-    } catch(zimgxx::zerror e) {
-        qDebug() << e.code;
-        qDebug() << e.msg;
+    } catch (const zimgxx::zerror &e) {
+        qWarning() << e.code << e.msg;
+        return {};
+    } catch (const std::bad_alloc &) {
+        return {};
     }
     return oimg;
 
@@ -443,7 +393,16 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
 
 QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMode aspectMode, QZimg::FilterMode mode)
 {
+    if (src.isNull() || newsize.isEmpty())
+        return {};
+    const auto target = src.size().scaled(newsize, aspectMode).expandedTo(QSize(1, 1));
+    // Large manual zooms can be painted directly without caching a full raster.
+    const int limit = QImageReader::allocationLimit();
+    if (limit > 0 && qint64(target.width()) * target.height() > qint64(limit) * 1024 * 1024 / 4)
+        return {};
     QImage img = toPackedImage(src);
+    if (img.isNull() || img.size() == target)
+        return img;
     zimgxx::zimage_format in_format;
     in_format.width = img.width();
     in_format.height = img.height();
@@ -457,10 +416,8 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     in_format.pixel_range = ZIMG_RANGE_FULL;
 
     zimgxx::zimage_format out_format = in_format;
-    out_format.height = newsize.height();
-    out_format.width = aspectMode == Qt::IgnoreAspectRatio
-            ? newsize.width()
-            : in_format.width*out_format.height/in_format.height;
+    out_format.height = target.height();
+    out_format.width = target.width();
     QImage oimg;
     if(img.format() == QImage::Format_RGB32)
         oimg = scaledRGB(img, in_format, out_format, mode);
@@ -481,5 +438,6 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
         oimg = scaledARGB(img, in_format, out_format, in_format_alpha, out_format_alpha, mode);
     }
 
+    oimg.setColorSpace(img.colorSpace());
     return oimg;
 }
