@@ -5,15 +5,18 @@
 Before editing the clean tree on 2026-12-29, counter v1 measured **24,011**
 lines in 103 files at `666821ccf51cab95afea9bec2765aac97d21f3a3` on
 `master`. The [1.5.0 release](archive-release-review.md) gives the same
-count. Keep the [Phase 2 reference](phase2.md#corrected-windows-reference)
-and the release build intact for comparison.
+count. At the final code revision `233c31e680553f518720b26d9139d3a00e9003ef`,
+the same counter measured **22,924** lines in 105 files. That removes
+**1,087 lines (4.53%)** with the new regression tests included. The
+[Phase 2 reference](phase2.md#corrected-windows-reference) and release
+build remain available for comparison.
 
 Run the [counter](../scripts/count-source.ps1) from the repository root in
 PowerShell 7.2 or newer. Use `-ByFile` for the individual contributions.
 
 ```powershell
 ./scripts/count-source.ps1 666821c
-./scripts/count-source.ps1 HEAD
+./scripts/count-source.ps1 233c31e
 ```
 
 The counter reads Git blobs, excludes blank and comment-only lines and
@@ -175,3 +178,141 @@ its viewport. Captions and drawing use the same scale. In
 `20261229T1047138958845Z` all 131 functional viewer checks passed and
 the PNGs, pixel results, filters and shortcut list matched 1.5.0. Next,
 repeat the clean matrix, package comparison and paired measurements.
+
+## Final Windows checks
+
+At `13ec688` the five clean builds passed on the pinned Windows x64 kit.
+Each ran 51 file-loader checks, 131 viewer checks and five forwarding
+checks. Four timed viewer tests were skipped deliberately by
+`-ViewerChecks`. The table gives the additional codec passes and the local
+receipt under `build/`.
+
+| Configuration | JPEG XL | HEIF | Receipt |
+| --- | ---: | ---: | --- |
+| Release | 10 | 12 | `p3final/runs/20261229T1049341026652Z` |
+| Debug | 10 | 12 | `p3finaldbg/runs/20261229T1051174939804Z` |
+| Neither optional codec | disabled | disabled | `p3finalmin/runs/20261229T1053257577966Z` |
+| JPEG XL only | 10 | disabled | `p3finaljxl/runs/20261229T1058200015184Z` |
+| HEIF only | disabled | 12 | `p3finalheif/runs/20261229T1059543820246Z` |
+
+CMake rejected a missing SDK for each enabled codec. The full runtime
+check rejected a copy without `imageformats/qjxl.dll` at
+`p3final/runs/20261229T1054120806816Z`. The application also linked
+with Luminor and testing disabled (`p3lean`). CTest passed at
+`p3final/runs/20261229T1100422680631Z`.
+
+The local NSIS package matched all 189 staged paths in 1.5.0. Only
+the viewer, association helper, SVG library and two image plugins changed
+by hash. Seven launch checks passed at
+`package-checks/20261229T1052309877837Z`. The disposable clean file
+operation check passed at `file-checks/20261229T1053423233439Z`. The
+staged suite also passed with 30 separate forwarding profiles
+(`p3final/runs/20261229T1058521133500Z`, 150 forwarding checks).
+
+The first export wrote its ZIP and digest but the sandboxed PowerShell
+process timed out after writing the last log entry. A second export
+outside the sandbox exited successfully.
+The manifests and all 5,950 ZIP entry names and contents matched.
+Twelve timestamps differed. The original `p3source/QuickViewer-13ec6887a2d3-source.zip`
+passed SHA-256 and manifest checks after extraction, including 5,938
+source files and 18 submodule pins. A clean Release build from that tree
+reused the pinned local SDKs and samples. Its full functional suite passed
+(`build/rel/runs/20261229T1053297317140Z` in the extracted tree). The
+three PNGs, shortcut list, filter and pixel checks matched 1.5.0.
+
+## Paired measurements
+
+With background tasks paused on 2026-12-29, each comparison alternated
+six pairs of Windows x64 Release processes. The [paired protocol](verification.md#measurement-protocol)
+used the staged runtime, `-ViewerRuns 6 -NavigationCycles 10` and the
+same 35 hashed workload inputs, including six private images. The first
+launches used the existing OS cache.
+
+The initial Phase 0 comparison passed (`20261229T1104051587443Z`).
+The Phase 2 driver then failed `linkedFolders` at
+`20261229T1106447599040Z`. The runner prepared the directory link
+only for the candidate. `233c31e` provided the fixture to each saved
+driver too. Both comparisons below use that runner and the unchanged
+application and test binaries from `13ec688`. Paired IDs are relative
+to `build/p3final/runs/`.
+
+The `233c31e` export passed its ZIP digest and extracted manifest checks.
+Only `scripts/test-windows.ps1` differed from the first source inventory.
+A clean build from this export also passed the full functional suite
+(`build/rel/runs/20261229T1116499786482Z` in the extracted tree) and the
+same visual and shortcut comparisons with 1.5.0.
+
+| Reference under `build/` | Paired run | First startup (ms), reference / candidate |
+| --- | --- | ---: |
+| Phase 0, Qt 6.9.0, `8c26445`, `baseline-fixed/runs/20261228T1531122179894Z` | `20261229T1112041172781Z` | 155.175 / 132.937 |
+| Phase 2, Qt 6.12.1, `1d3e365`, `p2ref/runs/20261229T0757012310526Z` | `20261229T1107501720172Z` | 148.025 / 132.457 |
+
+[The reader](../scripts/measure-viewer.ps1) found no pixel differences
+on shared checks. All six Phase 2 pairs matched on the three PNG captures,
+shortcuts, filters, resizing and adjustments. The main and six shared
+restart profiles matched across all six pairs after replacing run and
+temporary directory names (42 comparisons, 7,278 values). The candidate
+also ran the new customization checks.
+
+The five repeat pairs show **median / p95**, in milliseconds unless marked.
+Each column includes 950 turns per direction, 30 jumps, 30 frame intervals,
+50 browsing samples and 15 decodes per private format. Other rows have
+five observations, so p95 is the maximum. Older drivers measured the
+[first progress message](phase2.md#timing-correction). Only the current
+driver recorded the first usable thumbnail. This measures retrieval and
+decoding from the finished catalog and excludes painting.
+
+| Check | Phase 0 | Phase 3 paired with 0 | Phase 2 | Phase 3 paired with 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 17 / 24 | 18 / 21 | 11 / 24 | 12 / 17 |
+| Startup | 166.59 / 174.911 | 137.993 / 146.299 | 144.043 / 149.934 | 134.852 / 137.623 |
+| Open | 12.075 / 13.649 | 7.298 / 7.635 | 6.857 / 7.508 | 6.745 / 7.137 |
+| Next page | 0.656 / 1.254 | 0.943 / 1.299 | 0.896 / 1.237 | 0.921 / 1.4 |
+| Previous page | 0.655 / 1.236 | 0.939 / 1.324 | 0.889 / 1.216 | 0.908 / 1.3 |
+| Jump | 0.669 / 0.939 | 0.97 / 1.448 | 0.903 / 1.683 | 0.93 / 1.302 |
+| Eight-page burst | 0.888 / 0.953 | 2.007 / 2.348 | 2.084 / 2.83 | 1.969 / 2.308 |
+| Zoom | 2.995 / 3.746 | 2.595 / 2.892 | 2.66 / 2.675 | 2.553 / 3.135 |
+| Resize | 3.38 / 3.963 | 2.322 / 2.766 | 2.597 / 2.712 | 2.108 / 2.723 |
+| Frame interval | 109.374 / 232.629 | 108.662 / 124.041 | 108.64 / 124.341 | 108.553 / 124.059 |
+| First progress message | 1.172 / 76.732 | 8.831 / 11.154 | 6.639 / 8.244 | 7.724 / 8.608 |
+| First usable thumbnail | — | 33.294 / 35.37 | — | 28.827 / 32.676 |
+| Catalog | 36.753 / 186.586 | 32.754 / 34.714 | 28.121 / 31.412 | 28.404 / 32.27 |
+| Covers per second | 326.5 / 337.386 | 366.37 / 384.999 | 426.724 / 443.367 | 422.468 / 438.447 |
+| Longest catalog event gap | 1.562 / 46.663 | 1.507 / 2.071 | 1.522 / 1.693 | 1.601 / 2.035 |
+| Cancel indexing | 6.41 / 7.117 | 4.894 / 6.509 | 3.327 / 4.127 | 3.565 / 6.108 |
+| Pages ready (%) | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| Interim frames (count) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Browsing (MiB) | 87.773 / 87.812 | 85.863 / 86.047 | 90.184 / 90.328 | 85.918 / 86.129 |
+| Browsing handles (count) | 305 / 305 | 294 / 294 | 331 / 332 | 294 / 294 |
+| Private JXL decode | 84.062 / 89.51 | 86.752 / 89.733 | 81.917 / 87.869 | 83.135 / 89.831 |
+| Private PNG decode | 181.006 / 210.763 | 178.963 / 219.291 | 158.021 / 190.332 | 161.893 / 182.731 |
+
+- Against Phase 2, startup took 6.597–15.082 ms less in every repeat pair.
+  The burst took 0.005–0.629 ms less. Median browsing memory dropped by
+  4.266 MiB and the median handle count fell by 37. The Phase 2 driver
+  ran 122 checks, Phase 3 ran 135 and Phase 0 ran 12. Whole-suite CPU
+  and peak memory reflect those differences.
+- Page turns moved in both directions against Phase 2. Forward p95 rose
+  by 0.163 ms. Against Phase 0, next, previous, jump and burst all took
+  longer in every repeat pair, consistent with the earlier
+  [navigation finding](phase2.md#release-measurements). Pages were always
+  ready and the driver recorded no interim frames. Profile page turns and
+  bursts in Phase 4.
+- Host load varied. One Phase 0 catalog run took 186.586 ms and included
+  a 46.663 ms event gap. Catalog, cancellation and decode results warrant
+  quieter repeats before drawing conclusions. These offscreen tests
+  exclude display scanout and do not establish cold-cache performance.
+
+Use `build/p3final/runs/20261229T1107501720172Z` as the Phase 3
+`-ReferenceRun` with the same six private images and ten cycles. The
+saved driver, inputs, installer and 189 staged files still matched their
+hashes after the runs. Keep the [Phase 0 baseline](baseline.md) available
+for the other comparison.
+
+## Scope still open
+
+The Windows package was built and checked locally. A clean machine, real
+installer upgrades and uninstall, native Unix and macOS builds and the
+private OpenGL path still need validation. The
+[distribution review](archive-release-review.md) remains in force. This
+phase did not publish or install a release.
