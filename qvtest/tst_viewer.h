@@ -182,6 +182,7 @@ private slots:
     void prefetchedBookOwnership();
     void prefetchOrder();
     void imageCacheOrder();
+    void cancelQueuedPages();
     void cacheReplacement();
     void cacheEviction();
     void recursiveSwitch();

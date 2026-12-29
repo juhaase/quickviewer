@@ -268,6 +268,27 @@ void ViewerTest::imageCacheOrder()
     QCOMPARE(cache.value("A").result(), 4);
 }
 
+void ViewerTest::cancelQueuedPages()
+{
+    // One busy thread keeps all four reads queued until the cache settles.
+    QSemaphore unblock;
+    QThreadPool pool;
+    pool.setMaxThreadCount(1);
+    pool.start([&] { unblock.acquire(); });
+    std::atomic_int calls{0};
+    const auto queue = [&] { return QtConcurrent::run(&pool, [&] { return ++calls; }); };
+    FutureCache<int> cache(1, false);
+    cache.insert("cleared", queue());
+    cache.clear();
+    cache.insert("evicted", queue());
+    cache.insert("replaced", queue());
+    cache.insert("replaced", queue());
+    unblock.release();
+    QVERIFY(pool.waitForDone(15000));
+    QCOMPARE(calls.load(), 1);
+    QCOMPARE(cache.value("replaced").result(), 1);
+}
+
 void ViewerTest::cacheReplacement()
 {
     OwnedFutureCache<QObject> cache(1);
