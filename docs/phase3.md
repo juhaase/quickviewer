@@ -57,3 +57,21 @@ The Qbs language-index generator has a separate purpose. The AppImage
 and macOS bundle targets, private OpenGL path and non-MSVC toolchains
 require native validation. Next, trace unused paths before changing the
 application's behavior and state boundaries.
+
+## Reference cleanup
+
+The CMake transition finished at `4e74e50`. For `58c48c7`, checked the
+Windows menu callback against its disabled registration, Qt forms, implicit
+slot names, translation catalogs and resources. The active event filter
+still handles Leave. The archive loader is linked directly. No registered
+file-loader plugin, packaged library or connection used the old interface.
+The cache templates stay in the header. `157e899` replaced the unused
+QObject shells in zimg and Luminor with functions and retained filter IDs.
+`7aafef2` removed unused zimg and QuaZip compatibility headers and the old
+EXIF flash patch. Keep the signed EXIF patch and the non-Windows inputs.
+
+Release `p3rel/runs/20261229T0959555808658Z` passed after adding the
+QColorSpace include that the narrower Luminor header exposed as missing.
+Captures, shortcuts, filters and pixel checks matched 1.5.0. The remaining
+historical Windows filter binaries are excluded from the build and export.
+Next, consolidate format discovery for the viewer and association helper.
