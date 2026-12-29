@@ -106,6 +106,9 @@ public:
     explicit QVApplication(int &argc, char **argv);
     ~QVApplication();
     QString getApplicationFilePath(QString subFilePath);
+#ifdef Q_OS_WIN
+    static bool isProgramFilesDirectory(QString path, QString base);
+#endif
     /**
      * @brief Returns the path of the setting file according to the execution environment of the application
      * @param subFilePath

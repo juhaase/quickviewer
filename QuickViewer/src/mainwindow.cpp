@@ -97,7 +97,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->graphicsView->on_dualView_triggered(qApp->DualView());
 
     ui->actionStayOnTop->setChecked(qApp->StayOnTop());
-    ui->actionStayOnTop->triggered(qApp->StayOnTop());
+    setWindowFlag(Qt::WindowStaysOnTopHint, qApp->StayOnTop());
 
     m_fullscreenButton = new QToolButton(this);
     m_fullscreenButton->setToolTip(tr("&Fullscreen"));
@@ -948,12 +948,6 @@ void MainWindow::onActionStayOnTop_triggered(bool top)
         flags |= Qt::WindowStaysOnTopHint;
     } else {
         flags &= ~Qt::WindowStaysOnTopHint;
-    }
-
-    // If show() is called here when the application starts,
-    // there will be problems, so skip it.
-    if (!m_fullscreenButton) {
-        return;
     }
 
     bool full = isFullScreen();

@@ -46,7 +46,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#123](https://github.com/kanryu/quickviewer/issues/123) | Check | Try the explicit fit-to-window action after manual zoom. Automatic reset on every page is a feature request. |
 | [#125](https://github.com/kanryu/quickviewer/issues/125) | Check | Check the rendered width of a long status line on narrow and wide windows. |
 | [#126](https://github.com/kanryu/quickviewer/issues/126) | Check | Check the scale readout on small images after both zoom and fitting. |
-| [#127](https://github.com/kanryu/quickviewer/issues/127) | Check | Check saved geometry before first show, including maximized startup. |
+| [#127](https://github.com/kanryu/quickviewer/issues/127) | Fixed | Set the initial window flags without showing the default size. `relaunch` observes the first show in new processes for both restored and maximized windows. |
 | [#128](https://github.com/kanryu/quickviewer/issues/128) | Available | AVIF support ships through libheif and dav1d. The HEIF suite and the [packaged runtime test](../scripts/test-package-windows.ps1) read AVIF. |
 | [#130](https://github.com/kanryu/quickviewer/issues/130) | Platform | AppImage release availability on Linux. |
 | [#132](https://github.com/kanryu/quickviewer/issues/132) | Not reproduced | `deleteLastPage` canceled the Delete prompt, then confirmed Shift+Delete on the last and only generated images. The preceding image and then the empty view appeared. The real Recycle Bin was left alone. |
@@ -54,7 +54,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#134](https://github.com/kanryu/quickviewer/issues/134) | Design | With pointer following off, ordinary wheel events pan a scrollable image. Changing the priority of custom bindings is a request. |
 | [#135](https://github.com/kanryu/quickviewer/issues/135) | Request | Add an all-drives tree and address bar. |
 | [#136](https://github.com/kanryu/quickviewer/issues/136) | Request | Provide per-image thumbnail browsing. |
-| [#137](https://github.com/kanryu/quickviewer/issues/137) | Check | Restore the window and folder width repeatedly and check for proportional growth. |
+| [#137](https://github.com/kanryu/quickviewer/issues/137) | Verified | The panel layout gives extra space to the page. `relaunch` restores a 235 px folder pane with both save-width and restore-state options on, then checks the width again after maximizing and across two more starts. |
 | [#139](https://github.com/kanryu/quickviewer/issues/139) | Request | Hide the folder pane automatically on entering full screen. |
 | [#140](https://github.com/kanryu/quickviewer/issues/140) | Check | Use a generated 3000 × 4484 image to test the center and scroll range above the decode limit. |
 | [#142](https://github.com/kanryu/quickviewer/issues/142) | Request | Toolbar customization, loop and slideshow options, subtitles or document readers and additional filters. |
@@ -69,7 +69,7 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#155](https://github.com/kanryu/quickviewer/issues/155) | Fixed | The folder pane now refreshes after a deletion, preserving a surviving selection without reopening it. `folderPaneChanges` checks removal, insertion and random slideshow navigation. `deleteLastPage` and `removedBeforeNotification` check UI and external deletions. |
 | [#156](https://github.com/kanryu/quickviewer/issues/156) | Request | Add a BPG decoder. |
 | [#157](https://github.com/kanryu/quickviewer/issues/157) | Platform | Distribute macOS binaries. |
-| [#160](https://github.com/kanryu/quickviewer/issues/160) | Check | Reload the persisted time and size orders, then check actual navigation as well as the menu. |
+| [#160](https://github.com/kanryu/quickviewer/issues/160) | Not reproduced | `relaunch` restarts with a restored window and checks both menu state and wheel navigation for descending time and size orders against files with a different name order. |
 | [#161](https://github.com/kanryu/quickviewer/issues/161) | Check | Verify Start menu and uninstall registration for the Windows installer. |
 | [#162](https://github.com/kanryu/quickviewer/issues/162) | Request | Always hide scroll bars outside full screen. |
 | [#164](https://github.com/kanryu/quickviewer/issues/164) | Request | Overlay subtitles for comic books. |

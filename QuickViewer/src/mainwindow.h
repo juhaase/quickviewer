@@ -238,12 +238,12 @@ protected:
     QList<QAction*> m_shaderMenuGroup;
     QList<QAction*> m_languageMenuGroup;
     QList<QAction*> m_sortByMenuGroup;
-    ThumbnailManager* m_thumbManager;
+    ThumbnailManager* m_thumbManager = nullptr;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;
     BrightnessWindow* m_brightnessWindow;
     ExifDialog* m_exifDialog;
-    QToolButton* m_fullscreenButton;
+    QToolButton* m_fullscreenButton = nullptr;
     uint m_menubarFontSize;
 	uint m_pageSliderHeight;
 };
