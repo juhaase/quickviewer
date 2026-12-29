@@ -129,7 +129,7 @@ static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
     return params;
 }
 
-static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format, QZimg::FilterMode mode)
+static QImage scaledRGB(const QImage &img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format, QZimg::FilterMode mode)
 {
     QImage oimg(QSize(out_format.width, out_format.height), img.format());
     if (oimg.isNull())
@@ -146,7 +146,6 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
         auto out_buf = allocate_buffer(out_format, output_buffering);
         auto tmp_buf = allocate_buffer(tmp_size);
 
-
         Callback<const uchar> unpack_cb_data{in_buf.first, nullptr, img.constBits(), img.bytesPerLine()};
         Callback<uchar> pack_cb_data{out_buf.first, nullptr, oimg.bits(), oimg.bytesPerLine()};
 
@@ -162,7 +161,7 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
 
 }
 
-static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format,
+static QImage scaledARGB(const QImage &img, zimgxx::zimage_format in_format, zimgxx::zimage_format out_format,
                   zimgxx::zimage_format in_format_alpha, zimgxx::zimage_format out_format_alpha, QZimg::FilterMode mode)
 {
     QImage oimg(QSize(out_format.width, out_format.height), img.format());
@@ -185,7 +184,6 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
         auto out_alpha_buf = allocate_buffer(out_format_alpha, output_buffering);
 
         auto tmp_buf = allocate_buffer(tmp_size);
-
 
         Callback<const uchar> unpack_cb_data{in_rgb_buf.first, &in_alpha_plane_buf.first, img.constBits(), img.bytesPerLine()};
         Callback<uchar> pack_cb_data{out_rgb_plane_buf.first, &out_alpha_buf.first, oimg.bits(), oimg.bytesPerLine()};
@@ -211,7 +209,7 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     const int limit = QImageReader::allocationLimit();
     if (limit > 0 && qint64(target.width()) * target.height() > qint64(limit) * 1024 * 1024 / 4)
         return {};
-    QImage img = toPackedImage(src);
+    const QImage img = toPackedImage(src);
     if (img.isNull() || img.size() == target)
         return img;
     zimgxx::zimage_format in_format;

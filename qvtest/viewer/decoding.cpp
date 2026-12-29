@@ -148,7 +148,7 @@ void ViewerTest::packedPixelRows()
     // Check every packed channel/alpha pair and every possible filtered
     // 16-bit channel/alpha pair. Include over-range colors and zero alpha.
     constexpr unsigned codes = 1u << 16;
-    std::vector<uint32_t> input(codes), output(codes), reference(codes);
+    std::vector<uint32_t> input(codes), output(codes);
     std::vector<uint16_t> red(codes), green(codes), blue(codes);
     std::vector<uint8_t> alpha(codes);
     for (unsigned i = 0; i < codes; ++i)
@@ -165,9 +165,12 @@ void ViewerTest::packedPixelRows()
     const QZimg::Planes<const uint16_t> colors{red.data(), green.data(), blue.data()};
     for (unsigned a = 0; a <= 255; ++a) {
         alpha.assign(codes, uint8_t(a));
-        QZimg::portableRows.packAlpha(reference.data(), colors, alpha.data(), codes);
         ops.packAlpha(output.data(), colors, alpha.data(), codes);
-        QVERIFY2(output == reference, qPrintable(QString("Alpha %1").arg(a)));
+        const auto channel = [a](unsigned value) { return qMin(255u, value * 255 / (257 * qMax(1u, a))); };
+        for (unsigned i = 0; i < codes; ++i) {
+            if (output[i] != qRgba(channel(red[i]), channel(green[i]), channel(blue[i]), a))
+                QFAIL(qPrintable(QString("Alpha %1, color index %2").arg(a).arg(i)));
+        }
     }
 }
 
