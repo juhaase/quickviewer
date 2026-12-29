@@ -440,3 +440,78 @@ Keep the overlap. It improved all ten pairs, including launches with
 more load than the control. A longer jump and catalog maximum in the
 repeat did not recur across both sets. Verify on the standard workload
 in the final comparison.
+
+### Inactive books
+
+`86146cf` applied a soft 64 MiB limit to completed rasters per inactive
+book. Keep the saved page and its neighbor even when they exceed that
+budget. The active cache still follows the chosen image count. The first
+attempt (`p4tune/runs/20261229T1534148435518Z`, `p4tune/runs/20261229T1534511034946Z`) saved
+288 MiB, but immediately decoding six images again on return added
+15% CPU time in the probe.
+
+`1fc8dc1` uses the [bookmark](../QuickViewer/src/models/volumemanager.cpp)
+when prefetch is requested. Reopen just the saved spread and restart
+directional read-ahead on the next turn. Functional and profiling checks
+compare the two image cache keys as well as pixels. With
+`p4tune/runs/20261229T1536034613425Z` and `p4tune/runs/20261229T1536422694434Z`, CPU
+time was within limits, but reaching the spread went from 46 to 89 µs.
+Separate the cost of releasing memory from the return to the book.
+
+`bd35a70` added a separate measurement before waiting for workers
+(`p4tune/runs/20261229T1538038727012Z`, `p4tune/runs/20261229T1538314874637Z`). Retiring
+a large book took 6.056 ms on the calling thread. Relative MAD was
+1.7% (5% alert). Retain pixel buffers just long enough for a worker
+to release them. The GUI still owns the cache and any movies.
+
+
+`3e9049c` passed the functional check at `p4tune/runs/20261229T1539147186187Z`.
+The comparison at `p4tune/runs/20261229T1539481703901Z` had median
+host load of 5 → 7%. Lower values win.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| leaveMs/spread | 5.958 → 0.064 | 6.013 → 0.07 | 5/5 |
+| resumeMs/spread | 0.094 → 0.113 | 0.1 → 0.141 | 0/5 |
+| cacheMiB/inactive | 96.293 → 96.27 | 96.328 → 96.297 | 3/5 |
+| cpuMs | 3234.375 → 3156.25 | 3390.625 → 3406.25 | 4/5 |
+
+Moving deallocation reduced synchronous retirement time in every
+pair. The extra 19 µs on return crossed its alert. The combined
+switch and return is much shorter. This does not make the OS free
+memory faster. Sample after workers finish.
+
+Qt's grouped completion observer needs mutable iterators. The first
+build at `cb350c0` failed with C2662 (`p4tune/runs/20261229T1540591837478Z`).
+`b185dd1` uses mutable handles and allows only one outstanding trim.
+On completion the owner checks the current bookmark before accounting
+for pending archive reads. Directory work outside the saved spread
+is cancelled on eviction. Qt ties the cleanup callback to the volume's
+own thread and lifetime.
+
+`b185dd1` passed the functional check at `p4tune/runs/20261229T1541469518841Z`.
+The comparison at `p4tune/runs/20261229T1542264199960Z` had median
+host load of 8 → 9%. Lower values win.
+
+| Metric | Median | p95 | Paired wins |
+| --- | ---: | ---: | ---: |
+| cacheMiB/active | 384.316 → 384.34 | 384.336 → 384.379 | 2/5 |
+| cacheMiB/inactive | 384.316 → 96.316 | 384.336 → 96.355 | 5/5 |
+| resumeMs/spread | 0.043 → 0.113 | 0.083 → 0.173 | 0/5 |
+| cpuMs | 3125 → 3296.875 | 3171.875 → 3468.75 | 1/5 |
+| peakMiB | 517.699 → 517.66 | 518.379 → 518.328 | 2/5 |
+
+With the final policy, switching away took 0.059 ms and retained
+the same two image buffers. Returning cost an extra 70 µs relative
+to retaining everything. The first comparison also triggered CPU,
+peak thread and forward tail alerts.
+
+The repeat (`p4tune/runs/20261229T1543272572848Z`, CPU load 9% → 6%) stayed
+within those limits. Peak threads matched, CPU time rose by 1% and
+the forward p95 rose by 4.8%. Keep the memory saving across all ten
+pairs. The repeat again cost 49 µs on return (0.051 → 0.100 ms),
+with the same cached image keys. This is a deliberate trade for
+releasing 288 MiB per such dormant book. Time to the third page after
+return depends on decoding it again. The soft limit counts completed
+source and fitted rasters, excluding decoder scratch, compressed
+animation data and in-flight work. It is not a process memory cap.
