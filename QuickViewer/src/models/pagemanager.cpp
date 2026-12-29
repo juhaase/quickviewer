@@ -515,15 +515,11 @@ bool PageManager::selectPage(int index, Prefetch mode)
         return true;
     if (index < 0 || index >= size())
         return false;
-    const bool navigating = !m_pages.isEmpty();
+    m_turn.reset();
     m_direction = index < m_currentPage ? Backward : Forward;
     m_currentPage = index;
     updateRendering();
-    m_fileVolume->prefetch(index, mode, m_viewport);
-    rebuildSpread();
-    if (navigating)
-        bookProgress();
-    emit pageChanged();
+    rebuildSpread(false, mode);
     return true;
 }
 
@@ -568,14 +564,18 @@ void PageManager::reloadCurrentPage()
     emit pageChanged();
 }
 
-void PageManager::rebuildSpread(bool opening)
+void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
 {
     QV_TRACE(Spread);
     if (!size())
         return;
     bool retry = false;
     auto readPage = [&](int offset) {
-        auto page = m_fileVolume->getIndexedImageContent(m_currentPage + offset);
+        const int index = m_currentPage + offset;
+        const bool direct = turn && (m_modified.isEmpty()
+                || !m_modified.contains(m_fileVolume->getIndexedFileName(index)));
+        auto page = m_fileVolume->getIndexedImageContent(index, direct ? VolumeManager::Read::Display
+                                                                       : VolumeManager::Read::Validate);
         if (!isFolder())
             return page;
         if (page.path.isEmpty()) {
@@ -611,12 +611,52 @@ void PageManager::rebuildSpread(bool opening)
         emit readyForPaint();
         return;
     }
+    const bool navigating = !m_pages.isEmpty();
     clearPages();
     appendPage(std::move(first));
     if (!second.path.isEmpty() && !(position.wideAlone && second.wideImage()))
         appendPage(std::move(second));
-    watchPages();
+    if (turn)
+        m_turn = Turn{*turn, navigating};
+    else
+        watchPages();
     emit readyForPaint();
+}
+
+void PageManager::pagePainted()
+{
+    if (!m_turn || m_turn->painted)
+        return;
+    m_turn->painted = true;
+    if (m_turn->saveProgress)
+        bookProgress();
+    // Do not change controls or re-enter layout from a paint event.
+    // One callback handles the latest painted frame of a burst.
+    if (!std::exchange(m_finishQueued, true))
+        QMetaObject::invokeMethod(this, &PageManager::finishTurn, Qt::QueuedConnection);
+}
+
+void PageManager::finishTurn()
+{
+    m_finishQueued = false;
+    if (!m_turn || !m_turn->painted)
+        return;
+    const auto mode = m_turn->mode;
+    m_turn.reset();
+    if (!m_fileVolume || openingImage())
+        return;
+    m_fileVolume->prefetch(m_currentPage, mode, m_viewport);
+    if (isFolder()) {
+        watchPages();
+        // Catch edits which arrived before the filesystem notification.
+        for (const auto &page : std::as_const(m_pages)) {
+            if (m_fileVolume->changedOnDisk(page.path)) {
+                m_modified.insert(page.path);
+                scheduleRefresh(0);
+            }
+        }
+    }
+    emit pageChanged();
 }
 
 void PageManager::appendPage(ImageContent page)
@@ -628,6 +668,7 @@ void PageManager::appendPage(ImageContent page)
 
 void PageManager::clearPages()
 {
+    m_turn.reset();
     m_pages.clear();
     emit pagesCleared();
 }

@@ -85,7 +85,7 @@ void ViewerTest::profileDisplay()
                 QThread::usleep(250);
         }
         QVERIFY2(frame.first >= 0 && frame.final >= frame.first, qPrintable(name + "/" + effect));
-        while (pages->openingImage() && frame.clock.elapsed() < 15000)
+        while (indexed < 0 && frame.clock.elapsed() < 15000)
             QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 5);
         QVERIFY(!pages->openingImage());
         QVERIFY(indexed >= 0);

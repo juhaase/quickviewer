@@ -77,7 +77,9 @@ public:
     void prefetch(int index, Prefetch mode, QSize viewport);
     QByteArray loadByteArrayByName(const QString& name) { return m_loader->getFile(name); }
     int size() const { return m_filelist.size(); }
-    ImageContent getIndexedImageContent(int idx);
+    enum class Read { Validate, Display };
+    ImageContent getIndexedImageContent(int idx, Read read = Read::Validate);
+    bool changedOnDisk(const QString &name) const;
 
 private:
     ImageJob loadImage(const QString &name, QSize viewport, ImageJob after = {});

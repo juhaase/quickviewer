@@ -42,6 +42,13 @@ ImageView::ImageView(QWidget *parent)
 
 }
 
+void ImageView::paintEvent(QPaintEvent *event)
+{
+    QGraphicsView::paintEvent(event);
+    if (m_pageManager)
+        m_pageManager->pagePainted();
+}
+
 void ImageView::setPageManager(PageManager *manager)
 {
     m_pageManager = manager;

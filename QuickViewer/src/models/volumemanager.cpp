@@ -243,10 +243,6 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             continue;
         }
         const auto job = m_imageCache.value(name);
-#ifdef QV_VERIFY
-        if (!step)
-            ViewerMetrics::recordPage(job.isValid() && job.isFinished());
-#endif
         if (!m_imageCache.retain(name)) {
             // Keep at most two JPEG XL decoders busy while opening. The
             // next read can still fetch its bytes while waiting for pixels.
@@ -268,28 +264,38 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     }
 }
 
-ImageContent VolumeManager::getIndexedImageContent(int idx)
+bool VolumeManager::changedOnDisk(const QString &name) const
+{
+    QV_TRACE(StatFile);
+    const auto version = FileLoaderDirectory::currentVersion(getPathByFileName(name));
+    return !version || directory()->listing().versions.value(name) != *version;
+}
+
+ImageContent VolumeManager::getIndexedImageContent(int idx, Read read)
 {
     QV_TRACE(PageResult);
     const auto name = getIndexedFileName(idx);
     if (name.isEmpty())
         return {};
-    if (auto *folder = directory()) {
-        // Navigation can beat the filesystem notification, including when
-        // the old pixels are already in the prefetch cache.
-        QV_TRACE(StatFile);
-        const auto version = FileLoaderDirectory::currentVersion(getPathByFileName(name));
-        if (!version) {
-            m_imageCache.remove(name);
-            return {};
-        }
-        if (folder->listing().versions.value(name) != *version)
-            m_imageCache.remove(name);
+    if (read == Read::Validate && directory() && changedOnDisk(name))
+        m_imageCache.remove(name);
+    auto job = m_imageCache.value(name);
+#ifdef QV_VERIFY
+    if (read == Read::Display)
+        ViewerMetrics::recordPage(job.isValid() && job.isFinished());
+#endif
+    if (!job.isValid()) {
+        job = loadImage(name, {});
+        m_imageCache.insert(name, job);
     }
-    if (!m_imageCache.contains(name))
-        m_imageCache.insert(name, loadImage(name, {}));
     QV_TRACE(AwaitPage);
-    return m_imageCache.value(name).result();
+    auto image = job.result();
+    // Only the unsuccessful read needs a synchronous existence check.
+    if (!image.fileBytes && directory() && !FileLoaderDirectory::currentVersion(getPathByFileName(name))) {
+        m_imageCache.remove(name);
+        return {};
+    }
+    return image;
 }
 
 VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport, ImageJob after)

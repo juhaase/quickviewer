@@ -51,6 +51,7 @@ public:
     QSize viewportSize() const { return m_viewport; }
     void setViewportSize(QSize size) { m_viewport = size; }
     void bookProgress();
+    void pagePainted();
     void sort(qvEnums::ImageSortBy sortBy);
 
     bool openingImage() const { return m_read || m_latestOpen; }
@@ -88,7 +89,15 @@ private:
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
     void updateRendering();
-    void rebuildSpread(bool opening = false);
+    void rebuildSpread(bool opening = false, std::optional<Prefetch> turn = {});
+    void finishTurn();
+    struct Turn {
+        Prefetch mode;
+        bool saveProgress;
+        bool painted = false;
+    };
+    std::optional<Turn> m_turn;
+    bool m_finishQueued = false;
     void appendPage(ImageContent page);
     void leaveVolume();
     void cancelImageOpen();
