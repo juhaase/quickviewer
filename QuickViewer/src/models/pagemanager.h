@@ -94,6 +94,7 @@ private:
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
     void updateRendering();
+    ImageContent pageForTurn(int index);
     void rebuildSpread(bool opening = false, std::optional<Prefetch> turn = {});
     void finishTurn();
     void commitPaintedProgress();

@@ -145,7 +145,7 @@ PageManager::ImageOpen PageManager::beginImageOpen(const VolumeLocation &locatio
     const auto decoder = VolumeOptions(m_profile).decoder;
     return {location, QtConcurrent::task([decoder, path, name = location.member] {
         return decoder.readFile(path, name);
-    }).withPriority(2).spawn(), decoder.options};
+    }).withPriority(ImageDecoder::displayPriority).spawn(), decoder.options};
 }
 
 void PageManager::cancelImageOpen()
@@ -507,6 +507,13 @@ bool PageManager::nextPage()
     return position.canAdvance() && selectPage(position.next(), Prefetch::Forward);
 }
 
+ImageContent PageManager::pageForTurn(int index)
+{
+    const bool dirty = !m_modified.isEmpty() && m_modified.contains(m_fileVolume->getIndexedFileName(index));
+    return m_fileVolume->getIndexedImageContent(index, dirty ? VolumeManager::Read::Validate
+                                                            : VolumeManager::Read::Display);
+}
+
 bool PageManager::prevPage()
 {
     if (deferNavigation(&PageManager::prevPage))
@@ -517,8 +524,8 @@ bool PageManager::prevPage()
     updateRendering();
     int previous = position.first - 1;
     if (position.canPairAt(previous - 1)
-        && (!position.wideAlone || (!m_fileVolume->getIndexedImageContent(previous).wideImage()
-                                   && !m_fileVolume->getIndexedImageContent(previous - 1).wideImage())))
+        && (!position.wideAlone || (!pageForTurn(previous).wideImage()
+                                   && !pageForTurn(previous - 1).wideImage())))
         --previous;
     return selectPage(previous, Prefetch::Backward);
 }
@@ -603,10 +610,7 @@ void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
     bool retry = false;
     auto readPage = [&](int offset) {
         const int index = m_currentPage + offset;
-        const bool direct = turn && (m_modified.isEmpty()
-                || !m_modified.contains(m_fileVolume->getIndexedFileName(index)));
-        auto page = m_fileVolume->getIndexedImageContent(index, direct ? VolumeManager::Read::Display
-                                                                       : VolumeManager::Read::Validate);
+        auto page = turn ? pageForTurn(index) : m_fileVolume->getIndexedImageContent(index);
         if (!isFolder())
             return page;
         if (page.path.isEmpty()) {

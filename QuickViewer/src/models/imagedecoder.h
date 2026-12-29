@@ -12,6 +12,9 @@ struct DirectoryImage {
 // A job receives a copy with no reference to mutable viewer preferences.
 struct ImageDecoder
 {
+    // Selected pixels precede visible refinements (+1), neighbors (0) and speculative fits (-1).
+    static constexpr int displayPriority = 2;
+
     ViewerProfile::Decode options;
     qvEnums::ShaderEffect effect;
 
