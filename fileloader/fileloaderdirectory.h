@@ -2,6 +2,7 @@
 #define FILEVOLUMEDIRECTORY_H
 
 #include "fileloader.h"
+#include <optional>
 
 class FileLoaderDirectory : public IFileLoader
 {
@@ -28,6 +29,7 @@ public:
     InflateCacheMode getCacheMode() override { return InflateNoCached; }
 
     static Version version(const QFileInfo &info);
+    static std::optional<Version> currentVersion(const QString &path);
     static Listing scan(const QString &path, bool recursive);
     const Listing &listing() const { return m_listing; }
     void setListing(Listing listing) { m_listing = std::move(listing); }
