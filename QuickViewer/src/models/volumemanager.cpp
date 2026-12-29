@@ -156,6 +156,9 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
 
+    const bool openingJxl = mode == Prefetch::Opening
+            && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
+    QStringList deferred;
     int parallelPages = 0;
     for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
         const auto name = getIndexedFileName(index + step);
@@ -163,9 +166,10 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             continue;
         // One JPEG XL neighbor can overlap the requested page's serial
         // stages. Further decodes compete for the same worker pool.
-        if (mode == Prefetch::Opening && name.endsWith(".jxl", Qt::CaseInsensitive)
-                && ++parallelPages > 2)
+        if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2) {
+            deferred.append(name);
             continue;
+        }
         if (mode == Prefetch::Cover) {
             m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
             continue;
@@ -186,6 +190,13 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
                 }));
             }
         }
+    }
+    if (!deferred.isEmpty()) {
+        // Only the association worker opens a new volume this way. It already
+        // has to wait for this page before transferring ownership to the GUI.
+        m_imageCache.value(getIndexedFileName(index)).waitForFinished();
+        for (const auto &name : deferred)
+            m_imageCache.insert(name, loadImage(name, viewport));
     }
 }
 
