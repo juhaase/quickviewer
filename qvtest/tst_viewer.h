@@ -128,6 +128,7 @@ private slots:
     void spreadNavigation();
     void volumeBoundaryActions();
     void progressAfterJump();
+    void startupBeforeLayout();
     void supersededOpen();
 
     // files

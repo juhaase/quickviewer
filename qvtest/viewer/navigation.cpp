@@ -183,6 +183,44 @@ void ViewerTest::progressAfterJump()
     QVERIFY(!books->at(key).Completed);
 }
 
+void ViewerTest::startupBeforeLayout()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto selected = directory.filePath("second.png");
+    QVERIFY(QFile::copy(page(2), selected));
+    QVERIFY(QFile::copy(page(1), directory.filePath("first.png")));
+    auto *pool = QThreadPool::globalInstance();
+    QVERIFY(pool->waitForDone(15000));
+    const auto count = pool->maxThreadCount();
+    pool->setMaxThreadCount(1);
+    const auto restore = qScopeGuard([&] { pool->setMaxThreadCount(count); });
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
+                               qvEnums::CpuLanczos3, qvEnums::CpuLanczos4, qvEnums::Bilinear}) {
+        profile.shader.effect = effect;
+        PageManager pages(nullptr, profile, progress);
+        QVERIFY(!pages.prepareStartupImage(directory.path()));
+        auto opening = pages.prepareStartupImage(selected);
+        QVERIFY(opening);
+        // No viewport exists yet. Require a completed source decode on
+        // a single worker without pumping the GUI event loop.
+        QVERIFY(pool->waitForDone(15000));
+        QVERIFY(opening->job.isFinished());
+        QSignalSpy changed(&pages, &PageManager::pageChanged);
+        pages.setViewportSize({420, 400});
+        pages.watchImageOpen(std::move(*opening));
+        QTRY_COMPARE(changed.count(), 1);
+        QCOMPARE(pages.size(), 2);
+        QCOMPARE(pages.currentPage(), 1);
+        QCOMPARE(pages.currentPageName(), QString("second.png"));
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(2));
+        QVERIFY(pages.prevPage());
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(1));
+    }
+}
+
 void ViewerTest::supersededOpen()
 {
     // A cache hit must take precedence over a previous open whose
