@@ -300,6 +300,13 @@ cancellation. Paint, layout and queued events include work triggered
 by the test's own pixel checks. `turns/`, `batch/` and `scale/` rows use
 milliseconds.
 
+For folder navigation, `paintMs/open`, `paintMs/forward` and
+`paintMs/reverse` stop at the first completed viewport paint of the requested
+file. They share the original timer with `openMs`, `forwardMs` and
+`reverseMs`, which include the rest of that event-loop pass. The driver
+checks that the paint precedes the original sample, then verifies the page
+color as before. Use the original metrics to compare with older drivers.
+
 Add `-WorkloadDir` for the optional local PNG and JXL workload. After
 the parallel decode test, `book-png` and `book-jxl` trace the association
 worker opening the first file of that type. `firstPage/`, `twoPages/` and
