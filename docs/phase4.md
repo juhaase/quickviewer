@@ -357,3 +357,27 @@ sustained decode throughput. CPU time and thread peaks stayed within
 limits. The page captures and functional comparisons matched.
 Times in these tables are milliseconds except for thread counts and
 MiB. Control timings are paired afresh in each comparison.
+
+## Raster painting
+
+The [smaller-page test](../qvtest/viewer/rendering.cpp) at `fdaa1cb`
+passed before changing painting (`p4tune/runs/20261229T1521106851701Z`).
+It waits for a real viewport paint covering a pixel that the previous
+page occupied. A grab alone could hide a stale margin.
+
+- Using Qt's minimal update mode (`0707731`, `p4tune/runs/20261229T1521529400326Z`,
+  `p4tune/runs/20261229T1522265306040Z`) left viewport paint time essentially
+  unchanged at 135.651 → 135.675 µs per call. The forward median
+  changed by less than 1%. Reverted in `f5f9f49`.
+- Skipping Qt's erase with `WA_OpaquePaintEvent` (`092c8c8`,
+  `p4tune/runs/20261229T1524291659564Z`, `p4tune/runs/20261229T1525047056117Z`)
+  saved 3% on forward turns. Zoom took longer in all five pairs
+  and its maximum rose by 50%. Reverted in `f056f99`.
+- Clipping the background around the opaque page interior (`8c4a375`,
+  `p4tune/runs/20261229T1527127845390Z`, `p4tune/runs/20261229T1527504026520Z`) cost
+  more than drawing it. Viewport paint averaged 140.924 → 159.121 µs.
+  Both directions slowed in every pair. Reverted this change too.
+
+Keep the additional test and the original Qt paint behavior. All
+three experiments matched captures, resize hashes and adjustments.
+Each comparison used `7b50d13` as its control.
