@@ -258,11 +258,25 @@ class ViewerTest : public QObject
         }
     }
 
+    // Wait for GUI delivery, since a finished worker can still have catalogCreated queued.
+    static QFutureWatcher<QList<CatalogRecord>> *indexCatalog(ThumbnailManager *manager,
+                                                             const CatalogRecord &request)
+    {
+        auto *job = manager->idleCatalogWatcher();
+        if (!job)
+            return nullptr;
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        if (!manager->createCatalogAsync({request}) || (finished.isEmpty() && !finished.wait(15000)))
+            return nullptr;
+        return job;
+    }
+
 private slots:
     void init()
     {
         QTest::failOnWarning(QRegularExpression(
-            "QObject::connect: No such (signal|slot)|QMetaObject::connectSlotsByName: No matching signal"));
+            "QObject::connect: No such (signal|slot)|QMetaObject::connectSlotsByName: No matching signal"
+            "|QFutureWatcher::connect: connecting after calling setFuture"));
     }
 
     void initTestCase()
@@ -937,7 +951,8 @@ private slots:
         const auto restoreThreads = qScopeGuard([&] { pool->setMaxThreadCount(threads); });
         QElapsedTimer clock;
         clock.start();
-        auto *watcher = manager->createCatalogAsync({request});
+        auto *watcher = manager->idleCatalogWatcher();
+        QVERIFY(watcher);
         // The manager reports progress from the collector once a cover is ready.
         QTimer poll;
         poll.setInterval(1);
@@ -953,7 +968,8 @@ private slots:
         });
         poll.start();
         QSignalSpy finished(watcher, &QFutureWatcherBase::finished);
-        QVERIFY(watcher->isFinished() || finished.wait(15000));
+        QCOMPARE(manager->createCatalogAsync({request}), watcher);
+        QVERIFY(finished.wait(15000));
         poll.stop();
         const auto results = watcher->result();
         QCOMPARE(results.size(), 1);
@@ -985,11 +1001,11 @@ private slots:
         // future to finish and for child jobs to drain before checking state.
         request.name = "Cancel";
         const auto count = manager->catalogs().size();
-        watcher = manager->createCatalogAsync({request});
         QSignalSpy stopped(watcher, &QFutureWatcherBase::finished);
+        QCOMPARE(manager->createCatalogAsync({request}), watcher);
         clock.restart();
         manager->cancelCreateCatalogAsync();
-        QVERIFY(watcher->isFinished() || stopped.wait(15000));
+        QVERIFY(stopped.wait(15000));
         QVERIFY(watcher->isCanceled());
         QVERIFY(pool->waitForDone(15000));
         measurements["cancelMs"] = clock.nsecsElapsed() / 1e6;
@@ -1897,9 +1913,8 @@ private slots:
         CatalogRecord request{};
         request.name = "Book covers";
         request.path = dir.path();
-        auto *job = catalogs->createCatalogAsync({request});
-        QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        QVERIFY(job->isFinished() || finished.wait(15000));
+        auto *job = indexCatalog(catalogs, request);
+        QVERIFY(job);
         QVERIFY(job->result().size() == 1 && job->result().first().created);
         QStringList covers;
         for (const auto &volume : catalogs->volumes()) {
@@ -1925,9 +1940,8 @@ private slots:
         CatalogRecord request{};
         request.name = "Archives";
         request.path = dir.path();
-        auto *job = catalogs->createCatalogAsync({request});
-        QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        QVERIFY(job->isFinished() || finished.wait(15000));
+        auto *job = indexCatalog(catalogs, request);
+        QVERIFY(job);
         const auto result = job->result();
         QCOMPARE(result.size(), 1);
         QVERIFY(result.first().created);
@@ -2142,9 +2156,8 @@ private slots:
         CatalogRecord request{};
         request.name = "Hierarchy";
         request.path = dir.path();
-        auto *job = manager->createCatalogAsync({request});
-        QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        QVERIFY(job->isFinished() || finished.wait(15000));
+        auto *job = indexCatalog(manager, request);
+        QVERIFY(job);
         const auto record = job->result().value(0);
         QVERIFY(record.created);
         const auto cleanup = qScopeGuard([&] { manager->deleteCatalog(record.id); });
@@ -2195,9 +2208,8 @@ private slots:
         missing.name = "Unavailable";
         missing.path = liveFolders.filePath("absent");
         QSignalSpy created(manager, &ThumbnailManager::catalogCreated);
-        auto *job = manager->createCatalogAsync({missing});
-        QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        QVERIFY(job->isFinished() || finished.wait(15000));
+        auto *job = indexCatalog(manager, missing);
+        QVERIFY(job);
         const auto records = job->result();
         QCOMPARE(records.size(), 1);
         QVERIFY(!records.first().created);
@@ -2222,9 +2234,8 @@ private slots:
         CatalogRecord request{};
         request.name = "Interrupted";
         request.path = root() + "/fixtures/books";
-        auto *job = manager->createCatalogAsync({request});
-        QSignalSpy finished(job, &QFutureWatcherBase::finished);
-        QVERIFY(job->isFinished() || finished.wait(15000));
+        auto *job = indexCatalog(manager, request);
+        QVERIFY(job);
         const auto records = job->result();
         QCOMPARE(records.size(), 1);
         QVERIFY(!records.first().created);
@@ -2250,12 +2261,14 @@ private slots:
         {
             ThumbnailManager manager(nullptr, path);
             auto *empty = manager.createCatalogAsync({});
+            QVERIFY(empty);
             QTRY_VERIFY(empty->isFinished());
             QVERIFY(empty->result().isEmpty());
             QVERIFY(manager.volumes().isEmpty());
             QVERIFY(lock.exec("BEGIN EXCLUSIVE"));
             auto *job = manager.createCatalogAsync({request});
             QVERIFY(job);
+            QVERIFY(!manager.idleCatalogWatcher());
             QVERIFY(!manager.createCatalogAsync({request}));
             bool released = false;
             QTimer::singleShot(150, &manager, [&] { released = lock.exec("COMMIT"); });
@@ -2282,10 +2295,11 @@ private slots:
             QList<CatalogRecord> batch;
             for (int i = 0; i < 10; ++i)
                 batch.append(request);
-            auto *job = manager.createCatalogAsync(batch);
+            auto *job = manager.idleCatalogWatcher();
             QVERIFY(job);
-            active = job->future();
             QSignalSpy started(job, &QFutureWatcherBase::progressRangeChanged);
+            QCOMPARE(manager.createCatalogAsync(batch), job);
+            active = job->future();
             QVERIFY(started.wait(15000));
             QVERIFY(job->isRunning());
             manager.volumes();
@@ -2566,8 +2580,8 @@ private slots:
         CatalogRecord request{};
         request.name = "Linked pages";
         request.path = root() + "/links";
-        auto *job = manager->createCatalogAsync({request});
-        QTRY_VERIFY(job->isFinished());
+        auto *job = indexCatalog(manager, request);
+        QVERIFY(job);
         QVERIFY(job->result().value(0).created);
         // The root, one copy of the source and six books.
         QCOMPARE(manager->volumes().size(), initial + 8);
@@ -2671,8 +2685,8 @@ private slots:
             }
             request.name = "Restart";
             request.path = root() + "/pages";
-            auto *job = catalogs->createCatalogAsync({request});
-            QTRY_VERIFY(job->isFinished());
+            auto *job = indexCatalog(catalogs, request);
+            QVERIFY(job);
             QVERIFY(job->result().size() == 1 && job->result().first().created);
             return;
         }

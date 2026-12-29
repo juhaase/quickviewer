@@ -161,6 +161,11 @@ public:
     /* Catalogs */
     QMap<int, CatalogRecord> catalogs();
 
+    // Connect progress and completion before starting the job on the GUI thread.
+    QFutureWatcher<QList<CatalogRecord>> *idleCatalogWatcher()
+    {
+        return m_catalogWatcher.isRunning() ? nullptr : &m_catalogWatcher;
+    }
     QFutureWatcher<QList<CatalogRecord>>* createCatalogAsync(QList<CatalogRecord> newers);
     void cancelCreateCatalogAsync();
 

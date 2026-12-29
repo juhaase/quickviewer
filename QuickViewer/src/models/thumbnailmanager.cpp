@@ -562,7 +562,7 @@ CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progre
 
 QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers)
 {
-    if (m_catalogWatcher.isRunning())
+    if (!idleCatalogWatcher())
         return nullptr;
     m_volumesDirty = true;
     // Keep SQL, tag IDs and cover collection on the thread that owns the writer.
