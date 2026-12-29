@@ -16,25 +16,13 @@ $build = "$root/build"
 $id = [guid]::NewGuid()
 $work = (New-Item -ItemType Directory "$build/heif-$id").FullName
 $prefix = "$work/sdk"
-$cache = (New-Item -ItemType Directory -Force "$build/downloads/heif").FullName
-
-function Expand-DecoderSource($Url, $Sha256) {
-    $file = Join-Path $cache ([IO.Path]::GetFileName($Url))
-    Get-VerifiedFile $Url $file $Sha256
-    tar.exe -xf $file -C $work
-    if ($LASTEXITCODE) { throw "Cannot unpack $file" }
-}
-
-$de265 = 'libde265-1.1.3'
-$dav1d = 'dav1d-1.5.5'
-Expand-DecoderSource "https://github.com/strukturag/libde265/releases/download/v1.1.3/$de265.tar.gz" `
-    '554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905'
-Expand-DecoderSource "https://download.videolan.org/pub/videolan/dav1d/1.5.5/$dav1d.tar.xz" `
-    'ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e'
+$sources = Expand-DecoderSources heif $work
+$de265 = $sources.libde265
+$dav1d = $sources.dav1d
 
 # ENABLE_DECODER controls the dec265 command-line program.
-Install-CodecLibrary "$work/$de265" "$work/de265" $prefix $Jobs @('-DENABLE_SDL=OFF','-DENABLE_DECODER=OFF')
-uv run --no-project --no-python-downloads --offline $meson setup "$work/av1" "$work/$dav1d" `
+Install-CodecLibrary $de265 "$work/de265" $prefix $Jobs @('-DENABLE_SDL=OFF','-DENABLE_DECODER=OFF')
+uv run --no-project --no-python-downloads --offline $meson setup "$work/av1" $dav1d `
     --buildtype=release --default-library=shared "--prefix=$prefix" --libdir=lib --wrap-mode=nodownload `
     -Db_vscrt=md -Dc_link_args=/Brepro -Denable_asm=true -Denable_tests=false -Denable_tools=false -Denable_docs=false
 if ($LASTEXITCODE) { throw 'dav1d configuration failed. Check Meson and NASM.' }
@@ -51,8 +39,8 @@ Install-CodecLibrary $src "$work/heif" $prefix $Jobs @(
 $sdk = (New-Item -ItemType Directory "$build/deps/libheif-stage-$id").FullName
 Copy-CodecSdk heif $prefix $sdk libheif @('heif')
 Copy-Item -LiteralPath "$src/COPYING" -Destination "$sdk/licenses/heif-COPYING"
-Copy-Item -LiteralPath "$work/$de265/COPYING" -Destination "$sdk/licenses/libde265-COPYING"
-Copy-Item -LiteralPath "$work/$dav1d/COPYING" -Destination "$sdk/licenses/dav1d-COPYING"
+Copy-Item -LiteralPath "$de265/COPYING" -Destination "$sdk/licenses/libde265-COPYING"
+Copy-Item -LiteralPath "$dav1d/COPYING" -Destination "$sdk/licenses/dav1d-COPYING"
 Publish-DependencySdk libheif $sdk
 
 if ($WithTestImages) {

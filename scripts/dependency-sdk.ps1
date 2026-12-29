@@ -2,6 +2,29 @@
 # the final rename stays on the same volume. Keep the prior tree for rollback.
 . "$PSScriptRoot/verified-download.ps1"
 
+# The two decoder groups are cached next to the SDK they build.
+function Get-DecoderSources([ValidateSet('archive','heif')][string]$Group) {
+    $specs = Get-Content "$PSScriptRoot/$Group-sources.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+    $folder = if ($Group -eq 'archive') { 'libarchive' } else { 'heif' }
+    $cache = (New-Item -ItemType Directory -Force "$PSScriptRoot/../build/downloads/$folder").FullName
+    foreach ($entry in $specs.GetEnumerator()) {
+        $file = Join-Path $cache ([IO.Path]::GetFileName($entry.Value.url))
+        Get-VerifiedFile $entry.Value.url $file $entry.Value.sha256
+        [pscustomobject]@{ name = $entry.Key; path = $file; folder = $folder }
+    }
+}
+
+function Expand-DecoderSources([string]$Group, [string]$Work) {
+    $sources = @{}
+    foreach ($source in Get-DecoderSources $Group) {
+        & tar.exe -xf $source.path -C $Work
+        $rc = $LASTEXITCODE
+        if ($rc) { throw "Cannot unpack $($source.path)" }
+        $sources[$source.name.Split('-')[0]] = (Resolve-Path "$Work/$($source.name)").Path
+    }
+    return $sources
+}
+
 function Install-CodecLibrary {
     param([string]$Source, [string]$Build, [string]$Prefix, [int]$Jobs, [string[]]$Options)
     & cmake -S $Source -B $Build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON `

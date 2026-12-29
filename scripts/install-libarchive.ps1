@@ -10,20 +10,10 @@ $zlib = "$root/zlib/zlib"
 if (!(Test-Path "$zlib/CMakeLists.txt")) { throw 'Initialize the zlib/zlib submodule.' }
 
 $id = [guid]::NewGuid()
-$cache = (New-Item -ItemType Directory -Force "$root/build/downloads/libarchive").FullName
 $work = (New-Item -ItemType Directory "$root/build/archive-$id").FullName
 $prefix = "$work/sdk".Replace('\', '/')
 Write-Host "Archive build: $work"
-$inputs = Get-Content "$PSScriptRoot/archive-sources.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-$src = @{}
-foreach ($entry in $inputs.GetEnumerator()) {
-    $file = Join-Path $cache ([IO.Path]::GetFileName($entry.Value.url))
-    Get-VerifiedFile $entry.Value.url $file $entry.Value.sha256
-    tar.exe -xf $file -C $work
-    $rc = $LASTEXITCODE
-    if ($rc) { throw "Cannot unpack $file" }
-    $src[$entry.Key.Split('-')[0]] = (Resolve-Path "$work/$($entry.Key)").Path
-}
+$src = Expand-DecoderSources archive $work
 
 Install-CodecLibrary $zlib "$work/deflate" $prefix $Jobs @(
     '-DZLIB_BUILD_SHARED=OFF', '-DZLIB_BUILD_TESTING=OFF'
