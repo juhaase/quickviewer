@@ -5,11 +5,12 @@ Use PowerShell 7.2 or newer in a Qt 6 MSVC x64 developer shell. Check
 kit and configuration to build QuickViewer and its tests. Follow the
 [setup instructions](../HowToBuild.md) for the submodules, SDKs and samples.
 Use PowerShell 7.4 or newer for dependency setup. Run the
-[7-Zip SDK installer](../scripts/install-7zip.ps1) before configuring a
-release build and use the HEIF installer's `-WithTestImages` option.
-The loader suite reads the two bundled p7zip RAR archives in reverse order
-and verifies the two plain text entries by hash. It also checks failed
-opens, handle release and renaming an open temporary CBR on Windows.
+[archive SDK installer](../scripts/install-libarchive.ps1) before configuring
+and use the HEIF installer's `-WithTestImages` option. On first run the
+[fixture script](../scripts/prepare-archive-fixtures.ps1) caches pinned
+test books in `build/downloads/archive-tests`. It also uses Windows tar
+and makecab. The [archive tests](archive-reader.md) compare image contents,
+metadata, cache behavior, open failures, handle release and rename on Windows.
 
 ## Clean builds
 
@@ -61,7 +62,7 @@ if (@($stage).Count -ne 1) { throw 'Select exactly one stage' }
 ```
 
 The test process searches the selected runtime first. It verifies the loaded
-paths of 7-Zip, the viewer's image plugins and their primary codec DLLs.
+paths of both archive readers, the viewer's image plugins and their primary codec DLLs.
 The test executables still use Qt Test from the SDK. To check the installer
 itself, use PowerShell 7.4 or newer and 7-Zip (or pass `-SevenZip`).
 

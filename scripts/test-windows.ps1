@@ -294,7 +294,7 @@ try {
         $relative = [IO.Path]::GetRelativePath($bin, $inputFile.FullName).Replace('\', '/')
         Add-RunInput $relative $inputFile.FullName
     }
-    foreach ($name in '7z.dll', 'QSVGNative0.dll') {
+    foreach ($name in 'archive.dll', 'unarr.dll', 'QSVGNative0.dll') {
         if (!$run.inputs[$name]) { throw "Missing $bin/$name" }
     }
     foreach ($zip in Get-ChildItem "$root/qvtest/data" -Filter '*.zip') {
@@ -302,9 +302,6 @@ try {
     }
     foreach ($book in 'pages.7z', 'pages.cbz') {
         Add-RunInput "loader/$book" "$root/qvtest/data/$book"
-    }
-    foreach ($rar in '7za433_rar.rar', '7za433_rar4.rar') {
-        Add-RunInput "loader/$rar" "$root/Qt7z/Qt7z/p7zip/check/test/$rar"
     }
     $archiveTests = "$runDir/archive-tests"
     & "$PSScriptRoot/prepare-archive-fixtures.ps1" -Destination $archiveTests

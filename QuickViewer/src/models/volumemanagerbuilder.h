@@ -48,7 +48,7 @@ public:
      * @brief A factory function that returns an instance of IFileVolume from the path of the specified file or directory
      * @return An object that inherits the IFileVolume interface. It is null if generation failed
      */
-    static VolumeManager* CreateVolume(QObject* parent, QString path, PageManager* pageManager);
+    static VolumeManager* CreateVolume(QObject* parent, QString path, PageManager* pageManager, bool thumbnail = false);
 
 //public slots:
 //    void on_enumerated();

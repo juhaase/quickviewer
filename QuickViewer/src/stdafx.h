@@ -73,9 +73,7 @@
 // fileloader
 #include "fileloaderdirectory.h"
 #include "fileloadersubdirectory.h"
-#include "fileloaderziparchive.h"
-#include "fileloader7zarchive.h"
-#include "fileloaderrararchive.h"
+#include "fileloaderarchive.h"
 
 // qzimg
 #include "qzimg.h"

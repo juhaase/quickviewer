@@ -10,5 +10,9 @@
   "bzip2-1.0.8": {
     "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
     "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+  },
+  "unarr-1.2.1": {
+    "url": "https://github.com/selmf/unarr/releases/download/v1.2.1/unarr-1.2.1.tar.xz",
+    "sha256": "ce00fee4dd1c8c3429c3e97c2f274ba69341077c674368714fd5d81f84bae3b4"
   }
 }

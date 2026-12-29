@@ -17,13 +17,27 @@ bool IFileLoader::isImageFile(QString path)
     return formats.contains(path.mid(path.lastIndexOf('.') + 1).toLower().toLatin1());
 }
 
+const QStringList &IFileLoader::archiveExtensions()
+{
+    static const QStringList extensions = {
+        "zip", "cbz", "7z", "cb7", "rar", "cbr", "cab", "tar", "tar.gz", "tgz",
+        "tar.bz2", "tbz2", "tbz", "tar.xz", "txz", "tar.lzma", "tar.z", "7z.001",
+        "zip.001", "lha", "lzh", "iso", "ar", "cpio"
+    };
+    return extensions;
+}
+
 bool IFileLoader::isArchiveFile(QString path)
 {
-    QStringList exts = {".zip", ".7z", ".rar", ".cbr", ".cbz"};
-    QString lower = path.toLower();
-    foreach(const QString& e, exts) {
-        if(lower.endsWith(e))
-            return true;
+    const auto name = path.toLower();
+    for (const auto &ext : archiveExtensions()) {
+        if (name.endsWith('.' + ext)) {
+            static const QRegularExpression part(R"(\.part(\d+)\.rar$)");
+            if (ext != "rar")
+                return true;
+            const auto match = part.match(name);
+            return !match.hasMatch() || match.captured(1).toInt() == 1;
+        }
     }
     return false;
 }
@@ -85,7 +99,7 @@ bool IFileLoader::caseInsensitiveLessThan(const QString &s1, const QString &s2)
 
 QDateTime IFileLoader::fromFileTime(quint64 ticks)
 {
-    // Both archive libraries report FILETIME in 100 ns ticks since 1601.
+    // The solid RAR4 reader reports FILETIME in 100 ns ticks since 1601.
     constexpr qint64 unixEpochMs = 11644473600000LL;
     return ticks ? QDateTime::fromMSecsSinceEpoch(qint64(ticks / 10000) - unixEpochMs) : QDateTime();
 }

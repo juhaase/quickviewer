@@ -1,5 +1,5 @@
 #Requires -Version 7.4
-# Build the Windows viewer's archive reader. Only archive.dll is deployed.
+# Build the Windows viewer's archive reader. Only the two shared readers are deployed.
 param([ValidateRange(1,64)][int]$Jobs = [Math]::Min(12, [Environment]::ProcessorCount))
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -67,12 +67,20 @@ foreach ($library in 'Z','BZ2','LZMA') {
     if (!($config -match "^#define HAVE_LIB$library 1$")) { throw "libarchive lacks $library" }
 }
 
+# libarchive does not support solid RAR4. Use unarr only for that case.
+Install-CodecLibrary $src.unarr "$work/unarr-reader" $prefix $Jobs @(
+    '-DENABLE_7Z=OFF', '-DUSE_SYSTEM_BZ2=OFF', '-DUSE_SYSTEM_LZMA=OFF', '-DUSE_SYSTEM_ZLIB=OFF'
+)
+
 $stage = (New-Item -ItemType Directory "$root/build/deps/libarchive-stage-$id").FullName
 $sdk = "$stage/x64-windows"
 foreach ($folder in 'include','lib','bin','licenses') { New-Item -ItemType Directory "$sdk/$folder" | Out-Null }
-foreach ($path in 'include/archive.h','include/archive_entry.h','lib/archive.lib','bin/archive.dll') {
+foreach ($path in 'include/archive.h','include/archive_entry.h','lib/archive.lib','bin/archive.dll',
+                   'include/unarr.h','lib/unarr.lib','bin/unarr.dll') {
     Copy-Item -LiteralPath "$prefix/$path" -Destination "$sdk/$path"
 }
+Copy-Item -LiteralPath "$($src.unarr)/AUTHORS" -Destination "$sdk/licenses/unarr-authors.txt"
+Copy-Item -LiteralPath "$($src.unarr)/COPYING" -Destination "$sdk/licenses/unarr.txt"
 Copy-Item -LiteralPath "$zlib/LICENSE" -Destination "$sdk/licenses/zlib.txt"
 Copy-Item -LiteralPath "$($src.xz)/COPYING.0BSD" -Destination "$sdk/licenses/liblzma.txt"
 Copy-Item -LiteralPath "$($src.bzip2)/LICENSE" -Destination "$sdk/licenses/bzip2.txt"

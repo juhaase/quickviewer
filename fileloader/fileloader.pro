@@ -18,7 +18,6 @@ win32-msvc* {
     CONFIG += c++17
     win32: CONFIG += staticlib
     QMAKE_LFLAGS += -Wl,-rpath,../lib
-    QMAKE_CXXFLAGS += -std=c++11
     DEFINES += NTDDI_VERSION=NTDDI_VISTA
 }
 
@@ -28,39 +27,21 @@ win32 {
 unix {
     DEFINES += _UNIX
 }
-INCLUDEPATH += \
-        ../Qt7z/Qt7z/lib7zip/src \
-
+include(archive.pri)
+INCLUDEPATH += $$PWD/../zlib/zlib
 SOURCES += \
     $$PWD/fileloader.cpp \
-    $$PWD/fileloader7zarchive.cpp \
+    $$PWD/fileloaderarchive.cpp \
     $$PWD/fileloaderdirectory.cpp \
     $$PWD/fileloadersubdirectory.cpp \
-    $$PWD/fileloaderrararchive.cpp \
+    $$PWD/../zlib/zlib/contrib/infback9/infback9.c \
+    $$PWD/../zlib/zlib/contrib/infback9/inftree9.c \
+    $$PWD/../zlib/zlib/zutil.c
 
 HEADERS += \
     $$PWD/fileloader.h \
-    $$PWD/fileloader7zarchive.h \
+    $$PWD/fileloaderarchive.h \
     $$PWD/fileloaderdirectory.h \
-    $$PWD/fileloadersubdirectory.h \
-    $$PWD/fileloaderrararchive.h \
+    $$PWD/fileloadersubdirectory.h
 
 DESTDIR = ../lib
-LIBS += -L../lib
-
-DEFINES += UNRAR RARDLL
-INCLUDEPATH += ../unrar
-LIBS += -lunrar
-
-#DEFINES += QT7Z_STATIC
-INCLUDEPATH += ../Qt7z/Qt7z
-LIBS += -lQt7z
-
-unix {
-#    SOURCES += $$PWD/fileloaderziparchive.cpp
-#    HEADERS += $$PWD/fileloaderziparchive.h
-#    DEFINES += QUAZIP_STATIC
-#    INCLUDEPATH += $$PWD/../quazip $$PWD/../quazip/quazip/quazip $$PWD/../zlib/zlib
-#    LIBS += -lquazip -lzlib
-}
-

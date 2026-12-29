@@ -76,8 +76,8 @@ INCLUDEPATH += ./src/qfullscreenframe ./src/qlanguageselector ./src/qnamedpipe .
 
 LIBDIR = ../lib
 
-#LIBS += -L$${LIBDIR}  -leasyexif -lresizehalf -lfileloader -lQt7z -lunrar -lzimg -lzlib -lquazip
-LIBS += -L$${LIBDIR}  -leasyexif -lresizehalf -lfileloader -lQt7z -lunrar -lzimg
+LIBS += -L$$LIBDIR -leasyexif -lresizehalf -lfileloader -lzimg
+include(../fileloader/archive.pri)
 
 contains(DEFINES, QV_WITH_LUMINOR) {
     INCLUDEPATH += $$PWD/../luminor
@@ -103,7 +103,7 @@ win32 {
     win32-msvc* {
         QMAKE_CXXFLAGS += /wd4819
         # nmake cannot infer dependencies from the -l options above.
-        QV_LINK_INPUTS = easyexif resizehalf fileloader Qt7z unrar zimg QSVGNative0
+        QV_LINK_INPUTS = easyexif resizehalf fileloader zimg QSVGNative0
         contains(DEFINES, QV_WITH_LUMINOR): QV_LINK_INPUTS += qluminor
         for(lib, QV_LINK_INPUTS): PRE_TARGETDEPS += $$LIBDIR/$${lib}.lib
         # more heap area for x86
@@ -113,9 +113,10 @@ win32 {
     }
     LIBS += -luser32 -ladvapi32 -lShlwapi -loleaut32 -lole32 -luuid -lQSVGNative0
 
-    # copy official 7z.dll to build/bin/
-    PRE_TARGETDEPS += $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll
-    QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll)) $$shell_path($${DESTDIR}) $$escape_expand(\n\t)
+    PRE_TARGETDEPS += $$ARCHIVE_RUNTIME
+    for(dll, ARCHIVE_RUNTIME) {
+        QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($$dll)) $$shell_path($$DESTDIR) $$escape_expand(\n\t)
+    }
     # copy QSVGNative.dll to build/bin/
     QMAKE_POST_LINK += $$QMAKE_COPY /B $$shell_quote($$shell_path($${DESTDIR}/../lib/QSVGNative0.dll)) $$shell_path($${DESTDIR})
 }
@@ -310,7 +311,7 @@ win32 : !CONFIG(debug, debug|release) {
     mingw {
         MY_DEFAULT_INSTALL = ../../QuickViewer-$${VERSION}-mingw-$${TARGET_ARCH}
 
-        install_target.files = $${DESTDIR}/QuickViewer.exe $${DESTDIR}/AssociateFilesWithQuickViewer.exe $${LIBDIR}/QSVGNative0.dll $${LIBDIR}/fileloader.dll $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll
+        install_target.files = $${DESTDIR}/QuickViewer.exe $${DESTDIR}/AssociateFilesWithQuickViewer.exe $${LIBDIR}/QSVGNative0.dll $$ARCHIVE_RUNTIME
 
         INSTALLS += install_target install_deploy_files install_translations install_assoc_icons
     } else {
@@ -328,7 +329,7 @@ win32 : !CONFIG(debug, debug|release) {
             $$OUT_PWD/$$DESTDIR/QuickViewer.exe \
             $$OUT_PWD/$$DESTDIR/AssociateFilesWithQuickViewer.exe \
             $$OUT_PWD/$$LIBDIR/QSVGNative0.dll \
-            $$PWD/../Qt7z/Qt7z/windll/$${TARGET_ARCH}/7z.dll \
+            $$ARCHIVE_RUNTIME \
 
         install_qrawspeed.path = $${MY_DEFAULT_INSTALL}/imageformats
         install_qrawspeed.files = \
@@ -459,7 +460,6 @@ linux : !CONFIG(debug, debug|release) : contains(DEFINES, QV_PORTABLE) {
 
     install_target.files = \
         $${OUT_PWD}/../bin/QuickViewer \
-        $${OUT_PWD}/../../bundle/7z.so \
 
     install_target.path = $${MY_DEFAULT_INSTALL}/usr/bin
 
@@ -550,7 +550,6 @@ linux : !CONFIG(debug, debug|release) : !contains(DEFINES, QV_PORTABLE) {
 
     install_libs.files = \
         $${DESTDIR}/../lib/libfileloader.so.1 \
-        $${DESTDIR}/../lib/lib7z.so \
 
     install_libs.path = $${QV_LIB_PATH}
 
@@ -599,7 +598,7 @@ macos : !CONFIG(debug, debug|release) {
     install_target.files = $${DESTDIR}/$${APPDIR}
     install_target.path = ../../
 
-    install_libs.files = $${DESTDIR}/../lib/lib7z.1.0.dylib $${DESTDIR}/../lib/libfileloader.1.0.dylib
+    install_libs.files = $${DESTDIR}/../lib/libfileloader.1.0.dylib
     install_libs.commands = cp -rfp $${DESTDIR}/$${APPDIR} ../../
     install_libs.path = $${MY_DEFAULT_INSTALL}/Contents/Frameworks
 

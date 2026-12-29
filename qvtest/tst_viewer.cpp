@@ -39,7 +39,7 @@
 #include "renamedialog.h"
 #include "volumemanager.h"
 #include "volumemanagerbuilder.h"
-#include "fileloader7zarchive.h"
+#include "fileloaderarchive.h"
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
@@ -807,7 +807,7 @@ private slots:
         }
         QElapsedTimer clock;
         clock.start();
-        FileLoader7zArchive archive(nullptr, qEnvironmentVariable("QV_TEST_ZIP"), "zip");
+        FileLoaderArchive archive(nullptr, qEnvironmentVariable("QV_TEST_ZIP"));
         QCOMPARE(archive.contents().size(), 1);
         QMutex mutex;
         const auto member = archive.getFile(archive.contents().first(), mutex);
@@ -1705,6 +1705,47 @@ private slots:
         QVERIFY(manager->loadVolume(path + "::chapter 1/page5.bmp"));
         QCOMPARE(manager->currentPageName(), QString("chapter 1/page5.bmp"));
         QTRY_COMPARE(center(), pageColor(5));
+    }
+
+    void rarAndCompressedBooks()
+    {
+        const QDir fixtures(qEnvironmentVariable("QV_TEST_ARCHIVES"));
+        if (!fixtures.exists("書籍.cbr"))
+            QSKIP("Set QV_TEST_ARCHIVES for the archive corpus");
+        QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
+        QVERIFY(dir.mkpath("."));
+        auto *catalogs = window->findChild<ThumbnailManager *>();
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(catalogs && pages);
+        const QImage original(fixtures.filePath("test.jpg"));
+        QVERIFY(!original.isNull());
+        const auto middle = original.rect().center();
+        const QStringList books{"書籍.cbr", "Rar.solid.rar", "Rar5.solid.rar", "image.tar.gz",
+                                "image.tar.bz2", "image.tar.xz", "image.cab"};
+        for (const auto &name : books) {
+            const auto path = dir.filePath(name);
+            QVERIFY(QFile::copy(fixtures.filePath(name), path));
+            QVERIFY2(pages->loadVolume(path), qPrintable(name));
+            QCOMPARE(pages->size(), 1);
+            QTRY_VERIFY(!pages->currentPageContent().isEmpty());
+            QTRY_COMPARE(pages->currentPageContent().first().Image.size(), original.size());
+            QCOMPARE(pages->currentPageContent().first().Image.pixelColor(middle), original.pixelColor(middle));
+        }
+        CatalogRecord request{};
+        request.name = "Book covers";
+        request.path = dir.path();
+        auto *job = catalogs->createCatalogAsync({request});
+        QSignalSpy finished(job, &QFutureWatcherBase::finished);
+        QVERIFY(job->isFinished() || finished.wait(15000));
+        QVERIFY(job->result().size() == 1 && job->result().first().created);
+        QStringList covers;
+        for (const auto &volume : catalogs->volumes()) {
+            const auto path = QDir::fromNativeSeparators(volume.path);
+            if (QFileInfo(path).absolutePath() == dir.absolutePath() && !QImage::fromData(volume.thumbnail).isNull())
+                covers.append(QFileInfo(path).fileName());
+        }
+        for (const auto &name : books)
+            QVERIFY2(covers.contains(name), qPrintable(name));
     }
 
     void archiveCatalog()
