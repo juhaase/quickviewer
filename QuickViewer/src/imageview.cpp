@@ -624,10 +624,9 @@ void ImageView::on_openFiler_triggered()
 {
     if(!m_pageManager)
         return;
-    QString path = m_pageManager->volumePath();
-    if(m_pageManager->isFolder()) {
-        path = m_pageManager->currentPagePath();
-    }
+    QString path = m_pageManager->isArchive() ? m_pageManager->volumePath() : m_pageManager->currentPagePath();
+    if (path.isEmpty())
+        return;
 #if defined(Q_OS_WIN)
     const QString explorer = QLatin1String("explorer.exe ");
     QFileInfo fi(path);

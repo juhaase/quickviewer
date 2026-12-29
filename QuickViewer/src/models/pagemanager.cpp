@@ -153,6 +153,7 @@ void PageManager::watchImageOpen(ImageOpen image)
             source = {};
         leaveVolume();
         if (!source.page.pixels.isNull() || !source.page.animation.isNull()) {
+            m_previewRoot = location.root;
             appendPage(source.page);
             emit firstImageReady();
         }
@@ -188,6 +189,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
             newer->sort(m_profile.files.order);
         m_volumes.insert(location.root, QtFuture::makeReadyValueFuture(volume.release()));
         m_fileVolume = newer;
+        m_previewRoot.clear();
         updateRendering();
         m_currentPage = std::max(0, newer->indexOf(location.member));
         if (resort)
@@ -682,6 +684,7 @@ void PageManager::appendPage(ImageContent page)
 void PageManager::clearPages()
 {
     m_turn.reset();
+    m_previewRoot.clear();
     m_pages.clear();
     emit pagesCleared();
 }

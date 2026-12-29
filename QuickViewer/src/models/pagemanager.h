@@ -60,9 +60,13 @@ public:
     int currentPage() const { return m_currentPage; }
     const QVector<ImageContent> &currentPageContent() const { return m_pages; }
     QString currentPagePath(qsizetype offset = 0) const {
-        if (!m_fileVolume || offset < 0 || offset >= m_pages.size())
+        if (offset < 0 || offset >= m_pages.size())
             return {};
-        return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[offset].path));
+        const auto &name = m_pages[offset].path;
+        if (m_fileVolume)
+            return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(name));
+        return m_previewRoot.isEmpty() ? QString()
+            : QDir::toNativeSeparators(QDir(m_previewRoot).absoluteFilePath(name));
     }
     QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().path; }
 
@@ -125,6 +129,7 @@ private:
     Direction m_direction = Forward;
     bool m_prohibit2Pages;
     QVector<ImageContent> m_pages;
+    QString m_previewRoot; // Only while the displayed file has no index.
     OwnedFutureCache<VolumeManager> m_volumes;
 
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
