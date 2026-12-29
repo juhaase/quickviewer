@@ -2604,6 +2604,11 @@ private slots:
 #ifdef Q_OS_WIN
     void programFilesLocation()
     {
+        const auto programFiles = qEnvironmentVariable("ProgramFiles");
+        QVERIFY(!programFiles.isEmpty());
+        QCOMPARE(QVApplication::settingsDirectory(QDir(programFiles).filePath("QuickViewer")),
+                 QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+        QCOMPARE(QVApplication::settingsDirectory(root()), root());
         const QString base = "C:\\Program Files";
         QVERIFY(QVApplication::isProgramFilesDirectory("c:/program files/QuickViewer", base));
         QVERIFY(!QVApplication::isProgramFilesDirectory("C:/Program Files Backup/QuickViewer", base));
@@ -2632,6 +2637,15 @@ private slots:
             QVERIFY(useText->isChecked());
             QVERIFY(qApp->languageSelector()->ForceUseText());
             QCOMPARE(files->title(), QString("Local text"));
+            return;
+        }
+        if (mode == "renderer-auto" || mode == "renderer-explicit") {
+            QVERIFY(qApp->UseDirect2D());
+            // The test forces the offscreen integration on the command line.
+            // Check the selection made before Qt parsed that argument.
+            QCOMPARE(QGuiApplication::platformName(), QString("offscreen"));
+            QCOMPARE(qEnvironmentVariable("QT_QPA_PLATFORM"),
+                     mode == "renderer-explicit" ? QString("offscreen") : QString("direct2d"));
             return;
         }
         if (mode == "limits") {
@@ -2710,6 +2724,7 @@ private slots:
         QTest::newRow("window-and-sort") << QStringList{"set-window", "by-time", "by-size", "by-size-again"};
         QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
         QTest::newRow("invalid-settings") << QStringList{"limits"};
+        QTest::newRow("renderer") << QStringList{"renderer-explicit", "renderer-auto"};
         QTest::newRow("text-translation") << QStringList{"select-text", "reload-text"};
         QTest::newRow("empty-catalog") << QStringList{"empty-db"};
     }
@@ -2717,7 +2732,8 @@ private slots:
     void relaunch()
     {
         QFETCH(QStringList, steps);
-        const QDir profile(root() + "/restart-" + QTest::currentDataTag());
+        const bool renderer = steps.first() == "renderer-explicit";
+        const QDir profile(root() + "/restart-" + QTest::currentDataTag() + (renderer ? QStringLiteral("-描画") : QString()));
         QVERIFY(profile.mkpath("pages"));
         const auto program = profile.filePath("tst_viewer.exe");
         QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(), program));
@@ -2745,6 +2761,8 @@ private slots:
             settings += "ShowOptionViewOnStartup=NoViewStartup\nMaxTextureSize=0\nMaxVolumesCache=0\nMaxImagesCache=0\n";
         else
             settings += "ShowOptionViewOnStartup=FolderStartup\n";
+        if (renderer)
+            settings += "UseDirect2D=true\n";
         if (steps.first() == "select-text") {
             settings += "[Others]\nUiLanguage=English\n";
             QVERIFY(profile.mkpath("translations"));
@@ -2769,8 +2787,12 @@ private slots:
             auto env = QProcessEnvironment::systemEnvironment();
             env.insert("QV_TEST_VIEWER", profile.path());
             env.insert("QV_TEST_RESTART", step);
+            if (step == "renderer-auto")
+                env.remove("QT_QPA_PLATFORM");
             child.setProcessEnvironment(env);
-            if (!limits)
+            if (renderer)
+                child.setArguments({"-platform", "offscreen"});
+            else if (!limits)
                 child.setArguments({profile.filePath("pages/a.bmp")});
             child.start();
             QVERIFY2(child.waitForStarted(5000), qPrintable(child.errorString()));

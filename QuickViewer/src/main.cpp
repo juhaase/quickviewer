@@ -45,21 +45,20 @@ static bool forwardOrListen(QLocalServer &server, const QByteArray &request)
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_WIN
-    {
-        // Activate the direct2d QPA plugin when 'UseDirect2D' of quickviewer.ini is true.
-        // Since initialization of QPA is processed in the constructor of QGuiApplication,
-        // it must be set to the QT_QPA_PLATFORM environment variable before that.
-#  ifdef QV_PORTABLE
-        QString inipath = QDir::toNativeSeparators(QFileInfo(argv[0]).path());
-        inipath += "\\" APP_INI;
-#  else
-        QString inipath = QDir(QStandardPaths::writableLocation(QStandardPaths::DataLocation)).filePath(APP_INI);
-#  endif
-        std::wstring winipath = inipath.toStdWString();
-        WCHAR value[128];
-        qDebug() << ::GetPrivateProfileString(L"View", L"UseDirect2D", L"false", value, sizeof(value)-1, winipath.c_str());
-        if(::lstrcmp(value, L"true")==0)
-            qputenv("QT_QPA_PLATFORM", "direct2d");
+    // Qt selects its platform before the QApplication constructor returns.
+    // Read the same Unicode profile as QVApplication, unless the caller
+    // already chose a platform (for example an offscreen test run).
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        QCoreApplication::setApplicationName(APP_NAME);
+        std::wstring program(32768, L'\0');
+        const DWORD length = GetModuleFileNameW(nullptr, program.data(), DWORD(program.size()));
+        if (length && length < program.size()) {
+            const auto directory = QFileInfo(QString::fromWCharArray(program.data(), int(length))).absolutePath();
+            const auto path = QDir(QVApplication::settingsDirectory(directory)).filePath(APP_INI);
+            QSettings settings(path, QSettings::IniFormat);
+            if (settings.value("View/UseDirect2D", false).toBool())
+                qputenv("QT_QPA_PLATFORM", "direct2d");
+        }
     }
 #elif defined(Q_OS_MAC)
     {

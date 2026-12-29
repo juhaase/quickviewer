@@ -21,9 +21,6 @@ QVApplication::QVApplication(int &argc, char **argv)
     , m_bookshelfManager(nullptr)
     , m_languageSelector("quickviewer_", getTranslationPath())
     , m_qtbaseLanguageSelector("qt_", getTranslationPath())
-#if defined(Q_OS_WIN)
-    , m_portable(true)
-#endif
 {
     setApplicationVersion(APP_VERSION);
     setApplicationName(APP_NAME);
@@ -31,7 +28,7 @@ QVApplication::QVApplication(int &argc, char **argv)
 //    qDebug() << "TranslationsPath" << QLibraryInfo::location(QLibraryInfo::TranslationsPath);
 
 #ifdef Q_OS_WIN
-    m_portable = !isProgramFilesDirectory(applicationDirPath(), qEnvironmentVariable("ProgramFiles"));
+    m_settingsDirectory = settingsDirectory(applicationDirPath());
 #endif
     m_settings = new QSettings(getFilePathOfApplicationSetting(APP_INI), QSettings::IniFormat, this);
 
@@ -63,6 +60,13 @@ QString QVApplication::getApplicationFilePath(QString subFilePath)
 }
 
 #ifdef Q_OS_WIN
+QString QVApplication::settingsDirectory(const QString &appDir)
+{
+    if (isProgramFilesDirectory(appDir, qEnvironmentVariable("ProgramFiles")))
+        return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return appDir;
+}
+
 bool QVApplication::isProgramFilesDirectory(QString path, QString base)
 {
     if (base.isEmpty())
@@ -78,11 +82,7 @@ QString QVApplication::getFilePathOfApplicationSetting(QString subFilePath)
     if (QDir::isAbsolutePath(subFilePath))
         return QDir::toNativeSeparators(subFilePath);
 #ifdef Q_OS_WIN
-    if(m_portable) {
-        return getApplicationFilePath(subFilePath);
-    } else {
-        return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(subFilePath);
-    }
+    return QDir::toNativeSeparators(QDir(m_settingsDirectory).filePath(subFilePath));
 #else
     return getUserHomeFilePath(subFilePath);
 #endif
@@ -106,7 +106,7 @@ QString QVApplication::CatalogDatabasePath()
     if (!m_catalogDatabasePath.isEmpty())
         return getFilePathOfApplicationSetting(m_catalogDatabasePath);
 #ifdef Q_OS_WIN
-    return getFilePathOfApplicationSetting(m_portable ? "database/" QV_THUMBNAILS : QV_THUMBNAILS);
+    return getFilePathOfApplicationSetting(m_settingsDirectory == applicationDirPath() ? "database/" QV_THUMBNAILS : QV_THUMBNAILS);
 #else
     return getFilePathOfApplicationSetting(QV_DATADIR "/" QV_THUMBNAILS);
 #endif

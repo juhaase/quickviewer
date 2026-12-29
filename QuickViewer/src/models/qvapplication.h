@@ -108,6 +108,7 @@ public:
     QString getApplicationFilePath(QString subFilePath);
 #ifdef Q_OS_WIN
     static bool isProgramFilesDirectory(QString path, QString base);
+    static QString settingsDirectory(const QString &appDir);
 #endif
     /**
      * @brief Returns the path of the setting file according to the execution environment of the application
@@ -481,8 +482,7 @@ private:
     QLanguageSelector m_qtbaseLanguageSelector;
 
 #if defined(Q_OS_WIN)
-    // System Dependable
-    bool m_portable;
+    QString m_settingsDirectory;
 #endif
 };
 
