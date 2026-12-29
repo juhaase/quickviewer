@@ -226,7 +226,9 @@ void ViewerTest::startupBeforeLayout()
         QSignalSpy changed(&pages, &PageManager::pageChanged);
         QSignalSpy displayed(&pages, &PageManager::firstImageReady);
         bool ordered = false;
+        QString displayedPath;
         connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+            displayedPath = pages.currentPagePath();
             ordered = !pages.size() && pages.currentPageName() == "second.png" && changed.isEmpty();
         });
         pages.setViewportSize({420, 400});
@@ -234,6 +236,8 @@ void ViewerTest::startupBeforeLayout()
         QTRY_COMPARE(changed.count(), 1);
         QCOMPARE(displayed.count(), 1);
         QVERIFY(ordered);
+        QCOMPARE(displayedPath, QDir::toNativeSeparators(QFileInfo(selected).canonicalFilePath()));
+        QCOMPARE(pages.currentPagePath(), displayedPath);
         QCOMPARE(pages.size(), 2);
         QCOMPARE(pages.currentPage(), 1);
         QCOMPARE(pages.currentPageName(), QString("second.png"));

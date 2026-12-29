@@ -322,22 +322,34 @@ void ViewerTest::recentPaths()
 
 void ViewerTest::historyMenu()
 {
-    auto &history = qApp->profile().history;
-    const auto saved = history;
+    auto &profile = qApp->profile();
+    const auto history = profile.history;
+    const auto bookmarks = profile.bookmarks;
+    auto *recent = window->findChild<QMenu *>("menuHistory");
+    auto *saved = window->findChild<QMenu *>("menuLoadBookmark");
+    QVERIFY(recent && saved);
     const auto restore = qScopeGuard([&] {
-        history = saved;
-        window->makeHistoryMenu();
+        profile.history = history;
+        profile.bookmarks = bookmarks;
+        recent->hide();
+        saved->hide();
     });
     const QString path = "shelf/one & two.cbz";
-    history.remember(path);
-    window->makeHistoryMenu();
-    auto *menu = window->findChild<QMenu *>("menuHistory");
-    QVERIFY(menu && !menu->actions().isEmpty());
-    QCOMPARE(menu->actions().first()->data().toString(), path);
-    QVERIFY(menu->actions().first()->text().endsWith("one && two.cbz"));
+    profile.history.remember(path);
+    profile.bookmarks.remember(path);
+    for (auto *menu : {recent, saved}) {
+        menu->popup(window->pos());
+        QVERIFY(!menu->actions().isEmpty());
+        QCOMPARE(menu->actions().first()->data().toString(), path);
+        QVERIFY(menu->actions().first()->text().contains("one && two.cbz"));
+        menu->hide();
+    }
+
+    profile.history.items.clear();
+    recent->popup(window->pos());
+    QVERIFY(recent->actions().isEmpty());
 }
 
-#ifdef Q_OS_WIN
 void ViewerTest::programFilesLocation()
 {
     const auto programFiles = qEnvironmentVariable("ProgramFiles");
