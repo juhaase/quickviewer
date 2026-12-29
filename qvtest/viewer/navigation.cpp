@@ -37,6 +37,8 @@ void ViewerTest::openLocation()
     QVERIFY(QFile::copy(page(1), folder + "/first.png"));
     QVERIFY(QFile::copy(page(2), folder + "/second.png"));
     const auto path = folder + suffix;
+    // A missing requested path must not resolve against the viewer's cwd.
+    QCOMPARE(VolumeLocation::parse(folder + "/vanished.png").root, folder);
     if (bookmark) {
         QAction action;
         action.setData(path);

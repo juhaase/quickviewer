@@ -350,6 +350,7 @@ void ViewerTest::historyMenu()
     QVERIFY(recent->actions().isEmpty());
 }
 
+#ifdef Q_OS_WIN
 void ViewerTest::programFilesLocation()
 {
     const auto programFiles = qEnvironmentVariable("ProgramFiles");
