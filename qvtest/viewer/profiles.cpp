@@ -277,6 +277,8 @@ void ViewerTest::retiredLanczosProfile()
     QVERIFY(directory.isValid());
     QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
     settings.setValue("Shader/Effect", "CpuLanczos4");
+    // Older versions saved an empty value for every unassigned key.
+    settings.setValue("KeyConfig/actionShaderCpuLanczos3", "");
     settings.setValue("KeyConfig/actionShaderCpuLanczos4", "Ctrl+Shift+F6");
     settings.setValue("MouseConfig/actionShaderCpuLanczos4", "Alt+::WheelDown");
     settings.setValue("MouseConfig/actionShaderCpuLanczos3", "Ctrl+::WheelUp");
@@ -291,6 +293,9 @@ void ViewerTest::retiredLanczosProfile()
     keys.save();
     QVERIFY(!settings.contains("KeyConfig/actionShaderCpuLanczos4"));
     QVERIFY(!settings.contains("MouseConfig/actionShaderCpuLanczos4"));
+    ViewerShortcuts reloaded(settings.fileName());
+    QCOMPARE(reloaded.keys.keyMaps().value("actionShaderCpuLanczos3"), QKeySequence("Ctrl+Shift+F6"));
+    QCOMPARE(reloaded.mouse.keyMaps().value("actionShaderCpuLanczos3").toString(), QString("Ctrl+::WheelUp"));
 }
 
 void ViewerTest::scalingChoices()

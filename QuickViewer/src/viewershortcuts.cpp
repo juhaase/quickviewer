@@ -52,9 +52,11 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
         using Sequence = typename std::decay_t<decltype(actions.keyMaps())>::mapped_type;
         profile.beginGroup(group);
         const auto names = profile.childKeys();
+        // Profiles contain empty placeholders for unbound actions. Keep
+        // a real Lanczos 3 binding, otherwise transfer the retired one.
+        const bool migrate = names.contains(retiredLanczos) && profile.value(currentLanczos).toString().isEmpty();
         for (const auto &name : names) {
-            // An explicit Lanczos 3 binding takes precedence over a retired one.
-            if (name == retiredLanczos && names.contains(currentLanczos))
+            if (name == (migrate ? currentLanczos : retiredLanczos))
                 continue;
             actions.updateKey(name == retiredLanczos ? currentLanczos : name,
                               Sequence(profile.value(name).toString()), true);
