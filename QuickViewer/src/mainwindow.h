@@ -34,8 +34,6 @@ public:
     void loadVolumeWithAssoc(QString path);
 
     void resetShortcutKeys();
-    void makeHistoryMenu();
-    void makeBookmarkMenu();
     void showStartupPanel();
     void setPageCaption(const QString &caption);
     ViewerShortcuts &shortcuts() { return m_shortcuts; }
@@ -168,6 +166,8 @@ private slots:
     void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
 
 private:
+    void makeHistoryMenu();
+    void makeBookmarkMenu();
     void updateCaptions();
     void removeCurrentPage(bool recycle);
     void placePanel(QWidget *panel, bool docked, int width);

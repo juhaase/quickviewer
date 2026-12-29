@@ -82,7 +82,7 @@ public:
     bool changedOnDisk(const QString &name) const;
 
 private:
-    ImageJob loadImage(const QString &name, QSize viewport);
+    ImageJob loadImage(const QString &name, QSize viewport, int priority);
 
     std::optional<int> m_bookmark;
     qvEnums::ImageSortBy m_sortOrder;

@@ -44,8 +44,12 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
 {
     QV_TRACE(MainWindow);
     const auto arguments = app.arguments();
-    const auto path = arguments.size() > 1 ? arguments.last() : QString();
-    auto startup = m_pageManager.prepareStartupImage(path);
+    const bool requested = arguments.size() > 1;
+    const auto path = requested ? arguments.last() : (m_profile.files.reopenLast ? m_profile.files.lastPath : QString());
+    // Restoring a spread requires its index. A single saved image can
+    // start decoding before the window is laid out, like a direct open.
+    auto startup = requested || !m_profile.view.dual
+            ? m_pageManager.prepareStartupImage(path) : std::nullopt;
     {
         QV_TRACE(SetupUi);
         ui->setupUi(this);
@@ -165,14 +169,12 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         menuBar()->hide();
     ui->pageFrame->hide();
 
-    // History
-    makeHistoryMenu();
-    connect(ui->menuHistory, SIGNAL(triggered(QAction*)), this, SLOT(onMenuHistory_triggered(QAction*)) );
-
-    // Bookmarks
-    makeBookmarkMenu();
+    // Build these lists from the current profile only when requested.
+    connect(ui->menuHistory, &QMenu::aboutToShow, this, &MainWindow::makeHistoryMenu);
+    connect(ui->menuHistory, &QMenu::triggered, this, &MainWindow::onMenuHistory_triggered);
     ui->actionLoadBookmark->setMenu(ui->menuLoadBookmark);
-    connect(ui->menuLoadBookmark, SIGNAL(triggered(QAction*)), this, SLOT(onMenuLoadBookmark_triggered(QAction*)) );
+    connect(ui->menuLoadBookmark, &QMenu::aboutToShow, this, &MainWindow::makeBookmarkMenu);
+    connect(ui->menuLoadBookmark, &QMenu::triggered, this, &MainWindow::onMenuLoadBookmark_triggered);
 
     // Folders
     ui->actionOpenVolumeWithProgress->setChecked(m_profile.files.resumeReading);
@@ -259,21 +261,12 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         ui->graphicsView->readyForPaint();
     }
 
-    // when drop a folder/archive icon to this app
-    if (arguments.size() > 1) {
-        if (startup)
-            m_pageManager.watchImageOpen(std::move(*startup));
-        else
-            loadVolume(path);
+    if (startup)
+        m_pageManager.watchImageOpen(std::move(*startup));
+    else if (!path.isEmpty())
+        loadVolume(path, !requested);
+    if (requested)
         setWindowTop(!m_profile.window.raiseOnOpen);
-        return;
-    }
-    // auto restore
-    if(m_profile.files.reopenLast && !m_profile.files.lastPath.isEmpty()) {
-        QString bookmark = m_profile.files.lastPath;
-        loadVolume(bookmark, true);
-        makeBookmarkMenu();
-    }
 }
 
 
@@ -427,7 +420,6 @@ void MainWindow::onSavingHistory_triggered(bool enable)
 void MainWindow::onActionClearHistory_triggered()
 {
     m_profile.history.items.clear();
-    makeHistoryMenu();
 }
 
 void MainWindow::onGraphicsView_anchorHovered(Qt::AnchorPoint anchor)
@@ -830,8 +822,6 @@ void MainWindow::onPageManager_volumeChanged(QString path)
         m_profile.history.remember(path);
     if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();
-
-    makeHistoryMenu();
 }
 
 
@@ -1328,14 +1318,12 @@ void MainWindow::onActionSaveBookmark_triggered()
     if(!m_pageManager.currentPageCount())
         return;
     m_profile.bookmarks.remember(m_pageManager.currentPagePath());
-    makeBookmarkMenu();
     ui->statusBar->showMessage(tr("Bookmark Saved."));
 }
 
 void MainWindow::onActionClearBookmarks_triggered()
 {
     m_profile.bookmarks.items.clear();
-    makeBookmarkMenu();
 }
 
 void MainWindow::onActionLoadBookmark_triggered()

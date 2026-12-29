@@ -431,3 +431,38 @@ worker. These follow-ups passed functional checks with
 (`fgpu/runs/20261229T1800004757647Z`) and without (`fcpu/runs/20261229T1800516730932Z`)
 Direct3D. Both matched baseline captures. Confirm performance with the
 final sources before choosing the next reference.
+
+## Direct opens and backward spreads
+
+On `phase4b/open-details`, `76fa461` and `3d252e1` preserve the path
+of the first displayed image for bookmarks, opening its location and
+restoring the session. A saved single file begins decoding during window
+construction. History and bookmark menus read the current profile when
+opened. A missing parent no longer maps the selection to the working
+directory. These changes cover the main window, image view and volume
+location and page models.
+
+`be7f4c5` keeps the decoder's orientation handling. The page retains
+only the first EXIF APP1 payload, at most 65,533 bytes, and shares the
+result of parsing it on first use. The header walk skips unrelated
+segments and stops before compressed image data. RAW text still comes
+from the original raster before it can be resized or released.
+
+`7680ec7` reuses a matching folder index. Missing names, a different
+sort or recursion setting, and unfinished listings take the direct path.
+Cached opens paint before notifying folder controls. Restoring a two-page
+spread still needs an index. `318ee35` gives selected image decodes
+priority over visible refinements, read-ahead and speculative resizing.
+Backward spread selection uses the same cached dimensions and change
+notifications as forward navigation.
+
+The viewer tests in `profiles.cpp`, `decoding.cpp` and `navigation.cpp`
+cover paths and menus, an unrelated APP1 before EXIF, stale and ready
+indexes and a new filename. Under `fgpu/runs/`, the initial test build
+(`20261229T1802325979706Z`) exposed a misplaced Windows guard, fixed
+in `1e4ad8d`. The regressions failed as intended in
+`20261229T1803210072308Z`, `20261229T1810140530642Z` and
+`20261229T1812434877669Z`. The combined checks in
+`20261229T1815350930166Z` passed with unchanged captures, shortcuts,
+filters, 12 resize results and three adjustments. Recheck all configurations
+and compare the complete viewer before selecting the Phase 5 reference.

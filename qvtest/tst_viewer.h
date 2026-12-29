@@ -135,6 +135,7 @@ private slots:
     void volumeBoundaryActions();
     void progressAfterJump();
     void startupBeforeLayout();
+    void staleFolderOpensImageFirst();
     void fileReplacedDuringOpen();
     void supersededOpen();
 
@@ -165,6 +166,7 @@ private slots:
     void cameraOrientation_data();
     void cameraOrientation();
     void exifWithoutDimensions();
+    void jpegMetadataAfterOtherAppData();
 
     // interaction
     void shortcutGroups();

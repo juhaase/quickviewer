@@ -4,15 +4,55 @@
 
 #include <QSvgRenderer>
 #include "imageformats.h"
-#include "exif.h"
+#include <QtEndian>
 #include "qzimg.h"
 #include "svgnative/SVGDocument.h"
 #include "svgnative/ports/qt/QSVGRenderer.h"
 
 using namespace SVGNative;
 
-static void parseExifTextExtents(const QImage &img, easyexif::EXIFInfo &info)
+// The decoder handles orientation. The EXIF pane only needs the APP1 payload,
+// so skip whole segments and stop before the compressed pixels.
+static ImageContent::Metadata jpegMetadata(QByteArrayView header, QSize original)
 {
+    while (header.size() >= 4 && uchar(header.front()) == 0xff) {
+        header.slice(1);
+        const auto marker = uchar(header.front());
+        if (marker == 0xff)
+            continue; // Padding between markers.
+        if (marker == 0xda || marker == 0xd9)
+            break;
+        if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+            header.slice(1);
+            continue;
+        }
+        const auto length = qFromBigEndian<quint16>(header.data() + 1);
+        if (length < 2 || length > header.size() - 1)
+            break;
+        const auto payload = header.sliced(3, length - 2);
+        if (marker == 0xe1 && length >= 16 && payload.startsWith(QByteArrayView("Exif\0\0", 6))) {
+            // No thread or full JPEG retained. Parse once, on first use across all page copies.
+            return std::async(std::launch::deferred, [data = payload.toByteArray(), original] {
+                easyexif::EXIFInfo info;
+                if (info.parseFromEXIFSegment(reinterpret_cast<const uchar *>(data.constData()),
+                                              unsigned(data.size())) == PARSE_EXIF_SUCCESS) {
+                    if (!info.ImageWidth)
+                        info.ImageWidth = original.width();
+                    if (!info.ImageHeight)
+                        info.ImageHeight = original.height();
+                }
+                return info;
+            }).share();
+        }
+        header.slice(1 + length);
+    }
+    return {};
+}
+
+static ImageContent::Metadata rawMetadata(const QImage &img)
+{
+    // Extract the text before shrinking so the original raster can be released.
+    easyexif::EXIFInfo info;
     info.Make = img.text("Make").toStdString();
     info.Model = img.text("Model").toStdString();
     info.Orientation = img.text("Orientation").toInt();
@@ -25,6 +65,9 @@ static void parseExifTextExtents(const QImage &img, easyexif::EXIFInfo &info)
     info.Flash = img.text("Flash").toInt();
     info.ImageWidth = img.text("ImageWidth").toInt();
     info.ImageHeight = img.text("ImageHeight").toInt();
+    std::promise<easyexif::EXIFInfo> result;
+    result.set_value(std::move(info));
+    return result.get_future().share();
 }
 
 DirectoryImage ImageDecoder::readFile(const QString &path, const QString &name) const
@@ -130,20 +173,11 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
                 return ic;
         }
 
-        std::shared_ptr<easyexif::EXIFInfo> info;
-        if (bytes.startsWith("\xff\xd8")) {
-            info = std::make_shared<easyexif::EXIFInfo>();
-            if (info->parseFrom(reinterpret_cast<const unsigned char *>(bytes.constData()), bytes.size())
-                    == PARSE_EXIF_SUCCESS) {
-                if (!info->ImageWidth)
-                    info->ImageWidth = baseSize.width();
-                if (!info->ImageHeight)
-                    info->ImageHeight = baseSize.height();
-            }
-        } else if (ImageFormats::hasRawMetadata(path)) {
-            info = std::make_shared<easyexif::EXIFInfo>();
-            parseExifTextExtents(src, *info);
-        }
+        ImageContent::Metadata info;
+        if (bytes.startsWith("\xff\xd8"))
+            info = jpegMetadata(QByteArrayView(bytes).sliced(2), baseSize);
+        else if (ImageFormats::hasRawMetadata(path))
+            info = rawMetadata(src);
         if (transform.testFlag(QImageIOHandler::TransformationRotate90))
             baseSize.transpose();
 

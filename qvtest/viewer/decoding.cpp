@@ -437,6 +437,21 @@ void ViewerTest::cameraOrientation()
     }
 }
 
+void ViewerTest::jpegMetadataAfterOtherAppData()
+{
+    auto bytes = taggedJpeg(3, false);
+    // APP1 is also used for other data such as XMP.
+    bytes.insert(2, QByteArray::fromHex("ffe10006696e666f"));
+    const auto image = volumeOptions().decoder.decode("photo.jpg", bytes);
+    QVERIFY(!image.pixels.isNull());
+    const auto copy = image;
+    const auto &info = copy.exif();
+    QCOMPARE(info.Orientation, 3);
+    QCOMPARE(info.ImageWidth, 96u);
+    QCOMPARE(info.ImageHeight, 64u);
+    QCOMPARE(&image.exif(), &info);
+}
+
 void ViewerTest::exifWithoutDimensions()
 {
     auto *pages = window->findChild<PageManager *>();

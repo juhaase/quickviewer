@@ -250,7 +250,8 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
         const auto job = m_imageCache.value(name);
         if (!m_imageCache.retain(name)) {
             // Publish decoded pixels independently of the speculative fit.
-            m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}));
+            const int priority = step ? 0 : ImageDecoder::displayPriority;
+            m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, priority));
         } else if (step && !viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
             if (image.prefit(viewport, effect))
@@ -280,7 +281,7 @@ ImageContent VolumeManager::getIndexedImageContent(int idx, Read read)
         ViewerMetrics::recordPage(job.isValid() && job.isFinished());
 #endif
     if (!job.isValid()) {
-        job = loadImage(name, {});
+        job = loadImage(name, {}, ImageDecoder::displayPriority);
         m_imageCache.insert(name, job);
     }
     QV_TRACE(AwaitPage);
@@ -293,20 +294,20 @@ ImageContent VolumeManager::getIndexedImageContent(int idx, Read read)
     return image;
 }
 
-VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport)
+VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport, int priority)
 {
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.
-        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
+        return QtConcurrent::task([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
             QV_TRACE(DirectoryJob);
             return decoder.decode(name, FileLoaderDirectory::readFile(file), viewport);
-        });
+        }).withPriority(priority).spawn();
     }
     // Archive evictions wait for this read before releasing the shared reader.
-    return QtConcurrent::run([this, name, viewport, decoder = m_decoder] {
+    return QtConcurrent::task([this, name, viewport, decoder = m_decoder] {
         QV_TRACE(ArchiveJob);
         return decoder.decode(name, loadByteArrayByName(name), viewport);
-    });
+    }).withPriority(priority).spawn();
 }
 
 ImageContent VolumeManager::readImage(const QString &name)

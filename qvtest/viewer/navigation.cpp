@@ -37,6 +37,8 @@ void ViewerTest::openLocation()
     QVERIFY(QFile::copy(page(1), folder + "/first.png"));
     QVERIFY(QFile::copy(page(2), folder + "/second.png"));
     const auto path = folder + suffix;
+    // A missing requested path must not resolve against the viewer's cwd.
+    QCOMPARE(VolumeLocation::parse(folder + "/vanished.png").root, folder);
     if (bookmark) {
         QAction action;
         action.setData(path);
@@ -226,7 +228,9 @@ void ViewerTest::startupBeforeLayout()
         QSignalSpy changed(&pages, &PageManager::pageChanged);
         QSignalSpy displayed(&pages, &PageManager::firstImageReady);
         bool ordered = false;
+        QString displayedPath;
         connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+            displayedPath = pages.currentPagePath();
             ordered = !pages.size() && pages.currentPageName() == "second.png" && changed.isEmpty();
         });
         pages.setViewportSize({420, 400});
@@ -234,6 +238,8 @@ void ViewerTest::startupBeforeLayout()
         QTRY_COMPARE(changed.count(), 1);
         QCOMPARE(displayed.count(), 1);
         QVERIFY(ordered);
+        QCOMPARE(displayedPath, QDir::toNativeSeparators(QFileInfo(selected).canonicalFilePath()));
+        QCOMPARE(pages.currentPagePath(), displayedPath);
         QCOMPARE(pages.size(), 2);
         QCOMPARE(pages.currentPage(), 1);
         QCOMPARE(pages.currentPageName(), QString("second.png"));
@@ -241,6 +247,62 @@ void ViewerTest::startupBeforeLayout()
         QVERIFY(pages.prevPage());
         QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(1));
     }
+}
+
+void ViewerTest::staleFolderOpensImageFirst()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    const auto selected = directory.filePath("second.png");
+    QVERIFY(QFile::copy(page(1), directory.filePath("first.png")));
+    QVERIFY(QFile::copy(page(2), selected));
+    QVERIFY(pages.loadVolume(directory.path()));
+    QCOMPARE(pages.size(), 2);
+
+    // Reopening an image should not wait for a stale listing to be sorted or rebuilt.
+    QSignalSpy indexed(&pages, &PageManager::pageChanged);
+    QSignalSpy displayed(&pages, &PageManager::firstImageReady);
+    int expected = 2;
+    const auto observer = connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QVERIFY(indexed.isEmpty());
+        QCOMPARE(pages.size(), 0);
+        QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(expected));
+    });
+    profile.files.order = qvEnums::SortByFileNameDescending;
+    QVERIFY(pages.loadVolume(selected));
+    QVERIFY(pages.openingImage());
+    QTRY_COMPARE(indexed.count(), 1);
+    QCOMPARE(displayed.count(), 1);
+    QCOMPARE(pages.currentPage(), 0);
+    QCOMPARE(pages.currentPageName(), QString("second.png"));
+
+    const auto added = directory.filePath("third.png");
+    expected = 3;
+    QVERIFY(QFile::copy(page(3), added));
+    indexed.clear();
+    QVERIFY(pages.loadVolume(added));
+    QVERIFY(pages.openingImage());
+    QTRY_COMPARE(indexed.count(), 1);
+    QCOMPARE(displayed.count(), 2);
+    QCOMPARE(pages.size(), 3);
+    QCOMPARE(pages.currentPage(), 0);
+    QCOMPARE(pages.currentPageName(), QString("third.png"));
+
+    // A matching index can be used immediately. Folder controls still follow the paint.
+    disconnect(observer);
+    QSignalSpy activated(&pages, &PageManager::volumeChanged);
+    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QVERIFY(activated.isEmpty());
+        QCOMPARE(pages.currentPage(), 1);
+        QCOMPARE(pages.currentPageName(), QString("second.png"));
+    });
+    QVERIFY(pages.loadVolume(selected));
+    QVERIFY(!pages.openingImage());
+    QCOMPARE(displayed.count(), 3);
+    QCOMPARE(activated.count(), 1);
 }
 
 void ViewerTest::fileReplacedDuringOpen()
