@@ -355,6 +355,31 @@ the reader in either mode to report each launch separately. For example,
 `reference.2.forwardMs` and `2.forwardMs` are the first repeat pair.
 Keep the full driver for acceptance checks and end-to-end comparisons.
 
+### Scaling filter checks
+
+`-ViewerChecks` covers both Shader menus, shortcuts and profile migration.
+The checks in [filters.cpp](../qvtest/viewer/filters.cpp) compare the
+production resamplers with independent calculations on small patterns.
+
+- MKS uses the quadratic Magic Kernel and the seven coefficients in
+  [equation 35 of Costella’s paper](https://johncostella.com/magic/mks.pdf#page=7).
+  The [sharpening pass operates on the output grid](https://johncostella.com/magic/)
+  in both directions. Check the impulse response against separate passes.
+- The EWA kernels use the [libplacebo preset parameters](https://github.com/haasn/libplacebo/blob/master/src/filters.c).
+  LanczosSharp uses a windowed Jinc. RobidouxSharp uses a radial cubic.
+  Compare quantized squared distances against direct double-precision
+  weights, including unequal horizontal and vertical ratios.
+- Box / Area integrates exact fractional overlaps. A 3-to-2 reduction of
+  levels 0, 120 and 240 gives 40 and 200. Whole-number enlargement repeats
+  pixels. Check transparency without bleeding hidden colors into the result.
+
+The numerical checks allow one level in opaque channels and two in
+premultiplied channels. Direct3D output must match CPU output exactly for
+the same input and target. [Rendering checks](../qvtest/viewer/rendering.cpp)
+exercise fresh pages, a reused upload and switching between one-pass
+and two-pass filters. A machine without suitable graphics hardware can
+still run the CPU checks.
+
 ### First paint and scaling
 
 Use a separate Release build with `-ProfileViewer`. The two optional

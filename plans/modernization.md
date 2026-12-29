@@ -470,6 +470,17 @@ Ask the user to pause background tasks before measurements.
   at 100%, 125%, 150% and 200% process scaling. A live move between two
   physical monitors remains unverified.
 
+### Scaling filters before Phase 5
+
+- [x] Add [MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area](../README.md#scaling-filters-in-development-builds)
+  to both Shader menus. Apply the selection when enlarging and reducing.
+  Keep Bilinear as the default. Migrate Lanczos 4 settings and bindings to
+  Lanczos 3, preserving any explicit Lanczos 3 bindings.
+- [x] Keep the source visible while workers filter large pages. Reuse
+  resampling tables across pages of the same size. Use AVX2 for EWA
+  when available and keep portable C++ and Windows Direct3D paths.
+  Check [pixel accuracy, zoom and page changes](../docs/verification.md#scaling-filter-checks).
+
 ## 5. Modernize the interface
 
 - [ ] Review baseline screenshots and frequently used workflows. Sketch the
