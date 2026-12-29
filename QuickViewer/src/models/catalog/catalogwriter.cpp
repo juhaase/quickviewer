@@ -155,7 +155,7 @@ int indexTree(const QString &root, CatalogWriter &writer, QPromise<CatalogRecord
             job.scan.waitForFinished();
     });
 
-    const int capacity = qMax(1, QThreadPool::globalInstance()->maxThreadCount() - 1);
+    const int workers = qMax(0, QThreadPool::globalInstance()->maxThreadCount() - 1);
     QSet<QString> visited{QFileInfo(root).canonicalFilePath()};
     int completed = progress.future().progressValue();
     int scheduled = completed;
@@ -163,14 +163,21 @@ int indexTree(const QString &root, CatalogWriter &writer, QPromise<CatalogRecord
     pending.enqueue({root, -1});
     progress.setProgressRange(0, ++scheduled);
     while (!pending.isEmpty() || !active.isEmpty()) {
-        while (!pending.isEmpty() && active.size() < capacity) {
+        while (!pending.isEmpty() && active.size() < workers) {
             if (progress.isCanceled())
                 return -1;
             const auto next = pending.dequeue();
-            // The writer can itself be the only available worker.
-            auto job = capacity == 1 ? QtFuture::makeReadyValueFuture(VolumeScan::read(next.path, options))
-                                     : QtConcurrent::run(VolumeScan::read, next.path, options);
-            active.enqueue({std::move(job), next.parent});
+            active.enqueue({QtConcurrent::run(VolumeScan::read, next.path, options), next.parent});
+        }
+        // If the next insert would block, let the writer scan one more
+        // cover. Queue it behind earlier jobs to preserve discovery order.
+        // On a single-thread pool all scans take this path.
+        if (!pending.isEmpty() && (active.isEmpty() || !active.head().scan.isFinished())) {
+            if (progress.isCanceled())
+                return -1;
+            const auto next = pending.dequeue();
+            auto scan = VolumeScan::read(next.path, options);
+            active.enqueue({QtFuture::makeReadyValueFuture(std::move(scan)), next.parent});
         }
         auto current = active.dequeue();
         const auto scan = current.scan.takeResult();
