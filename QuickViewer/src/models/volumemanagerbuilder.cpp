@@ -50,7 +50,7 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(const QString &member, QSize 
     const auto index = volume->indexOf(member);
     if (index < 0)
         return nullptr;
-    volume->prefetch(index, Prefetch::Normal, viewport);
+    volume->prefetch(index, Prefetch::Opening, viewport);
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(index);
     volume->moveToThread(m_owner);
