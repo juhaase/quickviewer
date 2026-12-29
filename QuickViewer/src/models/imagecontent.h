@@ -1,12 +1,12 @@
 #pragma once
 
 #include <QFuture>
+#include <future>
 #include <memory>
 #include <utility>
 #include "qv_init.h"
 #include "qvmovie.h"
-
-namespace easyexif { class EXIFInfo; }
+#include "exif.h"
 
 // Resizing is reusable only for the same source pixels, dimensions and filter.
 // A late worker may finish after a new request has replaced its key.
@@ -40,6 +40,8 @@ private:
 
 struct ImageContent
 {
+    using Metadata = std::shared_future<easyexif::EXIFInfo>;
+
     QImage pixels;
     FittedRaster fitted;
     QvMovie animation;
@@ -50,7 +52,7 @@ struct ImageContent
     ImageContent() = default;
     ImageContent(QString name, size_t length) : path(std::move(name)), fileBytes(length) {}
     ImageContent(QImage image, QString name, QSize size, size_t length,
-                 std::shared_ptr<const easyexif::EXIFInfo> metadata = {})
+                 Metadata metadata = {})
         : pixels(std::move(image)), originalSize(size), path(std::move(name)),
           fileBytes(length), m_exif(std::move(metadata)) {}
 
@@ -60,5 +62,5 @@ struct ImageContent
     bool prefit(QSize viewport, qvEnums::ShaderEffect effect);
 
 private:
-    std::shared_ptr<const easyexif::EXIFInfo> m_exif;
+    Metadata m_exif;
 };

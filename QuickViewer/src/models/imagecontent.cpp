@@ -2,12 +2,11 @@
 #include <QtConcurrent>
 #include "viewertrace.h"
 #include "qzimg.h"
-#include "exif.h"
 
 const easyexif::EXIFInfo &ImageContent::exif() const
 {
     static const easyexif::EXIFInfo empty;
-    return m_exif ? *m_exif : empty;
+    return m_exif.valid() ? m_exif.get() : empty;
 }
 
 void ImageContent::startAnimation()
