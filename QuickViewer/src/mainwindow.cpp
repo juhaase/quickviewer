@@ -1538,8 +1538,8 @@ void MainWindow::onActionProjectWeb_triggered()
 
 void MainWindow::onActionCheckVersion_triggered()
 {
-    QUrl url = QString("https://kanryu.github.io/quickviewer/checkversion/?ver=%1").arg(qApp->applicationVersion());
-    QDesktopServices::openUrl(url);
+    // The fork's release history is readable without scripts or a cross-site version lookup.
+    QDesktopServices::openUrl(QUrl("https://raw.githubusercontent.com/juhaase/quickviewer/master/CHANGELOG.md"));
 }
 
 void MainWindow::onActionExitApplicationOrFullscreen_triggered()

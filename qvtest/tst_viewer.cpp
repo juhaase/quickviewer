@@ -168,6 +168,7 @@ class ViewerTest : public QObject
     MainWindow *window = nullptr;
     ImageView *view = nullptr;
     int paints = 0;
+    Q_INVOKABLE void captureVersionUrl(QUrl url) { setProperty("versionUrl", url); }
     int interimFrames = 0;
     QJsonObject measurements;
     QTemporaryDir liveFolders; // Keep watched folders until the viewer closes.
@@ -1013,6 +1014,55 @@ private slots:
         QCOMPARE(dialog.getIconPath("qv_jpeg.ico"), "\"" + icon + "\"");
     }
 
+    void chineseZoomLabel()
+    {
+        auto *selector = qApp->languageSelector();
+        const auto original = qApp->UiLanguage();
+        const auto restore = qScopeGuard([&] { selector->resetTranslator(original); });
+        selector->resetTranslator("Chinese");
+        QCOMPARE(action("actionShowRetouchWindow")->text(), QString("调整亮度、对比度或伽马值"));
+        QCOMPARE(action("actionScrollWithCursorWhenZooming")->text(), QString("缩放时跟随鼠标指针滚动"));
+    }
+
+    void missingTextCatalog()
+    {
+        auto *selector = qApp->languageSelector();
+        const auto initial = qApp->UiLanguage();
+        const auto force = selector->ForceUseText();
+        const auto restore = qScopeGuard([&] {
+            selector->setForceUseText(force);
+            selector->resetTranslator(initial);
+        });
+        selector->setForceUseText(true);
+        selector->resetTranslator("Spanish");
+        auto *files = window->findChild<QMenu *>("menuFile");
+        QVERIFY(files);
+        QCOMPARE(files->title(), QString("&Archivo"));
+    }
+
+    void missingTheme()
+    {
+        const auto theme = qApp->UiTheme();
+        const auto restore = qScopeGuard([&] { qApp->setUiTheme(theme); });
+        qApp->setUiTheme("Dark");
+        QVERIFY(!qApp->styleSheet().isEmpty());
+        qApp->setUiTheme("UnknownTheme");
+        QCOMPARE(qApp->UiTheme(), QString("Default"));
+        QFile fallback(":/themes/Default.qss");
+        QVERIFY(fallback.open(QIODevice::ReadOnly));
+        QCOMPARE(qApp->styleSheet(), QString::fromUtf8(fallback.readAll()));
+    }
+
+
+    void versionHelp()
+    {
+        QDesktopServices::setUrlHandler("https", this, "captureVersionUrl");
+        const auto restore = qScopeGuard([] { QDesktopServices::unsetUrlHandler("https"); });
+        action("actionCheckVersion")->trigger();
+        QCOMPARE(property("versionUrl").toUrl(),
+                 QUrl("https://raw.githubusercontent.com/juhaase/quickviewer/master/CHANGELOG.md"));
+    }
+
     void languageMenu()
     {
         auto *languages = window->findChild<QMenu *>("menuChange_Language");
@@ -1041,10 +1091,15 @@ private slots:
         QCOMPARE(qApp->UiLanguage(), QString("Spanish"));
         QVERIFY(spanish->isChecked() && !english->isChecked());
         QCOMPARE(files->title(), QString("&Archivo"));
+        QDialogButtonBox buttons(QDialogButtonBox::Cancel);
+        QCOMPARE(buttons.button(QDialogButtonBox::Cancel)->text().remove('&'), QString("Cancelar"));
         QVERIFY(files->title() != originalTitle);
         QCOMPARE(next->shortcuts(), shortcuts);
         english->trigger();
         QCOMPARE(files->title(), originalTitle);
+        QCOMPARE(next->text(), QString("&Next page"));
+        QDialogButtonBox restored(QDialogButtonBox::Cancel);
+        QCOMPARE(restored.button(QDialogButtonBox::Cancel)->text().remove('&'), QString("Cancel"));
         QVERIFY(english->isChecked() && !spanish->isChecked());
         QCOMPARE(next->shortcuts(), shortcuts);
     }
@@ -2541,6 +2596,20 @@ private slots:
             return;
         }
         const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
+        if (mode == "select-text" || mode == "reload-text") {
+            auto *languages = window->findChild<QMenu *>("menuChange_Language");
+            auto *files = window->findChild<QMenu *>("menuFile");
+            QVERIFY(languages && files && !languages->actions().isEmpty());
+            auto *useText = languages->actions().last();
+            if (mode == "select-text") {
+                QVERIFY(!useText->isChecked());
+                useText->trigger();
+            }
+            QVERIFY(useText->isChecked());
+            QVERIFY(qApp->languageSelector()->ForceUseText());
+            QCOMPARE(files->title(), QString("Local text"));
+            return;
+        }
         if (mode == "limits") {
             QVERIFY(qApp->MaxVolumesCache() >= 1);
             QVERIFY(qApp->MaxImagesCache() >= 4);
@@ -2617,6 +2686,7 @@ private slots:
         QTest::newRow("window-and-sort") << QStringList{"set-window", "by-time", "by-size", "by-size-again"};
         QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
         QTest::newRow("invalid-settings") << QStringList{"limits"};
+        QTest::newRow("text-translation") << QStringList{"select-text", "reload-text"};
         QTest::newRow("empty-catalog") << QStringList{"empty-db"};
     }
 
@@ -2646,6 +2716,15 @@ private slots:
             settings += "ShowOptionViewOnStartup=NoViewStartup\nMaxTextureSize=0\nMaxVolumesCache=0\nMaxImagesCache=0\n";
         else
             settings += "ShowOptionViewOnStartup=FolderStartup\n";
+        if (steps.first() == "select-text") {
+            settings += "[Others]\nUiLanguage=English\n";
+            QVERIFY(profile.mkpath("translations"));
+            QVERIFY(writeBytes(profile.filePath("translations/languages.ini"),
+                               "[QLanguageSelector]\nReverseFile=Reverse.txt\n[English]\n"
+                               "Code=en\nCaption=English\nTextFile=English.txt\n"));
+            QVERIFY(writeBytes(profile.filePath("translations/Reverse.txt"), "[MainWindow]\nmenu=&File\n"));
+            QVERIFY(writeBytes(profile.filePath("translations/English.txt"), "[MainWindow]\nmenu=Local text\n"));
+        }
         if (steps.first() == "empty-db") {
             QVERIFY(profile.mkpath("custom"));
             QVERIFY(writeBytes(profile.filePath("custom/empty.db"), {}));

@@ -333,15 +333,7 @@ public:
 
     // Appearance
     QString UiTheme() { return m_uiTheme; }
-    void setUiTheme (QString uiTheme) {
-        m_uiTheme = uiTheme;
-        //QString themeFilePath = getApplicationFilePath(":/themes/"+m_uiTheme+".qss"); //Local files
-        QString themeFilePath(":/themes/"+m_uiTheme+".qss"); // Resource files
-        QFile File(themeFilePath);
-        File.open(QFile::ReadOnly);
-        QString styleSheet = QString(File.readAll());
-        QApplication::setStyleSheet(styleSheet);
-    }
+    void setUiTheme(QString name);
 
     void registDefaultKeyMap();
     void registDefaultMouseMap();
