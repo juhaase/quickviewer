@@ -15,7 +15,15 @@ option(QV_WITH_OPENGL "Enable the experimental private Qt OpenGL path" OFF)
 option(QV_PORTABLE "Use the portable layout" ON)
 include(CTest)
 
-set(CMAKE_CXX_STANDARD 17)
+# Prefer the newest mode known to this compiler and CMake. The pinned
+# MSVC kit maps cxx_std_26 to /std:c++latest.
+set(CMAKE_CXX_STANDARD 20)
+foreach(level 26 23)
+    if("cxx_std_${level}" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+        set(CMAKE_CXX_STANDARD ${level})
+        break()
+    endif()
+endforeach()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib")

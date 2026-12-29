@@ -29,6 +29,9 @@ if(MSVC)
     target_compile_options(QSVGNative PRIVATE /Zp8 /we4302 /wd4290 /wd4335 /wd4355 /wd4814 /wd4091 /Zc:sizedDealloc-)
 endif()
 
+# Keep the vendored rendering libraries on their tested language mode.
+set_target_properties(easyexif QSVGNative resizehalf PROPERTIES CXX_STANDARD 17)
+
 add_subdirectory(zimg)
 if(QV_WITH_LUMINOR)
     add_library(qluminor STATIC luminor/qluminor.cpp)
