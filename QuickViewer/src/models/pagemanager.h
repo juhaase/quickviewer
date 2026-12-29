@@ -22,6 +22,7 @@ class PageManager : public QObject, public PageManagerProtocol
     Q_OBJECT
 public:
     PageManager(QObject* parent);
+    ~PageManager() override;
 
     // Volumes
     bool loadVolume(QString path, bool coverOnly=false);
@@ -80,7 +81,6 @@ public:
 
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
     bool canDualView() const;
-    void dispose();
     QStringList enumVolumes(QDir dir);
 
 signals:

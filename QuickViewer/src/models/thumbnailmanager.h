@@ -131,8 +131,8 @@ private:
     bool updateVolumeOrders();
 
     using Progress = QPromise<QList<CatalogRecord>>;
-    CatalogRecord createCatalog(QString name, QString path, Progress &progress);
-    int createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress);
+    CatalogRecord createCatalog(QString name, QString path, Progress &progress, const VolumeOptions &options);
+    int createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress, const VolumeOptions &options);
 };
 
 #endif // THUMBNAILMANAGER_H

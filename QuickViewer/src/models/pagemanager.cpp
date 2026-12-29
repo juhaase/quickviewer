@@ -114,9 +114,8 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         reloadCurrentPage(true);
         emit pageChanged();
     });
-    const QSize viewport = viewportSize();
-    opening->setFuture(QtConcurrent::run([this, qpath, viewport] {
-        VolumeManagerBuilder builder(qpath, this);
+    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(qpath, this),
+                                          viewport = viewportSize()] {
         return builder.buildForAssoc(viewport);
     }));
     return true;
@@ -380,16 +379,14 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
     QString subfilename = VolumeManager::FullPathToSubFilePath(path);
     const bool cached = m_volumes.contains(pathbase);
     if (!cached) {
-        if(!immediate) {
-            qDebug() << "addVolumeCache:prefetch" << path;
-            m_volumes.insert(pathbase, QtConcurrent::run(&VolumeManagerBuilder::buildAsync, path, this, onlyCover));
+        VolumeManagerBuilder builder(path, this);
+        if (!immediate) {
+            m_volumes.insert(pathbase, QtConcurrent::run([builder, onlyCover] {
+                return builder.buildAsync(onlyCover);
+            }));
             return nullptr;
         }
-        qDebug() << "addVolumeCache:immediate" << path;
-        VolumeManagerBuilder builder(path, this);
-        VolumeManager* imm = builder.build(onlyCover);
-        qDebug() << "addVolumeCache:imm" << imm;
-        m_volumes.insert(pathbase, QtFuture::makeReadyValueFuture(imm));
+        m_volumes.insert(pathbase, QtFuture::makeReadyValueFuture(builder.build(onlyCover).release()));
     }
     QFuture<VolumeManager*> future = m_volumes.value(pathbase);
     if(!immediate && !future.isFinished())
@@ -649,7 +646,7 @@ void PageManager::sort(qvEnums::ImageSortBy sortBy)
 }
 
 
-void PageManager::dispose()
+PageManager::~PageManager()
 {
     stopWatching();
     // Finish background builds before their PageManager goes away. Results
@@ -659,11 +656,6 @@ void PageManager::dispose()
         delete opening->result();
         delete opening;
     }
-    m_fileOpens.clear();
-    m_latestOpen = nullptr;
-    m_pages.clear();
-    m_fileVolume = nullptr;
-    m_volumes.clear();
 }
 
 QString PageManager::currentPageNumAsString() const

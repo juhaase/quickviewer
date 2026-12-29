@@ -16,18 +16,36 @@
 
 using namespace SVGNative;
 
-VolumeManager::VolumeManager(QObject *parent, IFileLoader* loader, PageManager* pageManager)
+VolumeOptions VolumeOptions::current()
+{
+    return {qApp->MaxImagesCache(), qApp->ShowSubfolders(), qApp->ExtractSolidArchiveToTemporaryDir(),
+            qApp->ImageSortBy(), qApp->Effect(), qApp->MaxTextureSize(), !qApp->DontShrinkForLargeImage(),
+            qApp->UseFastDCTForJPEG(), qApp->HowToLoadSVG()};
+}
+
+VolumeManager::VolumeManager(QObject *parent, std::unique_ptr<IFileLoader> loader, PageManager *pages,
+                             VolumeOptions options)
     : QObject(parent)
-    , m_cnt(0)
-    , m_imageCache(qApp->MaxImagesCache(), loader->isArchive())
-    , m_loader(loader)
-    , m_cacheMode(CacheMode::Normal)
-    , m_pageManager(pageManager)
-    , m_enumerated(false)
-    , m_openedWithSpecifiedImageFile(false)
+    , m_options(std::move(options))
+    , m_imageCache(m_options.imageLimit, loader->isArchive())
+    , m_loader(loader.get())
+    , m_pageManager(pages)
 {
     m_loader->setParent(this);
-    m_volumePath = m_loader->volumePath();
+    loader.release(); // The volume and its reader move to the GUI thread together.
+}
+
+void VolumeManager::refreshOptions()
+{
+    if (QThread::currentThread() != qApp->thread())
+        return;
+    auto latest = VolumeOptions::current();
+    // A changed decoder affects source pixels. A filter change only affects
+    // the fitted raster, which is checked against the effect and viewport.
+    if (m_options.textureLimit != latest.textureLimit || m_options.shrink != latest.shrink
+            || m_options.fastDct != latest.fastDct || m_options.svg != latest.svg)
+        m_imageCache.clear();
+    m_options = std::move(latest);
 }
 
 VolumeManager::~VolumeManager()
@@ -40,7 +58,7 @@ void VolumeManager::enumerate()
 {
     m_filelist = m_loader->contents();
     m_enumerated = true;
-    sortForReady(qApp->ImageSortBy());
+    sortForReady(m_options.order);
 }
 
 static void sortImages(QStringList &files, const QHash<QString, FileLoaderDirectory::Version> &versions,
@@ -88,10 +106,8 @@ bool VolumeManager::updateFolder(Listing listing, const QSet<QString> &dirty)
                 m_randomfilelist.append(name);
     }
     m_filelist = listing.images;
-    if (m_filelist.isEmpty()) {
+    if (m_filelist.isEmpty())
         m_cnt = 0;
-        m_currentCache = {};
-    }
     folder->setListing(std::move(listing));
     return changed;
 }
@@ -158,96 +174,74 @@ int VolumeManager::indexOf(const QString &name) const
     return files.indexOf(QDir::fromNativeSeparators(name));
 }
 
+// The order also determines which reads survive the next scroll.
+static QList<int> prefetchOffsets(VolumeManager::CacheMode mode, int capacity)
+{
+    QList<int> offsets;
+    switch (mode) {
+    case VolumeManager::Normal:
+        offsets = {0, 1, 2, 3, -1, -2, 4, 5, -3, -4, 6, 7, -5, -6};
+        break;
+    case VolumeManager::NormalForward:
+        offsets = {10, 11, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7};
+        offsets.removeIf([=](int step) { return step >= capacity; });
+        break;
+    case VolumeManager::NormalBackward:
+        offsets = {-9, -10, -7, -8, 0, 1, -1, -2, -3, -4, -5, -6};
+        offsets.removeIf([=](int step) { return step < 2 - capacity; });
+        break;
+    case VolumeManager::FastForward:
+        offsets = {0, 1, 10, 11, -10, -9, 20, 21, -20, 19};
+        break;
+    case VolumeManager::CoverOnly:
+        offsets = {0, 1};
+        break;
+    }
+    return offsets.mid(0, capacity);
+}
+
 void VolumeManager::on_ready(QSize viewport)
 {
-    if(!m_enumerated)
+    if (!m_enumerated)
         enumerate();
-    if(m_cnt < 0 || m_cnt >= m_filelist.size())
+    if (m_cnt < 0 || m_cnt >= size())
         return;
 
-//    qDebug() << "on_ready: m_cnt" << m_cnt;
-    QList<int> offsets;
-    switch(m_cacheMode) {
-    case CacheMode::Normal:
-        offsets = {0, 1, 2, 3, -1, -2, 4, 5, -3, -4, 6, 7, -5, -6};
-        while(offsets.size() > m_imageCache.capacity())
-            offsets.removeLast();
-        break;
-    case CacheMode::NormalForward:
-        offsets = {10, 11, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7};
-        if(offsets.size() > m_imageCache.capacity())  {
-            QMutableListIterator<int> i(offsets);
-            while (i.hasNext()) {
-                if (i.next() >= m_imageCache.capacity())
-                    i.remove();
-            }
-        }
-        break;
-    case CacheMode::NormalBackward:
-        offsets = {-9, -10, -7, -8, 0, 1, -1, -2, -3, -4, -5, -6};
-        if(offsets.size() > m_imageCache.capacity())  {
-            QMutableListIterator<int> i(offsets);
-            while (i.hasNext()) {
-                if (i.next() < -m_imageCache.capacity()+2)
-                    i.remove();
-            }
-        }
-        break;
-    case CacheMode::FastForward:
-        offsets = {0, 1, 10, 11, -10, -9, 20, 21, -20, 19};
-        while(offsets.size() > m_imageCache.capacity())
-            offsets.removeLast();
-        break;
-    case CacheMode::CreateThumbnail:
-        m_currentCacheSync = futureLoadImageFromFileVolume(this, m_filelist[0], QSize());
-        return;
-    case CacheMode::CoverOnly:
-        offsets = {0, 1};
-        foreach (const int of, offsets) {
-            int cnt = m_cnt+of;
-            if(cnt < 0 || cnt >= m_filelist.size())
-                continue;
-            const auto name = getIndexedFileName(cnt);
-            ImageContent ic = futureLoadImageFromFileVolume(this, name, QSize());
-            m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(ic)));
-        }
-        return;
-    default:
-        break;
-    }
-    // File opens supply a snapshot so a worker never queries a QWidget.
-    if (qApp->Effect() >= qvEnums::UsingFixedShader) {
+    refreshOptions();
+    const auto effect = m_options.effect;
+    if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
-    } else if (!viewport.isValid() && m_pageManager && QThread::currentThread() == qApp->thread()) {
+    else if (!viewport.isValid() && m_pageManager && QThread::currentThread() == qApp->thread())
         viewport = m_pageManager->viewportSize();
-    }
-    foreach (const int of, offsets) {
-        int cnt = m_cnt+of;
-        if(cnt < 0 || cnt >= m_filelist.size())
-            continue;
-        const auto name = getIndexedFileName(cnt);
-#ifdef QV_VERIFY
-        if (of == 0)
-            ViewerMetrics::recordPage(m_imageCache.contains(name) && m_imageCache.value(name).isFinished());
-#endif
-        if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.value(name).isFinished()) {
-            ImageContent ic = m_imageCache.value(name).result();
-            if (!ic.ImportSize.isEmpty()) {
-                const QSize resized = ic.BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
 
-                if (!ic.Image.isNull() && (ic.ResizedImage.size() != resized || ic.ResizeMode != qApp->Effect())) {
-                    qDebug() << ic.ResizedImage.size() << resized;
-                    m_imageCache.insert(name, QtConcurrent::run(futureReizeImage, ic, viewport));
-                }
+    for (int step : prefetchOffsets(m_cacheMode, m_imageCache.capacity())) {
+        const auto name = getIndexedFileName(m_cnt + step);
+        if (name.isEmpty())
+            continue;
+        if (m_cacheMode == CoverOnly) {
+            m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
+            continue;
+        }
+        const auto job = m_imageCache.value(name);
+#ifdef QV_VERIFY
+        if (!step)
+            ViewerMetrics::recordPage(job.isValid() && job.isFinished());
+#endif
+        if (!m_imageCache.retain(name)) {
+            m_imageCache.insert(name, loadImage(name, viewport));
+        } else if (!viewport.isEmpty() && job.isFinished()) {
+            auto image = job.result();
+            if (image.Image.isNull() || image.ImportSize.isEmpty())
+                continue;
+            const auto target = image.BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
+            if (image.ResizedImage.size() != target || image.ResizeMode != effect) {
+                m_imageCache.insert(name, QtConcurrent::run([image, viewport, effect]() mutable {
+                    image.resizeToFit(viewport, effect);
+                    return image;
+                }));
             }
         }
-        if (!m_imageCache.retain(name))
-            m_imageCache.insert(name, loadImage(name, viewport));
     }
-    const auto name = getIndexedFileName(m_cnt);
-    if (!m_imageCache.contains(name))
-        m_imageCache.insert(name, loadImage(name, viewport));
-    m_currentCache = m_imageCache.value(name);
 }
 
 const ImageContent VolumeManager::getIndexedImageContent(int idx)
@@ -255,6 +249,7 @@ const ImageContent VolumeManager::getIndexedImageContent(int idx)
     const auto name = getIndexedFileName(idx);
     if (name.isEmpty())
         return {};
+    refreshOptions();
     if (auto *folder = directory()) {
         // Navigation can beat the filesystem notification, including when
         // the old pixels are already in the prefetch cache.
@@ -349,34 +344,33 @@ static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
 }
 
 
-static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray bytes)
+static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray bytes, const VolumeOptions &options)
 {
     if (bytes.isEmpty())
         return ImageContent(path, 0);
-    auto aformat = ImageFormats::pageHint(path);
+    const QSize limit(options.textureLimit, options.textureLimit);
+    const bool shrink = options.shrink;
+    auto format = ImageFormats::pageHint(path);
     for (;;) {
-        const int maxTextureSize = qApp->MaxTextureSize();
-        const QSize limit(maxTextureSize, maxTextureSize);
-        const bool shrink = !qApp->DontShrinkForLargeImage();
         easyexif::EXIFInfo info;
         QBuffer buffer(&bytes);
 
-        QImageReader reader(&buffer, aformat);
+        QImageReader reader(&buffer, format);
 
         if (!reader.canRead()) {
             // Retry by content once. The bytes cannot change between attempts.
-            if (aformat.isEmpty())
+            if (format.isEmpty())
                 return ImageContent(path, bytes.length());
-            aformat.clear();
+            format.clear();
             continue;
         }
 
-        if (aformat == "svg") {
+        if (format == "svg") {
             const QSize baseSize = reader.size();
             if (baseSize.isEmpty())
                 return ImageContent(path, bytes.length());
             const QSize size = baseSize.scaled(QSize(3840, 2160), Qt::KeepAspectRatio);
-            const auto method = qApp->HowToLoadSVG();
+            const auto &method = options.svg;
             QImage image;
             if (method == "imageformat") {
                 reader.setScaledSize(size);
@@ -407,13 +401,13 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray 
 
         if (reader.supportsAnimation()) {
             ImageContent ic(path, bytes.length());
-            ic.Movie = QvMovie(bytes, aformat);
+            ic.Movie = QvMovie(bytes, format);
             ic.BaseSize = ic.ImportSize = reader.size();
             return ic;
         }
 
-        if (aformat == "apng") {
-            aformat = ImageFormats::extensions().contains("lodepng") ? "lodepng" : "png";
+        if (format == "apng") {
+            format = ImageFormats::extensions().contains("lodepng") ? "lodepng" : "png";
             continue;
         }
         // Apply the image handler's transform once, before caching, fitting
@@ -421,7 +415,7 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray 
         reader.setAutoTransform(true);
         const auto transform = reader.transformation();
         QSize baseSize = reader.size();
-        if (reader.format() == ImageFormats::turboJpeg && !qApp->UseFastDCTForJPEG())
+        if (reader.format() == ImageFormats::turboJpeg && !options.fastDct)
             reader.setQuality(0);
         // Prefer decoder-side scaling, including the stock Qt JPEG plugin.
         if (shrink && !baseSize.isEmpty() && baseSize.boundedTo(limit) != baseSize
@@ -464,7 +458,7 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray 
         }
         ic = ImageContent(src, path, baseSize, info, bytes.length());
         if (!pageSize.isEmpty())
-            ic.resizeToFit(pageSize, qApp->Effect());
+            ic.resizeToFit(pageSize, options.effect);
         return ic;
     }
 }
@@ -472,29 +466,19 @@ static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray 
 VolumeManager::future_image VolumeManager::loadImage(const QString &name, QSize viewport)
 {
     if (directory()) {
-        // No pointer back to the volume: an evicted read may finish after
-        // the folder has been refreshed or closed.
-        return QtConcurrent::run([file = getPathByFileName(name), name, viewport] {
-            return decodeImage(name, viewport, FileLoaderDirectory::readFile(file));
+        // An evicted directory read can finish after the volume is gone.
+        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, options = m_options] {
+            return decodeImage(name, viewport, FileLoaderDirectory::readFile(file), options);
         });
     }
-    return QtConcurrent::run(futureLoadImageFromFileVolume, this, name, viewport);
+    // Archive evictions wait for this read before releasing the shared reader.
+    return QtConcurrent::run([this, name, viewport, options = m_options] {
+        return decodeImage(name, viewport, loadByteArrayByName(name), options);
+    });
 }
 
-ImageContent VolumeManager::futureLoadImageFromFileVolume(VolumeManager* volume, QString path, QSize pageSize)
+ImageContent VolumeManager::readImage(const QString &name)
 {
-    QElapsedTimer et_load; et_load.start();
-    ImageContent ic = decodeImage(path, pageSize, volume->loadByteArrayByName(path));
-    qint64 t_load = et_load.elapsed();
-
-    qDebug() << "futureLoadImageFromFileVolume" << path << t_load << "ms, ResizedImage=" << !ic.ResizedImage.isNull();
-    return ic;
+    refreshOptions();
+    return decodeImage(name, {}, loadByteArrayByName(name), m_options);
 }
-
-ImageContent VolumeManager::futureReizeImage(ImageContent ic, QSize pageSize)
-{
-//    qDebug() << "futureReizeImage:" << ic.Path;
-    ic.resizeToFit(pageSize, qApp->Effect());
-    return ic;
-}
-

@@ -4,6 +4,7 @@
 #include <QtCore>
 #include <QtGui>
 #include <QtConcurrent>
+#include <memory>
 
 #include "fileloaderdirectory.h"
 #include "futurecache.h"
@@ -11,7 +12,23 @@
 #include "qvimagemetadata.h"
 
 class PageManager;
-class VolumeManagerBuilder;
+// Captured before starting a volume or catalog job. Directory reads and
+// resizes can outlive that job and must not consult mutable application state.
+struct VolumeOptions
+{
+    int imageLimit;
+    bool recursive;
+    bool extractSolid;
+    qvEnums::ImageSortBy order;
+    qvEnums::ShaderEffect effect;
+    int textureLimit;
+    bool shrink;
+    bool fastDct;
+    QString svg;
+
+    static VolumeOptions current();
+};
+
 /**
  * @brief The VolumeManager class
  *
@@ -23,7 +40,6 @@ class VolumeManagerBuilder;
 class VolumeManager : public QObject
 {
     Q_OBJECT
-//    Q_DISABLE_COPY(IFileVolume)
 public:
     enum CacheMode
     {
@@ -31,21 +47,19 @@ public:
         NormalForward,
         NormalBackward,
         FastForward,
-        FastBackrard,
         CoverOnly,
-        CreateThumbnail,
     };
 
     typedef QFuture<ImageContent> future_image;
 
-    explicit VolumeManager(QObject *parent, IFileLoader* loader, PageManager* pageManager);
+    VolumeManager(QObject *parent, std::unique_ptr<IFileLoader> loader, PageManager *pages,
+                  VolumeOptions options = VolumeOptions::current());
     ~VolumeManager();
     void enumerate();
     bool enumerated() { return m_enumerated; }
     IFileLoader* FileLoader() { return m_loader; }
 
-    static ImageContent futureLoadImageFromFileVolume(VolumeManager* volume, QString path, QSize pageSize);
-    static ImageContent futureReizeImage(ImageContent ic, QSize pageSize);
+    ImageContent readImage(const QString &name);
     static QString FullPathToVolumePath(QString path);
     static QString FullPathToSubFilePath(QString path);
 
@@ -88,7 +102,6 @@ public:
     CacheMode cacheMode() const { return m_cacheMode; }
 
 
-    const ImageContent currentImage() { return m_cacheMode == CreateThumbnail ? m_currentCacheSync : m_currentCache.result(); }
     QString volumePath() { return m_loader->volumePath(); }
     QString realVolumePath() { return m_loader->realVolumePath(); }
 
@@ -120,38 +133,26 @@ public:
     void on_ready(QSize viewport = {});
     int pageCount() { return m_cnt; }
 
-//    QPixmap getIndexedImage(int idx);
-//    QString getIndexedImageName(int idx) { return m_filelist[idx]; }
-//    QString currentImageName() const { return m_filelist[m_cnt]; }
     const ImageContent getIndexedImageContent(int idx);
     bool openedWithSpecifiedImageFile() { return m_openedWithSpecifiedImageFile; }
     void setOpenedWithSpecifiedImageFile(bool openedWithSpecifiedImageFile) { m_openedWithSpecifiedImageFile = openedWithSpecifiedImageFile; }
 
 private:
-    /**
-     * @brief m_cnt File counter in the volume
-     */
-    int m_cnt;
-    qvEnums::ImageSortBy m_sortOrder = qvEnums::SortByFileName;
-    QList<QString> m_filelist;
-    QList<QString> m_randomfilelist;
-    future_image m_currentCache;
-    ImageContent m_currentCacheSync;
-
-    FutureCache<ImageContent> m_imageCache;
+    void refreshOptions();
     future_image loadImage(const QString &name, QSize viewport);
 
+    int m_cnt = 0;
+    qvEnums::ImageSortBy m_sortOrder = qvEnums::SortByFileName;
+    QStringList m_filelist;
+    QStringList m_randomfilelist;
+    VolumeOptions m_options;
     QMutex m_mutex;
-
-    IFileLoader* m_loader;
-    CacheMode m_cacheMode;
-    PageManager* m_pageManager;
-    bool m_enumerated;
-    bool m_openedWithSpecifiedImageFile;
-    QString m_volumePath;
-
-    friend class VolumeManagerBuilder;
+    FutureCache<ImageContent> m_imageCache;
+    IFileLoader *m_loader;
+    CacheMode m_cacheMode = Normal;
+    PageManager *m_pageManager;
+    bool m_enumerated = false;
+    bool m_openedWithSpecifiedImageFile = false;
 };
-
 
 #endif // VOLUMEMANAGER_H

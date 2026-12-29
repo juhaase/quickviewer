@@ -1,64 +1,25 @@
-#ifndef VOLUMEMANAGERBUILDER_H
-#define VOLUMEMANAGERBUILDER_H
+#pragma once
 
-#include <QtGui>
-#include <QtConcurrent>
+#include <memory>
 #include "volumemanager.h"
 
-class VolumeManagerBuilder : QObject
+// A worker gets its own request and a snapshot of the viewer's preferences.
+// Only successful opens transfer ownership to the page manager.
+class VolumeManagerBuilder
 {
-    Q_OBJECT
 public:
-    QString Path;
-    ImageContent Ic;
+    explicit VolumeManagerBuilder(QString path, PageManager *pages = nullptr,
+                                  VolumeOptions options = VolumeOptions::current())
+        : m_path(std::move(path)), m_pages(pages), m_options(std::move(options)) {}
 
-    VolumeManagerBuilder(QString path, PageManager* pageManager=nullptr);
-
-    /**
-     * @brief build
-     * @param onlyCover specifies to prefetch only the cover page
-     *
-     * Generate VolumeManager synchronously.
-     */
-    VolumeManager* build(bool onlyCover);
-
-    /**
-     * @brief build
-     * @param onlyCover specifies to prefetch only the cover page
-     *
-     * Generate VolumeManager asynchronously.
-     */
-    static VolumeManager* buildAsync(QString path, PageManager* manager, bool onlyCover);
-
-    /**
-     * @brief buildForAssoc
-     *
-     * Open the requested file on a worker with the calling view's size.
-     */
-    VolumeManager* buildForAssoc(QSize viewport);
-
-    /**
-     * @brief thumbnail
-     *
-     * Read and return the image of the youngest file name in Volume
-     */
-    ImageContent thumbnail();
-
-    /**
-     * @brief A factory function that returns an instance of IFileVolume from the path of the specified file or directory
-     * @return An object that inherits the IFileVolume interface. It is null if generation failed
-     */
-    static VolumeManager* CreateVolume(QObject* parent, QString path, PageManager* pageManager, bool thumbnail = false);
-
-//public slots:
-//    void on_enumerated();
+    std::unique_ptr<VolumeManager> build(bool onlyCover) const;
+    VolumeManager *buildAsync(bool onlyCover) const;
+    VolumeManager *buildForAssoc(QSize viewport) const;
+    ImageContent thumbnail() const;
 
 private:
-    PageManager* m_pageManager;
-    VolumeManager* m_volumeManager;
-//    QFutureWatcher<void> m_watcher;
-    QString m_subfilename;
+    std::unique_ptr<VolumeManager> create(const QString &path, bool thumbnail = false) const;
+    QString m_path;
+    PageManager *m_pages;
+    VolumeOptions m_options;
 };
-
-
-#endif // VOLUMEMANAGERBUILDER_H

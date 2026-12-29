@@ -116,11 +116,11 @@ Cover readCover(const QString &name, const QString &path)
     return makeCover(name, path, reader.read(), 90);
 }
 
-VolumeScan scanVolume(const QString &path, int id)
+VolumeScan scanVolume(const QString &path, int id, const VolumeOptions &options)
 {
     VolumeScan volume{path, id, {}, {}};
     if (QFileInfo(path).isFile()) {
-        const auto cover = VolumeManagerBuilder(path).thumbnail();
+        const auto cover = VolumeManagerBuilder(path, nullptr, options).thumbnail();
         volume.frontPage = makeCover(cover.Path, path, cover.Image, 85);
         return volume;
     }
@@ -140,7 +140,7 @@ VolumeScan scanVolume(const QString &path, int id)
 }
 } // namespace
 
-int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress)
+int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress, const VolumeOptions &options)
 {
     int volume_id = createVolumeInternal(dirpath, catalog_id, -1);
     if(volume_id < 0) return -1;
@@ -168,7 +168,7 @@ int ThumbnailManager::createVolumesFrontPageOnly(QString dirpath, int catalog_id
     int completed = progress.future().progressValue();
     int scheduled = completed;
     auto schedule = [&](const QString &path, int id) {
-        workers.append(QtConcurrent::run(scanVolume, path, id));
+        workers.append(QtConcurrent::run(scanVolume, path, id, options));
         progress.setProgressRange(0, ++scheduled);
     };
     schedule(dirpath, volume_id);
@@ -439,7 +439,7 @@ bool ThumbnailManager::updateVolumeOrders()
     return true;
 }
 
-CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progress &progress)
+CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progress &progress, const VolumeOptions &options)
 {
     CatalogRecord catalog{};
     catalog.name = name;
@@ -462,7 +462,7 @@ CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progre
         return catalog;
 
     const int id = query.lastInsertId().toInt();
-    const int base = createVolumesFrontPageOnly(path, id, progress);
+    const int base = createVolumesFrontPageOnly(path, id, progress, options);
     if (base <= 0 || progress.isCanceled())
         return catalog;
     query.prepare("UPDATE t_catalogs SET basevolume_id=? WHERE id=?");
@@ -488,7 +488,8 @@ QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList
     // Keep SQL, tag IDs and cover collection on the thread that owns the writer.
     // The GUI watcher receives progress through the promise. Destruction joins the job.
     m_catalogWatcher.setFuture(QtConcurrent::run(
-        [this, path = m_db.databaseName(), requests = std::move(newers)](Progress &progress) {
+        [this, path = m_db.databaseName(), requests = std::move(newers),
+         options = VolumeOptions::current()](Progress &progress) {
             ThumbnailManager writer(nullptr, path);
             connect(&writer, &ThumbnailManager::catalogCreated, this, &ThumbnailManager::catalogCreated,
                     Qt::QueuedConnection);
@@ -496,7 +497,7 @@ QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList
             for (const auto &request : requests) {
                 if (progress.isCanceled())
                     break;
-                results.append(writer.createCatalog(request.name, request.path, progress));
+                results.append(writer.createCatalog(request.name, request.path, progress, options));
             }
             progress.addResult(results);
         }));
