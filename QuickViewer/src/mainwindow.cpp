@@ -410,16 +410,16 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
     switch (event->type()) {
     case QEvent::ShortcutOverride:
         return true;
-	case QEvent::TouchBegin:
-	case QEvent::TouchUpdate:
-	case QEvent::TouchEnd: {
-		auto touchEv = dynamic_cast<QTouchEvent*>(event);
-		if (touchEv) {
-			touchEvent(touchEv);
-			return true;
-		}
-		break;
-	}
+    case QEvent::TouchBegin:
+    case QEvent::TouchUpdate:
+    case QEvent::TouchEnd:
+    case QEvent::TouchCancel:
+        if (obj == ui->graphicsView) {
+            touchEvent(static_cast<QTouchEvent *>(event));
+            event->accept();
+            return true;
+        }
+        break;
 	case QEvent::KeyPress:
         if(obj == ui->graphicsView) {
             keyEvent = dynamic_cast<QKeyEvent*>(event);
@@ -1131,115 +1131,79 @@ void MainWindow::resizeEvent(QResizeEvent *e)
     QMainWindow::resizeEvent(e);
 }
 
-static int touchCount = -1;
-static QTouchEvent::TouchPoint touchBegin;
-static QTouchEvent::TouchPoint touchEnd;
-//static QTouchEvent::TouchPoint touchPrev;
-static QPoint scrollBarBegin;
-static bool touchFirst = false;
-static bool rescaling = false;
-static int twoFingersCount = 0;
-
-void MainWindow::touchEvent(QTouchEvent * e)
+void MainWindow::touchEvent(QTouchEvent *event)
 {
-	qDebug() << "type:" << e->type() << "count:" << e->touchPoints().count();
-	switch (e->type()) {
-	case QEvent::TouchBegin:
-		touchFirst = true;
-        rescaling = false;
-		break;
-	case QEvent::TouchUpdate:
-		if (touchFirst) {
-            touchCount = qMax(touchCount,e->touchPoints().count());
-            touchBegin = e->touchPoints().first();
-//            touchBegin = touchPrev = e->touchPoints().first();
-            touchFirst = false;
-            scrollBarBegin = QPoint(ui->graphicsView->horizontalScrollBar()->value(), ui->graphicsView->verticalScrollBar()->value());
-            if (touchCount == 2)
-                twoFingersCount++;
-		} else {
-//            touchPrev = touchEnd;
-			touchEnd = e->touchPoints().first();
-            qreal beginx = 1.0*touchBegin.pos().x() / ui->graphicsView->width();
-            qreal beginy = 1.0*touchBegin.pos().y() / ui->graphicsView->height();
-            // finger operations are effective only in the center of the screen
-            if(beginx < 0.25 || 0.75 < beginx || beginy < 0.25 || 0.75 < beginy )
-                break;
-            if (touchCount == 1) {
-//                ui->graphicsView->updateViewportOffset(
-//                    QPointF(
-//                        touchEnd.pos().x()-touchPrev.pos().x(),
-//                        touchEnd.pos().y()-touchPrev.pos().y()));
-
-//                ui->graphicsView->horizontalScrollBar()->setValue(ui->graphicsView->horizontalScrollBar()->value()-touchEnd.pos().x()+touchPrev.pos().x());
-//                ui->graphicsView->verticalScrollBar()->setValue(ui->graphicsView->verticalScrollBar()->value()-touchEnd.pos().y()+touchPrev.pos().y());
-
-                ui->graphicsView->horizontalScrollBar()->setValue(scrollBarBegin.x()-touchEnd.pos().x()+touchEnd.startPos().x());
-                ui->graphicsView->verticalScrollBar()->setValue(scrollBarBegin.y()-touchEnd.pos().y()+touchEnd.startPos().y());
-
-                break;
-            }
-            else if (touchCount > 2 || e->touchPoints().count() < 2) {
-                break;
-            }
-            // determine scale and rotate factor
-            const QTouchEvent::TouchPoint &touchPoint0 = e->touchPoints().first();
-            const QTouchEvent::TouchPoint &touchPoint1 = e->touchPoints().last();
-            if(!rescaling) {
-                // Do not process when two fingers move in parallel
-                QPointF move = (touchPoint0.pos()-touchPoint0.startPos())-(touchPoint1.pos()-touchPoint1.startPos());
-                rescaling = move.x()*move.x()+move.y()*move.y() > 1000;
-            }
-            if(rescaling) {
-                qreal currentScale =
-                        QLineF(touchPoint0.pos(), touchPoint1.pos()).length()
-                        / QLineF(touchPoint0.startPos(), touchPoint1.startPos()).length();
-                QLineF line0(touchPoint0.startPos(), touchPoint1.startPos());
-                QLineF line1(touchPoint0.scenePos(), touchPoint1.scenePos());
-                ui->graphicsView->updateViewportFactors(currentScale, line1.angleTo(line0));
+    auto *view = ui->graphicsView;
+    const auto &points = event->points();
+    if (event->type() == QEvent::TouchCancel || points.isEmpty()) {
+        if (m_touch.scaling)
+            view->setTransform(m_touch.transform);
+        m_touch = {};
+        m_twoFingerTap.invalidate();
+        return;
+    }
+    const auto &first = points.first();
+    if (event->type() == QEvent::TouchBegin) {
+        m_touch = {};
+        m_touch.scroll = {view->horizontalScrollBar()->value(), view->verticalScrollBar()->value()};
+        m_touch.transform = view->transform();
+    } else if (!m_touch.count) {
+        return; // A cancelled gesture may still deliver releases.
+    }
+    m_touch.count = qMax(m_touch.count, int(points.size()));
+    const auto start = first.pressPosition();
+    const auto end = first.position();
+    const auto delta = end - start;
+    const QRectF middle(view->width() * 0.25, view->height() * 0.25,
+                        view->width() * 0.5, view->height() * 0.5);
+    if (event->type() == QEvent::TouchUpdate && middle.contains(start)) {
+        if (m_touch.count == 1) {
+            view->horizontalScrollBar()->setValue(m_touch.scroll.x() - qRound(delta.x()));
+            view->verticalScrollBar()->setValue(m_touch.scroll.y() - qRound(delta.y()));
+        } else if (m_touch.count == 2 && points.size() == 2) {
+            const auto &last = points.last();
+            const QLineF initial(start, last.pressPosition());
+            const QLineF current(end, last.position());
+            if (initial.isNull() || current.isNull())
+                return;
+            const auto movement = delta - (last.position() - last.pressPosition());
+            if (m_touch.scaling || QPointF::dotProduct(movement, movement) > 1000) {
+                m_touch.scaling = true;
+                const auto scale = current.length() / initial.length();
+                auto transform = m_touch.transform;
+                view->setTransform(transform.scale(scale, scale).rotate(current.angleTo(initial)));
             }
         }
-		break;
-	case QEvent::TouchEnd:
-		int ofsX = touchEnd.pos().x() - touchBegin.pos().x();
-		int ofsY = touchEnd.pos().y() - touchBegin.pos().y();
-		// React only at the bottom 1/3 of the screen
-        qreal endy = 1.0*touchEnd.pos().y() / ui->graphicsView->height();
-        if (touchCount == 1 && 0.75 < endy) {
-			if (ofsX > 30) {
-                ui->actionTurnPageOnLeft->trigger();
-			}
-			else if (ofsX < -30) {
-                ui->actionTurnPageOnRight->trigger();
-			}
-		}
-		if (touchCount == 2) {
-            if(twoFingersCount >= 2) {
-                // Double tap with 2 fingers to cancel scale
-                ui->graphicsView->resetViewportFactors();
-                twoFingersCount = 0;
-            }
-            else if(rescaling) {
-                // Confirm scale with the last input content
-                ui->graphicsView->commitViewportFactors();
-                twoFingersCount = 0;
-            }
-            else if (ofsY < -30 && endy < 0.25) {
-				ui->actionFullscreen->trigger();
-			}
-            else if (ofsX > 30 && 0.75 < endy) {
-				ui->actionNextOnePage->trigger();
-			}
-            else if (ofsX < -30 && 0.75 < endy) {
-				ui->actionPrevOnePage->trigger();
-			}
-		}
-		touchCount = -1;
-		break;
-	}
+    }
+    if (event->type() != QEvent::TouchEnd)
+        return;
+
+    const auto gesture = std::exchange(m_touch, {});
+    const bool bottom = end.y() > view->height() * 0.75;
+    if (gesture.count == 2 && !gesture.scaling && delta.manhattanLength() <= 30) {
+        if (m_twoFingerTap.isValid() && m_twoFingerTap.elapsed() <= QApplication::doubleClickInterval()) {
+            view->resetViewportFactors();
+            m_twoFingerTap.invalidate();
+        } else {
+            m_twoFingerTap.start();
+        }
+        return;
+    }
+    m_twoFingerTap.invalidate();
+    if (gesture.count == 1 && bottom) {
+        if (delta.x() > 30)
+            ui->actionTurnPageOnLeft->trigger();
+        else if (delta.x() < -30)
+            ui->actionTurnPageOnRight->trigger();
+    } else if (gesture.count == 2 && !gesture.scaling) {
+        if (delta.y() < -30 && end.y() < view->height() * 0.25)
+            ui->actionFullscreen->trigger();
+        else if (delta.x() > 30 && bottom)
+            ui->actionNextOnePage->trigger();
+        else if (delta.x() < -30 && bottom)
+            ui->actionPrevOnePage->trigger();
+    }
 }
-
-
 
 void MainWindow::onActionOpenVolumeWithProgress_triggered(bool enabled)
 {

@@ -60,9 +60,6 @@ public:
     void scrollOnZoomMode();
     bool isScrollMode() { return m_scrollMode; }
     QVector<PageContent>* pages() override {return &m_pages; }
-    void updateViewportOffset(QPointF moved);
-    void updateViewportFactors(qreal currentScale, qreal currentRotate);
-    void commitViewportFactors();
     void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
     qreal currentPixelRatio() { return m_lastScreenPixelRatio; }
@@ -164,9 +161,6 @@ private:
     ShaderManager m_effectManager;
     QTimer* m_slideshowTimer;
 
-    // rotate or scale with touchEvents
-    qreal m_beginScaleFactor;
-    qreal m_beginRotateFactor;
     qreal m_loupeFactor;
 
     int m_readyStack;

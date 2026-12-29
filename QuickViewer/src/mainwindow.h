@@ -84,7 +84,7 @@ protected:
     void closeEvent(QCloseEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
     void on_pageNolongerNeeded_triggered();
-	void touchEvent(QTouchEvent* e);
+    void touchEvent(QTouchEvent *event);
 
 signals:
     void changingFullscreen(bool);
@@ -216,6 +216,14 @@ private slots:
     void onGraphicsView_fittingChanged(qvEnums::FitMode mode);
 
 private:
+    struct {
+        int count = 0;
+        QPoint scroll;
+        QTransform transform;
+        bool scaling = false;
+    } m_touch;
+    QElapsedTimer m_twoFingerTap;
+
     void removeCurrentPage(bool recycle);
     void placePanel(QWidget *panel, bool docked, int width);
     void retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice);

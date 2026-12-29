@@ -3330,6 +3330,86 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void touchNavigation_data()
+    {
+        QTest::addColumn<bool>("rtl");
+        QTest::newRow("left-to-right") << false;
+        QTest::newRow("right-to-left") << true;
+    }
+
+    void touchNavigation()
+    {
+        QFETCH(bool, rtl);
+        const auto original = qApp->RightSideBook();
+        const auto restore = qScopeGuard([&] { qApp->setRightSideBook(original); });
+        qApp->setRightSideBook(rtl);
+        window->loadVolume(page(6));
+        QTRY_COMPARE(center(), pageColor(6));
+        auto *device = QTest::createTouchDevice();
+        auto *area = view->viewport();
+        const int y = area->height() * 9 / 10;
+        const QPoint start(area->width() * 2 / 3, y);
+        const QPoint end(area->width() / 3, y);
+        QSignalSpy left(action("actionTurnPageOnLeft"), &QAction::triggered);
+        QSignalSpy right(action("actionTurnPageOnRight"), &QAction::triggered);
+        auto swipe = QTest::touchEvent(area, device, false);
+        swipe.press(0, start, area).commit();
+        swipe.move(0, end, area).commit();
+        swipe.release(0, end, area).commit();
+        QCOMPARE(right.count(), 1);
+        QTRY_COMPARE(center(), pageColor(rtl ? 5 : 7));
+
+        // A tap after a swipe cannot reuse the previous drag distance.
+        swipe.press(0, start, area).commit();
+        swipe.move(0, start + QPoint(1, 0), area).commit();
+        swipe.release(0, start, area).commit();
+        QCOMPARE(right.count(), 1);
+        QCOMPARE(left.count(), 0);
+
+        swipe.press(0, end, area).commit();
+        swipe.move(0, QPoint(area->width() / 2, y), area).commit();
+        swipe.release(0, start, area).commit();
+        QCOMPARE(left.count(), 1);
+        QTRY_COMPARE(center(), pageColor(6));
+    }
+
+
+    void touchPinch()
+    {
+        window->loadVolume(page(6));
+        QTRY_COMPARE(center(), pageColor(6));
+        auto *device = QTest::createTouchDevice();
+        auto *area = view->viewport();
+        const auto initial = view->transform();
+        const auto reset = qScopeGuard([&] { view->setTransform(initial); });
+        const QPoint center = area->rect().center();
+        const QPoint a = center - QPoint(30, 0), b = center + QPoint(30, 0);
+        const QPoint c = center - QPoint(60, 0), d = center + QPoint(60, 0);
+        auto touch = QTest::touchEvent(area, device, false);
+        // Coincident touch points have no initial distance for scaling.
+        touch.press(0, center, area).press(1, center, area).commit();
+        touch.move(0, c, area).move(1, d, area).commit();
+        touch.release(0, c, area).release(1, d, area).commit();
+        QCOMPARE(view->transform(), initial);
+        for (const bool cancel : {true, false}) {
+            touch.press(0, a, area).press(1, b, area).commit();
+            touch.move(0, c, area).move(1, d, area).commit();
+            QCOMPARE(view->transform().m11(), initial.m11() * 2);
+            if (cancel) {
+                QTouchEvent event(QEvent::TouchCancel, device);
+                QCoreApplication::sendEvent(view, &event);
+            }
+            touch.release(0, c, area).release(1, d, area).commit();
+            QCOMPARE(view->transform().m11(), initial.m11() * (cancel ? 1 : 2));
+        }
+        // Two separate two-finger taps reset an existing pinch.
+        for (int i = 0; i < 2; ++i) {
+            touch.press(0, a, area).press(1, b, area).commit();
+            touch.release(0, a, area).release(1, b, area).commit();
+            QCOMPARE(view->transform().m11(), initial.m11() * (i ? 1 : 2));
+        }
+    }
+
     void closeWithDetachedPanel()
     {
         // Keep this last. Closing the main window should retire independent
