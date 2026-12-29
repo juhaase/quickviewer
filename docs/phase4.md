@@ -170,3 +170,19 @@ favored the candidate even on unchanged drawing code. The repeat
 The metadata check improved in every repeat pair (median
 85.873 → 76.822 µs). Turns improved in four forward and five reverse
 pairs (1.03 → 0.938 and 1.018 → 0.914 ms). Retain the fast path.
+
+## Catalog scheduling
+
+`e0667f4` lets the writer scan one more cover if it would otherwise
+wait for the next job. The result joins the queue in discovery order.
+All database writes remain serial. The single-thread fallback, rollback
+and shutdown tests passed in `p4tune/runs/20261229T1440558660094Z`.
+
+Against `75f760e` (`p4tune/runs/20261229T1441434067387Z`), the same three
+threads handled up to three concurrent scans instead of two. Median
+catalog time was 32.082 → 26.005 ms, first usable thumbnail
+32.663 → 26.564 ms and covers per second 374.039 → 461.444.
+Both latency measures improved in all five pairs. Both sides had 16%
+median host load. The longest event gap stayed within the alert band.
+Review the cancellation maximum and the whole-process thread peak
+again with the full driver. Keep the extra work on the writer.
