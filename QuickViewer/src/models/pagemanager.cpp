@@ -89,7 +89,7 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         m_fileOpens.remove(opening);
         opening->deleteLater();
         if (opening != m_latestOpen) {
-            m_volumes.trash(opening->future());
+            delete opening->result();
             return;
         }
         m_latestOpen = nullptr;
@@ -175,7 +175,7 @@ void PageManager::nextVolume()
         // 4            <- 8
         // 5            <- 9
         // 6            <-10
-        if(preloadCount >= (qApp->MaxVolumesCache()-1)*2/3)
+        if(preloadCount >= (m_volumes.capacity()-1)*2/3)
             break;
     }
 }
@@ -221,7 +221,7 @@ void PageManager::prevVolume()
         // 4            <- 8
         // 5            <- 9
         // 6            <-10
-        if(matchCount >= (qApp->MaxVolumesCache()-1)*2/3)
+        if(matchCount >= (m_volumes.capacity()-1)*2/3)
             break;
     }
 }
@@ -391,7 +391,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
         qDebug() << "addVolumeCache:imm" << imm;
         m_volumes.insert(pathbase, QtFuture::makeReadyValueFuture(imm));
     }
-    QFuture<VolumeManager*> future = m_volumes.object(pathbase);
+    QFuture<VolumeManager*> future = m_volumes.value(pathbase);
     if(!immediate && !future.isFinished())
         return nullptr;
 

@@ -2541,24 +2541,27 @@ private slots:
 
     void imageCacheOrder()
     {
-        TimeOrderdCacheFuture<QString, int> cache(2, false);
+        FutureCache<int> cache(2, false);
         cache.insert("A", QtFuture::makeReadyValueFuture(1));
         cache.insert("B", QtFuture::makeReadyValueFuture(2));
-        cache.retain("absent");
+        QVERIFY(!cache.retain("absent"));
+        QVERIFY(!cache.value("absent").isValid());
+        QVERIFY(!cache.contains("absent"));
         QCOMPARE(cache.keys(), QStringList({"B", "A"}));
         cache.retain("A");
         cache.insert("C", QtFuture::makeReadyValueFuture(3));
         QCOMPARE(cache.keys(), QStringList({"C", "A"}));
-        QCOMPARE(cache.object("A").result(), 1);
+        QCOMPARE(cache.value("A").result(), 1);
+        QCOMPARE(cache.keys(), QStringList({"C", "A"}));
         cache.remove("C");
         cache.insert("A", QtFuture::makeReadyValueFuture(4));
         QCOMPARE(cache.keys(), QStringList({"A"}));
-        QCOMPARE(cache.object("A").result(), 4);
+        QCOMPARE(cache.value("A").result(), 4);
     }
 
     void cacheReplacement()
     {
-        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        OwnedFutureCache<QObject> cache(1);
         QPointer<QObject> old = new QObject(this);
         QPointer<QObject> current = new QObject(this);
         cache.insert("book", QtFuture::makeReadyValueFuture(old.data()));
@@ -2571,7 +2574,7 @@ private slots:
 
     void cacheEviction()
     {
-        TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
+        OwnedFutureCache<QObject> cache(1);
         QPromise<QObject *> pending;
         pending.start();
         QPointer<QObject> first = new QObject;

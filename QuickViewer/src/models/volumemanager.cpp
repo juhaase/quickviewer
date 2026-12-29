@@ -170,32 +170,32 @@ void VolumeManager::on_ready(QSize viewport)
     switch(m_cacheMode) {
     case CacheMode::Normal:
         offsets = {0, 1, 2, 3, -1, -2, 4, 5, -3, -4, 6, 7, -5, -6};
-        while(offsets.size() > qApp->MaxImagesCache())
+        while(offsets.size() > m_imageCache.capacity())
             offsets.removeLast();
         break;
     case CacheMode::NormalForward:
         offsets = {10, 11, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7};
-        if(offsets.size() > qApp->MaxImagesCache())  {
+        if(offsets.size() > m_imageCache.capacity())  {
             QMutableListIterator<int> i(offsets);
             while (i.hasNext()) {
-                if (i.next() >= qApp->MaxImagesCache())
+                if (i.next() >= m_imageCache.capacity())
                     i.remove();
             }
         }
         break;
     case CacheMode::NormalBackward:
         offsets = {-9, -10, -7, -8, 0, 1, -1, -2, -3, -4, -5, -6};
-        if(offsets.size() > qApp->MaxImagesCache())  {
+        if(offsets.size() > m_imageCache.capacity())  {
             QMutableListIterator<int> i(offsets);
             while (i.hasNext()) {
-                if (i.next() < -qApp->MaxImagesCache()+2)
+                if (i.next() < -m_imageCache.capacity()+2)
                     i.remove();
             }
         }
         break;
     case CacheMode::FastForward:
         offsets = {0, 1, 10, 11, -10, -9, 20, 21, -20, 19};
-        while(offsets.size() > qApp->MaxImagesCache())
+        while(offsets.size() > m_imageCache.capacity())
             offsets.removeLast();
         break;
     case CacheMode::CreateThumbnail:
@@ -228,10 +228,10 @@ void VolumeManager::on_ready(QSize viewport)
         const auto name = getIndexedFileName(cnt);
 #ifdef QV_VERIFY
         if (of == 0)
-            ViewerMetrics::recordPage(m_imageCache.contains(name) && m_imageCache.object(name).isFinished());
+            ViewerMetrics::recordPage(m_imageCache.contains(name) && m_imageCache.value(name).isFinished());
 #endif
-        if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.object(name).isFinished()) {
-            ImageContent ic = m_imageCache.object(name).result();
+        if (!viewport.isEmpty() && m_imageCache.contains(name) && m_imageCache.value(name).isFinished()) {
+            ImageContent ic = m_imageCache.value(name).result();
             if (!ic.ImportSize.isEmpty()) {
                 const QSize resized = ic.BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
 
@@ -241,13 +241,13 @@ void VolumeManager::on_ready(QSize viewport)
                 }
             }
         }
-        if (m_imageCache.checkShouldBeInserted(name))
-            m_imageCache.insertNoChecked(name, loadImage(name, viewport));
+        if (!m_imageCache.retain(name))
+            m_imageCache.insert(name, loadImage(name, viewport));
     }
     const auto name = getIndexedFileName(m_cnt);
     if (!m_imageCache.contains(name))
         m_imageCache.insert(name, loadImage(name, viewport));
-    m_currentCache = m_imageCache.object(name);
+    m_currentCache = m_imageCache.value(name);
 }
 
 const ImageContent VolumeManager::getIndexedImageContent(int idx)
@@ -268,7 +268,7 @@ const ImageContent VolumeManager::getIndexedImageContent(int idx)
     }
     if (!m_imageCache.contains(name))
         m_imageCache.insert(name, loadImage(name, {}));
-    return m_imageCache.object(name).result();
+    return m_imageCache.value(name).result();
 }
 
 bool VolumeManager::nextPage()

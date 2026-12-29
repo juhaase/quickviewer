@@ -6,7 +6,7 @@
 #include <QtConcurrent>
 
 #include "fileloaderdirectory.h"
-#include "timeorderdcache.h"
+#include "futurecache.h"
 #include "pagecontent.h"
 #include "qvimagemetadata.h"
 
@@ -18,7 +18,7 @@ class VolumeManagerBuilder;
  * This class manages a Volume (Folder or Archive).
  * Image pre-reading is performed by the prefetch algorithm specified by CacheMode.
  * Images in Volume are listed in advance and can be opened with numbers or subpaths.
- * The loaded image is cached by the FIFO method(TimeOrderdCache).
+ * Prefetch and selection determine which file reads to retain.
  */
 class VolumeManager : public QObject
 {
@@ -138,7 +138,7 @@ private:
     future_image m_currentCache;
     ImageContent m_currentCacheSync;
 
-    TimeOrderdCacheFuture<QString, ImageContent> m_imageCache;
+    FutureCache<ImageContent> m_imageCache;
     future_image loadImage(const QString &name, QSize viewport);
 
     QMutex m_mutex;
