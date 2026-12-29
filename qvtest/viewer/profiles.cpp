@@ -375,6 +375,17 @@ void ViewerTest::restartSession()
         return;
     }
     const auto path = mode == "empty-db" ? root() + "/custom/empty.db" : root() + "/別の場所/books.db";
+    if (mode.startsWith("custom-profile") || mode == "select-text" || mode == "reload-text") {
+        // A slow worker can still be decoding when the test starts. Close
+        // after the requested image appears without waiting for its index.
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        if (!pages->currentPageCount()) {
+            QSignalSpy visible(pages, &PageManager::firstImageReady);
+            QVERIFY(visible.wait());
+        }
+        QCOMPARE(pages->currentPageName(), QString("a.bmp"));
+    }
     if (mode == "select-text" || mode == "reload-text") {
         auto *languages = window->findChild<QMenu *>("menuChange_Language");
         auto *files = window->findChild<QMenu *>("menuFile");
