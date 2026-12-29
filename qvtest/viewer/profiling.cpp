@@ -251,7 +251,7 @@ void ViewerTest::profileInactiveVolume()
 
     QElapsedTimer clock;
     clock.start();
-    QCOMPARE(volume->takeBookmark(), std::optional<int>(0));
+    QCOMPARE(volume->bookmark(), std::optional<int>(0));
     volume->prefetch(0, Prefetch::Normal, {});
     for (int i = 0; i < 2; ++i) {
         const auto page = volume->getIndexedImageContent(i);
@@ -259,6 +259,7 @@ void ViewerTest::profileInactiveVolume()
         QCOMPARE(page.pixels.pixel(12, 12), qRgba(31, 98, 220, 127));
     }
     measurements["resumeMs/spread"] = clock.nsecsElapsed() / 1e6;
+    QVERIFY(!volume->bookmark());
     QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
 }
 

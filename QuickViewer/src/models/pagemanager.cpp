@@ -45,7 +45,7 @@ void PageManager::leaveVolume()
 
 int PageManager::openingIndex(const VolumeLocation &location)
 {
-    const auto bookmark = m_fileVolume->takeBookmark();
+    const auto bookmark = m_fileVolume->bookmark();
     if (!location.member.isEmpty())
         return std::max(0, m_fileVolume->indexOf(location.member));
     if (bookmark)

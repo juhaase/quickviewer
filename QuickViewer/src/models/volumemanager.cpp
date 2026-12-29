@@ -187,7 +187,11 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     const bool openingJxl = mode == Prefetch::Opening
             && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
     int parallelPages = 0;
-    for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
+    // A quick return only needs the saved spread. Resume directional
+    // read-ahead on the next turn instead of rebuilding a discarded window.
+    const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
+    const int limit = resuming ? std::min(2, m_imageCache.capacity()) : m_imageCache.capacity();
+    for (int step : prefetchOffsets(mode, limit)) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
