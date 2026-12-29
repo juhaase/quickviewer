@@ -286,6 +286,44 @@ void ViewerTest::pagePlacement()
     QCOMPARE(split.full, QRect(-400, 10, 800, 780));
 }
 
+void ViewerTest::smallerPageRepaintsMargins()
+{
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    const auto first = folder.filePath("1.png");
+    QImage large(240, 320, QImage::Format_RGB32);
+    large.fill(Qt::red);
+    QVERIFY(large.save(first));
+    QImage small(40, 100, QImage::Format_RGB32);
+    small.fill(Qt::blue);
+    QVERIFY(small.save(folder.filePath("2.png")));
+    window->loadVolume(first);
+    QTRY_COMPARE(center(), QColor(Qt::red));
+    auto *viewport = view->viewport();
+    const auto edge = viewport->rect().center() + QPoint(70, 0);
+    const auto sample = [&] {
+        return viewport->grab(QRect(edge, QSize(1, 1))).toImage().pixelColor(0, 0);
+    };
+    QCOMPARE(sample(), QColor(Qt::red));
+
+    // Check the actual repaint region before a grab can force a fresh paint.
+    struct Repaint final : QObject {
+        QRegion area;
+        bool eventFilter(QObject *, QEvent *event) override {
+            if (event->type() == QEvent::Paint)
+                area |= static_cast<QPaintEvent *>(event)->region();
+            return false;
+        }
+    } repaint;
+    viewport->installEventFilter(&repaint);
+    action("actionNextPage")->trigger();
+    QTRY_VERIFY(repaint.area.contains(edge));
+    QCOMPARE(center(), QColor(Qt::blue));
+    const auto margin = sample();
+    const auto &options = qApp->profile().view;
+    QVERIFY(margin == options.background || margin == options.alternateBackground);
+}
+
 void ViewerTest::splitPagePixels()
 {
     const auto initialSize = window->size();

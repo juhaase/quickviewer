@@ -206,6 +206,7 @@ private slots:
     void viewportDimensions();
     void pagePlacement();
     void splitPagePixels();
+    void smallerPageRepaintsMargins();
     void zoomControls_data();
     void zoomControls();
 
