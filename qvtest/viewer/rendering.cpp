@@ -59,6 +59,41 @@ void ViewerTest::progressiveResize()
              FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
 }
 
+void ViewerTest::decodedBeforePrefit()
+{
+    auto *pool = QThreadPool::globalInstance();
+    const int threads = pool->maxThreadCount();
+    pool->setMaxThreadCount(1);
+    auto gate = std::make_shared<QSemaphore>();
+    pool->start([gate] { gate->acquire(); });
+    const auto release = qScopeGuard([&] {
+        gate->release();
+        pool->setMaxThreadCount(threads);
+    });
+
+    auto decoder = volumeOptions().decoder;
+    decoder.effect = qvEnums::CpuSpline36;
+    QFile file(page(0));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const PageLayout layout{{240, 360}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    auto next = decoder.decode(file.fileName(), file.readAll(), layout.viewport);
+    QVERIFY(!next.pixels.isNull());
+    QVERIFY(next.fitted.pixels().isNull());
+
+    QGraphicsScene scene;
+    PageContent item(scene, next);
+    QSignalSpy finished(&item, &PageContent::resizeFinished);
+    item.setPageLayout(layout, 0, 0, decoder.effect, {});
+    QCOMPARE(item.pixmapItem()->pixmap().size(), next.pixels.size());
+    gate->release();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+    QVERIFY(!item.image().fitted.pixels().isNull());
+    // Another visit reuses the same completed work owned by the cache.
+    PageContent revisit(scene, next);
+    revisit.setPageLayout(layout, 0, 0, decoder.effect, {});
+    QCOMPARE(revisit.image().fitted.pixels().cacheKey(), item.image().fitted.pixels().cacheKey());
+}
+
 void ViewerTest::fittedImage_data()
 {
     QTest::addColumn<bool>("replace");
