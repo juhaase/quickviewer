@@ -8,6 +8,8 @@
   mouse bindings follow unless Lanczos 3 already has an explicit binding
   for that input type.
 
+- Center small images kept at 1:1 by **Fit to width**, including when
+  opening a file directly in fullscreen.
 - Add **Fit to real size** using image and screen resolution. Images without
   a known print size display at 1:1.
 - Add **Fit to height** with horizontal panning. Both commands can be
