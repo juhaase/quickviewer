@@ -36,7 +36,7 @@ VolumeScan VolumeScan::read(const QString &path, const VolumeOptions &options)
     VolumeScan volume{path, {}, {}};
     if (QFileInfo(path).isFile()) {
         const auto cover = VolumeManagerBuilder(path, options).thumbnail();
-        volume.cover = makeCover(cover.Path, path, cover.Image, 85);
+        volume.cover = makeCover(cover.path, path, cover.pixels, 85);
         return volume;
     }
 

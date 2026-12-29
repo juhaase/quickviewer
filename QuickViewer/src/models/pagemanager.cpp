@@ -246,7 +246,7 @@ void PageManager::watchPages()
         return;
     QStringList paths;
     for (const auto &page : std::as_const(m_pages))
-        paths.append(QDir::fromNativeSeparators(m_fileVolume->getPathByFileName(page.Path)));
+        paths.append(QDir::fromNativeSeparators(m_fileVolume->getPathByFileName(page.path)));
     if (!syncWatches(m_watcher, m_watcher.files(), paths))
         scheduleRefresh(2000);
 }
@@ -480,21 +480,21 @@ void PageManager::rebuildSpread()
         auto page = m_fileVolume->getIndexedImageContent(m_currentPage + offset);
         if (!isFolder())
             return page;
-        if (page.Path.isEmpty()) {
+        if (page.path.isEmpty()) {
             scheduleRefresh(0); // The target disappeared before its notification.
-        } else if (page.Image.isNull() && page.Movie.isNull() && m_readRetries < 3) {
+        } else if (page.pixels.isNull() && page.animation.isNull() && m_readRetries < 3) {
             // An editor may still be writing. Keep the last good pixels
             // for this file while retrying with fresh bytes on the timer.
             retry = true;
-            m_modified.insert(page.Path);
+            m_modified.insert(page.path);
             for (const auto &old : std::as_const(m_pages))
-                if (old.Path == page.Path && !old.Image.isNull())
+                if (old.path == page.path && !old.pixels.isNull())
                     return old;
         }
         return page;
     };
     auto first = readPage(0);
-    if (first.Path.isEmpty())
+    if (first.path.isEmpty())
         return;
     const auto position = navigation();
     ImageContent second;
@@ -508,7 +508,7 @@ void PageManager::rebuildSpread()
 
     clearPages();
     appendPage(std::move(first));
-    if (!second.Path.isEmpty() && !(position.wideAlone && second.wideImage()))
+    if (!second.path.isEmpty() && !(position.wideAlone && second.wideImage()))
         appendPage(std::move(second));
     watchPages();
     emit readyForPaint();

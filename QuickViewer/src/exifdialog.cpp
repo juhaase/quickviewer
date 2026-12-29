@@ -129,8 +129,8 @@ void ExifDialog::setExif(const ImageContent& content)
         return;
     }
     ImageMetaContents meta;
-    meta.addContent(tr("Filename"), content.Path);
-    meta.addContent(tr("Pixels"), QString("%L1").arg(qint64(content.BaseSize.width()) * content.BaseSize.height()));
+    meta.addContent(tr("Filename"), content.path);
+    meta.addContent(tr("Pixels"), QString("%L1").arg(qint64(content.originalSize.width()) * content.originalSize.height()));
     meta.addContent(tr("ImageWidth"), info.ImageWidth);
     meta.addContent(tr("ImageHeight"), info.ImageHeight);
     meta.addContent(tr("Make"), QString::fromStdString(info.Make));

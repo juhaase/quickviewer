@@ -122,7 +122,7 @@ void ImageView::readyForPaint()
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
-            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().Path),
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().path),
                                                      m_profile.shader.effect, m_retouchParams);
             QString label;
             if (m_profile.window.fullscreenSignage && m_isFullScreen && index < m_pageManager->currentPageCount()) {
@@ -365,7 +365,7 @@ void ImageView::on_rotatePage_triggered()
 {
     if (m_pages.empty())
         return;
-    m_pageRotations[m_pages.front().image().Path] += 90;
+    m_pageRotations[m_pages.front().image().path] += 90;
     readyForPaint();
 }
 
@@ -651,7 +651,7 @@ void ImageView::on_copyPage_triggered()
     if(m_pages.empty())
         return;
     QClipboard* clipboard = qApp->clipboard();
-    clipboard->setImage(m_pages[0].image().Image);
+    clipboard->setImage(m_pages[0].image().pixels);
 }
 
 void ImageView::on_copyFile_triggered()

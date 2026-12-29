@@ -31,7 +31,7 @@ public:
     QRectF bounds() const { return m_item->sceneBoundingRect(); }
     void setCursor(const QCursor &cursor) { m_item->setCursor(cursor); }
     QGraphicsPixmapItem *pixmapItem() {
-        return m_image.Image.isNull() ? nullptr : static_cast<QGraphicsPixmapItem *>(m_item.get());
+        return m_image.pixels.isNull() ? nullptr : static_cast<QGraphicsPixmapItem *>(m_item.get());
     }
     bool turnHalf(bool backward);
 
@@ -49,11 +49,8 @@ private:
     std::unique_ptr<QGraphicsItem> m_item;
     std::unique_ptr<QGraphicsTextItem> m_signage;
     void applyResize(int rotation, QRect full, qvEnums::ShaderEffect effect, const ImageRetouch &adjustments);
-    QSize m_target;
-    qint64 m_source = 0;
     qint64 m_displayed = 0;
     bool m_pending = false;
-    bool m_resizeFailed = false;
     QFutureWatcher<QImage> m_resizeWatcher;
     QImage m_retouched;
     ImageRetouch m_retouchParams;

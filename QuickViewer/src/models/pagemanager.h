@@ -48,9 +48,9 @@ public:
     QString currentPagePath(qsizetype offset = 0) const {
         if (!m_fileVolume || offset < 0 || offset >= m_pages.size())
             return {};
-        return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[offset].Path));
+        return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[offset].path));
     }
-    QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().Path; }
+    QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().path; }
 
     QString volumePath() const { return m_fileVolume ? m_fileVolume->volumePath() : QString(); }
     QString realVolumePath() const { return m_fileVolume ? m_fileVolume->realVolumePath() : QString(); }

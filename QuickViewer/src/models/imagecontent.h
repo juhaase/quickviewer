@@ -7,33 +7,56 @@
 
 namespace easyexif { class EXIFInfo; }
 
-// Decoded source pixels and metadata. The fitted raster is reusable only
-// for the same source, target dimensions and filter.
-struct ImageContent
+// Resizing is reusable only for the same source pixels, dimensions and filter.
+// A late worker may finish after a new request has replaced its key.
+class FittedRaster
 {
-    QImage Image;
-    QImage ResizedImage;
-    QvMovie Movie;
-    QSize BaseSize;   // Original dimensions, before decoder-side scaling.
-    QSize ImportSize; // Actual decoded dimensions.
-    QString Path;
-    size_t FileLength = 0;
-    qvEnums::ShaderEffect ResizeMode = qvEnums::Bilinear;
+public:
+    struct Key {
+        qint64 source;
+        QSize target;
+        qvEnums::ShaderEffect effect;
+        bool operator==(const Key &) const = default;
+    };
 
-    ImageContent() = default;
-    ImageContent(QString path, size_t length) : Path(std::move(path)), FileLength(length) {}
-    ImageContent(QImage image, QString path, QSize size, size_t length,
-                 std::shared_ptr<const easyexif::EXIFInfo> metadata = {})
-        : Image(std::move(image)), BaseSize(size), ImportSize(Image.size()),
-          Path(std::move(path)), FileLength(length), m_exif(std::move(metadata)) {}
-
-    const easyexif::EXIFInfo &exif() const;
-    bool wideImage() const { return BaseSize.width() > BaseSize.height(); }
-    void startAnimation();
-    void resizeToFit(QSize viewport, qvEnums::ShaderEffect effect);
-    static QImage scale(const QImage &source, QSize target, qvEnums::ShaderEffect effect);
+    const QImage &pixels() const { return m_pixels; }
+    Key key() const { return m_key; }
+    bool prepare(Key key);
+    void finish(Key key, QImage result);
+    void resize(const QImage &source) { finish(m_key, scale(source, m_key)); }
+    static QImage scale(const QImage &source, Key key);
 
 private:
-    // The cache, visible spread and scene share one immutable metadata record.
+    Key m_key{};
+    QImage m_pixels;
+    bool m_failed = false;
+};
+
+struct ImageContent
+{
+    QImage pixels;
+    FittedRaster fitted;
+    QvMovie animation;
+    QSize originalSize; // Dimensions before decoder-side scaling.
+    QString path;
+    size_t fileBytes = 0;
+
+    ImageContent() = default;
+    ImageContent(QString name, size_t length) : path(std::move(name)), fileBytes(length) {}
+    ImageContent(QImage image, QString name, QSize size, size_t length,
+                 std::shared_ptr<const easyexif::EXIFInfo> metadata = {})
+        : pixels(std::move(image)), originalSize(size), path(std::move(name)),
+          fileBytes(length), m_exif(std::move(metadata)) {}
+
+    const easyexif::EXIFInfo &exif() const;
+    bool wideImage() const { return originalSize.width() > originalSize.height(); }
+    void startAnimation();
+    bool prepareFit(QSize viewport, qvEnums::ShaderEffect effect);
+    void resizeToFit(QSize viewport, qvEnums::ShaderEffect effect) {
+        if (prepareFit(viewport, effect))
+            fitted.resize(pixels);
+    }
+
+private:
     std::shared_ptr<const easyexif::EXIFInfo> m_exif;
 };

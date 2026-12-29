@@ -953,10 +953,10 @@ void MainWindow::updateCaptions()
     auto describe = [&](size_t index) {
         const auto &page = pages[index];
         return ImageString::Page{
-            .path = page.image().Path,
+            .path = page.image().path,
             .fullPath = fullPath ? m_pageManager.currentPagePath(index) : QString(),
-            .size = page.image().BaseSize, .scale = page.scale(),
-            .fileBytes = page.image().FileLength, .bitmapBytes = quint64(page.image().Image.sizeInBytes())
+            .size = page.image().originalSize, .scale = page.scale(),
+            .fileBytes = page.image().fileBytes, .bitmapBytes = quint64(page.image().pixels.sizeInBytes())
         };
     };
     const ImageString caption{
@@ -1263,7 +1263,7 @@ void MainWindow::removeCurrentPage(bool recycle)
             : tr("Are you sure you want to delete this image?", "Confirm deleting image file on Message Box body");
         box.setTextFormat(Qt::RichText);
         box.setText(QString("<h2>%1</h2><p>%2</p>").arg(question.toHtmlEscaped(), path.toHtmlEscaped()));
-        const auto image = m_pageManager.currentPageContent().first().Image;
+        const auto image = m_pageManager.currentPageContent().first().pixels;
         box.setIconPixmap(QPixmap::fromImage(image.scaled(100, 100, Qt::KeepAspectRatio)));
         if (box.exec() != QMessageBox::Ok)
             return;

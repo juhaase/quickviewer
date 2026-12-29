@@ -81,8 +81,8 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
 
         if (reader.supportsAnimation()) {
             ImageContent ic(path, bytes.length());
-            ic.Movie = QvMovie(bytes, format);
-            ic.BaseSize = ic.ImportSize = reader.size();
+            ic.animation = QvMovie(bytes, format);
+            ic.originalSize = reader.size();
             return ic;
         }
 

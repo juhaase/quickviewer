@@ -161,8 +161,8 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
                 auto lanczos = new LanczosShaderEffect(this);
                 lanczos->setPixelShaderFragment(m_lanczos);
 
-                int sw = ic.ImportSize.width();
-                //int sh = ic.ImportSize.height();
+                int sw = ic.pixels.width();
+
                 qreal pow = 1.0*size.width()/sw;
 //                if(pow*8 < 1) {
 //                    pow *= 2;
@@ -191,8 +191,8 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
                 break;
             if(lanczos->viewWidth() == size.width())
                 break;
-            int sw = ic.ImportSize.width();
-            //int sh = ic.ImportSize.height();
+            int sw = ic.pixels.width();
+
             qreal pow = 1.0*size.width()/sw;
             int kernelSize;
             lanczos->createKernel(1.0/pow, &kernelSize);

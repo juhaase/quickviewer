@@ -501,12 +501,12 @@ private slots:
         BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
         PageManager pages(nullptr, profile, progress);
         QVERIFY(pages.loadVolume(directory.path()));
-        const auto size = [&] { return pages.currentPageContent().first().Image.size(); };
+        const auto size = [&] { return pages.currentPageContent().first().pixels.size(); };
         QCOMPARE(size(), QSize(64, 32));
-        const auto key = pages.currentPageContent().first().Image.cacheKey();
+        const auto key = pages.currentPageContent().first().pixels.cacheKey();
         profile.shader.effect = qvEnums::NearestNeighbor;
         pages.reloadCurrentPage();
-        QCOMPARE(pages.currentPageContent().first().Image.cacheKey(), key);
+        QCOMPARE(pages.currentPageContent().first().pixels.cacheKey(), key);
         profile.decode.dontShrink = true;
         pages.reloadCurrentPage();
         QCOMPARE(size(), source.size());
@@ -530,13 +530,13 @@ private slots:
         VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), volumeOptions());
         volume.enumerate();
         const auto reduced = volume.getIndexedImageContent(0);
-        QCOMPARE(reduced.Image.size(), QSize(64, 32));
-        QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
+        QCOMPARE(reduced.pixels.size(), QSize(64, 32));
+        QCOMPARE(volume.getIndexedImageContent(0).pixels.cacheKey(), reduced.pixels.cacheKey());
         qApp->profile().decode.dontShrink = true;
         // Changing UI state cannot mutate the snapshot held by a job.
-        QCOMPARE(volume.getIndexedImageContent(0).Image.cacheKey(), reduced.Image.cacheKey());
+        QCOMPARE(volume.getIndexedImageContent(0).pixels.cacheKey(), reduced.pixels.cacheKey());
         volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
-        QCOMPARE(volume.getIndexedImageContent(0).Image.size(), source.size());
+        QCOMPARE(volume.getIndexedImageContent(0).pixels.size(), source.size());
     }
 
     void readerFallback()
@@ -548,7 +548,7 @@ private slots:
         QVERIFY(original.save(directory.filePath("renamed.jpg"), "PNG"));
         VolumeManager volume(std::make_unique<FileLoaderDirectory>(nullptr, directory.path()), volumeOptions());
         const auto result = volume.readImage("renamed.jpg");
-        QCOMPARE(result.Image, original);
+        QCOMPARE(result.pixels, original);
     }
 
     void truncatedJpeg()
@@ -557,8 +557,8 @@ private slots:
         QElapsedTimer clock;
         clock.start();
         const auto result = volume.readImage("incomplete.jpg");
-        QVERIFY(result.FileLength > 0);
-        QVERIFY(result.Image.isNull());
+        QVERIFY(result.fileBytes > 0);
+        QVERIFY(result.pixels.isNull());
         // The former 100 retries slept for at least 3.96 seconds.
         QVERIFY2(clock.elapsed() < 3000, "Invalid buffered image delayed the loader");
     }
@@ -584,7 +584,7 @@ private slots:
             options.reflectResults();
             QCOMPARE(qApp->profile().decode.svg, method);
             volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
-            const auto image = volume.readImage("selection.svg").Image;
+            const auto image = volume.readImage("selection.svg").pixels;
             QVERIFY(!image.isNull());
             QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));
             if (method == "qtsvg") {
@@ -1519,6 +1519,60 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void lateResizeResult()
+    {
+        FittedRaster cache;
+        const FittedRaster::Key older{1, {12, 8}, qvEnums::CpuBicubic};
+        const FittedRaster::Key newer{2, {12, 8}, qvEnums::CpuBicubic};
+        QImage first(older.target, QImage::Format_RGB32);
+        QImage second(newer.target, QImage::Format_RGB32);
+        first.fill(Qt::red);
+        second.fill(Qt::blue);
+
+        QVERIFY(cache.prepare(older));
+        QVERIFY(cache.prepare(newer));
+        cache.finish(newer, second);
+        cache.finish(older, first);
+        QVERIFY(!cache.prepare(newer));
+        QCOMPARE(cache.pixels(), second);
+
+        auto changed = newer;
+        changed.effect = qvEnums::CpuSpline36;
+        QVERIFY(cache.prepare(changed));
+        QVERIFY(cache.pixels().isNull());
+        cache.finish(changed, {});
+        QVERIFY(!cache.prepare(changed)); // Do not retry a failing filter every paint.
+        changed.target.rwidth() += 1;
+        QVERIFY(cache.prepare(changed));
+    }
+
+    void fittedImage_data()
+    {
+        QTest::addColumn<bool>("replace");
+        QTest::newRow("reuse") << false;
+        QTest::newRow("changed-source") << true;
+    }
+
+    void fittedImage()
+    {
+        QFETCH(bool, replace);
+        QGraphicsScene scene;
+        QImage source(160, 120, QImage::Format_RGB32);
+        source.fill(Qt::red);
+        ImageContent image(source, "test", source.size(), 0);
+        const PageLayout layout{{80, 60}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+        image.resizeToFit(layout.viewport, qvEnums::CpuBicubic);
+        QCOMPARE(image.fitted.pixels().size(), layout.viewport);
+        const auto prefetched = image.fitted.pixels().cacheKey();
+        if (replace)
+            image.pixels.fill(Qt::blue);
+        PageContent page(scene, std::move(image));
+        page.setPageLayout(layout, 0, 0, qvEnums::CpuBicubic, {});
+        const auto &raster = page.image().fitted.pixels();
+        QCOMPARE(raster.pixelColor(20, 20), replace ? QColor(Qt::blue) : QColor(Qt::red));
+        QCOMPARE(raster.cacheKey() != prefetched, replace);
+    }
+
     void fullscreenCaption()
     {
         QGraphicsScene scene;
@@ -1863,11 +1917,11 @@ private slots:
         QCOMPARE(manager->currentPageCount(), 1);
         QVERIFY(QFile::copy(page(2), second));
         QTRY_COMPARE(manager->currentPageCount(), 2);
-        QCOMPARE(manager->currentPageContent().last().Path, QString("second.png"));
+        QCOMPARE(manager->currentPageContent().last().path, QString("second.png"));
         QFile changed(page(3));
         QVERIFY(changed.open(QIODevice::ReadOnly));
         QVERIFY(writeBytes(second, changed.readAll()));
-        QTRY_COMPARE(manager->currentPageContent().last().Image.pixelColor(300, 450), pageColor(3));
+        QTRY_COMPARE(manager->currentPageContent().last().pixels.pixelColor(300, 450), pageColor(3));
         QVERIFY(QFile::remove(first));
         QVERIFY(QFile::remove(second));
         QTRY_COMPARE(manager->currentPageCount(), 0);
@@ -1964,7 +2018,7 @@ private slots:
         // Permanently broken data must stop retrying and still recover on a later save.
         QVERIFY(writeBytes(target, {}));
         QTRY_VERIFY_WITH_TIMEOUT(manager->currentPageCount() == 1
-                                 && manager->currentPageContent().first().Image.isNull(), 3500);
+                                 && manager->currentPageContent().first().pixels.isNull(), 3500);
         QSignalSpy reloaded(manager, &PageManager::readyForPaint);
         QTest::qWait(350);
         QCOMPARE(reloaded.size(), 0);
@@ -2059,10 +2113,10 @@ private slots:
             QCOMPARE(save.write(source.readAll()), source.size());
             QVERIFY(save.commit());
             QTRY_VERIFY_WITH_TIMEOUT(manager->currentPageCount() == 1
-                                     && !manager->currentPageContent().first().Image.isNull()
-                                     && manager->currentPageContent().first().Image.cacheKey() != oldKey
-                                     && manager->currentPageContent().first().FileLength == size_t(source.size()), 8000);
-            oldKey = manager->currentPageContent().first().Image.cacheKey();
+                                     && !manager->currentPageContent().first().pixels.isNull()
+                                     && manager->currentPageContent().first().pixels.cacheKey() != oldKey
+                                     && manager->currentPageContent().first().fileBytes == size_t(source.size()), 8000);
+            oldKey = manager->currentPageContent().first().pixels.cacheKey();
         }
         QVERIFY(QFile::remove(target));
         QTRY_COMPARE(manager->size(), 0);
@@ -2292,8 +2346,8 @@ private slots:
                 QTest::keyClick(view, Qt::Key_Space);
             QTRY_COMPARE(manager->currentPageCount(), 2);
             const auto &spread = manager->currentPageContent();
-            QCOMPARE(spread.first().Image.pixelColor(0, 0), pageColor(first));
-            QCOMPARE(spread.last().Image.pixelColor(0, 0), pageColor(first + 1));
+            QCOMPARE(spread.first().pixels.pixelColor(0, 0), pageColor(first));
+            QCOMPARE(spread.last().pixels.pixelColor(0, 0), pageColor(first + 1));
         }
         QTest::keyClick(view, Qt::Key_Y);
         QTRY_COMPARE(manager->currentPageCount(), 1);
@@ -2336,8 +2390,8 @@ private slots:
             QVERIFY2(pages->loadVolume(path), qPrintable(name));
             QCOMPARE(pages->size(), 1);
             QTRY_VERIFY(!pages->currentPageContent().isEmpty());
-            QTRY_COMPARE(pages->currentPageContent().first().Image.size(), original.size());
-            QCOMPARE(pages->currentPageContent().first().Image.pixelColor(middle), original.pixelColor(middle));
+            QTRY_COMPARE(pages->currentPageContent().first().pixels.size(), original.size());
+            QCOMPARE(pages->currentPageContent().first().pixels.pixelColor(middle), original.pixelColor(middle));
         }
         CatalogRecord request{};
         request.name = "Book covers";
@@ -2426,14 +2480,14 @@ private slots:
         QVERIFY(pages->loadVolume(dir.path()));
         auto &content = pages->currentPageContent().first();
         if (format == "unknown") {
-            QVERIFY(content.Image.isNull());
+            QVERIFY(content.pixels.isNull());
         } else if (format == "gif") {
-            QVERIFY(!content.Movie.isNull());
-            QCOMPARE(content.Image.size(), QSize(2, 2));
-            QTRY_VERIFY(content.Movie.data()->currentFrameNumber() == 1);
+            QVERIFY(!content.animation.isNull());
+            QCOMPARE(content.pixels.size(), QSize(2, 2));
+            QTRY_VERIFY(content.animation.data()->currentFrameNumber() == 1);
         } else {
-            QCOMPARE(content.Image.size(), QSize(320, 480));
-            const auto pixel = content.Image.pixelColor(10, 10);
+            QCOMPARE(content.pixels.size(), QSize(320, 480));
+            const auto pixel = content.pixels.pixelColor(10, 10);
             QVERIFY(qAbs(pixel.red() - 48) <= 3);
         }
         QVERIFY(pages->nextPage());
@@ -3154,7 +3208,7 @@ private slots:
         QVERIFY(volume);
         QCOMPARE(volume->thread(), pages->thread());
         QCOMPARE(volume->FileLoader()->thread(), pages->thread());
-        QCOMPARE(volume->getIndexedImageContent(0).Image.pixelColor(0, 0), pageColor(1));
+        QCOMPARE(volume->getIndexedImageContent(0).pixels.pixelColor(0, 0), pageColor(1));
     }
 
     void prefetchOrder()
@@ -3314,7 +3368,7 @@ private slots:
                 auto volume = builder.build(true);
                 QVERIFY(volume);
                 const int index = i % 12;
-                QCOMPARE(volume->getIndexedImageContent(index).Image.pixelColor(0, 0), pageColor(index + 1));
+                QCOMPARE(volume->getIndexedImageContent(index).pixels.pixelColor(0, 0), pageColor(index + 1));
             }
             if (i % 8 == 7) {
                 QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
@@ -3620,10 +3674,9 @@ private slots:
         qApp->profile().view.scrollWithCursor = false;
         qApp->profile().shader.effect = qvEnums::Bilinear;
         QVERIFY(manager->loadVolume(file, false));
-        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().BaseSize == original);
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().originalSize == original);
         auto &page = view->pages().front();
-        const auto &decoded = page.image().Image;
-        QCOMPARE(page.image().ImportSize, decoded.size());
+        const auto &decoded = page.image().pixels;
         QVERIFY(!decoded.isNull());
         if (keep)
             QCOMPARE(decoded.size(), original);
@@ -3639,7 +3692,7 @@ private slots:
             view->readyForPaint();
             const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
             if (filter == qvEnums::BilinearAndCpuBicubic)
-                QTRY_COMPARE(page.image().ResizedImage.size(), fit);
+                QTRY_COMPARE(page.image().fitted.pixels().size(), fit);
             const auto bounds = page.bounds();
             QCOMPARE(bounds.size().toSize(), fit);
             const auto middle = view->mapToScene(view->viewport()->rect().center());
@@ -3754,11 +3807,11 @@ private slots:
         qApp->profile().shader.effect = qvEnums::BilinearAndCpuSpline36;
         view->readyForPaint();
         auto &page = view->pages().front();
-        QTRY_VERIFY(!page.image().ResizedImage.isNull());
-        QCOMPARE(page.image().ResizeMode, qvEnums::BilinearAndCpuSpline36);
-        const auto expected = QZimg::scaled(source, page.image().ResizedImage.size(),
+        QTRY_VERIFY(!page.image().fitted.pixels().isNull());
+        QCOMPARE(page.image().fitted.key().effect, qvEnums::BilinearAndCpuSpline36);
+        const auto expected = QZimg::scaled(source, page.image().fitted.pixels().size(),
                                             Qt::IgnoreAspectRatio, QZimg::ResizeSpline36);
-        QCOMPARE(page.image().ResizedImage, expected);
+        QCOMPARE(page.image().fitted.pixels(), expected);
         QCOMPARE(center(), QColor(Qt::blue));
         qApp->profile().view.rightToLeft = true;
         view->readyForPaint();
@@ -3814,7 +3867,7 @@ private slots:
         QVERIFY(source.save(name));
         auto *manager = window->findChild<PageManager *>();
         QVERIFY(manager && manager->loadVolume(name, false));
-        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().Path == check + ".png");
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().path == check + ".png");
         auto &page = view->pages().front();
         auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
         QVERIFY(status);
@@ -4081,8 +4134,8 @@ private slots:
         QCOMPARE(reader.imageCount(), 2);
         QCOMPARE(reader.loopCount(), 0);
         window->loadVolume(file);
-        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().Path == "play-once.gif");
-        QPointer<QMovie> movie = view->pages().front().image().Movie.data();
+        QTRY_VERIFY(view->pages().size() == 1 && view->pages().front().image().path == "play-once.gif");
+        QPointer<QMovie> movie = view->pages().front().image().animation.data();
         QVERIFY(movie);
         QCOMPARE(movie->currentFrameNumber(), 0);
         QCOMPARE(center(), QColor(Qt::red));
