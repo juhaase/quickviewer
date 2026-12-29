@@ -338,6 +338,9 @@ void ViewerTest::fixtures()
 
 void ViewerTest::cleanupTestCase()
 {
+#ifdef QV_PROFILE_VIEWER
+    measurements["stages"] = stages;
+#endif
     measurements["endSession"] = processSample();
     QVERIFY(writeBytes("viewer.json", QJsonDocument(measurements).toJson()));
 }
@@ -357,6 +360,11 @@ static void startVerification()
             args << "restartSession";
         else if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
             args << "fixtures" << "readingProgress" << "idleSingleInstance";
+#ifdef QV_PROFILE_VIEWER
+        else if (!qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY"))
+            args << "fixtures" << "navigation" << "viewActions" << "animation"
+                 << "decode" << "catalog" << "profileSources";
+#endif
         const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);
         QApplication::closeAllWindows();

@@ -4,6 +4,7 @@
 #endif
 
 #include "imageview.h"
+#include "viewertrace.h"
 #include "qvapplication.h"
 
 ImageView::ImageView(QWidget *parent)
@@ -108,6 +109,7 @@ void ImageView::clearImages()
 
 void ImageView::readyForPaint()
 {
+    QV_TRACE(Layout);
 #ifndef QV_WITHOUT_OPENGL
     if (m_profile.shader.effect > qvEnums::UsingFixedShader && !qobject_cast<QGLWidget *>(viewport()))
         setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));

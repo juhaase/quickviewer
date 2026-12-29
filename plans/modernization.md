@@ -1,6 +1,8 @@
 # QuickViewer modernization plan
 
-**Status** — [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
+**Status** — [Phase 4](#4-optimize-for-speed) is in progress on Windows x64.
+The [performance report](../docs/phase4.md) records the regression limits.
+[Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
 [paired measurements](../docs/phase3b.md#paired-measurements) for
@@ -343,6 +345,10 @@ Measured tuning and UI redesign belong to the following phases.
 
 ## 4. Optimize for speed
 
+For this phase prioritize measured performance over line count. Keep the
+[regression limits](../docs/phase4.md#limits-set-before-tuning), preserve
+image quality and keep a portable fallback for any CPU-specific path.
+
 Use the same workloads in phases 0, 1, 3, 3b, 4, 5 and 6. Measure user-visible
 latency separately from time spent in the decoder. Compare the candidate with
 both its immediate predecessor and the original baseline.
@@ -368,14 +374,15 @@ comparison. Ask the user to pause background tasks before timing.
   to report median and p95. Report sample counts, spread and background load.
   Label noisy or inconclusive comparisons and repeat them on a quieter machine
   before claiming a gain. Keep cold-start results separate from warmed runs.
-- [ ] Profile before optimizing. Inspect image copies, full-resolution work for
+- [x] Profile before optimizing. Inspect image copies, full-resolution work for
   thumbnails, blocking waits, archive reads and contention between QtConcurrent,
   the JXL decode pool and HEIF grid or codec threads.
 - [ ] Test one hypothesis per change. Prioritize visible pages, cancel obsolete
   work, tune prefetch and memory budgets, and evaluate scaling or GPU paths only
   where measurements justify them. Retain a working fallback for optional acceleration.
-- [ ] Set workload-specific regression limits from baseline variance before
-  tuning. Keep changes that reliably improve the target metric while preserving
+- [x] Set workload-specific regression limits from baseline variance before
+  tuning.
+- [ ] Keep changes that reliably improve the target metric while preserving
   output quality, memory bounds, startup, tail latency and correctness elsewhere.
   Record rejected experiments to avoid repeating them.
 

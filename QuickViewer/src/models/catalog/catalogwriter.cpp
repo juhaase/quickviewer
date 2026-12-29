@@ -1,4 +1,5 @@
 #include "catalogstore.h"
+#include "viewertrace.h"
 #include "volumescan.h"
 #include "volumemanager.h"
 
@@ -52,6 +53,7 @@ public:
 
     int insert(const VolumeScan &scan, int parent)
     {
+        QV_TRACE(InsertVolume);
         const auto fileName = QFileInfo(scan.path).fileName();
         const auto title = CatalogTitle::parse(fileName);
         if (!execute(m_volume, {title.name, fileName, QDir::toNativeSeparators(scan.path), m_catalogId, parent}))
@@ -96,6 +98,7 @@ private:
 
 bool updateVolumeOrders(QSqlDatabase &db, const QPromise<CatalogRecord> &progress)
 {
+    QV_TRACE(CatalogOrder);
     struct Order {
         int id;
         int parent;
@@ -203,6 +206,7 @@ int indexTree(const QString &root, CatalogWriter &writer, QPromise<CatalogRecord
 CatalogRecord CatalogStore::createCatalog(const CatalogRecord &request, QPromise<CatalogRecord> &progress,
                                            const VolumeOptions &options)
 {
+    QV_TRACE(IndexCatalog);
     CatalogRecord result{.name = request.name, .path = request.path};
     const QFileInfo root(request.path);
     if (request.path.isEmpty() || !root.isDir() || !root.isReadable() || !m_db.transaction())
@@ -219,6 +223,7 @@ CatalogRecord CatalogStore::createCatalog(const CatalogRecord &request, QPromise
     if (!writer.prepare())
         return result;
     const int base = indexTree(request.path, writer, progress, options);
+    QV_TRACE(FinalizeCatalog);
     if (base <= 0 || progress.isCanceled()
         || !query.prepare("UPDATE t_catalogs SET basevolume_id=? WHERE id=?")
         || !execute(query, {base, id}) || !updateVolumeOrders(m_db, progress)

@@ -1,4 +1,5 @@
 #include "volumescan.h"
+#include "viewertrace.h"
 
 #include <QImageReader>
 #include "imageformats.h"
@@ -8,6 +9,7 @@
 namespace {
 CatalogCover makeCover(const QString &name, const QString &path, const QImage &image, int quality)
 {
+    QV_TRACE(EncodeCover);
     if (image.isNull())
         return {};
     auto thumb = image.scaledToWidth(2 * THUMB_WIDTH, Qt::FastTransformation);
@@ -20,6 +22,7 @@ CatalogCover makeCover(const QString &name, const QString &path, const QImage &i
 
 CatalogCover readCover(const QString &name, const QString &path)
 {
+    QV_TRACE(ReadCover);
     QFile file(path);
     if (!FileLoaderDirectory::openImage(file))
         return {};
@@ -33,6 +36,7 @@ CatalogCover readCover(const QString &name, const QString &path)
 
 VolumeScan VolumeScan::read(const QString &path, const VolumeOptions &options)
 {
+    QV_TRACE(ScanVolume);
     VolumeScan volume{path, {}, {}};
     if (QFileInfo(path).isFile()) {
         const auto cover = VolumeManagerBuilder(path, options).thumbnail();

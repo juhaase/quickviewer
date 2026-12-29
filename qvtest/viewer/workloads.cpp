@@ -28,6 +28,9 @@ void ViewerTest::navigation()
     measurements["openMs"] = open;
     QVERIFY(window->grab().save("viewer.png"));
 
+#ifdef QV_PROFILE_VIEWER
+    recordStages("open");
+#endif
     ViewerMetrics::requests = ViewerMetrics::ready = 0;
     interimFrames = 0;
     QJsonArray forward, reverse, resources;
@@ -51,6 +54,9 @@ void ViewerTest::navigation()
     measurements["pageRequests"] = ViewerMetrics::requests.load();
     measurements["interimFrames"] = interimFrames;
 
+#ifdef QV_PROFILE_VIEWER
+    recordStages("turns");
+#endif
     auto *slider = window->findChild<QSlider *>("pageSlider");
     QVERIFY(slider);
     QJsonArray jumps;
@@ -63,6 +69,9 @@ void ViewerTest::navigation()
         jumps.append(ms);
     }
     measurements["jumpMs"] = jumps;
+#ifdef QV_PROFILE_VIEWER
+    recordStages("jumps");
+#endif
 
     before = paints;
     clock.restart();

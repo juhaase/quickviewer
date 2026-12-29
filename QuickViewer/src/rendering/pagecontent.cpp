@@ -1,6 +1,7 @@
 #include <QtConcurrent>
 
 #include "pagecontent.h"
+#include "viewertrace.h"
 
 #ifdef QV_WITH_LUMINOR
 #  include "qluminor.h"
@@ -14,6 +15,7 @@ public:
 
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override
     {
+        QV_TRACE(DrawPixmap);
         if (pageClip.isEmpty()) {
             QGraphicsPixmapItem::paint(painter, option, widget);
             return;
@@ -112,6 +114,7 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
     auto *item = pixmapItem();
     const auto &raster = fitted.pixels().isNull() ? source : fitted.pixels();
     if (m_displayed != raster.cacheKey()) {
+        QV_TRACE(ToPixmap);
         item->setPixmap(QPixmap::fromImage(raster));
         m_displayed = raster.cacheKey();
     }

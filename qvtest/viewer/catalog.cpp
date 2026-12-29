@@ -98,6 +98,9 @@ void ViewerTest::catalog()
     measurements["catalogEventGapMs"] = qMax(longest, elapsed - last);
     measurements["covers"] = seen.size();
     measurements["volumes"] = volumes.size();
+#ifdef QV_PROFILE_VIEWER
+    recordStages("index");
+#endif
 
     // Request cancellation while covers are still queued. Wait for the
     // future to finish and for child jobs to drain before checking state.

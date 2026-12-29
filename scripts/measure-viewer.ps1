@@ -2,7 +2,7 @@
 # Project raw viewer samples into a table or pipe to Export-Csv. Treat the first
 # launch separately. A new process does not imply a cold OS filesystem cache.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string[]]$RunDir)
+param([Parameter(Mandatory)][string[]]$RunDir, [switch]$ByTrial)
 
 $ErrorActionPreference = 'Stop'
 foreach ($dir in $RunDir) {
@@ -27,7 +27,8 @@ foreach ($dir in $RunDir) {
         $path = "$dir/$name"
         $data = Get-Content -LiteralPath "$path/viewer.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         $closed = Get-Content -LiteralPath "$path/closed.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-        $prefix = $side + $(if ($index.Split('-')[-1] -eq '1') { 'first' } else { 'repeat' })
+        $trial = $index.Split('-')[-1]
+        $prefix = $side + $(if ($ByTrial) { $trial } elseif ($trial -eq '1') { 'first' } else { 'repeat' })
         Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
         Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
         # Earlier drivers timed the first progress message, even for an empty root.
@@ -49,6 +50,23 @@ foreach ($dir in $RunDir) {
         foreach ($point in $data.resources) {
             Add-Measurement "$prefix.browsingMiB" ($point.workingSetBytes / 1MB)
             Add-Measurement "$prefix.browsingHandles" $point.handles
+        }
+        if ($run.profileViewer) {
+            if (!$data.stages.turns.SelectPage.calls) { throw "Missing stage profile in $name" }
+            foreach ($period in $data.stages.Keys) {
+                foreach ($stage in $data.stages[$period].Keys) {
+                    $sample = $data.stages[$period][$stage]
+                    $key = "$prefix.trace.$period.$stage"
+                    Add-Measurement "$key.calls" $sample.calls
+                    Add-Measurement "$key.totalMs" ($sample.totalNs / 1e6)
+                    Add-Measurement "$key.meanUs" ($sample.totalNs / 1e3 / $sample.calls)
+                    Add-Measurement "$key.maxMs" ($sample.maxNs / 1e6)
+                    Add-Measurement "$key.peak" $sample.peak
+                }
+            }
+            foreach ($item in $data.Keys -match '^(turns|batch|scale)/') {
+                Add-Measurement "$prefix.$item" $data[$item]
+            }
         }
         foreach ($group in 'adjustments','resizing') {
             if (!$data.ContainsKey($group)) { continue }

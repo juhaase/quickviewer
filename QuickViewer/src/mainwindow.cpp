@@ -4,6 +4,7 @@
 
 
 #include "mainwindow.h"
+#include "viewertrace.h"
 #include "imageview.h"
 #include "ui_mainwindow.h"
 #include "fileloaderdirectory.h"
@@ -788,6 +789,7 @@ void MainWindow::setPageCaption(const QString &caption)
 
 void MainWindow::onPageManager_pageChanged()
 {
+    QV_TRACE(Controls);
     const auto position = m_pageManager.navigation();
     if (position.total <= 0)
         return;
@@ -943,6 +945,7 @@ void MainWindow::onActionSaveFolderViewWidth_triggered(bool enable)
 
 void MainWindow::updateCaptions()
 {
+    QV_TRACE(Captions);
     const auto &pages = ui->graphicsView->pages();
     if (pages.empty())
         return;
