@@ -194,3 +194,19 @@ the same dimensions for size hints and the grid.
 catalog navigation cases and the rendering, shortcut and profile checks.
 The form has five valid connections and the viewer log contained no
 connection or database lifetime warnings. Next, check include boundaries.
+
+## Build boundaries
+
+The viewer and its test driver build with
+`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`. The first functional run
+(`bheaders/runs/20261229T1253443913852Z`) stopped during the location
+cases with a heap error and a watcher warning. The same warning occurred
+in previous successful runs. `d592e6e` keeps the watched fixture folders
+alive across rows. The warning disappeared and the suite passed twice
+(`20261229T1255571700973Z` and `20261229T1257559523976Z`). This does not
+establish the exact cause of the original crash.
+
+`f7e86a4` limits the default precompiled headers to Qt. A model change no
+longer invalidates a header containing every viewer component.
+`brel/runs/20261229T1257061334651Z` passed with the same captures,
+shortcut map and normalized profiles. Next, check input dispatch.
