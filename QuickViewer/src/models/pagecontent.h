@@ -13,20 +13,12 @@ class ImageView;
 
 struct ImageRetouch
 {
-    float Brightness;
-    float Contrast;
-    float Gamma;
-    ImageRetouch(float brightness=0.0f, float contrast=1.0f, float gamma=1.0f)
-        :Brightness(brightness), Contrast(contrast), Gamma(gamma){}
-    bool isDefault() {
-        return *this == ImageRetouch();
-    }
-    bool operator==(const ImageRetouch& rhs)
-    {
-        return Brightness == rhs.Brightness
-                && Contrast == rhs.Contrast
-                && Gamma == rhs.Gamma;
-    }
+    float Brightness = 0.0f;
+    float Contrast = 1.0f;
+    float Gamma = 1.0f;
+
+    constexpr bool operator==(const ImageRetouch &) const = default;
+    constexpr bool isDefault() const { return *this == ImageRetouch{}; }
 };
 
 /**

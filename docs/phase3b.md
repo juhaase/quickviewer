@@ -17,3 +17,15 @@ Preserve both [saved reference builds](phase3.md#paired-measurements).
 Keep their drivers, runtime and inputs intact. Functional runs use
 `-ViewerChecks` to exclude timed workloads. Local receipt paths below
 are relative to `build/` unless stated otherwise.
+
+## Language mode
+
+The initial clean Release suite passed in `brel/runs/20261229T1131219498979Z`.
+The first build in the newer mode exposed ambiguous equality for
+`ImageRetouch` in `20261229T1133598328003Z`. In `6a3ba32` the compiler
+compares its three fields directly. The [build guide](../HowToBuild.md)
+describes the C++20 minimum. Ninja selected `/std:c++latest` with
+MSVC 19.53.37101 for 172 compilation steps and C++17 for 11 vendor steps.
+The Release rerun at `20261229T1135227059189Z` passed 209 functional
+checks. The three PNG captures, shortcuts, filters, resizing and adjustment
+results matched Phase 3. Next, remove GUI references from volume work.

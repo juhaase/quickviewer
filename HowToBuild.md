@@ -1,8 +1,11 @@
 # How to build
 
 Build QuickViewer with CMake 3.24 or newer, the single-configuration
-Ninja generator, Git, a C++17 compiler and Qt 6. The verified platform is
+Ninja generator, Git, a C++20 or newer compiler and Qt 6. The verified platform is
 Windows x64 with the [pinned kit](scripts/windows-tools.json).
+The build selects the newest mode CMake and the compiler advertise up
+to C++26 (`/std:c++latest` on the pinned MSVC kit). The vendored
+rendering libraries stay on C++17.
 Use a separate build directory per configuration and codec selection.
 
 ## 1. Setup
