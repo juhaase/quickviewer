@@ -131,3 +131,25 @@ Prepending a page destroyed its neighbor (`20261229T1028360759359Z`,
 fixed in `20261229T1030079793374Z`). The latter passed 127 viewer checks
 and matched 1.5.0 on the visual and shortcut comparisons. Next, exercise
 saved profiles and separate view actions from their underlying rules.
+
+## Profiles and build checks
+
+`049ff79` exercised two restarts with a customized profile. `5634083`
+mapped all 84 fixed keys to [one reader and writer](../QuickViewer/src/models/viewerprofile.cpp),
+plus the two dynamic shortcut groups. The old load list, old save list and
+new list matched case for case. The tests cover enum names, legacy spellings,
+the SVG alias, colors, bookmarks, key and mouse bindings, an unknown option
+and the distinction between default and explicit catalog locations.
+
+Compared `p3rel/runs/20261229T1032461356631Z` with
+`20261229T1036579751924Z`. The main profile and seven restart profiles
+matched key for key and value for value after substituting run and temporary
+folder names. Six restart profiles also matched the original 1.5.0 run.
+The main profile differed only in recent history, which includes additional
+folder visits in the timed suite. Recheck with the same workloads at the end.
+
+Adding a translation unit made Ninja use a response file. The build in
+`20261229T1035199368500Z` succeeded but the old link check missed the two
+archive libraries. `fd0d006` asks the pinned Ninja for expanded target
+commands. The archive and filter checks passed on the long Release link
+and the direct Debug and minimal links. Next, simplify view and menu behavior.
