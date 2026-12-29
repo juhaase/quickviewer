@@ -1,0 +1,30 @@
+#pragma once
+
+#include "qv_init.h"
+
+// All coordinates and scales refer to original image pixels, independent
+// of decoder-side downsampling and the graphics backend.
+struct PageLayout
+{
+    enum Alignment { Center, Left, Right };
+    enum Part { Whole, FirstHalf, SecondHalf };
+    struct Placement {
+        QRect visible;
+        QRect full;
+        qreal scale;
+        Alignment align;
+        Part part;
+    };
+
+    QSize viewport;
+    qvEnums::FitMode fit;
+    qreal zoom;
+    qreal loupe;
+    bool dual;
+    bool rightToLeft;
+    bool splitWide;
+    bool preventEnlargement;
+
+    Placement place(QSize page, int index, int rotation, Part part) const;
+    static qreal zoomStep(qreal scale, bool increase);
+};

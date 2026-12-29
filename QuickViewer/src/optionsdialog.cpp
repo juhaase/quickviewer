@@ -16,7 +16,7 @@ public:
         for (const auto &name : {"page11.jpg", "page12.jpg"}) {
             auto &page = m_pages.emplace_back(nullptr, nullptr,
                 ImageContent(preview, name, preview.size(), {}, 1234567));
-            page.NotationalScale = 0.5;
+            page.DrawScale = 0.5;
         }
     }
     int size() { return m_size; }

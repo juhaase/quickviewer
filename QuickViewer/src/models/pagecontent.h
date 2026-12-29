@@ -7,7 +7,7 @@
 
 #include "exif.h"
 #include "qvmovie.h"
-#include "qv_init.h"
+#include "pagelayout.h"
 
 class ImageView;
 
@@ -85,35 +85,18 @@ class PageContent : public QObject
 {
     Q_OBJECT
 public:
-    enum PageAlign {
-        PageCenter,
-        PageLeft,
-        PageRight
-    };
-
-    enum SeparationState {
-        NoSeparated,
-        FirstSeparated,
-        SecondSeparated
-    };
-
     ImageContent Ic;
     QGraphicsItem *GrItem = nullptr;
     QString Text;
     qreal DrawScale = 1.0;
-    /**
-     * @brief Notational scale
-     */
-    qreal NotationalScale = 1.0;
-    SeparationState Separation = NoSeparated;
+    PageLayout::Part part = PageLayout::Whole;
 
     PageContent() = default;
     PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image);
     ~PageContent() override;
 
-    QRect setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
-                        qreal zoom, qreal loupe, int rotation);
-    void resetSignage(QRect viewport, PageContent::PageAlign fitting);
+    PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation);
+    void resetSignage(QRect viewport, PageLayout::Alignment align);
 signals:
     void resizeFinished();
 

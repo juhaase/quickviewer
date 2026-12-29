@@ -3092,7 +3092,7 @@ private slots:
             QCOMPARE(bounds.size().toSize(), fit);
             const auto middle = view->mapToScene(view->viewport()->rect().center());
             QVERIFY(QLineF(middle, bounds.center()).length() <= 2);
-            QVERIFY(qAbs(page.NotationalScale - qreal(fit.width()) / original.width()) < 0.001);
+            QVERIFY(qAbs(page.DrawScale - qreal(fit.width()) / original.width()) < 0.001);
             QVERIFY(center().green() > 240);
         }
         qApp->setEffect(qvEnums::Bilinear);
@@ -3121,6 +3121,29 @@ private slots:
                 QCOMPARE(qAlpha(reinterpret_cast<const QRgb *>(resized.constScanLine(y))[x]), 255);
     }
 
+
+    void pagePlacement()
+    {
+        QCOMPARE(PageLayout::zoomStep(1.0, true), 1.5);
+        QCOMPARE(PageLayout::zoomStep(1.0, false), 0.75);
+        QCOMPARE(PageLayout::zoomStep(0.9, true), 1.0);
+        QCOMPARE(PageLayout::zoomStep(8.0, true), 8.0);
+        QCOMPARE(PageLayout::zoomStep(0.1, false), 1.0 / 6);
+
+        PageLayout layout{{801, 600}, qvEnums::FitToRect, 1, 1, true, false, false, true};
+        const auto first = layout.place({200, 300}, 0, 0, PageLayout::Whole);
+        QCOMPARE(first.visible, QRect(200, 150, 200, 300));
+        QCOMPARE(first.scale, 1.0);
+        layout.rightToLeft = true;
+        QCOMPARE(layout.place({200, 300}, 0, 90, PageLayout::Whole).visible, QRect(400, 200, 300, 200));
+        layout.dual = false;
+        layout.viewport = {400, 800};
+        layout.splitWide = true;
+        const auto split = layout.place({801, 780}, 0, 0, PageLayout::Whole);
+        QCOMPARE(split.part, PageLayout::FirstHalf);
+        QCOMPARE(split.visible, QRect(0, 10, 400, 780));
+        QCOMPARE(split.full, QRect(-400, 10, 800, 780));
+    }
 
     void splitPagePixels()
     {

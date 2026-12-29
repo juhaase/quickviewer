@@ -44,7 +44,7 @@ void ImageContent::initialize()
 
 PageContent::PageContent(ImageView *view, QGraphicsScene *scene, ImageContent image)
     : Ic(std::move(image))
-    , Separation(Ic.wideImage() && qApp->SeparatePagesWhenWideImage() ? FirstSeparated : NoSeparated)
+    , part(Ic.wideImage() && qApp->SeparatePagesWhenWideImage() ? PageLayout::FirstHalf : PageLayout::Whole)
     , m_imageView(view)
     , Scene(scene)
 {
@@ -69,54 +69,22 @@ PageContent::~PageContent()
     delete GTextSurface;
 }
 
-QRect PageContent::setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
-                                 qreal zoom, qreal loupe, int rotation)
+PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation)
 {
+    const auto source = Ic.Image.isNull() ? QSize() : Ic.BaseSize.isEmpty() ? Ic.Image.size() : Ic.BaseSize;
+    const auto position = layout.place(source, index, rotation, part);
+    DrawScale = position.scale;
+    part = position.part;
     if (Ic.Image.isNull()) {
-        DrawScale = NotationalScale = 1.0;
-        GrItem->setPos(viewport.topLeft());
-        return QRect(viewport.topLeft(), QSize(100, 100));
+        GrItem->setPos(position.visible.topLeft());
+        return position;
     }
-
-    // Work in original image pixels. Decoding at a lower resolution changes
-    // the raster, never the zoom steps, rotation origin or scrollable area.
-    QSize page = Ic.BaseSize.isEmpty() ? Ic.Image.size() : Ic.BaseSize;
-    if (rotation % 180)
-        page.transpose();
-    const bool split = qApp->SeparatePagesWhenWideImage() && viewport.height() > viewport.width()
-        && Separation != NoSeparated;
-    if (split)
-        page.setWidth(qMax(1, page.width() / 2));
-    const auto available = viewport.size().expandedTo({1, 1});
-    QSize size;
-    if (fit == qvEnums::NoFitting) {
-        size = page * zoom;
-    } else {
-        size = fit == qvEnums::FitToRect
-            ? page.scaled(available, Qt::KeepAspectRatio)
-            : QSize(available.width(), qRound(qreal(page.height()) * available.width() / page.width()));
-        if (qApp->DontEnlargeSmallImagesOnFitting() && size.width() > page.width())
-            size = page;
-        zoom = qreal(size.width()) / page.width();
-    }
-    size = (size * loupe).expandedTo({1, 1});
-    DrawScale = NotationalScale = zoom * loupe;
-    const int dx = available.width() - size.width();
-    const int x = align == PageRight ? 0 : align == PageLeft ? dx : qMax(0, dx / 2);
-    const int y = fit == qvEnums::FitToWidth ? 0 : qMax(0, (available.height() - size.height()) / 2);
-    QRect visible(viewport.topLeft() + QPoint(x, y), size);
-    QRect full = visible;
-    if (split) {
-        if ((Separation == FirstSeparated) == qApp->RightSideBook())
-            full.translate(-size.width(), 0);
-        full.setWidth(2 * size.width());
-    }
-    applyResize(rotation, full, loupe > 1.0);
-    // Keep a single raster for both halves without painting the other page
-    // in the margins when the height constrains the fit.
+    applyResize(rotation, position.full, layout.loupe > 1.0);
+    // Keep a single raster for both halves without painting into the margins.
     auto *item = static_cast<PagePixmapItem *>(GrItem);
-    item->pageClip = split ? item->mapFromScene(QRectF(visible)).boundingRect() : QRectF();
-    return visible;
+    item->pageClip = position.full == position.visible
+        ? QRectF() : item->mapFromScene(QRectF(position.visible)).boundingRect();
+    return position;
 }
 
 static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
@@ -219,7 +187,7 @@ QImage &PageContent::applyRetouched()
 #endif
 }
 
-void PageContent::resetSignage(QRect viewport, PageContent::PageAlign fitting)
+void PageContent::resetSignage(QRect viewport, PageLayout::Alignment align)
 {
     if(Text.isEmpty()) {
         if(GText) {
@@ -235,7 +203,7 @@ void PageContent::resetSignage(QRect viewport, PageContent::PageAlign fitting)
     if(GText)
         return;
     GText = Scene->addText(Text);
-    GText->setPos(fitting == PageContent::PageRight ? viewport.right()-GText->boundingRect().width() : 0, 0);
+    GText->setPos(align == PageLayout::Right ? viewport.right()-GText->boundingRect().width() : 0, 0);
 //qDebug() << GText->pos() << Text;
     GText->setDefaultTextColor(Qt::green);
     GText->setZValue(1);
