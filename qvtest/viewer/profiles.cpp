@@ -425,6 +425,19 @@ void ViewerTest::restartSession()
         QVERIFY(QFileInfo(qApp->catalogDatabasePath()).size() > 0);
         return;
     }
+    if (mode.startsWith("small-fullscreen")) {
+        QTRY_VERIFY(window->isFullScreen());
+        QCOMPARE(view->devicePixelRatioF(), mode.endsWith("-scaled") ? 1.5 : 1.0);
+        QVERIFY(action(mode == "small-fullscreen-window" ? "actionFitToWindow" : "actionFitToWidth")->isChecked());
+        QTRY_COMPARE(view->pages().size(), 1);
+        const auto bounds = view->viewportTransform().mapRect(view->pages().front().bounds());
+        QCOMPARE((bounds.size() * view->devicePixelRatioF()).toSize(), QSize(80, 64));
+        const auto middle = QRectF(view->viewport()->rect()).center();
+        QVERIFY(qAbs(bounds.center().x() - middle.x()) <= 1);
+        QVERIFY(qAbs(bounds.center().y() - middle.y()) <= 1);
+        QCOMPARE(center(), pageColor(1));
+        return;
+    }
     if (mode == "print-size" || mode == "height-fit") {
         QTRY_VERIFY(!view->pages().empty());
         const auto &page = view->pages().front();
@@ -576,6 +589,8 @@ void ViewerTest::relaunch_data()
     QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
     QTest::newRow("invalid-settings") << QStringList{"limits"};
     QTest::newRow("custom-profile") << QStringList{"custom-profile", "custom-profile-again"};
+    QTest::newRow("small-fullscreen") << QStringList{"small-fullscreen", "small-fullscreen-scaled"};
+    QTest::newRow("small-fullscreen-window") << QStringList{"small-fullscreen-window"};
     QTest::newRow("physical-size") << QStringList{"print-size", "height-fit"};
     QTest::newRow("renderer") << QStringList{"renderer-explicit", "renderer-auto"};
     QTest::newRow("text-translation") << QStringList{"select-text", "reload-text"};
@@ -612,7 +627,13 @@ void ViewerTest::relaunch()
                           "[WindowState]\nRestoreWindowState=true\n[View]\n";
     if (limits)
         settings += "ShowOptionViewOnStartup=NoViewStartup\nMaxTextureSize=0\nMaxVolumesCache=0\nMaxImagesCache=0\n";
-    else
+    else if (steps.first().startsWith("small-fullscreen")) {
+        settings.replace("RestoreWindowState=true", "RestoreWindowState=false\nBeginAsFullscreen=true");
+        settings += "ShowOptionViewOnStartup=NoViewStartup\nFitting=true\nDualView=false\n"
+                    "DontEnlargeSmallImagesOnFitting=true\nHideScrollBarInFullscreen=true\n";
+        if (steps.first() == "small-fullscreen")
+            settings += "ImageFitMode=FitToWidth\n";
+    } else
         settings += "ShowOptionViewOnStartup=FolderStartup\n";
     if (renderer)
         settings += "UseDirect2D=true\n";
@@ -657,7 +678,9 @@ void ViewerTest::relaunch()
         auto env = QProcessEnvironment::systemEnvironment();
         env.insert("QV_TEST_VIEWER", profile.path());
         env.insert("QV_TEST_RESTART", step);
-        if (steps.first() == "print-size")
+        if (step.startsWith("small-fullscreen"))
+            env.insert("QT_SCALE_FACTOR", step.endsWith("-scaled") ? "1.5" : "1");
+        else if (steps.first() == "print-size")
             env.insert("QT_SCALE_FACTOR", "1.5");
         if (step == "renderer-auto")
             env.remove("QT_QPA_PLATFORM");

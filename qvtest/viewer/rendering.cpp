@@ -517,6 +517,15 @@ void ViewerTest::pagePlacement()
     QCOMPARE(PageLayout::zoomStep(8.0, true), 8.0);
     QCOMPARE(PageLayout::zoomStep(0.1, false), 1.0 / 6);
 
+    // A width fit starts at the top unless enlargement was suppressed.
+    PageLayout width{{800, 600}, qvEnums::FitToWidth, 1, 1, false, false, false, true};
+    QCOMPARE(width.place({200, 100}, 0, 0, PageLayout::Whole).visible, QRect(300, 250, 200, 100));
+    QCOMPARE(width.place({200, 900}, 0, 0, PageLayout::Whole).visible, QRect(300, 0, 200, 900));
+    QCOMPARE(width.place({800, 200}, 0, 0, PageLayout::Whole).visible, QRect(0, 0, 800, 200));
+    QCOMPARE(width.place({1600, 400}, 0, 0, PageLayout::Whole).visible, QRect(0, 0, 800, 200));
+    width.preventEnlargement = false;
+    QCOMPARE(width.place({200, 100}, 0, 0, PageLayout::Whole).visible, QRect(0, 0, 800, 400));
+
     PageLayout layout{{801, 600}, qvEnums::FitToRect, 1, 1, true, false, false, true};
     const auto first = layout.place({200, 300}, 0, 0, PageLayout::Whole);
     QCOMPARE(first.visible, QRect(200, 150, 200, 300));
