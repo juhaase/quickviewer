@@ -5,7 +5,8 @@ raster viewer. The [report](../docs/phase4.md#results-at-a-glance) covers
 the optimizations, [paired measurements](../docs/phase4.md#paired-measurements)
 and [final checks](../docs/phase4.md#final-windows-checks).
 [Phase 4b](#4b-first-image-and-advanced-scaling) is in progress. See the
-[filter baselines](../docs/phase4b.md#starting-profile).
+[filter baselines](../docs/phase4b.md#starting-profile) and the
+[folder comparisons](../docs/phase4b.md#warm-folder-and-application-results).
 [Phase 3b](#3b-architectural-cleanup) is complete on Windows x64.
 The [architecture report](../docs/phase3b.md) covers the new ownership rules,
 [build and package checks](../docs/phase3b.md#final-windows-checks) and
@@ -437,6 +438,15 @@ Ask the user to pause background tasks before measurements.
   startup, upload, synchronization, readback and memory in comparisons.
   Prefer reuse of resident data when it helps. Check results against CPU
   output, with a working fallback for unavailable or lost devices.
+- [ ] Beat the [original Phase 0 viewer](../docs/baseline.md) on the two
+  primary workloads. Open a single image directly in a folder and show the
+  correct first frame sooner. Flip to the next or previous single image
+  faster when scrolling. Check each direction separately with the original
+  timer and distinguish completed image paint from later UI work. An
+  eight-page burst cannot substitute for a faster individual turn.
+  The [layout comparisons](../docs/phase4b.md#warm-folder-and-application-results)
+  still show a gap on individual turns. Keep other work secondary and
+  investigate any slowdown approaching a doubling of elapsed time.
 - [ ] Verify the [Phase 4 limits](../docs/phase4.md#limits-set-before-tuning)
   and set limits for new workloads before tuning. Compare matched pairs
   against Phase 4 and the original baseline. Recheck resource use, quality,
@@ -466,6 +476,11 @@ Ask the user to pause background tasks before measurements.
   resources synchronized.
 
 ## 6. Validate and prepare a release
+
+**Current release policy** — Build one Windows release configuration
+with both HEIF and JPEG XL (JXL) support enabled. Defer HEIF-only
+and JXL-only release builds until the pace of releases slows. Optional
+codec configurations remain available for compatibility checks.
 
 Build from a clean checkout and documented inputs. Test the actual staged files
 and installer on disposable systems without Qt, codec SDKs or developer paths.
