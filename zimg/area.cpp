@@ -2,8 +2,10 @@
 #include "parallelrows.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <numeric>
 #include <vector>
 
@@ -63,12 +65,11 @@ void replicate(const QImage &image, QImage &result)
     });
 }
 
-template<bool alpha>
-void integrate(const QImage &image, QImage &result)
+template<bool alpha, typename Sum>
+void integrateSpans(const QImage &image, QImage &result, const Axis &columns, const Axis &rows)
 {
-    const Axis columns(image.width(), result.width());
-    const Axis rows(image.height(), result.height());
-    const uint64_t area = uint64_t(columns.footprint) * rows.footprint;
+    const Sum area = Sum(columns.footprint) * rows.footprint;
+    const int shift = std::has_single_bit(area) ? std::countr_zero(area) : -1;
     const auto *source = image.constBits();
     const auto srcStride = image.bytesPerLine();
     auto *dest = result.bits();
@@ -79,10 +80,10 @@ void integrate(const QImage &image, QImage &result)
             const auto &v = rows.spans[y];
             auto *out = reinterpret_cast<QRgb *>(dest + y * stride);
             for (const auto &h : columns.spans) {
-                uint64_t red = 0, green = 0, blue = 0, weight = 0;
+                Sum red = 0, green = 0, blue = 0, weight = 0;
                 for (int sy = v.first; sy <= v.last; ++sy) {
                     const auto *row = reinterpret_cast<const QRgb *>(source + sy * srcStride);
-                    const uint64_t dy = sy == v.first ? v.leading : sy == v.last ? v.trailing : rows.unit;
+                    const Sum dy = sy == v.first ? v.leading : sy == v.last ? v.trailing : rows.unit;
                     for (int sx = h.first; sx <= h.last; ++sx) {
                         const auto dx = sx == h.first ? h.leading : sx == h.last ? h.trailing : columns.unit;
                         const QRgb p = row[sx];
@@ -95,13 +96,30 @@ void integrate(const QImage &image, QImage &result)
                     }
                 }
                 // Unpremultiply once, after integrating both axes.
-                const auto divisor = alpha ? std::max<uint64_t>(1, weight) : area;
-                const auto channel = [divisor](uint64_t total) { return int((total + divisor / 2) / divisor); };
+                const auto divisor = alpha ? std::max<Sum>(1, weight) : area;
+                const auto channel = [=](Sum total) {
+                    const auto rounded = total + divisor / 2;
+                    return int(!alpha && shift >= 0 ? rounded >> shift : rounded / divisor);
+                };
                 const int a = alpha ? int((weight + area / 2) / area) : 255;
                 *out++ = a ? qRgba(channel(red), channel(green), channel(blue), a) : 0;
             }
         }
     });
+}
+
+template<bool alpha>
+void integrate(const QImage &image, QImage &result)
+{
+    const Axis columns(image.width(), result.width());
+    const Axis rows(image.height(), result.height());
+    // Include premultiplication and half a divisor for rounding.
+    constexpr unsigned maxSample = alpha ? 255 * 255 + 128 : 256;
+    const uint64_t area = uint64_t(columns.footprint) * rows.footprint;
+    if (area <= std::numeric_limits<uint32_t>::max() / maxSample)
+        integrateSpans<alpha, uint32_t>(image, result, columns, rows);
+    else
+        integrateSpans<alpha, uint64_t>(image, result, columns, rows);
 }
 }
 
