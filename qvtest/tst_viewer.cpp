@@ -31,6 +31,7 @@
 #include <QTemporaryDir>
 #include "fileassocdialog.h"
 #include "catalog/managedatabasedialog.h"
+#include "brightnesswindow.h"
 #include "catalog/catalogwindow.h"
 #include "catalog/databasesettingdialog.h"
 #include "folderwindow.h"
@@ -226,6 +227,12 @@ class ViewerTest : public QObject
     }
 
 private slots:
+    void init()
+    {
+        QTest::failOnWarning(QRegularExpression(
+            "QObject::connect: No such (signal|slot)|QMetaObject::connectSlotsByName: No matching signal"));
+    }
+
     void initTestCase()
     {
         for (auto *widget : QApplication::topLevelWidgets()) {
@@ -688,6 +695,56 @@ private slots:
     }
 #endif
 
+    void switchDockedPanels()
+    {
+        auto *splitter = window->findChild<QSplitter *>("catalogSplitter");
+        QVERIFY(splitter);
+        const auto cleanup = qScopeGuard([&] { window->closeAllDockedWindow(); });
+        window->createFolderWindow(true, root());
+        auto *folder = window->findChild<FolderWindow *>();
+        QVERIFY(folder);
+        QPointer<FolderWindow> old = folder;
+        window->createCatalogWindow(true);
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::CatalogStartup);
+        QVERIFY(!action("actionShowFolder")->isChecked());
+        QCOMPARE(splitter->count(), 2);
+        QTRY_VERIFY(!old);
+        QPointer<CatalogWindow> catalog = window->findChild<CatalogWindow *>();
+        QVERIFY(catalog);
+        window->createFolderWindow(true, root());
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
+        QCOMPARE(splitter->count(), 2);
+        QTRY_VERIFY(!catalog);
+        QPointer<FolderWindow> current = window->findChild<FolderWindow *>();
+        QVERIFY(current);
+        current->close();
+        QVERIFY(!action("actionShowFolder")->isChecked());
+        QCOMPARE(splitter->count(), 1);
+        QTRY_VERIFY(!current);
+    }
+
+#ifdef QV_WITH_LUMINOR
+    void closeAdjustmentPanel()
+    {
+        auto *toggle = action("actionShowRetouchWindow");
+        const auto cleanup = qScopeGuard([&] { if (toggle->isChecked()) toggle->trigger(); });
+        for (int i = 0; i < 3; ++i) {
+            window->createBrightnessWindow(false);
+            QPointer<BrightnessWindow> panel;
+            for (auto *widget : QApplication::topLevelWidgets()) {
+                if (auto *candidate = qobject_cast<BrightnessWindow *>(widget))
+                    panel = candidate;
+            }
+            QVERIFY(panel && panel->isVisible());
+            QVERIFY(toggle->isChecked());
+            panel->close();
+            QVERIFY(!toggle->isChecked());
+            QTRY_VERIFY(!panel);
+            QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::NoViewStartup);
+        }
+    }
+#endif
+
     void exif()
     {
         auto *open = action("actionOpenExif");
@@ -913,7 +970,10 @@ private slots:
         FileAssocDialog::RegFormat = QSettings::IniFormat;
         auto restore = qScopeGuard([&] { FileAssocDialog::RegFormat = previous; });
         FileAssocDialog dialog;
-        dialog.on_allOn_triggered();
+        auto *all = dialog.findChild<QPushButton *>("btnAllOn");
+        auto *none = dialog.findChild<QPushButton *>("btnAllOff");
+        QVERIFY(all && none);
+        all->click();
         const auto selected = dialog.enumrateFormats();
         QVERIFY(selected.contains("Jpeg") && selected.contains("Png"));
         const auto plugins = QDir(qEnvironmentVariable("QV_TEST_BIN") + "/imageformats");
@@ -924,7 +984,7 @@ private slots:
             QCOMPARE(box->isHidden(), !available);
             QCOMPARE(selected.contains(format), available);
         }
-        dialog.on_allOff_triggered();
+        none->click();
         QVERIFY(dialog.enumrateFormats().isEmpty());
         const auto app = QDir::toNativeSeparators(root() + "/QuickViewer.exe");
         QCOMPARE(dialog.getExecuteApplication(), "\"" + app + "\" \"%1\"");
@@ -1530,14 +1590,18 @@ private slots:
             QVERIFY(warned);
         }
         RenameDialog dialog(window, dir.path(), "one.png");
+        auto *box = dialog.findChild<QDialogButtonBox *>("buttonBox");
+        QVERIFY(box);
+        auto *accept = box->button(QDialogButtonBox::Ok);
+        QVERIFY(accept);
         auto *name = dialog.findChild<QLineEdit *>("editFilename");
         QVERIFY(name);
         name->setText("two.png");
-        dialog.on_tryChangingFilenameAndAccept_triggered();
+        accept->click();
         QVERIFY(dialog.result() != QDialog::Accepted);
         QVERIFY(QFileInfo::exists(src) && QFileInfo::exists(other));
         name->setText("新 50%.png");
-        dialog.on_tryChangingFilenameAndAccept_triggered();
+        accept->click();
         QCOMPARE(dialog.result(), int(QDialog::Accepted));
         QVERIFY(!QFileInfo::exists(src));
         QVERIFY(pages->loadVolumeWithFile(dir.filePath(dialog.newName())));
@@ -2437,6 +2501,29 @@ private slots:
         const int before = samples.first().toObject()["handles"].toInt();
         const int after = samples.last().toObject()["handles"].toInt();
         QVERIFY(before > 0 && after <= before + 4);
+    }
+
+    void closeWithDetachedPanel()
+    {
+        // Keep this last. Closing the main window should retire independent
+        // panels without losing the choice to reopen them next session.
+        QApplication::setQuitOnLastWindowClosed(false);
+        window->createFolderWindow(false, root());
+        QPointer<FolderWindow> pane;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            if (auto *folder = qobject_cast<FolderWindow *>(widget))
+                pane = folder;
+        }
+        QVERIFY(pane && pane->isVisible());
+        const auto width = qApp->FolderViewWidth();
+        pane->resize(width + 53, 360);
+        QCoreApplication::processEvents();
+        const int dockedWidth = qApp->FolderViewWidth();
+        QVERIFY(window->close());
+        QVERIFY(!pane || !pane->isVisible());
+        QTRY_VERIFY(!pane);
+        QCOMPARE(dockedWidth, width);
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
     }
 
     void cleanupTestCase()

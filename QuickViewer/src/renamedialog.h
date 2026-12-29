@@ -16,8 +16,8 @@ public:
     QString newName();
 
 public slots:
-    void on_textChanged_triggered(QString text);
-    void on_tryChangingFilenameAndAccept_triggered();
+    void validateFilename(QString text);
+    void renameAndAccept();
 
 private:
     Ui::RenameDialog *ui;

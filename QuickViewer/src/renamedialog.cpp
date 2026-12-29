@@ -22,7 +22,7 @@ QString RenameDialog::newName()
     return ui->editFilename->text();
 }
 
-void RenameDialog::on_textChanged_triggered(QString text)
+void RenameDialog::validateFilename(QString text)
 {
 //    QDir dir(m_path);
 //    QFileInfo info(QDir::toNativeSeparators(dir.absoluteFilePath(text)));
@@ -35,7 +35,7 @@ void RenameDialog::on_textChanged_triggered(QString text)
     }
 }
 
-void RenameDialog::on_tryChangingFilenameAndAccept_triggered()
+void RenameDialog::renameAndAccept()
 {
     QDir dir(m_path);
     if(dir.rename(m_filename, ui->editFilename->text())) {

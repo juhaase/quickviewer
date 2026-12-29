@@ -251,7 +251,7 @@
    <sender>buttonBox</sender>
    <signal>accepted()</signal>
    <receiver>FileAssocDialog</receiver>
-   <slot>on_tryRegist_triggered()</slot>
+   <slot>applyAssociations()</slot>
    <hints>
     <hint type="sourcelabel">
      <x>248</x>
@@ -283,7 +283,7 @@
    <sender>btnAllOff</sender>
    <signal>clicked()</signal>
    <receiver>FileAssocDialog</receiver>
-   <slot>on_allOff_triggered()</slot>
+   <slot>clearFormatSelection()</slot>
    <hints>
     <hint type="sourcelabel">
      <x>152</x>
@@ -299,7 +299,7 @@
    <sender>btnAllOn</sender>
    <signal>clicked()</signal>
    <receiver>FileAssocDialog</receiver>
-   <slot>on_allOn_triggered()</slot>
+   <slot>selectAllFormats()</slot>
    <hints>
     <hint type="sourcelabel">
      <x>54</x>
@@ -314,8 +314,8 @@
  </connections>
  <slots>
   <signal>closed()</signal>
-  <slot>on_allOn_triggered()</slot>
-  <slot>on_allOff_triggered()</slot>
-  <slot>on_tryRegist_triggered()</slot>
+  <slot>selectAllFormats()</slot>
+  <slot>clearFormatSelection()</slot>
+  <slot>applyAssociations()</slot>
  </slots>
 </ui>

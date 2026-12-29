@@ -2,7 +2,7 @@
 #include "ui_brightnesswindow.h"
 #include "pagemanager.h"
 
-BrightnessWindow::BrightnessWindow(QWidget *parent, Ui::MainWindow* uiMain) :
+BrightnessWindow::BrightnessWindow(QWidget *parent) :
     QWidget(parent)
     , ui(new Ui::BrightnessWindow)
     , ignoreTextChange(false)
@@ -14,6 +14,12 @@ BrightnessWindow::BrightnessWindow(QWidget *parent, Ui::MainWindow* uiMain) :
 BrightnessWindow::~BrightnessWindow()
 {
     delete ui;
+}
+
+void BrightnessWindow::closeEvent(QCloseEvent *event)
+{
+    QWidget::closeEvent(event);
+    emit closed();
 }
 
 float BrightnessWindow::sliderToFloat(int value)

@@ -53,8 +53,6 @@ public slots:
     void onActionFolderViewIcon_triggered();
     void onActionFolderViewNotext_triggered();
     void onManageCatalogButton_clicked();
-    void onSearchCombo_editTextChanged(QString search);
-    void onSearchCombo_currentIndexChanged(QString search);
     void onLineEdit_editingFinished();
     void on_itemDoubleClicked(const QModelIndex & index);
     void onActionSearchTitleWithOptions_triggered(bool enable);

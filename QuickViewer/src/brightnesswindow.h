@@ -7,7 +7,6 @@
 
 namespace Ui {
 class BrightnessWindow;
-class MainWindow;
 }
 
 class BrightnessWindow : public QWidget
@@ -15,14 +14,18 @@ class BrightnessWindow : public QWidget
     Q_OBJECT
 
 public:
-    explicit BrightnessWindow(QWidget *parent, Ui::MainWindow* uiMain);
+    explicit BrightnessWindow(QWidget *parent);
     ~BrightnessWindow();
     float sliderToFloat(int value);
     int floatToSlider(float value);
     void setImageView(ImageView* imageView);
     void resetSliders();
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 signals:
+    void closed();
     void brightnessChanged(ImageRetouch value);
 
 public slots:

@@ -412,22 +412,6 @@ QFrame.layout {
    </hints>
   </connection>
   <connection>
-   <sender>searchCombo</sender>
-   <signal>editTextChanged(QString)</signal>
-   <receiver>CatalogWindow</receiver>
-   <slot>onSearchCombo_editTextChanged(QString)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>589</x>
-     <y>45</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>356</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionFolderViewIcon</sender>
    <signal>triggered()</signal>
    <receiver>CatalogWindow</receiver>
@@ -492,22 +476,6 @@ QFrame.layout {
    </hints>
   </connection>
   <connection>
-   <sender>searchCombo</sender>
-   <signal>currentIndexChanged(QString)</signal>
-   <receiver>CatalogWindow</receiver>
-   <slot>onSearchCombo_currentIndexChanged(QString)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>388</x>
-     <y>45</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>356</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionCloseWindow</sender>
    <signal>triggered()</signal>
    <receiver>CatalogWindow</receiver>
@@ -559,13 +527,11 @@ QFrame.layout {
  <slots>
   <slot>on_treeItemChanged(QString)</slot>
   <slot>onFolderViewButton_clicked()</slot>
-  <slot>onSearchCombo_editTextChanged(QString)</slot>
   <slot>onActionFolderViewList_triggered()</slot>
   <slot>onActionFolderViewIcon_triggered()</slot>
   <slot>onActionFolderViewNotext_triggered()</slot>
   <slot>on_itemDoubleClicked(QListWidgetItem*)</slot>
   <slot>on_searchTextFinished()</slot>
-  <slot>onSearchCombo_currentIndexChanged(QString)</slot>
   <slot>onActionSearchTitleWithOptions_triggered(bool)</slot>
   <slot>onActionCatalogTitleWithoutOptions_triggered(bool)</slot>
   <slot>on_itemDoubleClicked(QModelIndex)</slot>
