@@ -943,7 +943,7 @@ void MainWindow::onActionSaveFolderViewWidth_triggered(bool enable)
 
 void MainWindow::updateCaptions()
 {
-    const auto &pages = *ui->graphicsView->pages();
+    const auto &pages = ui->graphicsView->pages();
     if (pages.empty())
         return;
 
@@ -953,10 +953,10 @@ void MainWindow::updateCaptions()
     auto describe = [&](size_t index) {
         const auto &page = pages[index];
         return ImageString::Page{
-            .path = page.Ic.Path,
+            .path = page.image().Path,
             .fullPath = fullPath ? m_pageManager.currentPagePath(index) : QString(),
-            .size = page.Ic.BaseSize, .scale = page.DrawScale,
-            .fileBytes = page.Ic.FileLength, .bitmapBytes = quint64(page.Ic.Image.sizeInBytes())
+            .size = page.image().BaseSize, .scale = page.scale(),
+            .fileBytes = page.image().FileLength, .bitmapBytes = quint64(page.image().Image.sizeInBytes())
         };
     };
     const ImageString caption{

@@ -93,10 +93,10 @@ void ImageView::addImage(ImageContent image, bool append)
     if (!m_pageManager)
         return;
     m_ptLeftTop.reset();
-    auto &page = append ? m_pages.emplace_back(scene(), std::move(image), m_profile.view.splitWide)
-                        : m_pages.emplace_front(scene(), std::move(image), m_profile.view.splitWide);
-    if (m_pageBacking && page.part == PageLayout::FirstHalf)
-        page.part = PageLayout::SecondHalf;
+    const auto part = !m_profile.view.splitWide || !image.wideImage() ? PageLayout::Whole
+                    : m_pageBacking ? PageLayout::SecondHalf : PageLayout::FirstHalf;
+    auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part)
+                        : m_pages.emplace_front(*scene(), std::move(image), part);
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
 }
@@ -122,15 +122,15 @@ void ImageView::readyForPaint()
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
-            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path),
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().Path),
                                                      m_profile.shader.effect, m_retouchParams);
-            page.Text.clear();
+            QString label;
             if (m_profile.window.fullscreenSignage && m_isFullScreen && index < m_pageManager->currentPageCount()) {
-                page.Text = m_pageManager->currentPagePath(index)
+                label = m_pageManager->currentPagePath(index)
                         + QString(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
             }
-            page.resetSignage(viewport()->rect(), position.align);
-            m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());
+            page.setSignage(label, viewport()->rect(), position.align);
+            m_effectManager.prepare(page.pixmapItem(), page.image(), position.visible.size());
             sceneRect = sceneRect.united(position.visible);
             ++index;
         }
@@ -196,7 +196,7 @@ void ImageView::setSceneRectMode(bool scrolled, const QRect &sceneRect)
 
     bool zoomChanged = false;
     if (outer && !m_pages.empty()) {
-        const qreal scale = m_pages.front().DrawScale;
+        const qreal scale = m_pages.front().scale();
         zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
         if (zoomChanged && !m_profile.view.fitting && !m_profile.view.scrollWithCursor
                 && !m_loupeEnable && !afterLoupe && !oldPage.isEmpty()) {
@@ -267,11 +267,8 @@ void ImageView::setCursor(const QCursor &cursor)
     QGraphicsView::setCursor(cursor);
     if (m_isFullScreen && m_profile.window.hideMouseCursorInFullscreen){
         viewport()->setCursor(cursor);
-        for (auto& page : m_pages) {
-            if(page.GrItem != nullptr){
-                page.GrItem->setCursor(cursor);
-            }
-        }
+        for (auto &page : m_pages)
+            page.setCursor(cursor);
     }
 }
 
@@ -309,13 +306,9 @@ void ImageView::resizeEvent(QResizeEvent *event)
 void ImageView::turnPage(PageManager::Direction direction, bool crossVolumes)
 {
     const bool back = direction == PageManager::Backward;
-    if (!m_pages.empty() && m_profile.view.splitWide) {
-        auto &half = m_pages.front().part;
-        if (half == (back ? PageLayout::SecondHalf : PageLayout::FirstHalf)) {
-            half = back ? PageLayout::FirstHalf : PageLayout::SecondHalf;
-            readyForPaint();
-            return;
-        }
+    if (!m_pages.empty() && m_profile.view.splitWide && m_pages.front().turnHalf(back)) {
+        readyForPaint();
+        return;
     }
     const QScopedValueRollback backing(m_pageBacking, back && !crossVolumes);
     if (m_pageManager)
@@ -372,7 +365,7 @@ void ImageView::on_rotatePage_triggered()
 {
     if (m_pages.empty())
         return;
-    m_pageRotations[m_pages.front().Ic.Path] += 90;
+    m_pageRotations[m_pages.front().image().Path] += 90;
     readyForPaint();
 }
 
@@ -564,7 +557,7 @@ void ImageView::changeZoom(bool increase)
     if (m_pages.empty())
         return;
     const bool fitted = m_profile.view.fitting;
-    m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().DrawScale : m_zoom, increase);
+    m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().scale() : m_zoom, increase);
     if (fitted) {
         m_profile.view.fitting = false;
         emit fittingChanged(m_profile.view.fitMode);
@@ -658,7 +651,7 @@ void ImageView::on_copyPage_triggered()
     if(m_pages.empty())
         return;
     QClipboard* clipboard = qApp->clipboard();
-    clipboard->setImage(m_pages[0].Ic.Image);
+    clipboard->setImage(m_pages[0].image().Image);
 }
 
 void ImageView::on_copyFile_triggered()

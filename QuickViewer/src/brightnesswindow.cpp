@@ -45,7 +45,7 @@ int BrightnessWindow::floatToSlider(float value)
 void BrightnessWindow::setImageView(ImageView *imageView)
 {
     m_imageView = imageView;
-    if (m_imageView->pages()->empty())
+    if (m_imageView->pages().empty())
         return;
 
     m_retouchParams = m_imageView->brightness();
