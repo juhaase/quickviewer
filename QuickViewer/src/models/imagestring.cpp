@@ -1,4 +1,5 @@
 #include "imagestring.h"
+#include <optional>
 
 #include "qvapplication.h"
 
@@ -59,6 +60,12 @@ QString ImageString::formatString(QString fmt)
     QList<int> pages = qApp->RightSideBook() ? QList<int>{1,0} : QList<int>{0,1};
     QStringList result;
     int p = 0;
+    // The formatting dialog can show a preview before any volume is open.
+    std::optional<PageContent> sample;
+    if (m_pages->isEmpty()) {
+        sample.emplace().Ic = ImageContent(QImage(1000, 1200, QImage::Format_RGB32),
+                                 "page11.jpg", QSize(1000, 1200), easyexif::EXIFInfo(), 1234567);
+    }
     for (int i = 0; i < fmt.length(); i++) {
         QChar c = fmt.at(i);
         if(c != '%' || i+1==fmt.length()) {
@@ -66,15 +73,8 @@ QString ImageString::formatString(QString fmt)
             continue;
         }
         c = fmt.at(++i);
-        const PageContent& page = !m_pages->isEmpty()
-                ? m_pages->at(m_pages->size() == 2 ? pages[p] : 0)
-                : PageContent(nullptr, nullptr,
-                              ImageContent(
-                                  QImage(1000, 1200, QImage::Format_RGB32),
-                                  "page11.jpg",
-                                  QSize(1000,1200),
-                                  easyexif::EXIFInfo(),
-                                  1234567));
+        const PageContent &page = m_pages->isEmpty() ? *sample
+                : m_pages->at(m_pages->size() == 2 ? pages.at(p) : 0);
         switch(c.toLatin1()) {
             // Volume name (only folder/archive name), e.g. 'Sample Book')
         case 'v':
@@ -137,9 +137,10 @@ QString ImageString::formatString(QString fmt)
         }
             // Second image format separator(when 2 page spread viewing is valid)
         case '2': {
-            if(m_pages->size() < 2)
+            if (m_pages->size() < 2 || p == 1)
                 i = fmt.length();
-            p++;
+            else
+                ++p;
             break;
         }
         default: result << "%" << c; break;

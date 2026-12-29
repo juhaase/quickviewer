@@ -2846,6 +2846,134 @@ private slots:
     }
 
 
+    void zoomControls_data()
+    {
+        QTest::addColumn<QString>("check");
+        for (auto mode : {"center", "fit", "wheel", "percent", "elide"})
+            QTest::newRow(mode) << QString(mode);
+    }
+
+    void zoomControls()
+    {
+        QFETCH(QString, check);
+        const auto initialSize = window->size();
+        const auto effect = qApp->Effect();
+        const bool follow = qApp->ScrollWithCursorWhenZooming();
+        const bool keepSmall = qApp->DontEnlargeSmallImagesOnFitting();
+        const auto statusFormat = qApp->StatusTextFormat();
+        const auto statusOn = qApp->ShowStatusBar();
+        const auto restore = qScopeGuard([&] {
+            qApp->setEffect(effect);
+            qApp->setScrollWithCursorWhenZooming(follow);
+            qApp->setDontEnlargeSmallImagesOnFitting(keepSmall);
+            qApp->setStatusTextFormat(statusFormat);
+            if (!statusOn)
+                action("actionShowStatusBar")->trigger();
+            if (!qApp->Fitting())
+                action("actionFitting")->trigger();
+            window->resize(initialSize);
+        });
+        if (!statusOn)
+            action("actionShowStatusBar")->trigger();
+        qApp->setScrollWithCursorWhenZooming(false);
+        qApp->setDontEnlargeSmallImagesOnFitting(true);
+        qApp->setEffect(qvEnums::Bilinear);
+        window->resize(840, 620);
+        const QString longText = QString("Long page name ").repeated(80) + " (end)";
+        qApp->setStatusTextFormat(check == "elide" ? longText : "%m");
+        const auto folder = QDir(liveFolders.filePath("zoom-" + check));
+        QVERIFY(folder.mkpath("."));
+        const auto name = folder.filePath(check + ".png");
+        const QSize original = check == "percent" ? QSize(60, 45) : QSize(1500, 900);
+        QImage source(original, QImage::Format_RGB32);
+        source.fill(Qt::cyan);
+        QVERIFY(source.save(name));
+        auto *manager = window->findChild<PageManager *>();
+        QVERIFY(manager && manager->loadVolumeWithFile(name, false));
+        QTRY_VERIFY(view->pages()->size() == 1 && view->pages()->first().Ic.Path == check + ".png");
+        auto &page = view->pages()->first();
+        auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
+        QVERIFY(status);
+        QVERIFY(qApp->Fitting());
+
+        if (check == "elide") {
+            for (int w : {640, 1720, 750}) {
+                window->resize(w, 600);
+                QTRY_COMPARE(window->width(), w);
+                const auto expected = [&] {
+                    return status->fontMetrics().elidedText(longText, Qt::ElideMiddle,
+                                                           status->contentsRect().width());
+                };
+                QTRY_COMPARE(status->text(), expected());
+            }
+            return;
+        }
+
+        if (check == "percent") {
+            QTRY_COMPARE(status->text(), QString("100%"));
+            action("actionZoomIn")->trigger();
+            QTRY_COMPARE(status->text(), QString("150%"));
+            action("actionZoomIn")->trigger();
+            QTRY_COMPARE(status->text(), QString("200%"));
+            action("actionFitting")->trigger();
+            QTRY_COMPARE(status->text(), QString("100%"));
+            return;
+        }
+
+        action("actionZoomIn")->trigger();
+        QVERIFY(!qApp->Fitting());
+        if (check == "fit") {
+            for (auto *id : {"actionFitToWindow", "actionFitToWidth", "actionFitToWindow"}) {
+                action(id)->trigger();
+                QVERIFY(qApp->Fitting());
+                QVERIFY(action(id)->isChecked());
+                QVERIFY(action("actionFitting")->isChecked());
+                const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
+                const int width = qApp->ImageFitMode() == qvEnums::FitToRect ? fit.width() : view->viewport()->width();
+                QCOMPARE(qRound(page.GrItem->sceneBoundingRect().width()), width);
+                action("actionZoomIn")->trigger();
+            }
+            return;
+        }
+
+        if (check == "wheel") {
+            const auto before = page.DrawScale;
+            const auto p = view->viewport()->rect().center();
+            for (bool right : {false, true}) {
+                for (int direction : {120, -120}) {
+                    QWheelEvent event(p, view->viewport()->mapToGlobal(p), {}, QPoint(0, direction),
+                                      right ? Qt::RightButton : Qt::NoButton,
+                                      right ? Qt::NoModifier : Qt::ControlModifier, Qt::NoScrollPhase, false);
+                    QApplication::sendEvent(view->viewport(), &event);
+                    QVERIFY(event.isAccepted());
+                    if (direction > 0)
+                        QVERIFY(page.DrawScale > before);
+                }
+                QCOMPARE(page.DrawScale, before);
+            }
+            return;
+        }
+
+        const auto middle = [&] {
+            const auto rect = page.GrItem->sceneBoundingRect();
+            const auto p = view->mapToScene(view->viewport()->rect().center()) - rect.topLeft();
+            return QPointF(p.x() / rect.width(), p.y() / rect.height());
+        };
+        QTRY_VERIFY2_WITH_TIMEOUT(QLineF(middle(), QPointF(0.5, 0.5)).length() < 0.003,
+                                  qPrintable(QString("center %1, %2").arg(middle().x()).arg(middle().y())), 1000);
+        action("actionZoomIn")->trigger();
+        view->horizontalScrollBar()->setValue(170);
+        view->verticalScrollBar()->setValue(105);
+        const auto point = middle();
+        for (auto *id : {"actionZoomIn", "actionZoomIn", "actionZoomOut", "actionZoomOut"}) {
+            action(id)->trigger();
+            QTRY_VERIFY2_WITH_TIMEOUT(QLineF(middle(), point).length() < 0.003,
+                                      qPrintable(QString("center drift %1, %2")
+                                                 .arg(middle().x() - point.x()).arg(middle().y() - point.y())), 1000);
+        }
+    }
+
+
     void closeWithDetachedPanel()
     {
         // Keep this last. Closing the main window should retire independent

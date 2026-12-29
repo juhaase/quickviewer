@@ -42,10 +42,10 @@ checks in isolated profiles. Generated images stand in for private photos.
 | [#112](https://github.com/kanryu/quickviewer/issues/112) | Fixed | Ctrl+Shift+C now copies native path text and a local file URL. `copyDisplayedFile` verifies Unicode, spaces, `%` and `#` in the offscreen clipboard. Archive members copy as text only. |
 | [#115](https://github.com/kanryu/quickviewer/issues/115) | Fixed | `copyDisplayedFile` verifies the same shortcut supplies a usable file URL with escaped reserved characters. Explorer paste on a real desktop remains a manual check. Drag-out is a separate request. |
 | [#120](https://github.com/kanryu/quickviewer/issues/120) | Platform | Linux p7zip API and lib7zip sample build failures. The Windows build uses the 7-Zip DLL. |
-| [#122](https://github.com/kanryu/quickviewer/issues/122) | Check | Zoom with pointer scrolling disabled and verify that the center of the visible image stays put. |
-| [#123](https://github.com/kanryu/quickviewer/issues/123) | Check | Try the explicit fit-to-window action after manual zoom. Automatic reset on every page is a feature request. |
-| [#125](https://github.com/kanryu/quickviewer/issues/125) | Check | Check the rendered width of a long status line on narrow and wide windows. |
-| [#126](https://github.com/kanryu/quickviewer/issues/126) | Check | Check the scale readout on small images after both zoom and fitting. |
+| [#122](https://github.com/kanryu/quickviewer/issues/122) | Fixed | Keep the center relative to the actual page bounds when scrollbars appear. `zoomControls:center` zooms from fit, pans off center and checks the same point through four more zooms. |
+| [#123](https://github.com/kanryu/quickviewer/issues/123) | Fixed | Fit to Window and Fit to Width now enter fitting in one click and update the menu after a manual zoom. `zoomControls:fit` alternates both actions. Automatic zoom reset on page changes remains a feature request. |
+| [#125](https://github.com/kanryu/quickviewer/issues/125) | Fixed | Elide against the status label’s actual width and refresh on resize. `zoomControls:elide` compares the displayed text to the font metrics at three widths. |
+| [#126](https://github.com/kanryu/quickviewer/issues/126) | Fixed | Refresh the displayed scale even when scroll ranges do not change. `zoomControls:percent` checks a 60 × 45 image at 100%, 150%, 200% and back to fit. |
 | [#127](https://github.com/kanryu/quickviewer/issues/127) | Fixed | Set the initial window flags without showing the default size. `relaunch` observes the first show in new processes for both restored and maximized windows. |
 | [#128](https://github.com/kanryu/quickviewer/issues/128) | Available | AVIF support ships through libheif and dav1d. The HEIF suite and the [packaged runtime test](../scripts/test-package-windows.ps1) read AVIF. |
 | [#130](https://github.com/kanryu/quickviewer/issues/130) | Platform | AppImage release availability on Linux. |

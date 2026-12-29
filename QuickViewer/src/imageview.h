@@ -170,6 +170,7 @@ private:
     qreal m_loupeFactor;
 
     int m_readyStack;
+    bool m_lastLoupeMode = false;
     qreal m_beforeScale;
     qreal m_lastScreenPixelRatio;
 

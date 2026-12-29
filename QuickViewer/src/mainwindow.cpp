@@ -177,8 +177,10 @@ MainWindow::MainWindow(QWidget *parent)
     case qvEnums::IconNoText: ui->actionCatalogViewIconNoText->setChecked(true); break;
     }
 
-    ui->statusBar->addPermanentWidget(ui->statusLabel);
-    ui->statusLabel->setText(tr("Any folder or archive is not loaded.", "The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated"));
+    ui->statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    ui->statusBar->addPermanentWidget(ui->statusLabel, 1);
+    ui->statusLabel->installEventFilter(this);
+    setPageCaption(tr("Any folder or archive is not loaded.", "The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated"));
 
     // Shader
     ui->actionShaderBilinearBeforeCpuBicubic->setVisible(false);
@@ -319,7 +321,7 @@ void MainWindow::wheelEvent(QWheelEvent *e)
 {
     int delta_y = e->angleDelta().y();
     int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
-    QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), e->buttons(), delta);
+    QMouseValue mv(QKeySequence(e->modifiers()), e->buttons(), delta);
     QAction* action = qApp->mouseActions().getActionByValue(mv);
     if(e->buttons() & Qt::RightButton)
         needContextMenu = false;
@@ -389,6 +391,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *event)
 {
+    if (obj == ui->statusLabel) {
+        if (event->type() == QEvent::Resize || event->type() == QEvent::FontChange)
+            setPageCaption(m_pageCaption);
+        return false;
+    }
     QKeyEvent *keyEvent = NULL;//event data, if this is a keystroke event
     QMouseEvent *mouseEvent = NULL;//event data, if this is a keystroke event
     //QDragEnterEvent  *dragEnterEvent = NULL;//event data, if this is a keystroke event
@@ -505,7 +512,7 @@ void MainWindow::loadVolume(QString path, bool prohibitProhibit2Page)
         return;
 
     createFolderWindow(true, path);
-    ui->statusLabel->setText(tr("Image file not found. Can't be opened", "Text to display in the status bar when failed to open the specified Volume"));
+    setPageCaption(tr("Image file not found. Can't be opened", "Text to display in the status bar when failed to open the specified Volume"));
 }
 
 
@@ -967,6 +974,13 @@ void MainWindow::onGraphicsView_fittingChanged(qvEnums::FitMode mode)
     ui->actionFitToWidth->setChecked(mode == qvEnums::FitToWidth);
 }
 
+void MainWindow::setPageCaption(const QString &caption)
+{
+    m_pageCaption = caption;
+    auto *label = ui->statusLabel;
+    label->setText(label->fontMetrics().elidedText(caption, Qt::ElideMiddle, label->contentsRect().width()));
+}
+
 void MainWindow::onPageManager_pageChanged()
 {
     //qDebug() << "on_pageChanged_triggered";
@@ -987,18 +1001,8 @@ void MainWindow::onPageManager_pageChanged()
     ui->pageSlider->setValue(m_pageManager.currentPage()+1);
     m_sliderChanging = false;
 
-    // StatusBar
-//    m_pageCaption = m_pageManager.currentPageStatusAsString();
-    m_pageCaption = m_imageString.getStatusBarText();
-
-    // Elide text(Otherwise the width of the main window will be forcibly changed)
-    QFontMetrics fontMetrics(ui->statusLabel->font());
-    QString statusLabelTxt = fontMetrics.elidedText(m_pageCaption, Qt::ElideMiddle, width()-100);
-    ui->statusLabel->setText(statusLabelTxt);
+    setPageCaption(m_imageString.getStatusBarText());
     resetVolumeCaption();
-
-    if(!qApp->ShowStatusBar())
-        setWindowTitle(QString("%1 - %2").arg(m_pageCaption).arg(qApp->applicationName()));
 
     if(m_exifDialog && m_pageManager.currentPageCount() > 0) {
         m_exifDialog->setExif(m_pageManager.currentPageContent()[0]);
@@ -1038,7 +1042,7 @@ void MainWindow::on_pageNolongerNeeded_triggered()
 {
     setWindowTitle(QString("%1 v%2").arg(qApp->applicationName()).arg(qApp->applicationVersion()));
     ui->pageFrame->hide();
-    ui->statusLabel->setText(tr("Image file was not found. Can't be opened.", "Text to display in the status bar when failed to open the specified Volume"));
+    setPageCaption(tr("Image file was not found. Can't be opened.", "Text to display in the status bar when failed to open the specified Volume"));
 }
 
 void MainWindow::onActionAppVersion_triggered()
@@ -1407,7 +1411,7 @@ void MainWindow::onActionShowStatusBar_triggered(bool showStatusBar)
     if(showStatusBar) {
         setWindowTitle(m_volumeCaption);
         ui->statusBar->show();
-        ui->statusLabel->setText(m_pageCaption);
+        setPageCaption(m_pageCaption);
     } else {
         ui->statusBar->hide();
         setWindowTitle(m_pageCaption);
