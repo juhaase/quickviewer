@@ -16,7 +16,7 @@ contains(DEFINES, QV_WITHOUT_OPENGL) {
     QT += opengl opengl-private
 }
 
-VERSION = 1.4.1
+VERSION = 1.5.0
 
 TARGET = QuickViewer
 # The opt-in Qt Test driver uses the real main(), models and widgets.
