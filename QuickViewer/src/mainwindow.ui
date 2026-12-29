@@ -935,6 +935,9 @@
    </property>
   </action>
   <action name="actionCatalogViewList">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="icon">
     <iconset resource="../toolbar.qrc">
      <normaloff>:/icons/folder_view_list_blue</normaloff>:/icons/folder_view_list_blue</iconset>
@@ -1381,12 +1384,6 @@
     <slot>onActionNextPageOrVolume_triggered()</slot>
     <slot>onActionPrevPageOrVolume_triggered()</slot>
     <slot>onActionHideMouseCursorInFullscreen_triggered(bool)</slot>
-    <slot>onActionSortByFileName_triggered(bool)</slot>
-    <slot>onActionSortByFileNameDescending_triggered(bool)</slot>
-    <slot>onActionSortByFileSize_triggered(bool)</slot>
-    <slot>onActionSortByFileSizeDescending_triggered(bool)</slot>
-    <slot>onActionSortByModifiedTime_triggered(bool)</slot>
-    <slot>onActionSortByModifiedTimeDescending_triggered(bool)</slot>
    </slots>
   </customwidget>
   <customwidget>
@@ -1912,70 +1909,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>actionShaderNearestNeighbor</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderNearestNeighbor_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderBilinear</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderBilinear_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderBicubic</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderBicubic_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderLanczos</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderLanczos_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionMaximizeOrNormal</sender>
    <signal>triggered()</signal>
    <receiver>MainWindow</receiver>
@@ -2232,54 +2165,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>actionCatalogViewList</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionCatalogViewList_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionCatalogViewIcon</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionCatalogViewIcon_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionCatalogViewIconNoText</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionCatalogViewIconNoText_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionShowTagBar</sender>
    <signal>triggered(bool)</signal>
    <receiver>MainWindow</receiver>
@@ -2332,38 +2217,6 @@
    <signal>triggered()</signal>
    <receiver>MainWindow</receiver>
    <slot>onActionShowFolder_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderBilinearBeforeCpuBicubic</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderBilinearBeforeCpuBicubic_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>350</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderCpuBicubic</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderCpuBicubic_triggered()</slot>
    <hints>
     <hint type="sourcelabel">
      <x>-1</x>
@@ -2792,70 +2645,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>actionShaderCpuSpline16</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderCpuSpline16_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderCpuSpline36</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderCpuSpline36_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderCpuLanczos3</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderCpuLanczos3_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionShaderCpuLanczos4</sender>
-   <signal>triggered()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionShaderCpuLanczos4_triggered()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>actionPrevPageOrVolume</sender>
    <signal>triggered()</signal>
    <receiver>graphicsView</receiver>
@@ -2951,102 +2740,6 @@
     </hint>
    </hints>
   </connection>
-  <connection>
-   <sender>actionSortByFileName</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByFileName_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionSortByFileNameDescending</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByFileNameDescending_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionSortByFileSize</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByFileSize_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionSortByFileSizeDescending</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByFileSizeDescending_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionSortByModifiedTime</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByModifiedTime_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>actionSortByModifiedTimeDescending</sender>
-   <signal>triggered(bool)</signal>
-   <receiver>MainWindow</receiver>
-   <slot>onActionSortByModifiedTimeDescending_triggered(bool)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>-1</x>
-     <y>-1</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>392</x>
-     <y>294</y>
-    </hint>
-   </hints>
-  </connection>
  </connections>
  <slots>
   <slot>on_nextPage_triggered()</slot>
@@ -3070,10 +2763,6 @@
   <slot>onActionClearHistory_triggered()</slot>
   <slot>onActionStayOnTop_triggered(bool)</slot>
   <slot>onActionDeletePage_triggered()</slot>
-  <slot>onActionShaderNearestNeighbor_triggered()</slot>
-  <slot>onActionShaderBilinear_triggered()</slot>
-  <slot>onActionShaderBicubic_triggered()</slot>
-  <slot>onActionShaderLanczos_triggered()</slot>
   <slot>onActionMaximizeOrNormal_triggered()</slot>
   <slot>onActionRestoreWindowState_triggered(bool)</slot>
   <slot>onActionSlideShow_triggered(bool)</slot>
@@ -3088,16 +2777,11 @@
   <slot>onActionShowCatalog_triggered()</slot>
   <slot>onActionSearchTitleWithOptions_triggered(bool)</slot>
   <slot>onActionCatalogTitleWithoutOptions_triggered(bool)</slot>
-  <slot>onActionCatalogViewList_triggered()</slot>
-  <slot>onActionCatalogViewIcon_triggered()</slot>
-  <slot>onActionCatalogViewIconNoText_triggered()</slot>
   <slot>onActionShowTagBar_triggered(bool)</slot>
   <slot>onActionMailAttachment_triggered()</slot>
   <slot>onActionCatalogIconLongText_triggered(bool)</slot>
   <slot>onActionShowFolder_triggered()</slot>
   <slot>on_folderWindowClosed_triggered()</slot>
-  <slot>onActionShaderBilinearBeforeCpuBicubic_triggered()</slot>
-  <slot>onActionShaderCpuBicubic_triggered()</slot>
   <slot>onActionOpenVolumeWithProgress_triggered(bool)</slot>
   <slot>onActionShowReadProgress_triggered(bool)</slot>
   <slot>onActionOpenOptionsDialog_triggered()</slot>
@@ -3120,19 +2804,9 @@
   <slot>onActionTurnPageOnLeft_triggered()</slot>
   <slot>onActionTurnPageOnRight_triggered()</slot>
   <slot>onActionShowBrightnessWindow_triggered(bool)</slot>
-  <slot>onActionShaderCpuSpline16_triggered()</slot>
-  <slot>onActionShaderCpuSpline36_triggered()</slot>
-  <slot>onActionShaderCpuLanczos3_triggered()</slot>
-  <slot>onActionShaderCpuLanczos4_triggered()</slot>
   <slot>onActionSaveCatalogViewWidth_triggered(bool)</slot>
   <slot>onActionSaveFolderViewWidth_triggered(bool)</slot>
   <slot>onActionDisableCreationProgress_triggered(bool)</slot>
   <slot>onActionSaveReadProgress_triggered(bool)</slot>
-  <slot>onActionSortByFileName_triggered(bool)</slot>
-  <slot>onActionSortByFileNameDescending_triggered(bool)</slot>
-  <slot>onActionSortByFileSize_triggered(bool)</slot>
-  <slot>onActionSortByFileSizeDescending_triggered(bool)</slot>
-  <slot>onActionSortByModifiedTime_triggered(bool)</slot>
-  <slot>onActionSortByModifiedTimeDescending_triggered(bool)</slot>
  </slots>
 </ui>

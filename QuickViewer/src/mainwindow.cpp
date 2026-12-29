@@ -72,21 +72,29 @@ MainWindow::MainWindow(QWidget *parent)
     // setup checkable menus
     ui->actionFitting->setChecked(qApp->Fitting());
     ui->graphicsView->on_fitting_triggered(qApp->Fitting());
-    switch(qApp->ImageSortBy()) {
-    case qvEnums::SortByFileName: ui->actionSortByFileName->setChecked(true); break;
-    case qvEnums::SortByFileNameDescending: ui->actionSortByFileNameDescending->setChecked(true); break;
-    case qvEnums::SortByFileSize: ui->actionSortByFileSize->setChecked(true); break;
-    case qvEnums::SortByFileSizeDescending: ui->actionSortByFileSizeDescending->setChecked(true); break;
-    case qvEnums::SortByModifiedTime: ui->actionSortByModifiedTime->setChecked(true); break;
-    case qvEnums::SortByModifiedTimeDescending: ui->actionSortByModifiedTimeDescending->setChecked(true); break;
-    }
-    m_sortByMenuGroup
-            << ui->actionSortByFileName
-            << ui->actionSortByFileNameDescending
-            << ui->actionSortByFileSize
-            << ui->actionSortByFileSizeDescending
-            << ui->actionSortByModifiedTime
-            << ui->actionSortByModifiedTimeDescending;
+    auto bindChoices = [this](auto current, std::initializer_list<std::pair<QAction *, decltype(current)>> choices,
+                              auto apply) {
+        auto *group = new QActionGroup(this);
+        for (const auto &choice : choices) {
+            auto *action = choice.first;
+            group->addAction(action);
+            action->setChecked(choice.second == current);
+            connect(action, &QAction::triggered, this, [apply, value = choice.second] { apply(value); });
+        }
+    };
+    bindChoices(qApp->ImageSortBy(), {
+        {ui->actionSortByFileName, qvEnums::SortByFileName},
+        {ui->actionSortByFileNameDescending, qvEnums::SortByFileNameDescending},
+        {ui->actionSortByFileSize, qvEnums::SortByFileSize},
+        {ui->actionSortByFileSizeDescending, qvEnums::SortByFileSizeDescending},
+        {ui->actionSortByModifiedTime, qvEnums::SortByModifiedTime},
+        {ui->actionSortByModifiedTimeDescending, qvEnums::SortByModifiedTimeDescending},
+    }, [this](qvEnums::ImageSortBy order) {
+        if (qApp->ImageSortBy() != order) {
+            qApp->setImageSortBy(order);
+            m_pageManager.sort(order);
+        }
+    });
     switch(qApp->ImageFitMode()) {
     case qvEnums::FitToRect: ui->actionFitToWindow->setChecked(true); break;
     case qvEnums::FitToWidth: ui->actionFitToWidth->setChecked(true); break;
@@ -171,11 +179,15 @@ MainWindow::MainWindow(QWidget *parent)
     ui->actionShowTagBar->setChecked(qApp->ShowTagBar());
     ui->actionSaveCatalogViewWidth->setChecked(qApp->SaveCatalogViewWidth());
 
-    switch(qApp->CatalogViewModeSetting()) {
-    case qvEnums::List: ui->actionCatalogViewList->setChecked(true); break;
-    case qvEnums::Icon: ui->actionCatalogViewIcon->setChecked(true); break;
-    case qvEnums::IconNoText: ui->actionCatalogViewIconNoText->setChecked(true); break;
-    }
+    bindChoices(qApp->CatalogViewModeSetting(), {
+        {ui->actionCatalogViewList, qvEnums::List},
+        {ui->actionCatalogViewIcon, qvEnums::Icon},
+        {ui->actionCatalogViewIconNoText, qvEnums::IconNoText},
+    }, [this](qvEnums::CatalogViewMode mode) {
+        qApp->setCatalogViewModeSetting(mode);
+        if (m_catalogWindow)
+            m_catalogWindow->resetVolumes();
+    });
 
     ui->statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     ui->statusBar->addPermanentWidget(ui->statusLabel, 1);
@@ -188,34 +200,23 @@ MainWindow::MainWindow(QWidget *parent)
     ui->actionShaderBicubic->setVisible(false);
     ui->actionShaderLanczos->setVisible(false);
 #endif
-    m_shaderMenuGroup
-            << ui->actionShaderNearestNeighbor
-            << ui->actionShaderBilinear
-           #ifndef QV_WITHOUT_OPENGL
-            << ui->actionShaderBicubic
-            << ui->actionShaderLanczos
-           #endif
-            << ui->actionShaderBilinearBeforeCpuBicubic
-            << ui->actionShaderCpuBicubic
-            << ui->actionShaderCpuSpline16
-            << ui->actionShaderCpuSpline36
-            << ui->actionShaderCpuLanczos3
-            << ui->actionShaderCpuLanczos4;
-    switch(qApp->Effect()) {
-    case qvEnums::NearestNeighbor: ui->actionShaderNearestNeighbor->setChecked(true); break;
-    case qvEnums::Bilinear: ui->actionShaderBilinear->setChecked(true); break;
+    bindChoices(qApp->Effect(), {
+        {ui->actionShaderNearestNeighbor, qvEnums::NearestNeighbor},
+        {ui->actionShaderBilinear, qvEnums::Bilinear},
 #ifndef QV_WITHOUT_OPENGL
-    case qvEnums::Bicubic: ui->actionShaderBicubic->setChecked(true); break;
-    case qvEnums::Lanczos: ui->actionShaderLanczos->setChecked(true); break;
+        {ui->actionShaderBicubic, qvEnums::Bicubic},
+        {ui->actionShaderLanczos, qvEnums::Lanczos},
 #endif
-    case qvEnums::BilinearAndCpuBicubic:  ui->actionShaderBilinearBeforeCpuBicubic->setChecked(true); break;
-    case qvEnums::CpuBicubic: ui->actionShaderCpuBicubic->setChecked(true); break;
-    case qvEnums::CpuSpline16: ui->actionShaderCpuSpline16->setChecked(true); break;
-    case qvEnums::CpuSpline36: ui->actionShaderCpuSpline36->setChecked(true); break;
-    case qvEnums::CpuLanczos3: ui->actionShaderCpuLanczos3->setChecked(true); break;
-    case qvEnums::CpuLanczos4: ui->actionShaderCpuLanczos4->setChecked(true); break;
-    default: break;
-    }
+        {ui->actionShaderBilinearBeforeCpuBicubic, qvEnums::BilinearAndCpuBicubic},
+        {ui->actionShaderCpuBicubic, qvEnums::CpuBicubic},
+        {ui->actionShaderCpuSpline16, qvEnums::CpuSpline16},
+        {ui->actionShaderCpuSpline36, qvEnums::CpuSpline36},
+        {ui->actionShaderCpuLanczos3, qvEnums::CpuLanczos3},
+        {ui->actionShaderCpuLanczos4, qvEnums::CpuLanczos4},
+    }, [this](qvEnums::ShaderEffect effect) {
+        qApp->setEffect(effect);
+        ui->graphicsView->readyForPaint();
+    });
 #ifndef QV_WITH_LUMINOR
     ui->actionShowRetouchWindow->setVisible(false);
 #endif
@@ -1254,36 +1255,6 @@ void MainWindow::onActionCatalogTitleWithoutOptions_triggered(bool enable)
         m_catalogWindow->searchByWord(true);
 }
 
-void MainWindow::onActionCatalogViewList_triggered()
-{
-    qApp->setCatalogViewModeSetting(qvEnums::List);
-    ui->actionCatalogViewList->setChecked(true);
-    ui->actionCatalogViewIcon->setChecked(false);
-    ui->actionCatalogViewIconNoText->setChecked(false);
-    if(m_catalogWindow)
-        m_catalogWindow->resetVolumes();
-}
-
-void MainWindow::onActionCatalogViewIcon_triggered()
-{
-    qApp->setCatalogViewModeSetting(qvEnums::Icon);
-    ui->actionCatalogViewList->setChecked(false);
-    ui->actionCatalogViewIcon->setChecked(true);
-    ui->actionCatalogViewIconNoText->setChecked(false);
-    if(m_catalogWindow)
-        m_catalogWindow->resetVolumes();
-}
-
-void MainWindow::onActionCatalogViewIconNoText_triggered()
-{
-    qApp->setCatalogViewModeSetting(qvEnums::IconNoText);
-    ui->actionCatalogViewList->setChecked(false);
-    ui->actionCatalogViewIcon->setChecked(false);
-    ui->actionCatalogViewIconNoText->setChecked(true);
-    if(m_catalogWindow)
-        m_catalogWindow->resetVolumes();
-}
-
 void MainWindow::onActionShowTagBar_triggered(bool enable)
 {
     qApp->setShowTagBar(enable);
@@ -1605,90 +1576,6 @@ void MainWindow::onSlideShowStopped()
     ui->actionSlideShow->setChecked(false);
 }
 
-void MainWindow::onActionShaderNearestNeighbor_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::NearestNeighbor);
-    ui->actionShaderNearestNeighbor->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderBilinear_triggered()
-{
-    uncheckAllShaderMenus();
-    ui->actionShaderBilinear->setChecked(true);
-    qApp->setEffect(qvEnums::Bilinear);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderBicubic_triggered()
-{
-#ifndef QV_WITHOUT_OPENGL
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::Bicubic);
-    ui->actionShaderBicubic->setChecked(true);
-    ui->graphicsView->readyForPaint();
-#endif
-}
-
-void MainWindow::onActionShaderLanczos_triggered()
-{
-#ifndef QV_WITHOUT_OPENGL
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::Lanczos);
-    ui->actionShaderLanczos->setChecked(true);
-    ui->graphicsView->readyForPaint();
-#endif
-}
-
-void MainWindow::onActionShaderBilinearBeforeCpuBicubic_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::BilinearAndCpuBicubic);
-    ui->actionShaderBilinearBeforeCpuBicubic->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderCpuBicubic_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::CpuBicubic);
-    ui->actionShaderCpuBicubic->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderCpuSpline16_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::CpuSpline16);
-    ui->actionShaderCpuSpline16->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderCpuSpline36_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::CpuSpline36);
-    ui->actionShaderCpuSpline36->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderCpuLanczos3_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::CpuLanczos3);
-    ui->actionShaderCpuLanczos3->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
-void MainWindow::onActionShaderCpuLanczos4_triggered()
-{
-    uncheckAllShaderMenus();
-    qApp->setEffect(qvEnums::CpuLanczos4);
-    ui->actionShaderCpuLanczos4->setChecked(true);
-    ui->graphicsView->readyForPaint();
-}
-
 void MainWindow::onActionSaveBookmark_triggered()
 {
     if(!m_pageManager.currentPageCount())
@@ -1720,64 +1607,4 @@ void MainWindow::onMenuLoadBookmark_triggered(QAction *action)
     }
     QString path = action->data().toString();
     m_pageManager.loadVolume(QDir::toNativeSeparators(path));
-}
-
-void MainWindow::onActionSortByFileName_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByFileName->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByFileName)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByFileName);
-    m_pageManager.sort(qvEnums::SortByFileName);
-}
-
-void MainWindow::onActionSortByFileNameDescending_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByFileNameDescending->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByFileNameDescending)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByFileNameDescending);
-    m_pageManager.sort(qvEnums::SortByFileNameDescending);
-}
-
-void MainWindow::onActionSortByFileSize_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByFileSize->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByFileSize)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByFileSize);
-    m_pageManager.sort(qvEnums::SortByFileSize);
-}
-
-void MainWindow::onActionSortByFileSizeDescending_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByFileSizeDescending->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByFileSizeDescending)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByFileSizeDescending);
-    m_pageManager.sort(qvEnums::SortByFileSizeDescending);
-}
-
-void MainWindow::onActionSortByModifiedTime_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByModifiedTime->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByModifiedTime)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByModifiedTime);
-    m_pageManager.sort(qvEnums::SortByModifiedTime);
-}
-
-void MainWindow::onActionSortByModifiedTimeDescending_triggered(bool )
-{
-    uncheckAllSortByMenus();
-    ui->actionSortByModifiedTimeDescending->setChecked(true);
-    if(qApp->ImageSortBy() == qvEnums::SortByModifiedTimeDescending)
-        return;
-    qApp->setImageSortBy(qvEnums::SortByModifiedTimeDescending);
-    m_pageManager.sort(qvEnums::SortByModifiedTimeDescending);
 }

@@ -1334,6 +1334,26 @@ private slots:
         QCOMPARE(BookProgressManager::load(root() + "/progress.ini").value(key).Current, 3);
     }
 
+    void exclusiveMenuChoices()
+    {
+        auto check = [&](const char *first, const char *second, auto selected, auto read) {
+            action(first)->trigger();
+            action(second)->trigger();
+            action(second)->trigger();
+            QVERIFY(!action(first)->isChecked());
+            QVERIFY(action(second)->isChecked());
+            QCOMPARE(read(), selected);
+        };
+        check("actionCatalogViewIconNoText", "actionCatalogViewList", qvEnums::List,
+              [] { return qApp->CatalogViewModeSetting(); });
+        action("actionCatalogViewIcon")->trigger();
+        check("actionShaderNearestNeighbor", "actionShaderCpuSpline36", qvEnums::CpuSpline36,
+              [] { return qApp->Effect(); });
+        action("actionShaderBilinear")->trigger();
+        check("actionSortByFileSizeDescending", "actionSortByFileName", qvEnums::SortByFileName,
+              [] { return qApp->ImageSortBy(); });
+    }
+
     void cachedSortOrder()
     {
         auto *pages = window->findChild<PageManager *>();
@@ -1355,6 +1375,8 @@ private slots:
         QCOMPARE(pages->currentPageName(), QString("chapter 1/page1.bmp"));
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(2));
+        action("actionSortByFileSize")->trigger();
+        QCOMPARE(pages->currentPage(), 1);
     }
 
     void progressAfterJump()
