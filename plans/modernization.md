@@ -190,7 +190,7 @@ local modifications and integration separately from application-owned code.
 - [x] Use compiler diagnostics, supported memory diagnostics and repeated
   open/navigate/close cycles to check lifetimes. Exercise slow I/O and shutdown
   during indexing. Keep diagnostic timings separate from release benchmarks.
-- [ ] Recheck outstanding findings and rerun phase 0. Preserve this corrected
+- [x] Recheck outstanding findings and rerun phase 0. Preserve this corrected
   build as the behavior reference for refactoring.
 
 ## 3. Refactor and remove obsolete code

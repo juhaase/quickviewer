@@ -29,8 +29,11 @@ foreach ($dir in $RunDir) {
         $prefix = $side + $(if ($index.Split('-')[-1] -eq '1') { 'first' } else { 'repeat' })
         Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
         Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
+        # Earlier drivers timed the first progress message, even for an empty root.
+        $progress = if ($data.ContainsKey('firstProgressMs')) { 'firstProgressMs' } else { 'firstCoverMs' }
+        Add-Measurement "$prefix.firstProgressMs" $data[$progress]
         foreach ($key in 'openMs','forwardMs','reverseMs','jumpMs','burstMs','zoomMs','resizeMs',
-                          'frameIntervalsMs','firstCoverMs','catalogMs','catalogEventGapMs','cancelMs','interimFrames') {
+                          'frameIntervalsMs','firstThumbnailMs','catalogMs','catalogEventGapMs','cancelMs','interimFrames') {
             Add-Measurement "$prefix.$key" $data[$key]
         }
         Add-Measurement "$prefix.coversPerSecond" (1000 * $data.covers / $data.catalogMs)

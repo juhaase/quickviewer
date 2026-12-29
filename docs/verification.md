@@ -216,8 +216,13 @@ that folder and check the normalized pixel hashes in each `viewer.json`.
   smooth scale. Conversion may be a no-op. Each row has a normalized pixel
   digest. The GIF alternates at 100 ms per frame. Raw frame intervals expose
   stalls and repeats. The driver also times zoom and window resizing.
-- Catalog measurements cover the first available cover, twelve indexed books,
-  event-loop gaps and cancellation of a second request. The runner samples
+- Catalog measurements cover twelve indexed books, event-loop gaps and
+  cancellation of a second request. `firstProgressMs` marks the first text
+  notification. The reader also uses that name for older `firstCoverMs`
+  entries, which could occur before any thumbnail existed. `firstThumbnailMs`
+  measures from starting the request through the first successful decode of
+  a thumbnail retrieved from the completed catalog. It excludes painting.
+  Older logs have no direct observation of this event. The runner samples
   thread counts at 100 ms intervals. CPU time, working set and handle counts
   are process snapshots, including one after closing the windows. Use
   `-NavigationCycles 100` for a longer session.
