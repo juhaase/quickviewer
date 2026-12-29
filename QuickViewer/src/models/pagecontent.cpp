@@ -9,6 +9,26 @@
 #  include "qluminor.h"
 #endif
 
+namespace {
+class PagePixmapItem final : public QGraphicsPixmapItem
+{
+public:
+    QRectF pageClip;
+
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override
+    {
+        if (pageClip.isEmpty()) {
+            QGraphicsPixmapItem::paint(painter, option, widget);
+            return;
+        }
+        painter->save();
+        painter->setClipRect(pageClip, Qt::IntersectClip);
+        QGraphicsPixmapItem::paint(painter, option, widget);
+        painter->restore();
+    }
+};
+}
+
 void ImageContent::initialize()
 {
     if(!Movie.isNull() && !Movie.data()) {
@@ -25,7 +45,6 @@ PageContent::PageContent(QObject* parent)
     : QObject(parent)
     , Ic()
     , GrItem(nullptr)
-    , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(nullptr)
     , GTextSurface(nullptr)
@@ -40,7 +59,6 @@ PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
     , Scene(s)
     , Ic(ic)
     , GrItem(nullptr)
-    , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(nullptr)
     , GTextSurface(nullptr)
@@ -55,7 +73,10 @@ PageContent::PageContent(QObject* parent, QGraphicsScene *s, ImageContent ic)
         GrItem = gtext;
         return;
     }
-    initializePage();
+    if (s) {
+        GrItem = new PagePixmapItem;
+        s->addItem(GrItem);
+    }
 }
 
 PageContent::PageContent(const PageContent &rhs)
@@ -64,7 +85,6 @@ PageContent::PageContent(const PageContent &rhs)
     , Ic(rhs.Ic)
 //    , ResizedPage(rhs.ResizedPage)
     , GrItem(rhs.GrItem)
-    , m_resizeGeneratingState(0)
     , initialized(false)
     , GText(rhs.GText)
     , GTextSurface(rhs.GTextSurface)
@@ -83,7 +103,8 @@ PageContent &PageContent::operator=(const PageContent &rhs) {
     GrItem = rhs.GrItem;
     GText  = rhs.GText;
     GTextSurface  = rhs.GTextSurface;
-    m_resizeGeneratingState = 0;
+    m_displayed = m_source = 0;
+    m_resizeFailed = false;
     DrawScale = rhs.DrawScale;
     NotationalScale = rhs.NotationalScale;
     Separation = rhs.Separation;
@@ -91,118 +112,54 @@ PageContent &PageContent::operator=(const PageContent &rhs) {
     return *this;
 }
 
-QPoint PageContent::Offset(int rotateOffset) {
-    int rot = rotateOffset % 360;
-    switch(rot) {
-    case 90:  return QPoint(Ic.Image.height(), 0);
-    case 180: return QPoint(Ic.Image.width(), Ic.Image.height());
-    case 270: return QPoint(0, Ic.Image.width());
-    default:  return QPoint();
-    }
-}
-
-QSize PageContent::CurrentSize(int rotateOffset) {
-    int rot = rotateOffset % 360;
-    return rot==90 || rot==270 ? QSize(Ic.Image.height(), Ic.Image.width()) : Ic.Image.size();
-}
-
-QRect PageContent::setPageLayoutFitting(QRect viewport, PageContent::PageAlign align, qvEnums::FitMode fitMode, qreal loupe, int rotateOffset) {
-    QRect viewport1 = viewport;
-    if (m_imageView->currentPixelRatio() != 1.0) {
-        // If pixelRatio > 1, you are changing the worldTransport and need to compensate the viewport
-        qreal ratio = m_imageView->currentPixelRatio();
-        viewport1 = QRect(viewport.left()*ratio,viewport.top()*ratio,
-                         viewport.width()*ratio,viewport.height()*ratio);
-    }
-
+QRect PageContent::setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
+                                 qreal zoom, qreal loupe, int rotation)
+{
     if (Ic.Image.isNull()) {
         DrawScale = NotationalScale = 1.0;
         GrItem->setPos(viewport.topLeft());
         return QRect(viewport.topLeft(), QSize(100, 100));
     }
-    QSize currentSize = CurrentSize(rotateOffset);
-    bool goSeparate = viewport.height() > viewport1.width() && Separation != NoSeparated;
-    if(goSeparate)
-        currentSize = QSize(currentSize.width()/2, currentSize.height());
-    QSize newsize = fitMode == qvEnums::FitToRect
-            ? currentSize.scaled(viewport1.size(), Qt::KeepAspectRatio)
-            : QSize(viewport1.width(), currentSize.height()*viewport1.width()/currentSize.width()) ;
-    qreal scale = DrawScale = 1.0*newsize.width()/currentSize.width();
-    NotationalScale = scale;
-    if(loupe > 1.0) {
-        return setPageLayoutManual(viewport, align, scale*loupe, rotateOffset, true);
-    }
-    if(scale > 1.0 && qApp->DontEnlargeSmallImagesOnFitting())
-        return setPageLayoutManual(viewport, align, 1.0, rotateOffset);
 
-    QPoint of = Offset(rotateOffset);
-    of *= scale;
-
-    QRect drawRect;
-    if(fitMode == qvEnums::FitToRect) {
-        if(newsize.height() == viewport1.height()) { // fitting on upper and bottom
-            int ofsinviewport = align==PageRight ? 0 : align==PageCenter ? (viewport.width()-newsize.width())/2 : viewport.width()-newsize.width();
-            drawRect = QRect(QPoint(of.x() + viewport.x() + ofsinviewport, of.y()), newsize);
-        } else { // fitting on left and right
-            int ofsinviewportX = align==PageRight ? 0 : align==PageCenter ? (viewport.width()-newsize.width())/2 : viewport.width()-newsize.width();
-            int ofsinviewportY = (viewport.height()-newsize.height())/2;
-            ofsinviewportY = m_imageView->currentPixelRatio() != 1.0 ? 0 : ofsinviewportY; // If pixelRatio > 1, no correction is required
-            drawRect = QRect(QPoint(of.x() + viewport.x() + ofsinviewportX, of.y() + ofsinviewportY), newsize);
-        }
+    // Work in original image pixels. Decoding at a lower resolution changes
+    // the raster, never the zoom steps, rotation origin or scrollable area.
+    QSize page = Ic.BaseSize.isEmpty() ? Ic.Image.size() : Ic.BaseSize;
+    if (rotation % 180)
+        page.transpose();
+    const bool split = qApp->SeparatePagesWhenWideImage() && viewport.height() > viewport.width()
+        && Separation != NoSeparated;
+    if (split)
+        page.setWidth(qMax(1, page.width() / 2));
+    const auto available = viewport.size().expandedTo({1, 1});
+    QSize size;
+    if (fit == qvEnums::NoFitting) {
+        size = page * zoom;
     } else {
-        if(viewport.height() < newsize.height() && newsize.height() < viewport1.height()) {
-            // Display magnification is automatically corrected, so special correction is required.
-            int ofsinviewportX = align==PageRight ? 0 : align==PageCenter ? (viewport.width()-newsize.width())/2 : viewport.width()-newsize.width();
-            int ofsinviewportY = m_imageView->currentPixelRatio() == 1.0 ? 0 :  (-viewport1.height()+newsize.height())/2;
-            drawRect = QRect(QPoint(of.x() + viewport.x() + ofsinviewportX, of.y() + ofsinviewportY), newsize);
-        } else {
-            int ofsinviewportX = align==PageRight ? 0 : align==PageCenter ? (viewport.width()-newsize.width())/2 : viewport.width()-newsize.width();
-            int ofsinviewportY = m_imageView->currentPixelRatio() == 1.0 ? 0 : (viewport.height() - viewport1.height())/2;
-            drawRect = QRect(QPoint(of.x() + viewport.x() + ofsinviewportX, of.y() + ofsinviewportY), newsize);
-        }
+        size = fit == qvEnums::FitToRect
+            ? page.scaled(available, Qt::KeepAspectRatio)
+            : QSize(available.width(), qRound(qreal(page.height()) * available.width() / page.width()));
+        if (qApp->DontEnlargeSmallImagesOnFitting() && size.width() > page.width())
+            size = page;
+        zoom = qreal(size.width()) / page.width();
     }
-
-    QPoint imagePos = drawRect.topLeft();
-    if(goSeparate
-        && (   (Separation == FirstSeparated && qApp->RightSideBook())
-            || (Separation == SecondSeparated && !qApp->RightSideBook()))) {
-        // Display only the right side of the image
-        imagePos = QPoint(imagePos.x()-newsize.width(), imagePos.y());
+    size = (size * loupe).expandedTo({1, 1});
+    DrawScale = NotationalScale = zoom * loupe;
+    const int dx = available.width() - size.width();
+    const int x = align == PageRight ? 0 : align == PageLeft ? dx : qMax(0, dx / 2);
+    const int y = fit == qvEnums::FitToWidth ? 0 : qMax(0, (available.height() - size.height()) / 2);
+    QRect visible(viewport.topLeft() + QPoint(x, y), size);
+    QRect full = visible;
+    if (split) {
+        if ((Separation == FirstSeparated) == qApp->RightSideBook())
+            full.translate(-size.width(), 0);
+        full.setWidth(2 * size.width());
     }
-    applyResize(scale, rotateOffset, imagePos, newsize);
-    return drawRect;
-}
-
-QRect PageContent::setPageLayoutManual(QRect viewport, PageContent::PageAlign align, qreal scale, int rotateOffset, bool loupe) {
-    if (Ic.Image.isNull()) {
-        DrawScale = NotationalScale = 1.0;
-        GrItem->setPos(viewport.topLeft());
-        return QRect(viewport.topLeft(), QSize(100, 100));
-    }
-    QSize currentSize = CurrentSize(rotateOffset);
-    bool goSeparate = viewport.height() > viewport.width() && Separation != NoSeparated;
-    if(goSeparate)
-        currentSize = QSize(currentSize.width()/2, currentSize.height());
-    QSize newsize = currentSize * scale;
-    DrawScale = scale;
-    NotationalScale = scale;
-
-    QPoint of = Offset(rotateOffset);
-    of *= scale;
-
-    int ofsinviewport = align==PageRight ? 0 : align==PageCenter ? qMax(0, (viewport.width()-newsize.width())/2) : viewport.width()-newsize.width();
-    int offsetY = qMax(0, (viewport.height()-newsize.height())/2);
-    QRect drawRect(QPoint(of.x() + viewport.x() + ofsinviewport, of.y() + offsetY), newsize);
-
-    QPoint imagePos = drawRect.topLeft();
-    if(goSeparate
-        && (   (Separation == FirstSeparated && qApp->RightSideBook())
-            || (Separation == SecondSeparated && !qApp->RightSideBook()))) {
-        // Display only the right side of the image
-        imagePos = QPoint(imagePos.x()-newsize.width(), imagePos.y());
-    }
-    applyResize(scale, rotateOffset, imagePos, newsize, loupe);
-    return drawRect;
+    applyResize(rotation, full, loupe > 1.0);
+    // Keep a single raster for both halves without painting the other page
+    // in the margins when the height constrains the fit.
+    auto *item = static_cast<PagePixmapItem *>(GrItem);
+    item->pageClip = split ? item->mapFromScene(QRectF(visible)).boundingRect() : QRectF();
+    return visible;
 }
 
 static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
@@ -222,73 +179,66 @@ static QZimg::FilterMode ShaderEffect2FilterMode(qvEnums::ShaderEffect effect)
 }
 
 
-void PageContent::applyResize(qreal scale, int rotateOffset, QPoint pos, QSize newsize, bool loupe)
+void ImageContent::resizeToFit(QSize viewport, qvEnums::ShaderEffect effect)
+{
+    const auto target = BaseSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
+    ResizeMode = effect;
+    ResizedImage = QZimg::scaled(Image, target, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect));
+}
+
+void PageContent::applyResize(int rotation, QRect full, bool loupe)
 {
     checkInitialize();
-    QSize newsize2 = rotateOffset % 180 ? QSize(newsize.height(), newsize.width()) : newsize;
-    qvEnums::ShaderEffect effect = Ic.Movie.isNull() ? qApp->Effect() : qvEnums::Bilinear;
-//    bool retouched = false;
-//    auto params = m_imageView->brightness();
-//    QImage* srcImage = nullptr;
-//    if(params.isDefault())
-//        srcImage = &Ic.Image;
-//    if(!(Ic.RetouchParam == params)) {
-//        Ic.RetouchedImage = QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
-//        Ic.RetouchParam = params;
-//        Ic.ResizedImage = QImage();
-//        srcImage = &Ic.RetouchedImage;
-//        retouched = true;
-//    }
+    const auto target = rotation % 180 ? full.size().transposed() : full.size();
+    const auto effect = !Ic.Movie.isNull() || loupe ? qvEnums::Bilinear : qApp->Effect();
+    const bool cpu = effect < qvEnums::UsingFixedShader;
+    const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
+    const QImage &source = applyRetouched();
+    const auto key = source.cacheKey();
+    if (Ic.ResizeMode != effect || Ic.ResizedImage.size() != target)
+        Ic.ResizedImage = {};
+    if (Ic.ResizeMode != effect || m_target != target || m_source != key) {
+        m_resizeFailed = false;
+        Ic.ResizeMode = effect;
+        m_target = target;
+        m_source = key;
+    }
 
-    QImage& srcImage = applyRetouched();
-    qreal retouchedScale = srcImage.size() == Ic.ImportSize ? scale : scale * Ic.ImportSize.width() / srcImage.width();
-    // only CPU resizing
-    if(effect < qvEnums::UsingFixedShader) {
-        if(loupe && !Ic.ResizedImage.isNull()) {
-            Ic.ResizedImage = QImage();
-            initializePage(true);
-        } else {
-            if(Ic.ResizeMode != qApp->Effect())
-                Ic.ResizedImage = QImage();
-            if(Ic.ResizedImage.isNull()
-                || (!Ic.ResizedImage.isNull() && Ic.ResizedImage.size() != newsize2)) {
-                Ic.ResizeMode = qApp->Effect();
-                QImage resized = QZimg::scaled(srcImage, newsize2, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
-                Ic.ResizedImage = resized;
-                Scene->removeItem(GrItem);
-                delete GrItem;
-                GrItem = Scene->addPixmap(QPixmap::fromImage(Ic.ResizedImage));
-            }
+    if (Ic.ResizedImage.isNull() && source.size() != target && !m_resizeFailed) {
+        if (cpu) {
+            Ic.ResizedImage = QZimg::scaled(source, target, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect));
+            m_resizeFailed = Ic.ResizedImage.isNull();
+        } else if (hybrid && !m_pending) {
+            // Coalesce changes while one worker is running. On completion a
+            // fresh layout either consumes this raster or requests the latest.
+            m_pending = true;
+            connect(&generateWatcher, &QFutureWatcher<QImage>::finished, this, [this, target, effect, key] {
+                m_pending = false;
+                if (m_target == target && Ic.ResizeMode == effect && m_source == key) {
+                    Ic.ResizedImage = generateWatcher.result();
+                    m_resizeFailed = Ic.ResizedImage.isNull();
+                }
+                emit resizeFinished();
+            }, Qt::SingleShotConnection);
+            generateWatcher.setFuture(QtConcurrent::run(QZimg::scaled, source, target,
+                                                        Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(effect)));
         }
-        GrItem->setScale(Ic.ResizedImage.isNull() ? retouchedScale : 1.0);
     }
-    // CPU resizing after GPU preview
-    if(effect > qvEnums::UsingCpuResizer && qApp->Effect() < qvEnums::UsingSomeShader) {
-        if(!Ic.ResizedImage.isNull() && Ic.ResizedImage.size() != newsize) {
-            initializePage(true);
-        }
-        if(Ic.ResizedImage.isNull() && m_resizeGeneratingState==0) {
-            m_resizeGeneratingState = 1;
-            QFuture<QImage> future = QtConcurrent::run(QZimg::scaled, srcImage, newsize2, Qt::IgnoreAspectRatio, ShaderEffect2FilterMode(qApp->Effect()));
-            connect(&generateWatcher, SIGNAL(finished()), this, SLOT(on_resizeFinished_trigger()));
-            generateWatcher.setFuture(future);
-        }
-        if(!Ic.ResizedImage.isNull() && m_resizeGeneratingState==2) {
-            Scene->removeItem(GrItem);
-            delete GrItem;
-            GrItem = Scene->addPixmap(QPixmap::fromImage(Ic.ResizedImage));
-        }
-        GrItem->setScale(Ic.ResizedImage.isNull() ? retouchedScale : 1.0);
+
+    auto *item = static_cast<QGraphicsPixmapItem *>(GrItem);
+    const auto &raster = Ic.ResizedImage.isNull() ? source : Ic.ResizedImage;
+    if (m_displayed != raster.cacheKey()) {
+        item->setPixmap(QPixmap::fromImage(raster));
+        m_displayed = raster.cacheKey();
     }
-    // only GPU resizing
-    if((effect > qvEnums::UsingFixedShader && effect < qvEnums::UsingCpuResizer) || effect > qvEnums::UsingSomeShader) {
-//        if(!Ic.ResizedImage.isNull())
-//            initializePage(true);
-        initializePage(true);
-        GrItem->setScale(retouchedScale);
-    }
-    GrItem->setRotation(rotateOffset);
-    GrItem->setPos(pos);
+    const auto bounds = item->boundingRect();
+    if (bounds.isEmpty())
+        return;
+    QTransform transform;
+    transform.rotate(rotation);
+    transform.scale(target.width() / bounds.width(), target.height() / bounds.height());
+    item->setTransform(transform);
+    item->setPos(full.topLeft() - transform.mapRect(bounds).topLeft());
 }
 
 QImage &PageContent::applyRetouched()
@@ -298,33 +248,18 @@ QImage &PageContent::applyRetouched()
 #else
     auto params = m_imageView->brightness();
     if(Ic.RetouchParam == params) {
-        return params.isDefault() ? Ic.Image : Ic.RetouchedImage;
+        return Ic.RetouchedImage.isNull() ? Ic.Image : Ic.RetouchedImage;
     }
     Ic.ResizedImage = QImage();
     Ic.RetouchParam = params;
     if(!params.isDefault()) {
         Ic.RetouchedImage = QLuminor::toLuminor(Ic.Image, params.Brightness, params.Contrast, params.Gamma);
-        return Ic.RetouchedImage;
+        return Ic.RetouchedImage.isNull() ? Ic.Image : Ic.RetouchedImage;
     } else {
         Ic.RetouchedImage = QImage();
         return Ic.Image;
     }
 #endif
-}
-
-void PageContent::initializePage(bool resetResized)
-{
-    if(GrItem) {
-        Scene->removeItem(GrItem);
-        delete GrItem;
-    }
-    if(Scene) {
-        GrItem = Scene->addPixmap(QPixmap::fromImage(qApp->Effect() > qvEnums::UsingFixedShader || Ic.ResizedImage.isNull() ? applyRetouched() : Ic.ResizedImage));
-    }
-
-    if(resetResized)
-        Ic.ResizedImage = QImage();
-    m_resizeGeneratingState = 0;
 }
 
 void PageContent::resetSignage(QRect viewport, PageContent::PageAlign fitting)
@@ -372,15 +307,6 @@ void PageContent::dispose()
 void PageContent::resetScene(QGraphicsScene *)
 {
 
-}
-
-void PageContent::on_resizeFinished_trigger()
-{
-    Ic.ResizedImage = generateWatcher.result();
-
-    m_resizeGeneratingState = 2;
-    disconnect(&generateWatcher, SIGNAL(finished()), this, SLOT(on_resizeFinished_trigger()));
-    emit resizeFinished();
 }
 
 void PageContent::checkInitialize()

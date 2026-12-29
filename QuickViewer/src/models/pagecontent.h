@@ -102,6 +102,7 @@ public:
     }
     bool wideImage() const {return BaseSize.width() > BaseSize.height(); }
     void initialize();
+    void resizeToFit(QSize viewport, qvEnums::ShaderEffect effect);
 };
 
 /**
@@ -129,7 +130,7 @@ public:
         SecondSeparated
     };
 
-    QGraphicsScene *Scene;
+    QGraphicsScene *Scene = nullptr;
     ImageContent Ic;
     /**
      * @brief GrItem
@@ -151,11 +152,11 @@ public:
     /**
      * @brief Actual drawing scale
      */
-    qreal DrawScale;
+    qreal DrawScale = 1.0;
     /**
      * @brief Notational scale
      */
-    qreal NotationalScale;
+    qreal NotationalScale = 1.0;
     SeparationState Separation;
 
     PageContent(QObject* parent=nullptr);
@@ -163,21 +164,9 @@ public:
     PageContent(const PageContent& rhs);
     PageContent& operator=(const PageContent& rhs);
 
-    QPoint Offset(int rotateOffset=0);
-    QSize CurrentSize(int rotateOffset=0);
-
-    /**
-     * @brief setPageLayout set each image on the page
-     * @param viewport: the image must be inscribed in the viewport area
-     */
-    QRect setPageLayoutFitting(QRect viewport, PageAlign align, qvEnums::FitMode fitMode, qreal loupe, int rotateOffset=0);
-    QRect setPageLayoutManual(QRect viewport, PageAlign align, qreal scale, int rotateOffset=0, bool loupe=false);
-
-
-
-    void applyResize(qreal scale, int rotateOffset, QPoint pos, QSize newsize, bool loupe=false);
+    QRect setPageLayout(QRect viewport, PageAlign align, qvEnums::FitMode fit,
+                        qreal zoom, qreal loupe, int rotation);
     QImage& applyRetouched();
-    void initializePage(bool resetResized=false);
     void resetSignage(QRect viewport, PageContent::PageAlign fitting);
     void resetScene(QGraphicsScene* scene);
     void checkInitialize();
@@ -185,14 +174,18 @@ public:
 signals:
     void resizeFinished();
 public slots:
-    void on_resizeFinished_trigger();
     void on_animateFrameChanged_trigger(int frameNumber);
     void on_animateFinished_trigger();
     void on_brightnessChanged_trigger(ImageRetouch param);
     void on_brightnessReset_trigger();
 
 private:
-    int m_resizeGeneratingState;
+    void applyResize(int rotation, QRect full, bool loupe);
+    QSize m_target;
+    qint64 m_source = 0;
+    qint64 m_displayed = 0;
+    bool m_pending = false;
+    bool m_resizeFailed = false;
     bool initialized;
     ImageView* m_imageView;
 };
