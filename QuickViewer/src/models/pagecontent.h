@@ -174,8 +174,6 @@ public:
 signals:
     void resizeFinished();
 public slots:
-    void on_animateFrameChanged_trigger(int frameNumber);
-    void on_animateFinished_trigger();
     void on_brightnessChanged_trigger(ImageRetouch param);
     void on_brightnessReset_trigger();
 

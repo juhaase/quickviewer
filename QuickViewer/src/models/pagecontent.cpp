@@ -34,7 +34,8 @@ void ImageContent::initialize()
     if(!Movie.isNull() && !Movie.data()) {
         Movie.load();
         QMovie* qm = Movie.data();
-        qm->jumpToFrame(0);
+        // Start on frame zero when the page is added on the GUI thread.
+        qm->start();
         QPixmap firstFrame = qm->currentPixmap();
         Image = firstFrame.toImage();
         BaseSize = ImportSize = firstFrame.size();
@@ -315,32 +316,14 @@ void PageContent::checkInitialize()
         return;
     if(!Ic.Movie.isNull()) {
         QMovie* movie = Ic.Movie.data();
-        connect(movie, SIGNAL(finished()), SLOT(on_animateFinished_trigger()));
-        connect(movie, SIGNAL(frameChanged(int)), SLOT(on_animateFrameChanged_trigger(int)));
-        movie->start();
+        // QMovie already accounts for the frame delays and repeat count.
+        connect(movie, &QMovie::frameChanged, this, [this, movie] {
+            if (auto *item = dynamic_cast<QGraphicsPixmapItem *>(GrItem))
+                item->setPixmap(movie->currentPixmap());
+        });
     }
     initialized = true;
 }
-
-void PageContent::on_animateFinished_trigger()
-{
-    QGraphicsPixmapItem *pi = dynamic_cast<QGraphicsPixmapItem *>(GrItem);
-    QMovie* movie = Ic.Movie.data();
-    movie->stop();
-    movie->jumpToFrame(0);
-    pi->setPixmap(movie->currentPixmap());
-    movie->start();
-}
-
-void PageContent::on_animateFrameChanged_trigger(int frameNumber)
-{
-//    qDebug() << frameNumber;
-    QGraphicsPixmapItem *pi = dynamic_cast<QGraphicsPixmapItem *>(GrItem);
-    QMovie* movie = Ic.Movie.data();
-    movie->jumpToFrame(frameNumber);
-    pi->setPixmap(movie->currentPixmap());
-}
-
 
 void PageContent::on_brightnessChanged_trigger(ImageRetouch param)
 {
