@@ -337,8 +337,15 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   The fixture creation and hashes are outside the measured intervals.
 - `-ProfileFocus Scale` uses identical 4096 × 3072 RGB and alpha patterns
   at a 1440 × 1080 target for all five CPU filters. `scale` measures the
-  first request and `repeatScaleMs` measures five more. The reader checks
-  final pixel hashes on each repetition and against the paired reference.
+  first request and `repeatScaleMs` measures five more. `newImageMs`
+  measures three source changes of the same size, including any
+  transfers. `changingSizeMs` measures six new target sizes with
+  unchanged input. The first filter rotates across warm trials and
+  the two formats alternate. Each repeat must match the first raster.
+  The reader checks hashes across runs, including changing sizes when
+  both drivers supply them. Inspect `viewer.json` under `gpu` for the
+  adapter, completed frames, uploads and retained texture bytes on
+  Direct3D builds. Fresh opens should need zero uploads.
 
 These modes are disabled for `-ViewerChecks`. Use the normal driver for
 workload comparisons across phases. A new process or profile does not

@@ -429,11 +429,11 @@ Ask the user to pause background tasks before measurements.
 - [x] Show an immediate preview during expensive scaling. Share matching
   background fits with the cache and reject stale results after changes
   to the page, viewport, filter, rotation, adjustments or file contents.
-- [ ] Compare nearest neighbor, bilinear, bicubic, Spline16, Spline36,
+- [x] Compare nearest neighbor, bilinear, bicubic, Spline16, Spline36,
   Lanczos3 and Lanczos4. Evaluate reusable filter coefficients and scratch
   buffers, parallel work on large images, SIMD including AVX-512, and the
   cost of moving pixels between formats. Keep a portable CPU fallback.
-- [ ] Evaluate GPU acceleration for scaling and presentation. Include device
+- [x] Evaluate GPU acceleration for scaling and presentation. Include device
   startup, upload, synchronization, readback and memory in comparisons.
   Prefer reuse of resident data when it helps. Check results against CPU
   output, with a working fallback for unavailable or lost devices.
