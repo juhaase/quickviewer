@@ -159,6 +159,7 @@ private:
 
     bool m_isMouseDown;
     bool m_skipResizeEvent;
+    bool m_resizing = false;
     bool m_isFullScreen;
     bool m_scrollMode;
     bool m_pageBacking;

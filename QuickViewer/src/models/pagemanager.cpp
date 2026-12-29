@@ -1,6 +1,5 @@
 #include "pagemanager.h"
 #include "qvapplication.h"
-#include "imageview.h"
 #include "fileloadersubdirectory.h"
 #include "volumemanagerbuilder.h"
 
@@ -11,7 +10,6 @@ PageManager::PageManager(QObject* parent)
     , m_prohibit2Pages(false)
     , m_volumes(qApp->MaxVolumesCache())
     , m_fileVolume(nullptr)
-    , m_imaveView(nullptr)
 {
     m_refreshTimer.setSingleShot(true);
     connect(&m_refreshTimer, &QTimer::timeout, this, &PageManager::scanFolder);
@@ -37,7 +35,7 @@ bool PageManager::loadVolume(QString path, bool coverOnly)
     m_latestOpen = nullptr;
     stopWatching();
     if(m_fileVolume && m_pages.size() == 2) {
-        m_fileVolume->prevPage();
+        m_fileVolume->prevPage(m_viewport);
     }
     clearPages();
     m_fileVolume = nullptr;
@@ -96,8 +94,8 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
             return;
         }
         if (newer->sortOrder() != qApp->ImageSortBy()) {
-            newer->sortForReady(qApp->ImageSortBy());
-            newer->findImageByName(QFileInfo(qpath).fileName());
+            newer->sort(qApp->ImageSortBy());
+            newer->findImageByName(QFileInfo(qpath).fileName(), m_viewport);
         }
         clearPages();
         m_volumes.insert(pathbase, opening->future());
@@ -110,7 +108,7 @@ bool PageManager::loadVolumeWithFile(QString path, bool prohibitProhibit2Page)
         reloadCurrentPage(true);
         emit pageChanged();
     });
-    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(qpath, this),
+    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(qpath),
                                           viewport = viewportSize()] {
         return builder.buildForAssoc(viewport);
     }));
@@ -307,7 +305,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
     const int index = m_fileVolume->indexOf(selected);
     m_currentPage = index < 0 ? qMin(m_currentPage, size() - 1) : index;
     m_fileVolume->setCacheMode(VolumeManager::Normal);
-    m_fileVolume->findImageByIndex(m_currentPage);
+    m_fileVolume->findImageByIndex(m_currentPage, m_viewport);
     if (keepFrame)
         watchPages();
     else
@@ -323,7 +321,7 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
     QString subfilename = VolumeManager::FullPathToSubFilePath(path);
     const bool cached = m_volumes.contains(pathbase);
     if (!cached) {
-        VolumeManagerBuilder builder(path, this);
+        VolumeManagerBuilder builder(path);
         if (!immediate) {
             m_volumes.insert(pathbase, QtConcurrent::run([builder, onlyCover] {
                 return builder.buildAsync(onlyCover);
@@ -356,17 +354,17 @@ VolumeManager* PageManager::addVolumeCache(QString path, bool onlyCover, bool im
 
     // An inactive or prefetched book may still have the previous menu order.
     if (immediate && newer->sortOrder() != qApp->ImageSortBy())
-        newer->sortForReady(qApp->ImageSortBy());
+        newer->sort(qApp->ImageSortBy());
 
     // Resolve progress on the GUI thread. Background cover and thumbnail
     // jobs must never read the live progress map or change the selection.
     if (!subfilename.isEmpty()) {
-        newer->findImageByName(subfilename);
+        newer->findImageByName(subfilename, m_viewport);
     } else if (!cached && !onlyCover && qApp->OpenVolumeWithProgress()
                && !newer->openedWithSpecifiedImageFile() && qApp->bookshelfManager()->contains(pathbase)) {
         const auto book = qApp->bookshelfManager()->at(pathbase);
-        if (!book.Completed && !newer->findImageByName(book.CurrenPage))
-            newer->findPageByIndex(book.Current);
+        if (!book.Completed && !newer->findImageByName(book.CurrenPage, m_viewport))
+            newer->findPageByIndex(book.Current, m_viewport);
     }
     return newer;
 }
@@ -378,7 +376,7 @@ bool PageManager::nextPage()
             || m_fileVolume->pageCount() >= m_fileVolume->size()-1) return false;
 
     m_fileVolume->setCacheMode(VolumeManager::NormalForward);
-    bool result = m_fileVolume->nextPage();
+    bool result = m_fileVolume->nextPage(m_viewport);
     if(!result) return false;
 
     int pageIncr = m_pages.size();
@@ -400,7 +398,7 @@ bool PageManager::prevPage()
             || m_fileVolume->pageCount() < m_pages.size()) return false;
 
     m_fileVolume->setCacheMode(VolumeManager::NormalBackward);
-    bool result = m_fileVolume->prevPage();
+    bool result = m_fileVolume->prevPage(m_viewport);
     if(!result) return false;
     m_currentPage--;
     if(qApp->DualView() && m_currentPage >= 1) {
@@ -433,7 +431,7 @@ void PageManager::selectPage(int idx, VolumeManager::CacheMode cacheMode)
     if(m_fileVolume == nullptr) return;
     m_fileVolume->setCacheMode(cacheMode);
     const bool navigating = !m_pages.isEmpty();
-    bool result = m_fileVolume->findPageByIndex(idx);
+    bool result = m_fileVolume->findPageByIndex(idx, m_viewport);
     if(!result) return;
     m_currentPage = idx;
 
@@ -458,7 +456,7 @@ void PageManager::nextOnlyOnePage()
     if (!size() || m_fileVolume->pageCount() >= size() - 1) return;
     m_fileVolume->setCacheMode(VolumeManager::Normal);
     if(m_pages.size() == 1) {
-        m_fileVolume->nextPage();
+        m_fileVolume->nextPage(m_viewport);
     }
     m_currentPage++;
     if(m_currentPage >= m_fileVolume->size() - 1)
@@ -515,7 +513,7 @@ void PageManager::reloadCurrentPage(bool )
     addNewPage(first, true);
     if (!second.Path.isEmpty() && (!qApp->WideImageAsOnePageInDualView() || !second.wideImage())) {
         if (m_fileVolume->pageCount() == m_currentPage)
-            m_fileVolume->nextPage();
+            m_fileVolume->nextPage(m_viewport);
         addNewPage(second, true);
     }
     watchPages();
@@ -536,11 +534,6 @@ void PageManager::clearPages()
 {
     m_pages.clear();
     emit pagesNolongerNeeded();
-}
-
-QSize PageManager::viewportSize()
-{
-    return m_imaveView ? m_imaveView->viewport()->size() : QSize();
 }
 
 void PageManager::bookProgress()

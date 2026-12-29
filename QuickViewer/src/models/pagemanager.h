@@ -6,7 +6,6 @@
 #include "volumemanagerbuilder.h"
 
 class VolumeManager;
-class ImageView;
 
 class PageManagerProtocol
 {
@@ -46,8 +45,8 @@ public:
     void reloadCurrentPage(bool pageNext = true);
     void addNewPage(ImageContent ic, bool pageNext);
     void clearPages();
-    QSize viewportSize();
-    void setImageView(ImageView* view){m_imaveView = view;}
+    QSize viewportSize() const { return m_viewport; }
+    void setViewportSize(QSize size) { m_viewport = size; }
     void bookProgress();
     void sort(qvEnums::ImageSortBy sortBy);
 
@@ -137,7 +136,7 @@ private:
     OwnedFutureCache<VolumeManager> m_volumes;
 
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
-    ImageView * m_imaveView;
+    QSize m_viewport;
 
     using FileOpen = QFutureWatcher<VolumeManager *>;
     QSet<FileOpen *> m_fileOpens;

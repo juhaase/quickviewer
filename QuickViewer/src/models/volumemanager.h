@@ -11,7 +11,6 @@
 #include "pagecontent.h"
 #include "qvimagemetadata.h"
 
-class PageManager;
 // Captured before starting a volume or catalog job. Directory reads and
 // resizes can outlive that job and must not consult mutable application state.
 struct VolumeOptions
@@ -52,8 +51,8 @@ public:
 
     typedef QFuture<ImageContent> future_image;
 
-    VolumeManager(QObject *parent, std::unique_ptr<IFileLoader> loader, PageManager *pages,
-                  VolumeOptions options = VolumeOptions::current());
+    explicit VolumeManager(std::unique_ptr<IFileLoader> loader,
+                           VolumeOptions options = VolumeOptions::current());
     ~VolumeManager();
     void enumerate();
     bool enumerated() { return m_enumerated; }
@@ -73,7 +72,6 @@ public:
     int indexOf(const QString &name) const;
 
     void sort(qvEnums::ImageSortBy sortBy);
-    void sortForReady(qvEnums::ImageSortBy sortBy);
     qvEnums::ImageSortBy sortOrder() const { return m_sortOrder; }
     bool setRandomOrder(bool random);
 
@@ -105,19 +103,19 @@ public:
     QString volumePath() { return m_loader->volumePath(); }
     QString realVolumePath() { return m_loader->realVolumePath(); }
 
-    bool nextPage();
-    bool prevPage();
-    bool findPageByIndex(int idx);
+    bool nextPage(QSize viewport);
+    bool prevPage(QSize viewport);
+    bool findPageByIndex(int idx, QSize viewport);
 
     /**
      * @brief Move to the file corresponding to the idx value specified in the file list(Max is size()-1)
      */
-    bool findImageByIndex(int idx, QSize viewport = {});
+    bool findImageByIndex(int idx, QSize viewport);
 
     /**
      * @brief Move to the file corresponding to the file name specified in the current file list
      */
-    bool findImageByName(QString name, QSize viewport = {});
+    bool findImageByName(QString name, QSize viewport);
 
     /**
      * @brief loadImageByName Reads and returns the image corresponding to the file name specified in the file list without advancing the internal counter
@@ -130,7 +128,7 @@ public:
     /**
      * @brief on_ready Called when the application is ready. First, or the image to be displayed next and its file path are emitted
      */
-    void on_ready(QSize viewport = {});
+    void on_ready(QSize viewport);
     int pageCount() { return m_cnt; }
 
     const ImageContent getIndexedImageContent(int idx);
@@ -150,7 +148,6 @@ private:
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;
     CacheMode m_cacheMode = Normal;
-    PageManager *m_pageManager;
     bool m_enumerated = false;
     bool m_openedWithSpecifiedImageFile = false;
 };
