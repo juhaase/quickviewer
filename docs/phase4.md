@@ -381,3 +381,33 @@ page occupied. A grab alone could hide a stale margin.
 Keep the additional test and the original Qt paint behavior. All
 three experiments matched captures, resize hashes and adjustments.
 Each comparison used `7b50d13` as its control.
+
+## Larger launches, archived pages and retained memory
+
+The extended [profiling driver](verification.md#profiling-a-change)
+at `abc2653` passed 240 functional checks (`p4tune/runs/20261229T1529459411658Z`).
+The runner rejected three invalid combinations of `-LargeStartup`.
+The control launches at `p4tune/runs/20261229T1530214926691Z` used this switch
+and no external images. This set tests a 2980 × 4160 PNG at launch,
+ten batches of twelve concurrent page reads per archive per process,
+and a separate eight-page folder of 48 MiB rasters. Median host CPU
+before repeat launches was 6%. Use the same MAD rule before tuning.
+Units are milliseconds except where indicated. Each archive batch
+checks every compressed member's output against a serial read.
+
+| Measurement | Median | p95 | Relative MAD | Alert |
+| --- | ---: | ---: | ---: | ---: |
+| largeStartupMs | 176.97 | 185.295 | 1.5% | 5% |
+| archiveMs/pages.7z | 0.501 | 0.675 | 3.2% | 7% |
+| archiveMs/pages.cbz | 1.698 | 5.562 | 7.9% | 15% |
+| cacheMiB/active | 384.324 | 384.418 | 0% | 5% |
+| cacheMiB/inactive | 384.324 | 384.418 | 0% | 5% |
+| resumeMs/spread | 0.044 | 0.049 | 2.3% | 5% |
+| turns/pages.7z | 0.578 | 0.769 | 3.7% | 8% |
+| turns/pages.cbz | 0.58 | 0.955 | 8.3% | 15% |
+
+Saving the position in an inactive book kept the entire 384 MiB of
+image data. The ZIP file path serialized independent readers. Cached
+7z reads already use separate handles. Large PNG startup took 177 ms
+compared with 124–136 ms in recent small-image controls. Test whether
+the first image can decode while the window builds its controls.
