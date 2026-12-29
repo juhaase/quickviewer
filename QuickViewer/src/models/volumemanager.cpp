@@ -160,6 +160,10 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
+        // A single JPEG XL decode already uses the shared parallel runner.
+        // Leave it the pool during an open, but overlap other image reads.
+        if (mode == Prefetch::Opening && step && name.endsWith(".jxl", Qt::CaseInsensitive))
+            continue;
         if (mode == Prefetch::Cover) {
             m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
             continue;

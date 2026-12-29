@@ -17,7 +17,7 @@ inline auto prefetchOffsets(Prefetch mode, int capacity)
     static constexpr int cover[] = {0, 1};
     std::span<const int> offsets;
     switch (mode) {
-    case Prefetch::Opening:  offsets = std::span(normal).first<2>(); break;
+    case Prefetch::Opening:
     case Prefetch::Normal:   offsets = normal; break;
     case Prefetch::Forward:  offsets = forward; break;
     case Prefetch::Backward: offsets = backward; break;
