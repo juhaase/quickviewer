@@ -31,6 +31,34 @@ void ViewerTest::lateResizeResult()
     QVERIFY(cache.prepare(changed));
 }
 
+void ViewerTest::progressiveResize()
+{
+    QImage original(2400, 1440, QImage::Format_RGB32);
+    original.fill(Qt::cyan);
+    QPainter painter(&original);
+    painter.fillRect(20, 10, 620, 334, Qt::darkMagenta);
+    painter.end();
+    QGraphicsScene scene;
+    PageContent page(scene, ImageContent(original, "photo", original.size(), 0));
+    PageLayout layout{{800, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    QSignalSpy finished(&page, &PageContent::resizeFinished);
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuLanczos4, {});
+    QVERIFY(page.image().fitted.pixels().isNull());
+    QCOMPARE(page.pixmapItem()->pixmap().size(), original.size());
+    // Change the key while the first result is still in flight. Its
+    // completion must never replace a newer request, even momentarily.
+    layout.viewport = {600, 360};
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+    QVERIFY(page.image().fitted.pixels().isNull());
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 10000);
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
+    QCOMPARE(page.image().fitted.pixels(),
+             FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
+}
+
 void ViewerTest::fittedImage_data()
 {
     QTest::addColumn<bool>("replace");

@@ -118,6 +118,7 @@ private slots:
 
     // rendering
     void lateResizeResult();
+    void progressiveResize();
     void fittedImage_data();
     void fittedImage();
     void fullscreenCaption();
