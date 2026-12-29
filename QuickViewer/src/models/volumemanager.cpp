@@ -232,14 +232,22 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
         return;
 
     const auto effect = m_decoder.effect;
-    if (effect >= qvEnums::UsingFixedShader)
+    if (effect >= qvEnums::UsingFixedShader && !(effect == qvEnums::Bilinear && directory()))
         viewport = {};
 
     // A quick return only needs the saved spread. Resume directional
     // read-ahead on the next turn instead of rebuilding a discarded window.
     const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
     const int limit = resuming ? std::min(2, m_imageCache.capacity()) : m_imageCache.capacity();
-    for (int step : prefetchOffsets(mode, limit)) {
+    const bool rolling = !resuming && mode != Prefetch::Cover && mode != Prefetch::Jump && directory();
+    auto offsets = prefetchOffsets(mode, limit, index, rolling ? size() : 0);
+    // Protect the overlap before inserting either edge. A reversal should
+    // cost one new decode, even when the most distant page changes sides.
+    if (rolling && size() > limit) {
+        for (int step : offsets)
+            m_imageCache.retain(getIndexedFileName(index + step));
+    }
+    for (int step : offsets) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
@@ -248,7 +256,8 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             continue;
         }
         const auto job = m_imageCache.value(name);
-        if (!m_imageCache.retain(name)) {
+        const bool cached = rolling ? job.isValid() : m_imageCache.retain(name);
+        if (!cached) {
             // Publish decoded pixels independently of the speculative fit.
             const int priority = step ? 0 : ImageDecoder::displayPriority;
             m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, priority));

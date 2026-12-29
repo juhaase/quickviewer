@@ -12,6 +12,7 @@ namespace ViewerFixtures {
 VolumeOptions volumeOptions();
 QString root();
 QString page(int index);
+bool makeScrollingFolder(const QDir &folder);
 QColor pageColor(int index);
 bool writeBytes(const QString &name, const QByteArray &data);
 QByteArray taggedJpeg(int orientation, bool dimensions = true);
@@ -34,6 +35,8 @@ class ViewerTest final : public QObject
     QJsonObject stages;
     void recordStages(const QString &name);
     void profileArchiveReads(const QString &path);
+    void profileSingleTurns(bool idle);
+    void profileScrollingFolder();
     void profileInactiveVolume();
     void profileBook(const QDir &folder, const QString &type, const QString &start);
 #endif
@@ -120,6 +123,7 @@ private slots:
     void lateResizeResult();
     void progressiveResize();
     void decodedBeforePrefit();
+    void folderRaster();
     void parallelReductions();
 #ifdef QV_WITH_D3D11
     void gpuReductions();
@@ -134,6 +138,7 @@ private slots:
     void spreadNavigation();
     void volumeBoundaryActions();
     void progressAfterJump();
+    void controlsDuringScroll();
     void startupBeforeLayout();
     void staleFolderOpensImageFirst();
     void fileReplacedDuringOpen();
@@ -193,6 +198,8 @@ private slots:
     void readerLifetime();
     void prefetchedBookOwnership();
     void prefetchOrder();
+    void folderReadAhead();
+    void rollingFolderCache();
     void imageCacheOrder();
     void cancelQueuedPages();
     void resumeSpread();

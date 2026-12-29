@@ -47,9 +47,15 @@ Frame *observed = nullptr;
 
 void recordDisplayPaint(ImageView &view)
 {
-    if (!observed || observed->final >= 0 || view.pages().size() != 1)
+    if (view.pages().size() != 1)
         return;
     const auto &image = view.pages().front().image();
+    if (auto *paint = ViewerMetrics::PagePaint::active; paint && paint->file == image.path) {
+        paint->ms = paint->clock.nsecsElapsed() / 1e6;
+        ViewerMetrics::PagePaint::active = nullptr;
+    }
+    if (!observed || observed->final >= 0)
+        return;
     if (image.pixels.isNull() || (!observed->file.isEmpty() && image.path != observed->file))
         return;
     const auto color = image.pixels.pixelColor(image.pixels.rect().center());

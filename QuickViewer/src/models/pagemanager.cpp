@@ -15,6 +15,8 @@ PageManager::PageManager(QObject *parent, const ViewerProfile &profile, BookProg
 {
     // Closing or switching books can precede the queued post-paint update.
     connect(&m_progress, &BookProgressManager::aboutToSave, this, &PageManager::commitPaintedProgress);
+    m_folderDetails.setSingleShot(true);
+    connect(&m_folderDetails, &QTimer::timeout, this, &PageManager::publishTurn);
     m_refreshTimer.setSingleShot(true);
     connect(&m_refreshTimer, &QTimer::timeout, this, &PageManager::scanFolder);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] {
@@ -308,6 +310,8 @@ void PageManager::reloadVolumeAfterRemoveImage()
 
 void PageManager::stopWatching()
 {
+    m_folderDetails.stop();
+    m_folderDetailsDue = false;
     m_refreshTimer.stop();
     m_modified.clear();
     m_readRetries = 0;
@@ -695,12 +699,32 @@ void PageManager::finishTurn()
     m_finishQueued = false;
     if (!m_turn || !m_turn->painted)
         return;
-    commitPaintedProgress();
     const auto mode = m_turn->mode;
+    commitPaintedProgress();
     m_turn.reset();
     if (!m_fileVolume || openingImage())
         return;
     m_fileVolume->prefetch(m_currentPage, mode, m_viewport);
+
+    // Keep progress and read-ahead current, but refresh the controls and
+    // verify files at most once per 60 Hz frame when scrolling a folder.
+    // Do not restart the timer on every turn or long scrolls can starve it.
+    if (mode != Prefetch::Normal && isFolder() && !m_folderDetailsDue) {
+        if (!m_folderDetails.isActive())
+            m_folderDetails.start(16);
+        return;
+    }
+    publishTurn();
+}
+
+void PageManager::publishTurn()
+{
+    m_folderDetails.stop();
+    // A timeout can land before the latest paint's queued completion.
+    // Carry it across the paint instead of repeatedly losing a whole frame.
+    m_folderDetailsDue = m_turn.has_value();
+    if (m_folderDetailsDue || !m_fileVolume || openingImage() || m_pages.isEmpty())
+        return;
     if (isFolder()) {
         watchPages();
         // Catch edits which arrived before the filesystem notification.

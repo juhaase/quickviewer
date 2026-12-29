@@ -300,6 +300,27 @@ cancellation. Paint, layout and queued events include work triggered
 by the test's own pixel checks. `turns/`, `batch/` and `scale/` rows use
 milliseconds.
 
+For folder navigation, `paintMs/open`, `paintMs/forward` and
+`paintMs/reverse` stop at the first completed viewport paint of the requested
+file. They share the original timer with `openMs`, `forwardMs` and
+`reverseMs`, which include the rest of that event-loop pass. The driver
+checks that the paint precedes the original sample, then verifies the page
+color as before. Use the original metrics to compare with older drivers.
+The separate `singleTurns` interval measures ten turns each way, starting
+each request after the preceding page's slider has caught up. It reports
+`singlePaintMs/` and `singleMs/` for the same two endpoints. The wait for
+controls falls outside both measurements. The `idleTurns` interval repeats
+the requests after another 30 ms of event processing before each request,
+with the `idle-` prefix on each direction.
+
+The separate `scrollMs/` and `scrollPaintMs/` intervals measure 47 turns
+forward and 47 in reverse in a 64-file folder. Only the opening window
+gets a chance to fill before the test starts. Each requested filename and
+displayed color must agree. `scrollReady/` counts how many of the 47 pages
+in each direction were already decoded on arrival. The driver uses the
+same 20 test images under different filenames and reverses before reaching
+the end of the folder.
+
 Add `-WorkloadDir` for the optional local PNG and JXL workload. After
 the parallel decode test, `book-png` and `book-jxl` trace the association
 worker opening the first file of that type. `firstPage/`, `twoPages/` and

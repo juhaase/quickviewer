@@ -200,8 +200,15 @@ void ViewerTest::exif()
         QPointer<QWidget> panel = window->findChild<QWidget *>("ExifDialog");
         QVERIFY(panel);
         QTRY_VERIFY(panel->isVisible() && open->isChecked());
-        if (i == 0)
+        if (i == 0) {
+            // EXIF is already usable. Wait for the folder index only for
+            // the full-window capture, which includes the page counter.
+            auto *pages = window->findChild<PageManager *>();
+            QVERIFY(pages);
+            QTRY_VERIFY(!pages->openingImage());
+            QCOMPARE(pages->currentPageName(), QString("oriented.jpg"));
             QVERIFY(window->grab().save("exif.png"));
+        }
         auto *box = panel->findChild<QDialogButtonBox *>("buttonBox");
         QVERIFY(box && box->button(QDialogButtonBox::Close));
         QTest::mouseClick(box->button(QDialogButtonBox::Close), Qt::LeftButton);

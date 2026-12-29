@@ -1,5 +1,6 @@
 #include "tst_viewer.h"
 #include "viewertrace.h"
+#include "viewermetrics.h"
 #include "pixelrows.h"
 #include "volumemanagerbuilder.h"
 #include <algorithm>
@@ -114,6 +115,10 @@ void ViewerTest::profileSources()
 {
     if (functionalOnly)
         QSKIP("Profiling requires a measured run");
+    profileScrollingFolder();
+    if (QTest::currentTestFailed())
+        return;
+
     // Open real books with the normal prefetcher. Include archive enumeration,
     // serialized reads and frame validation.
     const auto books = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
@@ -200,6 +205,88 @@ void ViewerTest::profileSources()
             batch(type, files, names);
             profileBook(files, type, names.front());
         }
+    }
+}
+
+void ViewerTest::profileSingleTurns(bool idle)
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    QVERIFY(pages && slider);
+    // Every request starts with the previous page's controls up to date.
+    // Time only the request, exactly like the continuous scrolling test.
+    QSignalSpy details(pages, &PageManager::pageChanged);
+    QElapsedTimer clock;
+    ViewerMetrics::PagePaint paint{clock};
+    for (bool forward : {true, false}) {
+        QJsonArray first, elapsed;
+        for (int step = 1; step <= 10; ++step) {
+            const int index = forward ? step : 10 - step;
+            // Separately measure requests after the controls have also
+            // repainted, outside the interval timed by the original driver.
+            if (idle)
+                QTest::qWait(30);
+            details.clear();
+            paint.expect(QFileInfo(page(index)).fileName());
+            const int before = paints;
+            clock.start();
+            action(forward ? "actionNextPage" : "actionPrevPage")->trigger();
+            const auto time = waitForPage(index, before, clock);
+            QVERIFY(paint.ms >= 0 && paint.ms <= time);
+            first.append(paint.ms);
+            elapsed.append(time);
+            QVERIFY(!details.isEmpty() || details.wait());
+            QCOMPARE(slider->value(), index + 1);
+        }
+        QString direction = forward ? "forward" : "reverse";
+        if (idle)
+            direction.prepend("idle-");
+        measurements["singlePaintMs/" + direction] = first;
+        measurements["singleMs/" + direction] = elapsed;
+    }
+    recordStages(idle ? "idleTurns" : "singleTurns");
+}
+
+void ViewerTest::profileScrollingFolder()
+{
+    const QDir folder(liveFolders.filePath("scrolling"));
+    QVERIFY(makeScrollingFolder(folder));
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    window->loadVolume(folder.filePath("00.png"));
+    QTRY_VERIFY(!pages->openingImage());
+    QCOMPARE(pages->size(), 64);
+    QTRY_COMPARE(center(), pageColor(0));
+    // Prime the initial window once. No waits between turns, including
+    // the reversal in the middle of a folder larger than the cache.
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    recordStages("scrollingOpen");
+    QElapsedTimer clock;
+    ViewerMetrics::PagePaint paint{clock};
+    for (bool forward : {true, false}) {
+        const int ready = ViewerMetrics::ready.load();
+        const int requests = ViewerMetrics::requests.load();
+        const int interim = interimFrames;
+        QJsonArray first, elapsed;
+        constexpr int turns = 47;
+        for (int i = 1; i <= turns; ++i) {
+            const int index = forward ? i : turns - i;
+            paint.expect(QFileInfo(page(index)).fileName());
+            const int before = paints;
+            clock.start();
+            action(forward ? "actionNextPage" : "actionPrevPage")->trigger();
+            const auto time = waitForPage(index % 20, before, clock);
+            QVERIFY(paint.ms >= 0 && paint.ms <= time);
+            first.append(paint.ms);
+            elapsed.append(time);
+        }
+        QCOMPARE(ViewerMetrics::requests.load() - requests, turns);
+        QCOMPARE(interimFrames, interim);
+        const QString direction = forward ? "forward" : "reverse";
+        measurements["scrollPaintMs/" + direction] = first;
+        measurements["scrollMs/" + direction] = elapsed;
+        measurements["scrollReady/" + direction] = ViewerMetrics::ready.load() - ready;
+        recordStages("scroll-" + direction);
     }
 }
 

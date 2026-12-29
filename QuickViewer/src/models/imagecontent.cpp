@@ -1,5 +1,6 @@
 #include "imagecontent.h"
 #include <QtConcurrent>
+#include <QPainter>
 #include "viewertrace.h"
 #include "qzimg.h"
 
@@ -85,6 +86,18 @@ QImage FittedRaster::scale(const QImage &source, Key key)
 {
     QV_TRACE(ScalePage);
     Q_ASSERT(source.cacheKey() == key.source);
+    if (key.effect == qvEnums::Bilinear) {
+        // Use the raster painter's exact sampling convention. QImage::scaled
+        // selects a different smoothing algorithm on reductions.
+        QImage result(key.target, QImage::Format_RGB32);
+        if (!result.isNull()) {
+            QPainter painter(&result);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.scale(qreal(key.target.width()) / source.width(), qreal(key.target.height()) / source.height());
+            painter.drawImage(0, 0, source);
+        }
+        return result;
+    }
     return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect));
 }
 
@@ -93,6 +106,13 @@ bool ImageContent::prefit(QSize viewport, qvEnums::ShaderEffect effect)
     if (pixels.isNull() || viewport.isEmpty())
         return false;
     const auto target = originalSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
+    // The speculative Qt path is only for opaque, unrotated reductions.
+    // Keep originals for transparency, enlargement, movies and other fits.
+    if (effect == qvEnums::Bilinear
+        && (pixels.format() != QImage::Format_RGB32 || !animation.isNull() || pixels.devicePixelRatio() != 1
+            || target.width() >= pixels.width() || target.height() >= pixels.height()
+            || qint64(target.width()) * target.height() > 4 * 1024 * 1024))
+        return false;
     if (pixels.size() == target || !fitted.prepare({pixels.cacheKey(), target, effect}) || fitted.pending())
         return false;
     fitted.request(pixels, -1);

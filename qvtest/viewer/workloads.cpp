@@ -48,6 +48,11 @@ void ViewerTest::navigation()
     }
     int before = paints;
     QElapsedTimer clock;
+#ifdef QV_PROFILE_VIEWER
+    ViewerMetrics::PagePaint paint{clock};
+    QJsonArray nextPaint, previousPaint;
+    paint.expect(QFileInfo(page(0)).fileName());
+#endif
     clock.start();
     window->loadVolume(page(0));
     const double open = waitForPage(0, before, clock);
@@ -58,6 +63,8 @@ void ViewerTest::navigation()
     QVERIFY(window->grab().save("opening.png"));
 
 #ifdef QV_PROFILE_VIEWER
+    QVERIFY(paint.ms >= 0 && paint.ms <= open);
+    measurements["paintMs/open"] = paint.ms;
     recordStages("open");
 #endif
     ViewerMetrics::requests = ViewerMetrics::ready = 0;
@@ -67,12 +74,19 @@ void ViewerTest::navigation()
     for (int round = 0; round < cycles; ++round) {
         for (int i = 1; i <= 38; ++i) {
             const int pageNumber = i <= 19 ? i : 38 - i;
+#ifdef QV_PROFILE_VIEWER
+            paint.expect(QFileInfo(page(pageNumber)).fileName());
+#endif
             before = paints;
             clock.restart();
             action(i <= 19 ? "actionNextPage" : "actionPrevPage")->trigger();
             const double ms = waitForPage(pageNumber, before, clock);
             QVERIFY2(ms >= 0, qPrintable(QString::number(pageNumber)));
             (i <= 19 ? forward : reverse).append(ms);
+#ifdef QV_PROFILE_VIEWER
+            QVERIFY(paint.ms >= 0 && paint.ms <= ms);
+            (i <= 19 ? nextPaint : previousPaint).append(paint.ms);
+#endif
         }
         resources.append(processSample());
     }
@@ -84,6 +98,8 @@ void ViewerTest::navigation()
     measurements["interimFrames"] = interimFrames;
 
 #ifdef QV_PROFILE_VIEWER
+    measurements["paintMs/forward"] = nextPaint;
+    measurements["paintMs/reverse"] = previousPaint;
     recordStages("turns");
 #endif
     auto *slider = window->findChild<QSlider *>("pageSlider");
@@ -92,6 +108,13 @@ void ViewerTest::navigation()
     // outside the measured intervals for comparison with older versions.
     QTRY_COMPARE(slider->value(), 1);
     QVERIFY(window->grab().save("viewer.png"));
+#ifdef QV_PROFILE_VIEWER
+    profileSingleTurns(false);
+    if (!QTest::currentTestFailed())
+        profileSingleTurns(true);
+    if (QTest::currentTestFailed())
+        return;
+#endif
     QJsonArray jumps;
     for (int index : {14, 6, 18, 3, 10, 0}) {
         before = paints;

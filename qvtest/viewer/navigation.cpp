@@ -1,6 +1,7 @@
 #include "tst_viewer.h"
 #include "fileloader.h"
 #include "volumemanagerbuilder.h"
+#include "viewermetrics.h"
 #include <QtConcurrent>
 #include <algorithm>
 #include <atomic>
@@ -198,6 +199,54 @@ void ViewerTest::progressAfterJump()
     QCOMPARE(books->at(key).Current, 0);
     pages->firstPage();
     QTRY_VERIFY(!books->at(key).Completed);
+    auto *slider = window->findChild<QSlider *>("pageSlider");
+    QVERIFY(slider);
+    QTRY_COMPARE(slider->value(), 1);
+    controls.clear();
+
+    // Several correctly painted turns can fit in one display interval.
+    // Start read-ahead and record each painted position immediately.
+    // Publish only the latest controls when the event loop serves timers.
+    for (int i = 1; i <= 3; ++i) {
+        QVERIFY(pages->nextPage());
+        view->viewport()->repaint();
+        QCOMPARE(center(), pageColor(i));
+        QCoreApplication::sendPostedEvents(pages, QEvent::MetaCall);
+        QCOMPARE(books->at(key).Current, i);
+    }
+    QCOMPARE(controls.count(), 0);
+    QTRY_COMPARE(controls.count(), 1);
+    QCOMPARE(slider->value(), 4);
+    pages->firstPage();
+    QTRY_COMPARE(slider->value(), 1);
+}
+
+void ViewerTest::controlsDuringScroll()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    ViewerProfile profile;
+    BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
+    PageManager pages(nullptr, profile, progress);
+    QSignalSpy changed(&pages, &PageManager::pageChanged);
+    QVERIFY(pages.loadVolume(page(0)));
+    QTRY_COMPARE(changed.count(), 1);
+    changed.clear();
+
+    QVERIFY(pages.nextPage());
+    pages.pagePainted();
+    QCoreApplication::sendPostedEvents(&pages, QEvent::MetaCall);
+    QVERIFY(changed.isEmpty());
+    // Simulate the timer falling between selection and paint. Publishing
+    // must wait for the frame, but cannot slip another interval on each turn.
+    QVERIFY(pages.nextPage());
+    QTest::qWait(50);
+    QVERIFY(changed.isEmpty());
+    pages.pagePainted();
+    QVERIFY(changed.isEmpty());
+    QCoreApplication::sendPostedEvents(&pages, QEvent::MetaCall);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(pages.currentPage(), 2);
 }
 
 void ViewerTest::startupBeforeLayout()
@@ -408,6 +457,74 @@ void ViewerTest::prefetchOrder()
     QVERIFY(check(Prefetch::Backward, 1, {0}));
     QVERIFY(check(Prefetch::Jump, 4, {0, 1, 10, 11}));
     QVERIFY(check(Prefetch::Cover, 12, {0, 1}));
+}
+
+void ViewerTest::folderReadAhead()
+{
+    // At either end, spend unused slots on the reachable side. In the
+    // middle keep both directions ready, including with a small cache.
+    struct Window { int selected, capacity, first; };
+    for (const auto [selected, capacity, first] : {Window{0, 12, 0}, Window{19, 12, 8},
+                                                  Window{9, 6, 7}, Window{0, 22, 0}}) {
+        auto options = volumeOptions();
+        options.imageLimit = capacity;
+        auto volume = VolumeManagerBuilder(QFileInfo(page(0)).absolutePath(), options).build(false);
+        QVERIFY(volume);
+        volume->prefetch(selected, Prefetch::Normal, {});
+        QCOMPARE(volume->size(), 20);
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        const int before = ViewerMetrics::ready.load();
+        const int count = std::min(capacity, volume->size());
+        for (int i = first; i < first + count; ++i) {
+            const auto image = volume->getIndexedImageContent(i, VolumeManager::Read::Display);
+            QCOMPARE(image.pixels.pixelColor(300, 450), pageColor(i));
+            QCOMPARE(ViewerMetrics::ready.load() - before, i - first + 1);
+        }
+        if (count < volume->size()) {
+            volume->getIndexedImageContent(first ? first - 1 : count, VolumeManager::Read::Display);
+            QCOMPARE(ViewerMetrics::ready.load() - before, count);
+        }
+    }
+}
+
+void ViewerTest::rollingFolderCache()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QVERIFY(makeScrollingFolder(QDir(directory.path())));
+
+    for (int capacity : {22, 6}) {
+        auto options = volumeOptions();
+        options.imageLimit = capacity;
+        auto volume = VolumeManagerBuilder(directory.path(), options).build(false);
+        QVERIFY(volume);
+        volume->prefetch(0, Prefetch::Normal, {});
+        for (int i = 1; i < 32; ++i)
+            volume->prefetch(i, Prefetch::Forward, {});
+
+        // Move through the middle, reverse twice. All shared pages must
+        // keep their decoded storage, even across a direction change.
+        QMap<int, qint64> previous;
+        int position = 31;
+        for (const int step : {1, 1, -1, -1, -1, 1, 1}) {
+            position += step;
+            volume->prefetch(position, step > 0 ? Prefetch::Forward : Prefetch::Backward, {});
+            QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+            const int first = position - (capacity - 1) / 2;
+            QMap<int, qint64> current;
+            const int before = ViewerMetrics::ready.load();
+            for (int i = first; i < first + capacity; ++i) {
+                const auto image = volume->getIndexedImageContent(i, VolumeManager::Read::Display);
+                QCOMPARE(image.pixels.pixelColor(300, 450), pageColor(i % 20));
+                QCOMPARE(ViewerMetrics::ready.load() - before, i - first + 1);
+                const auto key = image.pixels.cacheKey();
+                if (previous.contains(i))
+                    QCOMPARE(key, previous.value(i));
+                current.insert(i, key);
+            }
+            previous = std::move(current);
+        }
+    }
 }
 
 void ViewerTest::imageCacheOrder()
