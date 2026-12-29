@@ -1334,6 +1334,26 @@ private slots:
         QCOMPARE(BookProgressManager::load(root() + "/progress.ini").value(key).Current, 3);
     }
 
+    void exclusiveMenuChoices()
+    {
+        auto check = [&](const char *first, const char *second, auto selected, auto read) {
+            action(first)->trigger();
+            action(second)->trigger();
+            action(second)->trigger();
+            QVERIFY(!action(first)->isChecked());
+            QVERIFY(action(second)->isChecked());
+            QCOMPARE(read(), selected);
+        };
+        check("actionCatalogViewIconNoText", "actionCatalogViewList", qvEnums::List,
+              [] { return qApp->CatalogViewModeSetting(); });
+        action("actionCatalogViewIcon")->trigger();
+        check("actionShaderNearestNeighbor", "actionShaderCpuSpline36", qvEnums::CpuSpline36,
+              [] { return qApp->Effect(); });
+        action("actionShaderBilinear")->trigger();
+        check("actionSortByFileSizeDescending", "actionSortByFileName", qvEnums::SortByFileName,
+              [] { return qApp->ImageSortBy(); });
+    }
+
     void cachedSortOrder()
     {
         auto *pages = window->findChild<PageManager *>();
@@ -1355,6 +1375,39 @@ private slots:
         QCOMPARE(pages->currentPageName(), QString("chapter 1/page1.bmp"));
         action("actionNextPage")->trigger();
         QTRY_COMPARE(center(), pageColor(2));
+        action("actionSortByFileSize")->trigger();
+        QCOMPARE(pages->currentPage(), 1);
+    }
+
+    void volumeBoundaryActions()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const QDir root(liveFolders.filePath(QTest::currentTestFunction()));
+        for (const auto &name : {"A", "B", "C", "D"})
+            QVERIFY(root.mkpath(name));
+        for (int i = 0; i < 3; ++i) {
+            const QDir volume(root.filePath(QString(QChar('A' + i))));
+            QVERIFY(QFile::copy(page(i * 2), volume.filePath("first.png")));
+            QVERIFY(QFile::copy(page(i * 2 + 1), volume.filePath("second.png")));
+        }
+        QVERIFY(pages->loadVolume(root.filePath("A")));
+        action("actionNextPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(1));
+        action("actionNextPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(2));
+        action("actionPrevPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(1));
+        action("actionNextVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(2));
+        action("actionPrevVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(0));
+
+        QVERIFY(root.mkpath("AA"));
+        QVERIFY(QFile::copy(page(7), root.filePath("AA/inserted.png")));
+        action("actionNextVolume")->trigger();
+        QCOMPARE(pages->currentPageName(), QString("inserted.png"));
+        QTRY_COMPARE(center(), pageColor(7));
     }
 
     void progressAfterJump()
@@ -3039,7 +3092,7 @@ private slots:
             QCOMPARE(bounds.size().toSize(), fit);
             const auto middle = view->mapToScene(view->viewport()->rect().center());
             QVERIFY(QLineF(middle, bounds.center()).length() <= 2);
-            QVERIFY(qAbs(page.NotationalScale - qreal(fit.width()) / original.width()) < 0.001);
+            QVERIFY(qAbs(page.DrawScale - qreal(fit.width()) / original.width()) < 0.001);
             QVERIFY(center().green() > 240);
         }
         qApp->setEffect(qvEnums::Bilinear);
@@ -3068,6 +3121,29 @@ private slots:
                 QCOMPARE(qAlpha(reinterpret_cast<const QRgb *>(resized.constScanLine(y))[x]), 255);
     }
 
+
+    void pagePlacement()
+    {
+        QCOMPARE(PageLayout::zoomStep(1.0, true), 1.5);
+        QCOMPARE(PageLayout::zoomStep(1.0, false), 0.75);
+        QCOMPARE(PageLayout::zoomStep(0.9, true), 1.0);
+        QCOMPARE(PageLayout::zoomStep(8.0, true), 8.0);
+        QCOMPARE(PageLayout::zoomStep(0.1, false), 1.0 / 6);
+
+        PageLayout layout{{801, 600}, qvEnums::FitToRect, 1, 1, true, false, false, true};
+        const auto first = layout.place({200, 300}, 0, 0, PageLayout::Whole);
+        QCOMPARE(first.visible, QRect(200, 150, 200, 300));
+        QCOMPARE(first.scale, 1.0);
+        layout.rightToLeft = true;
+        QCOMPARE(layout.place({200, 300}, 0, 90, PageLayout::Whole).visible, QRect(400, 200, 300, 200));
+        layout.dual = false;
+        layout.viewport = {400, 800};
+        layout.splitWide = true;
+        const auto split = layout.place({801, 780}, 0, 0, PageLayout::Whole);
+        QCOMPARE(split.part, PageLayout::FirstHalf);
+        QCOMPARE(split.visible, QRect(0, 10, 400, 780));
+        QCOMPARE(split.full, QRect(-400, 10, 800, 780));
+    }
 
     void splitPagePixels()
     {

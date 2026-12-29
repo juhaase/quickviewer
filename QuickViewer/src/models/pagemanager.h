@@ -27,11 +27,13 @@ public:
     // Volumes
     bool loadVolume(QString path, bool coverOnly=false);
     bool loadVolumeWithFile(QString path, bool prohibitProhibit2Page=false);
-    void nextVolume();
-    void prevVolume();
+    enum Direction { Forward, Backward };
+    void nextVolume() { moveVolume(Forward); }
+    void prevVolume() { moveVolume(Backward); }
     void reloadVolumeAfterRemoveImage();
 
     // Pages
+    void turnPage(Direction direction, bool crossVolumes);
     bool nextPage();
     bool prevPage();
     void fastForwardPage();
@@ -81,7 +83,6 @@ public:
 
     int size() override { return m_fileVolume ? m_fileVolume->size() : 0; }
     bool canDualView() const;
-    QStringList enumVolumes(QDir dir);
 
 signals:
     /**
@@ -110,6 +111,9 @@ public slots:
 
 
 private:
+    static constexpr int pageInterval = 10;
+    static QStringList enumVolumes(const QDir &dir);
+    void moveVolume(Direction direction);
     VolumeManager* addVolumeCache(QString path, bool onlyCover, bool immediate);
     void stopWatching();
     void watchDirectories();
@@ -131,7 +135,6 @@ private:
     bool m_prohibit2Pages;
     QVector<ImageContent> m_pages;
     OwnedFutureCache<VolumeManager> m_volumes;
-    QStringList m_volumenames;
 
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
     ImageView * m_imaveView;

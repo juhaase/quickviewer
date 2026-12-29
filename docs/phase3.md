@@ -153,3 +153,25 @@ Adding a translation unit made Ninja use a response file. The build in
 archive libraries. `fd0d006` asks the pinned Ninja for expanded target
 commands. The archive and filter checks passed on the long Release link
 and the direct Debug and minimal links. Next, simplify view and menu behavior.
+
+## Presentation and navigation
+
+`dfe46d6` replaced 19 repeated menu connections with Qt action groups.
+The original actions and shortcut names remain in the form. List mode
+could not show a checkmark (`p3rel/runs/20261229T1039248843890Z`).
+Selection and re-selection passed in `20261229T1041022070674Z`, including
+keeping the current page when selecting the same sort.
+
+`42fc719` characterized page and volume transitions. Inserting a folder
+between two visited siblings reproduced a stale Next Volume result in
+`20261229T1043317018265Z`. In `12cced4`, the page manager handles both
+directions and refreshes the sibling list at volume boundaries. The view
+handles the two halves of a wide page. The new check passed in
+`20261229T1044405397938Z`.
+
+`24c1d7c` moved zoom steps, rotation, spread alignment and clipping bounds
+to [PageLayout](../QuickViewer/src/models/pagelayout.cpp). Each view owns
+its viewport. Captions and drawing use the same scale. In
+`20261229T1047138958845Z` all 131 functional viewer checks passed and
+the PNGs, pixel results, filters and shortcut list matched 1.5.0. Next,
+repeat the clean matrix, package comparison and paired measurements.

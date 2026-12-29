@@ -8,7 +8,6 @@
 
 ImageView::ImageView(QWidget *parent)
     : QGraphicsView(parent)
-    , m_renderer(Native)
     , m_hoverState(Qt::AnchorHorizontalCenter)
     , m_loupeCursor(QCursor(QPixmap(":/icons/loupe_cursor"), 20, 23))
     , m_pageManager(nullptr)
@@ -16,7 +15,6 @@ ImageView::ImageView(QWidget *parent)
     , m_slideshowTimer(nullptr)
     , m_loupeFactor(3.0)
     , m_isMouseDown(false)
-    , m_wideImage(false)
     , m_skipResizeEvent(false)
     , m_isFullScreen(false)
     , m_scrollMode(false)
@@ -26,36 +24,14 @@ ImageView::ImageView(QWidget *parent)
     , m_readyStack(0)
     , m_lastScreenPixelRatio(1.0)
 {
-    //viewSizeList << 16 << 20 << 25 << 33 << 50 << 75 << 100 << 150 << 200 << 300 << 400 << 800;
-    viewSizeList
-            << ZoomFraction(1,6)    //  16.6%
-            << ZoomFraction(1,5)    //  20.0%
-            << ZoomFraction(1,4)    //  25.0%
-            << ZoomFraction(1,3)    //  33.3%
-            << ZoomFraction(1,2)    //  50.0%
-            << ZoomFraction(3,4)    //  75.0%
-            << ZoomFraction(1,1)    // 100  %
-            << ZoomFraction(3,2)    // 150  %
-            << ZoomFraction(2,1)    // 200  %
-            << ZoomFraction(3,1)    // 300  %
-            << ZoomFraction(4,1)    // 400  %
-            << ZoomFraction(6,1)    // 600  %
-            << ZoomFraction(8,1);   // 800  %
-    viewSizeIdx = 6; // 100
-
-    QGraphicsScene* scene = new QGraphicsScene(this);
-    setScene(scene);
+    setScene(new QGraphicsScene(this));
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
-//    setTransformationAnchor(AnchorUnderMouse);
-//    setDragMode(ScrollHandDrag);
-//    setViewportUpdateMode(FullViewportUpdate);
     setAcceptDrops(false);
-//    setDragMode(DragDropMode::InternalMove);
 #ifdef QV_WITHOUT_OPENGL
-    setRenderer(Native);
+    setViewport(new QWidget);
 #else
-    if(qApp->Effect() > qvEnums::UsingFixedShader)
-        setRenderer(OpenGL);
+    if (qApp->Effect() > qvEnums::UsingFixedShader)
+        setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
 #endif
 
     setMouseTracking(true);
@@ -63,34 +39,6 @@ ImageView::ImageView(QWidget *parent)
     setAttribute(Qt::WA_AcceptTouchEvents);
 
 }
-
-#ifdef QV_WITHOUT_OPENGL
-QWidget* widgetEngine = nullptr;
-#else
-QGLWidget* widgetEngine = nullptr;
-#endif
-
-void ImageView::setRenderer(RendererType type)
-{
-    m_renderer = type;
-    if(widgetEngine)
-        return;
-#ifdef QV_WITHOUT_OPENGL
-    type = RendererType::Native;
-    QWidget* w = new QWidget;
-    widgetEngine = w;
-    setViewport(w);
-#else
-    if (m_renderer == OpenGL) {
-        QGLWidget* w = new QGLWidget(QGLFormat(QGL::SampleBuffers));
-        widgetEngine = w;
-        setViewport(w);
-    } else {
-        setViewport(new QWidget);
-    }
-#endif
-}
-
 
 void ImageView::setPageManager(PageManager *manager)
 {
@@ -151,8 +99,8 @@ bool ImageView::on_addImage_triggered(ImageContent ic, bool pageNext)
     QGraphicsScene *s = scene();
     auto &page = pageNext ? m_pages.emplace_back(this, s, std::move(ic))
                           : m_pages.emplace_front(this, s, std::move(ic));
-    if (m_pageBacking && page.Separation == PageContent::FirstSeparated)
-        page.Separation = PageContent::SecondSeparated;
+    if (m_pageBacking && page.part == PageLayout::FirstHalf)
+        page.part = PageLayout::SecondHalf;
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
     return page.Ic.Image.width() > page.Ic.Image.height();
@@ -163,40 +111,31 @@ void ImageView::on_clearImages_triggered()
     m_pages.clear();
 }
 
-void ImageView::readyForPaint() {
-//    qDebug() << "readyForPaint " << paintCnt++;
-    if(qApp->Effect() > qvEnums::UsingFixedShader)
-        setRenderer(OpenGL);
-    if(!m_pages.empty()) {
+void ImageView::readyForPaint()
+{
+#ifndef QV_WITHOUT_OPENGL
+    if (qApp->Effect() > qvEnums::UsingFixedShader && !qobject_cast<QGLWidget *>(viewport()))
+        setViewport(new QGLWidget(QGLFormat(QGL::SampleBuffers)));
+#endif
+    if (!m_pages.empty()) {
+        const PageLayout layout{
+            viewport()->size() * m_lastScreenPixelRatio,
+            qApp->Fitting() ? qApp->ImageFitMode() : qvEnums::NoFitting,
+            m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
+            qApp->RightSideBook(), qApp->SeparatePagesWhenWideImage(), qApp->DontEnlargeSmallImagesOnFitting()
+        };
         QRect sceneRect;
-        qvEnums::FitMode fitMode = qApp->Fitting() ? qApp->ImageFitMode() : qvEnums::NoFitting;
-        for(int i = 0; i < m_pages.size(); i++) {
-            if(qApp->SeparatePagesWhenWideImage() && m_pages[i].Ic.wideImage()) {
-                if(m_pages[i].Separation == PageContent::NoSeparated && viewport()->width() < viewport()->height())
-                    m_pages[i].Separation = PageContent::FirstSeparated;
-                if(m_pages[i].Separation != PageContent::NoSeparated && viewport()->width() > viewport()->height())
-                    m_pages[i].Separation = PageContent::NoSeparated;
-            }
-            PageContent::PageAlign pageAlign = PageContent::PageCenter;
-            QRect pageRect(QPoint(), viewport()->size() * m_lastScreenPixelRatio);
-            if(m_pages.size() == 2) {
-                pageAlign = ((i==0 && !qApp->RightSideBook()) || (i==1 && qApp->RightSideBook()))
-                            ? PageContent::PageLeft : PageContent::PageRight;
-                pageRect = QRect(QPoint(pageAlign==PageContent::PageRight ? pageRect.width()/2 : 0 , 0), QSize(pageRect.width()/2,pageRect.height()));
-            }
-            const auto drawRect = m_pages[i].setPageLayout(pageRect, pageAlign, fitMode,
-                getZoomScale(), m_loupeEnable ? m_loupeFactor : 1.0,
-                m_pageRotations.value(m_pages[i].Ic.Path));
-            m_pages[i].Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(i) : "";
-            m_pages[i].resetSignage(QRect(QPoint(), viewport()->size()), pageAlign);
-            m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem*>(m_pages[i].GrItem), m_pages[i].Ic, drawRect.size());
-            sceneRect = sceneRect.united(drawRect);
+        int index = 0;
+        for (auto &page : m_pages) {
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.Ic.Path));
+            page.Text = qApp->ShowFullscreenSignage() && m_isFullScreen ? m_pageManager->pageSignage(index) : "";
+            page.resetSignage(viewport()->rect(), position.align);
+            m_effectManager.prepare(dynamic_cast<QGraphicsPixmapItem *>(page.GrItem), page.Ic, position.visible.size());
+            sceneRect = sceneRect.united(position.visible);
+            ++index;
         }
-        // if Size of Image overs Size of View, use Image's size
-        setSceneRectMode(
-          !(qApp->Fitting() && qApp->ImageFitMode() == qvEnums::FitToRect)
-          || m_loupeEnable
-          || m_lastScreenPixelRatio > 1.0, sceneRect);
+        setSceneRectMode(layout.fit != qvEnums::FitToRect || m_loupeEnable
+                         || m_lastScreenPixelRatio > 1.0, sceneRect);
     }
     // QGraphicsView updates the cursor internally,
     // but QV cannot trap this event, so it forcibly clears the cursor.
@@ -366,63 +305,21 @@ void ImageView::resizeEvent(QResizeEvent *event)
     }
 }
 
-void ImageView::on_nextPage_triggered()
+void ImageView::turnPage(PageManager::Direction direction, bool crossVolumes)
 {
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
-        m_pages[0].Separation = PageContent::SecondSeparated;
-        readyForPaint();
-        return;
-    }
-    if(m_pageManager)
-        m_pageManager->nextPage();
-    if(isSlideShow())
-        toggleSlideShow();
-}
-
-void ImageView::on_prevPage_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
-        m_pages[0].Separation = PageContent::FirstSeparated;
-        readyForPaint();
-        return;
-    }
-    m_pageBacking = true;
-    if(m_pageManager)
-        m_pageManager->prevPage();
-    if(isSlideShow())
-        toggleSlideShow();
-    m_pageBacking = false;
-}
-
-void ImageView::onActionNextPageOrVolume_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::FirstSeparated) {
-        m_pages[0].Separation = PageContent::SecondSeparated;
-        readyForPaint();
-        return;
-    }
-    if(m_pageManager)
-        if(!m_pageManager->nextPage()) {
-            m_pageManager->nextVolume();
-            m_pageManager->firstPage();
+    const bool back = direction == PageManager::Backward;
+    if (!m_pages.empty() && qApp->SeparatePagesWhenWideImage()) {
+        auto &half = m_pages.front().part;
+        if (half == (back ? PageLayout::SecondHalf : PageLayout::FirstHalf)) {
+            half = back ? PageLayout::FirstHalf : PageLayout::SecondHalf;
+            readyForPaint();
+            return;
         }
-    if(isSlideShow())
-        toggleSlideShow();
-}
-
-void ImageView::onActionPrevPageOrVolume_triggered()
-{
-    if(!m_pages.empty() && qApp->SeparatePagesWhenWideImage() && m_pages[0].Separation == PageContent::SecondSeparated) {
-        m_pages[0].Separation = PageContent::FirstSeparated;
-        readyForPaint();
-        return;
     }
-    if(m_pageManager)
-        if(!m_pageManager->prevPage()) {
-            m_pageManager->prevVolume();
-            m_pageManager->lastPage();
-        }
-    if(isSlideShow())
+    const QScopedValueRollback backing(m_pageBacking, back && !crossVolumes);
+    if (m_pageManager)
+        m_pageManager->turnPage(direction, crossVolumes);
+    if (isSlideShow())
         toggleSlideShow();
 }
 
@@ -664,42 +561,16 @@ void ImageView::on_rightSideBook_triggered(bool rightSideBook)
     readyForPaint();
 }
 
-void ImageView::on_scaleUp_triggered()
+void ImageView::changeZoom(bool increase)
 {
-    if(!m_pages.size())
+    if (m_pages.empty())
         return;
-    if(qApp->Fitting()) {
+    const bool fitted = qApp->Fitting();
+    m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().DrawScale : m_zoom, increase);
+    if (fitted) {
         qApp->setFitting(false);
         emit fittingChanged(qApp->ImageFitMode());
-        qreal scale = m_pages[0].DrawScale;
-        viewSizeIdx = 0;
-        qDebug() << viewSizeIdx << (viewSizeList.size()-1) << scale << getZoomScale();
-        while (viewSizeIdx < viewSizeList.size()-1 && getZoomScale() <= scale)
-            viewSizeIdx++;
-        readyForPaint();
-        return;
     }
-    if(viewSizeIdx < viewSizeList.size() -1)
-        viewSizeIdx++;
-    readyForPaint();
-}
-
-void ImageView::on_scaleDown_triggered()
-{
-    if(!m_pages.size())
-        return;
-    if(qApp->Fitting()) {
-        qApp->setFitting(false);
-        emit fittingChanged(qApp->ImageFitMode());
-        qreal scale = m_pages[0].DrawScale;
-        viewSizeIdx = viewSizeList.size()-1;
-        while (viewSizeIdx > 0 && getZoomScale() >= scale)
-            viewSizeIdx--;
-        readyForPaint();
-        return;
-    }
-    if(viewSizeIdx > 0)
-        viewSizeIdx--;
     readyForPaint();
 }
 
@@ -813,14 +684,3 @@ void ImageView::onBrightness_valueChanged(ImageRetouch params)
     m_retouchParams = params;
     readyForPaint();
 }
-
-qreal ImageView::getZoomScale()
-{
-    // Some OS allow you to change the display magnification.
-    // In this case, the content drawn is automatically scaled by devicePixelRatio,
-    // but avoid scaling only the image.
-    // QScreen* screen0 = screen();
-    // return 1.0*viewSizeList[viewSizeIdx].first/viewSizeList[viewSizeIdx].second/screen0->devicePixelRatio();
-    return 1.0*viewSizeList[viewSizeIdx].first/viewSizeList[viewSizeIdx].second;
-}
-

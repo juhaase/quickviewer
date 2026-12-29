@@ -36,16 +36,6 @@ public:
 
     void resetShortcutKeys();
     void makeHistoryMenu();
-    void uncheckAllShaderMenus() {
-        foreach(QAction* action, m_shaderMenuGroup) {
-            action->setChecked(false);
-        }
-    }
-    void uncheckAllSortByMenus() {
-        foreach(QAction* action, m_sortByMenuGroup) {
-            action->setChecked(false);
-        }
-    }
     void makeBookmarkMenu();
     void setThumbnailManager(ThumbnailManager* manager);
     void resetVolumeCaption();
@@ -105,9 +95,6 @@ public slots:
     void onCatalogWindow_openVolume(QString path);
     void onActionSearchTitleWithOptions_triggered(bool enable);
     void onActionCatalogTitleWithoutOptions_triggered(bool enable);
-    void onActionCatalogViewList_triggered();
-    void onActionCatalogViewIcon_triggered();
-    void onActionCatalogViewIconNoText_triggered();
     void onActionShowTagBar_triggered(bool enable);
     void onActionCatalogIconLongText_triggered(bool enable);
     void onActionSaveCatalogViewWidth_triggered(bool enable);
@@ -175,31 +162,11 @@ public slots:
     void onActionRenameImageFile_triggered();
     void onActionConfirmDeletePage_triggered(bool enable);
 
-    // Shaders
-    void onActionShaderNearestNeighbor_triggered();
-    void onActionShaderBilinear_triggered();
-    void onActionShaderBicubic_triggered();
-    void onActionShaderLanczos_triggered();
-    void onActionShaderBilinearBeforeCpuBicubic_triggered();
-    void onActionShaderCpuBicubic_triggered();
-    void onActionShaderCpuSpline16_triggered();
-    void onActionShaderCpuSpline36_triggered();
-    void onActionShaderCpuLanczos3_triggered();
-    void onActionShaderCpuLanczos4_triggered();
-
     // Bookmark
     void onActionSaveBookmark_triggered();
     void onActionClearBookmarks_triggered();
     void onActionLoadBookmark_triggered();
     void onMenuLoadBookmark_triggered(QAction *action);
-
-    // Sort by
-    void onActionSortByFileName_triggered(bool enable);
-    void onActionSortByFileNameDescending_triggered(bool enable);
-    void onActionSortByFileSize_triggered(bool enable);
-    void onActionSortByFileSizeDescending_triggered(bool enable);
-    void onActionSortByModifiedTime_triggered(bool enable);
-    void onActionSortByModifiedTimeDescending_triggered(bool enable);
 
     // Others
     virtual void onGraphicsView_anchorHovered(Qt::AnchorPoint anchor);
@@ -237,8 +204,6 @@ protected:
 
     PageManager m_pageManager;
     ImageString m_imageString;
-    QList<QAction*> m_shaderMenuGroup;
-    QList<QAction*> m_sortByMenuGroup;
     ThumbnailManager* m_thumbManager = nullptr;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;

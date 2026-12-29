@@ -43,10 +43,7 @@ class ImageView : public QGraphicsView, public PageContentProtocol
 {
     Q_OBJECT
 public:
-    enum RendererType { Native, OpenGL, Image };
-    typedef QPair<uint, uint> ZoomFraction;
     explicit ImageView(QWidget *parent = Q_NULLPTR);
-    void setRenderer(RendererType type = Native);
     void setPageManager(PageManager* manager);
     Qt::AnchorPoint hoverState() const { return m_hoverState; }
     void skipRisizeEvent(bool skipped) { m_skipResizeEvent = skipped; }
@@ -93,10 +90,10 @@ public slots:
     void readyForPaint();
 
     // Navigation
-    void on_nextPage_triggered();
-    void on_prevPage_triggered();
-    void onActionNextPageOrVolume_triggered();
-    void onActionPrevPageOrVolume_triggered();
+    void on_nextPage_triggered() { turnPage(PageManager::Forward, false); }
+    void on_prevPage_triggered() { turnPage(PageManager::Backward, false); }
+    void onActionNextPageOrVolume_triggered() { turnPage(PageManager::Forward, true); }
+    void onActionPrevPageOrVolume_triggered() { turnPage(PageManager::Backward, true); }
     void on_fastForwardPage_triggered();
     void on_fastBackwardPage_triggered();
     void on_firstPage_triggered();
@@ -128,8 +125,8 @@ public slots:
     void onActionShowFullscreenSignage_triggered(bool enable);
     void onActionHideMouseCursorInFullscreen_triggered(bool enable);
 
-    void on_scaleUp_triggered();
-    void on_scaleDown_triggered();
+    void on_scaleUp_triggered() { changeZoom(true); }
+    void on_scaleDown_triggered() { changeZoom(false); }
     void on_openFiler_triggered();
     void on_copyPage_triggered();
     void on_copyFile_triggered();
@@ -138,21 +135,15 @@ public slots:
     void onBrightness_valueChanged(ImageRetouch params);
 
 private:
-//    qreal getZoomScale() {return 1.0*viewSizeList[viewSizeIdx].first/viewSizeList[viewSizeIdx].second;}
-    qreal getZoomScale();
+    void changeZoom(bool increase);
+    void turnPage(PageManager::Direction direction, bool crossVolumes);
 
-    RendererType m_renderer;
     DisplayPages m_pages;
 
     SavedPoint m_ptLeftTop;
     Qt::AnchorPoint m_hoverState;
-    /**
-     * @brief for manual ZoomIn or ZoomOut
-     */
-    QList<ZoomFraction> viewSizeList;
+    qreal m_zoom = 1.0;
     QHash<QString, int> m_pageRotations;
-    int viewSizeIdx;
-    QFont m_font;
     QCursor m_loupeCursor;
 
     PageManager* m_pageManager;
@@ -167,7 +158,6 @@ private:
     qreal m_lastScreenPixelRatio;
 
     bool m_isMouseDown;
-    bool m_wideImage;
     bool m_skipResizeEvent;
     bool m_isFullScreen;
     bool m_scrollMode;
