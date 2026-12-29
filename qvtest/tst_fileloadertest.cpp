@@ -2,10 +2,8 @@
 #include <QtTest>
 #include <QCoreApplication>
 #include <QImageReader>
-#include "fileloader7zarchive.h"
+#include "fileloaderarchive.h"
 #include "fileloaderdirectory.h"
-#include "fileloaderrararchive.h"
-#include "../unrar/rarextractor.h"
 #include "testruntime.h"
 
 #define DATAPATH SRCDIR "data/"
@@ -13,7 +11,7 @@
 /**
  * @brief The FileLoaderTest class
  *
- * zip loading check with FileLoader7zArchive.
+ * ZIP loading check with FileLoaderArchive.
  *
  * there are 4 test archive with 2 options
  * File name character encoding:
@@ -30,10 +28,9 @@ class FileLoaderTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QVERIFY(FileLoader7zArchive::initializeLib());
-        checkLoadedModule("7z.dll");
+        checkLoadedModule("archive.dll");
+        checkLoadedModule("unarr.dll");
     }
-    void cleanupTestCase() { FileLoader7zArchive::uninitializeLib(); }
     void classifyBeforeDiscovery()
     {
         QVERIFY(IFileLoader::isAnimatedImageFile("preview.GIF"));
@@ -88,7 +85,6 @@ private Q_SLOTS:
             QCOMPARE(IFileLoader::isImageFile("preview." + QString::fromLatin1(ext)), enabled);
         }
     }
-    void rarEntries();
     void closeRar();
 #ifdef Q_OS_WIN
     void renameOpenRar();
@@ -99,96 +95,106 @@ private Q_SLOTS:
     void compatibility_data()
     {
         QTest::addColumn<QString>("file");
-        QTest::addColumn<QString>("format");
-        auto row = [](const char *name, const char *format) {
-            QTest::newRow(name) << QString::fromUtf8(name) << QString::fromLatin1(format);
-        };
         for (auto file : {"Rar.rar", "Rar.solid.rar", "Rar5.rar", "Rar5.solid.rar",
                           "Rar.multi.part01.rar", "Rar.multi.solid.part01.rar", "Rar5.multi.part01.rar",
-                          "書籍.cbr"})
-            row(file, "rar");
-        row("image.cab", "cab");
-        row("image.tar", "tar");
-        row("image.tar.gz", "tgz");
-        row("image.tar.bz2", "tbz2");
-        row("image.tar.xz", "txz");
-        row("pages.cbz", "zip");
-        row("pages.cb7", "7z");
-        row("pages.7z.001", "001");
-        row("nested.tar", "tar");
-        row("7Zip.encryptedFiles.7z", "7z");
-        row("Rar.encrypted_filesAndHeader.rar", "rar");
-        row("Rar5.encrypted_filesAndHeader.rar", "rar");
+                          "書籍.cbr", "image.cab", "image.tar", "image.tar.gz", "image.tar.bz2", "image.tar.xz",
+                          "pages.cbz", "pages.cb7", "pages.7z.001", "nested.tar", "7Zip.encryptedFiles.7z",
+                          "Rar.encrypted_filesAndHeader.rar", "Rar5.encrypted_filesAndHeader.rar"})
+            QTest::newRow(file) << QString::fromUtf8(file);
     }
 
     void compatibility()
     {
         QFETCH(QString, file);
-        QFETCH(QString, format);
         const QDir fixtures(qEnvironmentVariable("QV_TEST_ARCHIVES"));
         if (!qEnvironmentVariableIsSet("QV_TEST_ARCHIVES"))
             QSKIP("Use scripts/test-windows.ps1 for the extended archive corpus");
         const auto path = fixtures.filePath(file);
         QVERIFY(QFile::exists(path));
         QMutex mutex;
-        std::unique_ptr<IFileLoader> loader;
-        if (format == "rar")
-            loader.reset(new FileLoaderRarArchive(nullptr, path));
-        else
-            loader.reset(new FileLoader7zArchive(nullptr, path, format, true));
-        const auto pages = loader->contents();
+        QVERIFY(IFileLoader::isArchiveFile(path));
+        FileLoaderArchive loader(nullptr, path, true);
+        const auto pages = loader.contents();
         if (file.contains(".encrypted")) {
             for (const auto &page : pages)
-                QVERIFY(loader->getFile(page, mutex).isEmpty());
+                QVERIFY(loader.getFile(page, mutex).isEmpty());
             return;
         }
-        QEXPECT_FAIL("pages.7z.001", "Legacy reader cannot open split 7z", Abort);
-        QVERIFY(loader->isValid());
+        QVERIFY(loader.isValid());
         if (file == "nested.tar") {
-            QCOMPARE(loader->subArchives(), QStringList{"pages.cbz"});
+            QCOMPARE(loader.subArchives(), QStringList{"pages.cbz"});
             QVERIFY(pages.isEmpty());
             return;
         }
         if (file.startsWith("pages.")) {
             QCOMPARE(pages.size(), 12);
-            const auto first = loader->getFile(pages.first(), mutex);
+            const auto first = loader.getFile(pages.first(), mutex);
             QVERIFY(!QImage::fromData(first).isNull());
-            QVERIFY(!QImage::fromData(loader->getFile(pages.last(), mutex)).isNull());
-            QCOMPARE(loader->getFile(pages.first(), mutex), first);
+            QVERIFY(!QImage::fromData(loader.getFile(pages.last(), mutex)).isNull());
+            QCOMPARE(loader.getFile(pages.first(), mutex), first);
             return;
         }
-        const auto images = pages.filter("test.jpg");
-        if (file.startsWith("image.tar."))
-            QEXPECT_FAIL("", "Legacy reader lists no images in compressed TAR", Abort);
-        QVERIFY(!images.isEmpty());
-        const auto page = images.first();
+        QCOMPARE(pages.size(), 1);
+        const auto page = pages.first();
         QVERIFY(page.endsWith("test.jpg"));
         QFile original(fixtures.filePath("test.jpg"));
         QVERIFY(original.open(QIODevice::ReadOnly));
         const auto jpeg = original.readAll();
-        const auto bytes = loader->getFile(page, mutex);
-        QEXPECT_FAIL("Rar.multi.part01.rar", "Legacy reader returns empty split page", Abort);
-        QEXPECT_FAIL("Rar5.multi.part01.rar", "Legacy reader returns empty split page", Abort);
+        const auto bytes = loader.getFile(page, mutex);
         QCOMPARE(bytes.size(), jpeg.size());
         QCOMPARE(bytes, jpeg);
         const auto decoded = QImage::fromData(bytes);
         QVERIFY(!decoded.isNull());
         QCOMPARE(decoded, QImage::fromData(jpeg));
-        QCOMPARE(loader->getFileSize(page), quint64(jpeg.size()));
-        QVERIFY(loader->getFileModified(page).isValid());
+        QCOMPARE(loader.getFileSize(page), quint64(jpeg.size()));
+        QVERIFY(loader.getFileModified(page).isValid());
         if (file.startsWith("image.tar"))
-            QCOMPARE(loader->getFileModified(page).toUTC(),
+            QCOMPARE(loader.getFileModified(page).toUTC(),
                      QDateTime(QDate(2020, 6, 11), QTime(12, 0), QTimeZone::UTC));
-        QVERIFY(loader->getFile("missing.jpg", mutex).isEmpty());
-        QCOMPARE(loader->getFile(page, mutex), jpeg);
-        if (format == "rar" && !file.contains(".multi."))
-            QEXPECT_FAIL("", "Legacy reader exposes a folder named jpg as a page", Abort);
-        QCOMPARE(pages.size(), 1);
+        QVERIFY(loader.getFile("missing.jpg", mutex).isEmpty());
+        QCOMPARE(loader.getFile(page, mutex), jpeg);
+    }
+
+    void cachePolicy()
+    {
+        const auto src = QStringLiteral(DATAPATH "pages.7z");
+        QTemporaryDir dir;
+        const auto path = dir.filePath("book.cb7");
+        QVERIFY(QFile::copy(src, path));
+        FileLoaderArchive uncached(nullptr, path);
+        FileLoaderArchive cached(nullptr, path, true);
+        QCOMPARE(uncached.getCacheMode(), IFileLoader::InflateNoCached);
+        QCOMPARE(cached.getCacheMode(), IFileLoader::InflateCached);
+        auto *temp = cached.findChild<QTemporaryFile *>();
+        QVERIFY(temp && QFile::exists(temp->fileName()));
+        const auto pages = cached.contents();
+        QCOMPARE(pages, uncached.contents());
+        QCOMPARE(pages.size(), 12);
+        QMutex mutex;
+        for (const int index : {11, 0, 7, 1, 8, 3, 11}) {
+            const auto bytes = cached.getFile(pages[index], mutex);
+            QVERIFY(!bytes.isEmpty());
+            QCOMPARE(bytes, uncached.getFile(pages[index], mutex));
+        }
+        QVERIFY(QFile::remove(path));
+        QVERIFY(uncached.getFile(pages.first(), mutex).isEmpty());
+        QVERIFY(!cached.getFile(pages.first(), mutex).isEmpty());
+    }
+
+    void archiveExtensions()
+    {
+        for (const auto &ext : IFileLoader::archiveExtensions())
+            QVERIFY(IFileLoader::isArchiveFile("Volume.1." + ext.toUpper()));
+        QVERIFY(IFileLoader::isArchiveFile("volume.part01.RAR"));
+        QVERIFY(!IFileLoader::isArchiveFile("volume.part02.rar"));
+        QVERIFY(!IFileLoader::isArchiveFile("volume.7z.002"));
+        QVERIFY(!IFileLoader::isArchiveFile("volume.gz"));
+        QVERIFY(!IFileLoader::isArchiveFile("volume.zipper"));
     }
 
     void archiveTimes()
     {
-        FileLoader7zArchive book(nullptr, DATAPATH "pages.7z", "7z", true);
+        FileLoaderArchive book(nullptr, DATAPATH "pages.7z", true);
         QCOMPARE(book.contents().size(), 12);
         QCOMPARE(book.getFileModified("chapter 1/page2.bmp").toUTC(),
                  QDateTime(QDate(2020, 6, 11), QTime(12, 0), QTimeZone::UTC));
@@ -207,7 +213,7 @@ private Q_SLOTS:
         QVERIFY(file.open(QIODevice::WriteOnly));
         QCOMPARE(file.write(bytes), bytes.size());
         file.close();
-        FileLoader7zArchive archive(nullptr, file.fileName(), "zip");
+        FileLoaderArchive archive(nullptr, file.fileName());
         QCOMPARE(archive.contents(), QStringList{"a.bmp"});
         QMutex mutex;
         QCOMPARE(archive.getFile("a.bmp", mutex), QByteArray("latest"));
@@ -218,35 +224,9 @@ private Q_SLOTS:
     void zip();
 };
 
-static QString rarSample(const QString &name)
+static QString rarSample()
 {
-    return QStringLiteral(SRCDIR "../Qt7z/Qt7z/p7zip/check/test/") + name + ".rar";
-}
-
-void FileLoaderTest::rarEntries()
-{
-    for (const QString &base : {QString("7za433_rar"), QString("7za433_rar4")}) {
-        RarExtractor rar(rarSample(base));
-        QVERIFY(rar.open(RarExtractor::OpenModeList, {}));
-        const auto files = rar.fileNameList();
-        const auto readme = QDir::toNativeSeparators(base + "/readme.txt");
-        const auto license = QDir::toNativeSeparators(base + "/doc/copying.txt");
-        QVERIFY(files.contains(readme));
-        QVERIFY(files.contains(license));
-        // Read backwards and repeat. Only the two text files are requested.
-        const QByteArray text = rar.fileData(readme);
-        QCOMPARE(QCryptographicHash::hash(text, QCryptographicHash::Sha256).toHex(),
-                 "2a58488a3410536b69fb93634f05c9be8133b9afbdbd646e07fc55dd1289d4b7");
-        QCOMPARE(QCryptographicHash::hash(rar.fileData(license), QCryptographicHash::Sha256).toHex(),
-                 "2c3c3ef532828bcd42bb3127349625a25291ff5ae7e6f8d42e0fe9b5be836a99");
-        QCOMPARE(rar.fileData(readme), text);
-        FileLoaderRarArchive loader(nullptr, rarSample(base));
-        QCOMPARE(loader.getFileSize(readme), quint64(text.size()));
-        QVERIFY(loader.getFileModified(readme).isValid());
-        QCOMPARE(loader.getFileSize("missing.jpg"), 0U);
-        QVERIFY(!loader.getFileModified("missing.jpg").isValid());
-        QVERIFY(rar.fileData("missing.jpg").isEmpty());
-    }
+    return QDir(qEnvironmentVariable("QV_TEST_ARCHIVES")).filePath("Rar.rar");
 }
 
 #ifdef Q_OS_WIN
@@ -255,8 +235,10 @@ void FileLoaderTest::renameOpenRar()
     QTemporaryDir dir;
     const auto path = dir.filePath("book.cbr");
     const auto moved = dir.filePath("renamed.cbr");
-    QVERIFY(QFile::copy(rarSample("7za433_rar4"), path));
-    FileLoaderRarArchive reader(nullptr, path);
+    if (!qEnvironmentVariableIsSet("QV_TEST_ARCHIVES"))
+        QSKIP("Set QV_TEST_ARCHIVES for RAR tests");
+    QVERIFY(QFile::copy(rarSample(), path));
+    FileLoaderArchive reader(nullptr, path);
     QVERIFY(reader.isValid());
     QVERIFY(MoveFileW(reinterpret_cast<LPCWSTR>(path.utf16()),
                       reinterpret_cast<LPCWSTR>(moved.utf16())));
@@ -267,11 +249,15 @@ void FileLoaderTest::closeRar()
 {
     QTemporaryDir dir;
     const auto path = dir.filePath(QStringLiteral("アーカイブ.cbr"));
-    QVERIFY(QFile::copy(rarSample("7za433_rar4"), path));
+    if (!qEnvironmentVariableIsSet("QV_TEST_ARCHIVES"))
+        QSKIP("Set QV_TEST_ARCHIVES for RAR tests");
+    QVERIFY(QFile::copy(rarSample(), path));
     {
-        FileLoaderRarArchive reader(nullptr, path);
+        FileLoaderArchive reader(nullptr, path);
         QVERIFY(reader.isValid());
-        QVERIFY(reader.contents().isEmpty());
+        QCOMPARE(reader.contents().size(), 1);
+        QCOMPARE(reader.getFileSize("missing.jpg"), 0U);
+        QVERIFY(!reader.getFileModified("missing.jpg").isValid());
     }
 #ifdef Q_OS_WIN
     // An exclusive open must succeed even if readers allowed FILE_SHARE_DELETE.
@@ -291,7 +277,7 @@ void FileLoaderTest::rejectInvalidRar()
     QVERIFY(file.write("invalid archive") > 0);
     file.close();
 
-    FileLoaderRarArchive rar(nullptr, file.fileName());
+    FileLoaderArchive rar(nullptr, file.fileName());
     QVERIFY(!rar.isValid());
     QVERIFY(rar.contents().isEmpty());
     QVERIFY(!rar.isValid());
@@ -305,7 +291,7 @@ void FileLoaderTest::rejectInvalid7z()
     QVERIFY(file.write("invalid archive") > 0);
     file.close();
 
-    FileLoader7zArchive seven(nullptr, file.fileName(), "7z", true);
+    FileLoaderArchive seven(nullptr, file.fileName(), true);
     QVERIFY(!seven.isValid());
     QVERIFY(seven.contents().isEmpty());
     QVERIFY(!seven.isValid());
@@ -325,7 +311,7 @@ void FileLoaderTest::solidArchive()
     QCOMPARE(file.write(archive), archive.size());
     file.close();
 
-    FileLoader7zArchive seven(nullptr, file.fileName(), "7z", true);
+    FileLoaderArchive seven(nullptr, file.fileName(), true);
     QCOMPARE(seven.contents(), QStringList({"a.bmp", "c.bmp"}));
     QMutex mutex;
     QCOMPARE(seven.getFile("c.bmp", mutex), QByteArray("second image"));
@@ -344,7 +330,7 @@ void FileLoaderTest::zip()
     QFETCH(QString, archive);
     const QString path = DATAPATH + archive;
     QVERIFY2(QFile::exists(path), qPrintable(path));
-    FileLoader7zArchive seven(nullptr, path, "zip");
+    FileLoaderArchive seven(nullptr, path);
     QCOMPARE(seven.volumePath(), path);
 
     const QStringList files = seven.contents();

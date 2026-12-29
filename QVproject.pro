@@ -2,10 +2,8 @@ include("QVproject.pri")
 
 TEMPLATE = subdirs
 SUBDIRS = \
-    Qt7z/Qt7z \
     ResizeHalf \
     easyexif \
-    unrar \
     fileloader \
     zimg \
     qsvgrenderer \
@@ -14,7 +12,6 @@ SUBDIRS = \
 #   qvtest
 
 
-fileloader.depends = Qt7z/Qt7z unrar
 QuickViewer.depends = ResizeHalf easyexif fileloader zimg qsvgrenderer
 qvtest.depends = fileloader
 
@@ -38,15 +35,6 @@ contains(DEFINES, QV_WITH_LUMINOR) {
 win32 {
     SUBDIRS += AssociateFilesWithQuickViewer
 }
-
-unix {
-#    SUBDIRS += zlib quazip Qt7z/lib7z/lib7z.pro
-#    quazip.depends = zlib
-#    fileloader.depends += quazip zlib
-#    SUBDIRS += Qt7z/lib7z/lib7z.pro
-#    fileloader.depends += Qt7z/lib7z/lib7z.pro
-}
-
 
 CODECFORSRC = UTF-8
 

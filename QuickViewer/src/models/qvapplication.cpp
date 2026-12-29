@@ -1,6 +1,5 @@
 #include <QtGui>
 //#include <QtOpenGL>
-#include "fileloader7zarchive.h"
 
 #ifdef Q_OS_WIN
 #include <shlobj.h>
@@ -79,17 +78,12 @@ QVApplication::QVApplication(int &argc, char **argv)
     registDefaultMouseMap();
     loadSettings();
 
-    FileLoader7zArchive::initializeLib();
-
     // Qt6 has a limit on loading large images, but this is inconvenient,
     // so we will relax this limit (and in the future make it a configurable value).
     QImageReader::setAllocationLimit(1024);
 }
 
-QVApplication::~QVApplication()
-{
-    FileLoader7zArchive::uninitializeLib();
-}
+QVApplication::~QVApplication() = default;
 
 QString QVApplication::getApplicationFilePath(QString subFilePath)
 {

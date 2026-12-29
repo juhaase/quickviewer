@@ -39,6 +39,7 @@ public:
      * @param path
      * @return return true, if path of file maybe an archive file
      */
+    static const QStringList &archiveExtensions();
     static bool isArchiveFile(QString path);
     /**
      * @brief isExifImageFile check the file will have exif

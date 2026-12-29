@@ -2,7 +2,6 @@
 param(
     [Parameter(Mandatory)][string]$BuildDir,
     [string]$RuntimeDir,
-    [string]$SevenZipDir,
     [string]$MakeNSIS = 'makensis.exe'
 )
 
@@ -10,13 +9,13 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $build = (Resolve-Path -LiteralPath $BuildDir).Path
 $bin = "$build/bin"
-if ($SevenZipDir) {
-    $sevenZipLicense = "$SevenZipDir/License.txt"
-} else {
-    $sevenZipLicense = "$root/Qt7z/Qt7z/windll/License.txt"
-    $SevenZipDir = $bin
-    if ((Get-FileHash "$bin/7z.dll").Hash -ne (Get-FileHash "$root/Qt7z/Qt7z/windll/x64/7z.dll").Hash) {
-        throw 'Rebuild with the current x64 7z.dll before packaging.'
+. "$PSScriptRoot/archive-checks.ps1"
+Assert-ArchiveBuild $build
+Assert-ArchivePayload $bin
+$archiveSdk = "$root/build/deps/libarchive/x64-windows"
+foreach ($reader in $archiveReaders) {
+    if ((Get-FileHash "$bin/$reader").Hash -ne (Get-FileHash "$archiveSdk/bin/$reader").Hash) {
+        throw "Rebuild with the current $reader before packaging"
     }
 }
 if (!$RuntimeDir) {
@@ -39,7 +38,9 @@ foreach ($dir in 'database','shaders','translations','iconengines','imageformats
     New-Item -ItemType Directory "$stage/$dir" | Out-Null
 }
 Copy-Item "$bin/QuickViewer.exe", "$bin/AssociateFilesWithQuickViewer.exe", "$build/lib/QSVGNative0.dll" $stage
-Copy-Item "$root/LICENSE", "$root/README.md", "$SevenZipDir/7z.dll" $stage
+Copy-Item "$root/LICENSE", "$root/README.md" $stage
+foreach ($reader in $archiveReaders) { Copy-Item -LiteralPath "$bin/$reader" -Destination $stage }
+Copy-Item -LiteralPath "$archiveSdk/licenses" -Destination "$stage/licenses/archive" -Recurse
 Copy-Item "$RuntimeDir/*.dll" $stage
 Copy-Item "$root/QuickViewer/database/schema.sql", "$root/QuickViewer/database/thumbnail.sqlite3.db" "$stage/database"
 Copy-Item "$root/QuickViewer/shaders/*.frag" "$stage/shaders"
@@ -83,9 +84,12 @@ foreach ($plugin in 'jxl','heif') {
 if (Test-Path -LiteralPath "$build/lib/Halide.txt") {
     Copy-Item "$build/lib/Halide.txt" "$stage/licenses"
 }
-Copy-Item $sevenZipLicense "$stage/licenses/7-Zip.txt"
-Copy-Item "$root/Qt7z/Qt7z/7zip/DOC/copying.txt" "$stage/licenses/7-Zip-LGPL.txt"
-foreach ($notice in 'Qt7z/Qt7z/lib7zip/COPYING','unrar/unrar/license.txt','easyexif/easyexif/LICENSE',
+# The two Qt FlowLayout files share a three-clause BSD example notice.
+$flowLayout = Get-Content "$root/QuickViewer/src/widgets/flowlayout.cpp" -Raw -Encoding utf8
+$notice = [regex]::Match($flowLayout, '(?s)\A/\*.*?\$QT_END_LICENSE\$.*?\*/')
+if (!$notice.Success) { throw 'Missing Qt FlowLayout example notice' }
+$notice.Value | Set-Content "$stage/licenses/Qt-FlowLayout.txt" -Encoding utf8
+foreach ($notice in 'easyexif/easyexif/LICENSE',
         'ResizeHalf/ResizeHalf/COPYING','zimg/zimg/COPYING','luminor/luminor/LICENSE','qsvgrenderer/svg-native-viewer/LICENSE',
         'QuickViewer/src/qactionmanager/LICENSE','QuickViewer/src/qfullscreenframe/LICENSE',
         'QuickViewer/src/qlanguageselector/LICENSE','QuickViewer/src/qnamedpipe/LICENSE') {
@@ -95,6 +99,8 @@ foreach ($notice in 'Qt7z/Qt7z/lib7zip/COPYING','unrar/unrar/license.txt','easye
 foreach ($file in 'vcruntime140_1.dll','msvcp140.dll','platforms/qwindows.dll','sqldrivers/qsqlite.dll') {
     if (!(Test-Path -LiteralPath "$stage/$file")) { throw "Missing runtime file $file" }
 }
+
+Assert-ArchivePayload $stage -WithNotices
 
 # Compile the exact file list into the uninstaller. Never recursively remove
 # an installation directory, which may contain a user's settings and catalog.

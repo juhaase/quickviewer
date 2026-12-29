@@ -5,11 +5,12 @@ Use PowerShell 7.2 or newer in a Qt 6 MSVC x64 developer shell. Check
 kit and configuration to build QuickViewer and its tests. Follow the
 [setup instructions](../HowToBuild.md) for the submodules, SDKs and samples.
 Use PowerShell 7.4 or newer for dependency setup. Run the
-[7-Zip SDK installer](../scripts/install-7zip.ps1) before configuring a
-release build and use the HEIF installer's `-WithTestImages` option.
-The loader suite reads the two bundled p7zip RAR archives in reverse order
-and verifies the two plain text entries by hash. It also checks failed
-opens, handle release and renaming an open temporary CBR on Windows.
+[archive SDK installer](../scripts/install-libarchive.ps1) before configuring
+and use the HEIF installer's `-WithTestImages` option. On first run the
+[fixture script](../scripts/prepare-archive-fixtures.ps1) caches pinned
+test books in `build/downloads/archive-tests`. It also uses Windows tar
+and makecab. The [archive tests](archive-reader.md) compare image contents,
+metadata, cache behavior, open failures, handle release and rename on Windows.
 
 ## Clean builds
 
@@ -61,7 +62,7 @@ if (@($stage).Count -ne 1) { throw 'Select exactly one stage' }
 ```
 
 The test process searches the selected runtime first. It verifies the loaded
-paths of 7-Zip, the viewer's image plugins and their primary codec DLLs.
+paths of both archive readers, the viewer's image plugins and their primary codec DLLs.
 The test executables still use Qt Test from the SDK. To check the installer
 itself, use PowerShell 7.4 or newer and 7-Zip (or pass `-SevenZip`).
 
@@ -74,11 +75,29 @@ if (@($setup).Count -ne 1) { throw 'Select exactly one installer' }
 This extracts the NSIS payload to `build/package-checks/<timestamp>/`. It
 compares every file with the stage, checks x64 PE headers and writes hashes,
 versions and loaded module paths to `package.json`. It opens HEIC, AVIF,
-JPEG XL and a ZIP member in the real viewer, checks their names and sizes
+JPEG XL, ZIP, solid RAR4, CBR and compressed TAR in the real viewer. It checks their names and sizes
 in the window title and waits for clean shutdown. The child uses the Windows
 platform plugin, a private profile and only Windows directories on PATH.
 The JPEG XL sample is the tiny lossless test image embedded in the repository.
-This does not execute setup or remove system-wide runtimes. Repeat the
+The [archive checks](../scripts/archive-checks.ps1) inspect the generated
+link inputs, static library members, DLL imports and packaged files. The
+test also rejects obsolete modules loaded from anywhere.
+
+Run the production NSIS file macros against a clean directory and, when
+available, previously published installers identified by their hashes.
+Pass the paths of any verified local installers in `$previous`. Omit
+`-PreviousInstaller` to exercise just the clean case.
+
+```powershell
+$previous = @('build/rel130/dist/QuickViewer-1.3.0-windows-x64-setup.exe')
+& ./scripts/test-viewer-files.ps1 -Stage $stage.FullName -PreviousInstaller $previous
+```
+
+This checks installed hashes, removal of obsolete archive files, the
+generated uninstall file list, and preservation of settings, reading
+progress, catalog data and unrelated files. Results are in
+`build/file-checks/<timestamp>/files.json`. These isolated tests skip
+system registration, elevation, profile selection and shortcuts. Repeat the
 [installer scenarios](../plans/modernization.md#6-validate-and-prepare-a-release)
 on a disposable Windows system before releasing.
 

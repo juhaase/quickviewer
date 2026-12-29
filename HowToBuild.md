@@ -83,19 +83,19 @@ Do not mix runtime headers or libraries from different generations.
 
 ### Archive readers
 
-For MSVC use Windows tar and PowerShell 7.4 or newer to prepare the
-[7-Zip SDK](scripts/install-7zip.ps1) after checking out the submodules.
+Enter the x64 MSVC environment and initialize the zlib submodule. Run the
+following before qmake, including for builds without optional image codecs.
 
 ```powershell
-& ./scripts/install-7zip.ps1
+& ./scripts/install-libarchive.ps1
 ```
 
-This extracts the verified 26.06 source SDK to `build/deps/7zip` and adapts
-the time properties in a copy of one lib7zip source file. Rerun after
-changing that submodule and use a new shadow build. Without this step qmake
-warns and uses the legacy 19.00 headers and support sources for compatibility.
-The [Windows runtime](Qt7z/Qt7z/windll/License.txt) is 26.06 in both cases.
-The RAR reader builds directly from [vendored source](unrar/UNRAR_VERSION.txt).
+This builds the [archive SDK](docs/archive-reader.md) from verified sources.
+Use a new shadow directory when changing readers. The application loads
+`archive.dll` and `unarr.dll`. The independent 7-Zip command-line tool
+is used only for build setup and installer inspection.
+On Unix install the development packages for libarchive and libunarr
+with pkg-config metadata. Native Linux and macOS builds remain unverified.
 
 ### Image codecs
 
@@ -233,10 +233,10 @@ shell with `windeployqt`, `lrelease` and NSIS 3 on PATH. Use a Qt kit with
 the binary SPDX files under `sbom/`. The packaging script compiles the
 application translations into the stage and includes the Qt notices for
 Base, SVG, Image Formats and Translations. It uses the
-MSVC redistributable DLLs from `VCToolsRedistDir` and the tested x64
-`7z.dll` from the build. Its digest must match the [bundled runtime](Qt7z/Qt7z/windll/x64/7z.dll).
-The [7-Zip notices](Qt7z/Qt7z/windll/License.txt) accompany it.
-QuickViewer 1.4.1 uses Qt 6.12.1, MSVC 2026, NSIS 3.13 and 7-Zip 26.06.
+MSVC redistributable DLLs from `VCToolsRedistDir` and both
+[archive readers](docs/archive-reader.md) from the tested build. Their
+digests must match the SDK. Packaging checks the viewer's link inputs,
+static library members, DLL imports and staged files.
 See the [dependency inventory](docs/dependencies.md) for the source pins,
 [codec comparison](docs/dependencies.md#codec-comparison) and platform checks.
 
@@ -251,10 +251,8 @@ Pop-Location
 & .\scripts\package-windows.ps1 -BuildDir build/release-x64
 ```
 
-Optional overrides include `-MakeNSIS` for the path to `makensis.exe`,
-`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder and
-`-SevenZipDir` for a different `7z.dll` and its `License.txt`. Retest the
-staged archive reader if you supply a different runtime.
+Optional overrides include `-MakeNSIS` for the path to `makensis.exe` and
+`-RuntimeDir` for the matching x64 `Microsoft.VC*.CRT` folder.
 The script checks the executable version against `QuickViewer.pro`, stages
 the release files in a new directory, and writes the installer to
 `build/release-x64/dist`. It prints the SHA-256 hash of the unsigned installer.
@@ -467,7 +465,7 @@ In QuickViewer, QV_PORTABLE in QVproject.pri makes possible to select these two 
 When QV_PORTABLE is defined, it becomes an application that can copy to your USB flash drive. Would you like to store data files such as `.ini` files and `.DB`s in the same drive as much as possible? For Linux and Mac, they are output as `.AppImage`, `.dmg` respectively.
 
 If not, QuickViewer will be built as an application embedded in the system. On Windows it will be installed into "C:\Program FIles".
-On Linux it will be /usr/local/bin. That may be executed with the system-specific shared libraries (e.g. 7z).
+On Linux it will be /usr/local/bin. That may be executed with the system-specific shared libraries (e.g. libarchive).
 
 
 
