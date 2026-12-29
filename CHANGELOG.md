@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [v1.6.0](https://github.com/juhaase/quickviewer/releases/tag/v1.6.0)
+
+- Show the requested image before indexing its folder. Keep nearby images
+  decoded in both directions for faster scrolling and reversals.
+- Speed up high-quality scaling with parallel CPU work and optional
+  Direct3D 11 acceleration for repeated resizing on supported systems.
+- Keep the first image stable as the page counter appears. Preserve
+  reading positions when navigating rapidly and leaving a folder.
+- Build the Windows x64 installer with both HEIF and JPEG XL support.
+  The build now uses CMake and Ninja.
+
 ## [v1.5.0](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0)
 
 - Restore reading positions by filename, refresh folder selections and keep
