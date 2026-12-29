@@ -109,6 +109,7 @@ private:
     std::optional<Turn> m_turn;
     bool m_finishQueued = false;
     QTimer m_folderDetails;
+    bool m_folderDetailsDue = false;
     void appendPage(ImageContent page);
     void leaveVolume();
     void resetVolume();

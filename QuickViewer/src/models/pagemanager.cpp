@@ -311,6 +311,7 @@ void PageManager::reloadVolumeAfterRemoveImage()
 void PageManager::stopWatching()
 {
     m_folderDetails.stop();
+    m_folderDetailsDue = false;
     m_refreshTimer.stop();
     m_modified.clear();
     m_readRetries = 0;
@@ -708,7 +709,7 @@ void PageManager::finishTurn()
     // Keep progress and read-ahead current, but refresh the controls and
     // verify files at most once per 60 Hz frame when scrolling a folder.
     // Do not restart the timer on every turn or long scrolls can starve it.
-    if (mode != Prefetch::Normal && isFolder()) {
+    if (mode != Prefetch::Normal && isFolder() && !m_folderDetailsDue) {
         if (!m_folderDetails.isActive())
             m_folderDetails.start(16);
         return;
@@ -719,8 +720,11 @@ void PageManager::finishTurn()
 void PageManager::publishTurn()
 {
     m_folderDetails.stop();
-    if (m_turn || !m_fileVolume || openingImage() || m_pages.isEmpty())
-        return; // A newer page must reach the viewport first.
+    // A timeout can land before the latest paint's queued completion.
+    // Carry it across the paint instead of repeatedly losing a whole frame.
+    m_folderDetailsDue = m_turn.has_value();
+    if (m_folderDetailsDue || !m_fileVolume || openingImage() || m_pages.isEmpty())
+        return;
     if (isFolder()) {
         watchPages();
         // Catch edits which arrived before the filesystem notification.
