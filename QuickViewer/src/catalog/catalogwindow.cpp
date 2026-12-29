@@ -229,7 +229,8 @@ void CatalogWindow::dropEvent(QDropEvent *e)
 void CatalogWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    qApp->setCatalogViewWidth(event->size().width());
+    if (!isWindow())
+        qApp->setCatalogViewWidth(event->size().width());
 }
 
 void CatalogWindow::on_treeItemChanged(QString)

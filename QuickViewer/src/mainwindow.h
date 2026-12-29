@@ -216,6 +216,8 @@ private slots:
 
 private:
     void removeCurrentPage(bool recycle);
+    void placePanel(QWidget *panel, bool docked, int width);
+    void retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice);
 
 protected:
     Ui::MainWindow *ui;

@@ -31,6 +31,7 @@
 #include <QTemporaryDir>
 #include "fileassocdialog.h"
 #include "catalog/managedatabasedialog.h"
+#include "brightnesswindow.h"
 #include "catalog/catalogwindow.h"
 #include "catalog/databasesettingdialog.h"
 #include "folderwindow.h"
@@ -685,6 +686,56 @@ private slots:
         }
         toggle->trigger();
         QTRY_VERIFY(!toggle->isChecked());
+    }
+#endif
+
+    void switchDockedPanels()
+    {
+        auto *splitter = window->findChild<QSplitter *>("catalogSplitter");
+        QVERIFY(splitter);
+        const auto cleanup = qScopeGuard([&] { window->closeAllDockedWindow(); });
+        window->createFolderWindow(true, root());
+        auto *folder = window->findChild<FolderWindow *>();
+        QVERIFY(folder);
+        QPointer<FolderWindow> old = folder;
+        window->createCatalogWindow(true);
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::CatalogStartup);
+        QVERIFY(!action("actionShowFolder")->isChecked());
+        QCOMPARE(splitter->count(), 2);
+        QTRY_VERIFY(!old);
+        QPointer<CatalogWindow> catalog = window->findChild<CatalogWindow *>();
+        QVERIFY(catalog);
+        window->createFolderWindow(true, root());
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
+        QCOMPARE(splitter->count(), 2);
+        QTRY_VERIFY(!catalog);
+        QPointer<FolderWindow> current = window->findChild<FolderWindow *>();
+        QVERIFY(current);
+        current->close();
+        QVERIFY(!action("actionShowFolder")->isChecked());
+        QCOMPARE(splitter->count(), 1);
+        QTRY_VERIFY(!current);
+    }
+
+#ifdef QV_WITH_LUMINOR
+    void closeAdjustmentPanel()
+    {
+        auto *toggle = action("actionShowRetouchWindow");
+        const auto cleanup = qScopeGuard([&] { if (toggle->isChecked()) toggle->trigger(); });
+        for (int i = 0; i < 3; ++i) {
+            window->createBrightnessWindow(false);
+            QPointer<BrightnessWindow> panel;
+            for (auto *widget : QApplication::topLevelWidgets()) {
+                if (auto *candidate = qobject_cast<BrightnessWindow *>(widget))
+                    panel = candidate;
+            }
+            QVERIFY(panel && panel->isVisible());
+            QVERIFY(toggle->isChecked());
+            panel->close();
+            QVERIFY(!toggle->isChecked());
+            QTRY_VERIFY(!panel);
+            QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::NoViewStartup);
+        }
     }
 #endif
 
@@ -2437,6 +2488,29 @@ private slots:
         const int before = samples.first().toObject()["handles"].toInt();
         const int after = samples.last().toObject()["handles"].toInt();
         QVERIFY(before > 0 && after <= before + 4);
+    }
+
+    void closeWithDetachedPanel()
+    {
+        // Keep this last. Closing the main window should retire independent
+        // panels without losing the choice to reopen them next session.
+        QApplication::setQuitOnLastWindowClosed(false);
+        window->createFolderWindow(false, root());
+        QPointer<FolderWindow> pane;
+        for (auto *widget : QApplication::topLevelWidgets()) {
+            if (auto *folder = qobject_cast<FolderWindow *>(widget))
+                pane = folder;
+        }
+        QVERIFY(pane && pane->isVisible());
+        const auto width = qApp->FolderViewWidth();
+        pane->resize(width + 53, 360);
+        QCoreApplication::processEvents();
+        const int dockedWidth = qApp->FolderViewWidth();
+        QVERIFY(window->close());
+        QVERIFY(!pane || !pane->isVisible());
+        QTRY_VERIFY(!pane);
+        QCOMPARE(dockedWidth, width);
+        QCOMPARE(qApp->ShowOptionViewOnStartup(), qvEnums::FolderStartup);
     }
 
     void cleanupTestCase()

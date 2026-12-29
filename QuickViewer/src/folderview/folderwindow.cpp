@@ -13,7 +13,7 @@ FolderWindow::FolderWindow(QWidget *parent, Ui::MainWindow *)
     , m_sortModeMenu(nullptr)
     , m_itemContextMenu(nullptr)
     , m_itemModel(this)
-    , m_itemDelegate(parent, this)
+    , m_itemDelegate(this, this)
 {
     ui->setupUi(this);
 
@@ -124,7 +124,8 @@ void FolderWindow::dropEvent(QDropEvent *e)
 void FolderWindow::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    qApp->setFolderViewWidth(event->size().width());
+    if (!isWindow())
+        qApp->setFolderViewWidth(event->size().width());
     resetPathLabel(event->size().width());
 
 }

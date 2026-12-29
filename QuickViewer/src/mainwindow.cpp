@@ -19,6 +19,7 @@
 #include "fileloader.h"
 #include "qinnerframe.h"
 #include "brightnesswindow.h"
+#include <utility>
 
 #ifdef Q_OS_WIN
 #include "fileassocdialog.h"
@@ -374,13 +375,16 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
     }
 }
 
-void MainWindow::closeEvent(QCloseEvent *)
+void MainWindow::closeEvent(QCloseEvent *event)
 {
     m_onWindowClosing = true;
-    delete m_contextMenu;
-    m_contextMenu = nullptr;
     qApp->setWindowGeometry(saveGeometry());
     qApp->setWindowState(saveState());
+    onFolderWindow_closed();
+    onCatalogWindow_closed();
+    onBrightnessWindow_closed();
+    onExifDialog_closed();
+    QMainWindow::closeEvent(event);
 }
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *event)
@@ -666,16 +670,49 @@ void MainWindow::resetShortCut(const QString name, const QString shortcuttext, b
     a->setShortcuts(seqlist);
 }
 
+void MainWindow::placePanel(QWidget *panel, bool docked, int width)
+{
+    if (docked) {
+        auto *splitter = ui->catalogSplitter;
+        splitter->insertWidget(0, panel);
+        splitter->setStretchFactor(0, 0);
+        splitter->setStretchFactor(1, 1);
+        splitter->setSizes({width, qMax(1, splitter->width() - width - splitter->handleWidth())});
+    } else {
+        panel->setWindowFlag(Qt::Window);
+        panel->setGeometry(geometry().translated(-100, 100));
+    }
+    panel->show();
+}
+
+void MainWindow::retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice)
+{
+    if (!panel)
+        return;
+
+    // closed() may run inside QWidget::closeEvent. Free the splitter slot
+    // immediately but leave the widget alive until Qt finishes the event.
+    panel->hide();
+    if (panel->parentWidget() == ui->catalogSplitter)
+        panel->setParent(this);
+    panel->deleteLater();
+    action->setChecked(false);
+    if (!m_onWindowClosing && choice != qvEnums::NoViewStartup && choice == qApp->ShowOptionViewOnStartup()) {
+        qApp->setShowOptionViewOnStartup(m_folderWindow ? qvEnums::FolderStartup :
+                                       m_catalogWindow ? qvEnums::CatalogStartup :
+                                       m_brightnessWindow ? qvEnums::RetouchStartup : qvEnums::NoViewStartup);
+    }
+}
+
 void MainWindow::closeAllDockedWindow()
 {
-    if(m_catalogWindow && m_catalogWindow->parent())
+    if (m_catalogWindow && !m_catalogWindow->isWindow())
         onCatalogWindow_closed();
-    if(m_folderWindow && m_folderWindow->parent())
+    if (m_folderWindow && !m_folderWindow->isWindow())
         onFolderWindow_closed();
-    if(m_brightnessWindow && m_brightnessWindow->parent())
+    if (m_brightnessWindow && !m_brightnessWindow->isWindow())
         onBrightnessWindow_closed();
-    if(m_exifDialog && m_exifDialog->parent())
-        onExifDialog_closed();
+    onExifDialog_closed();
 }
 
 ////////////////////////////
@@ -692,21 +729,14 @@ void MainWindow::onActionShowFolder_triggered()
 
 void MainWindow::onFolderWindow_closed()
 {
-    if(m_folderWindow) {
-        delete m_folderWindow;
-        m_folderWindow = nullptr;
-        ui->actionShowFolder->setChecked(false);
-
-        if(!m_onWindowClosing)
-            qApp->setShowOptionViewOnStartup(qvEnums::NoViewStartup);
-    }
+    if (m_folderWindow)
+        disconnect(&m_pageManager, &PageManager::volumeChanged, m_folderWindow, &FolderWindow::onPageManager_volumeChanged);
+    retirePanel(std::exchange(m_folderWindow, nullptr), ui->actionShowFolder, qvEnums::FolderStartup);
 }
 
 bool MainWindow::isFolderSearching()
 {
-    if(!m_folderWindow || !m_folderWindow->parent())
-        return false;
-    return true;
+    return m_folderWindow && !m_folderWindow->isWindow();
 }
 
 void MainWindow::onFolderWindow_openVolume(QString path)
@@ -726,34 +756,19 @@ void MainWindow::createFolderWindow(bool docked, QString path)
         if(oldpath.isEmpty())
             oldpath = qApp->HomeFolderPath();
     }
-    qApp->setShowOptionViewOnStartup(qvEnums::FolderStartup);
-    if(docked) {
+    if (docked)
         closeAllDockedWindow();
-        int lastwidth = qApp->FolderViewWidth();
-        m_folderWindow = new FolderWindow(nullptr, ui);
-        m_folderWindow->setFolderPath(oldpath, false);
-        connect(m_folderWindow, SIGNAL(closed()), this, SLOT(onFolderWindow_closed()));
-        connect(m_folderWindow, SIGNAL(openVolume(QString)), this, SLOT(onFolderWindow_openVolume(QString)));
-        connect(&m_pageManager, SIGNAL(volumeChanged(QString)), m_folderWindow, SLOT(onPageManager_volumeChanged(QString)));
-        ui->catalogSplitter->insertWidget(0, m_folderWindow);
-        auto sizes = ui->catalogSplitter->sizes();
-        int sum = sizes[0]+sizes[1];
-        sizes[0] = qApp->SaveFolderViewWidth() ? lastwidth : 200;
-        sizes[1] = sum-sizes[0];
-        ui->catalogSplitter->setSizes(sizes);
+    m_folderWindow = new FolderWindow(this, ui);
+    m_folderWindow->setFolderPath(oldpath, false);
+    connect(m_folderWindow, &FolderWindow::closed, this, &MainWindow::onFolderWindow_closed);
+    connect(m_folderWindow, &FolderWindow::openVolume, this, &MainWindow::onFolderWindow_openVolume);
+    connect(&m_pageManager, &PageManager::volumeChanged, m_folderWindow, &FolderWindow::onPageManager_volumeChanged);
+    placePanel(m_folderWindow, docked, qApp->SaveFolderViewWidth() ? qApp->FolderViewWidth() : 200);
+    if (docked)
         m_folderWindow->setAsInnerWidget();
-    } else {
-        // close child widget, and recreate as independent window
-        m_folderWindow = new FolderWindow(nullptr, ui);
-        QRect self = geometry();
-        m_folderWindow->setGeometry(self.left()-100, self.top()+100, self.width(), self.height());
+    else
         m_folderWindow->setAsToplevelWindow();
-        m_folderWindow->setFolderPath(oldpath, false);
-        connect(m_folderWindow, SIGNAL(closed()), this, SLOT(onFolderWindow_closed()));
-        connect(m_folderWindow, SIGNAL(openVolume(QString)), this, SLOT(onFolderWindow_openVolume(QString)));
-        connect(&m_pageManager, SIGNAL(volumeChanged(QString)), m_folderWindow, SLOT(onPageManager_volumeChanged(QString)));
-        m_folderWindow->show();
-    }
+    qApp->setShowOptionViewOnStartup(qvEnums::FolderStartup);
     ui->actionShowFolder->setChecked(true);
 }
 
@@ -779,59 +794,36 @@ void MainWindow::onActionShowCatalog_triggered()
 
 void MainWindow::onCatalogWindow_closed()
 {
-    if(m_catalogWindow) {
-        delete m_catalogWindow;
-        m_catalogWindow = nullptr;
-        ui->actionShowCatalog->setChecked(false);
-
-        if(!m_onWindowClosing)
-            qApp->setShowOptionViewOnStartup(qvEnums::NoViewStartup);
-    }
+    retirePanel(std::exchange(m_catalogWindow, nullptr), ui->actionShowCatalog, qvEnums::CatalogStartup);
 }
 
 bool MainWindow::isCatalogSearching()
 {
-    if(!m_catalogWindow || !m_catalogWindow->parent())
-        return false;
-    return m_catalogWindow->isCatalogSearching();
+    return m_catalogWindow && !m_catalogWindow->isWindow() && m_catalogWindow->isCatalogSearching();
 }
 
 void MainWindow::createCatalogWindow(bool docked)
 {
-    if(m_catalogWindow)
-        onCatalogWindow_closed();
-    qApp->setShowOptionViewOnStartup(qvEnums::CatalogStartup);
-    if(docked) {
+    onCatalogWindow_closed();
+    if (docked)
         closeAllDockedWindow();
-        int lastwidth = qApp->CatalogViewWidth();
-        m_catalogWindow = new CatalogWindow(nullptr, ui);
-        m_catalogWindow->setThumbnailManager(m_thumbManager);
-        connect(m_catalogWindow, SIGNAL(closed()), this, SLOT(onCatalogWindow_closed()));
-        connect(m_catalogWindow, SIGNAL(openVolume(QString)), this, SLOT(onCatalogWindow_openVolume(QString)));
-        ui->catalogSplitter->insertWidget(0, m_catalogWindow);
-        auto sizes = ui->catalogSplitter->sizes();
-        int sum = sizes[0]+sizes[1];
-        sizes[0] = qApp->SaveCatalogViewWidth() ? lastwidth : 200;
-        sizes[1] = sum-sizes[0];
-        ui->catalogSplitter->setSizes(sizes);
+    m_catalogWindow = new CatalogWindow(this, ui);
+    m_catalogWindow->setThumbnailManager(m_thumbManager);
+    connect(m_catalogWindow, &CatalogWindow::closed, this, &MainWindow::onCatalogWindow_closed);
+    connect(m_catalogWindow, &CatalogWindow::openVolume, this, &MainWindow::onCatalogWindow_openVolume);
+    placePanel(m_catalogWindow, docked, qApp->SaveCatalogViewWidth() ? qApp->CatalogViewWidth() : 200);
+    if (docked)
         m_catalogWindow->setAsInnerWidget();
-    } else {
-        m_catalogWindow = new CatalogWindow(nullptr, ui);
-        m_catalogWindow->setThumbnailManager(m_thumbManager);
-        connect(m_catalogWindow, SIGNAL(closed()), this, SLOT(onCatalogWindow_closed()));
-        connect(m_catalogWindow, SIGNAL(openVolume(QString)), this, SLOT(onCatalogWindow_openVolume(QString)));
+    else
         m_catalogWindow->setAsToplevelWindow();
-        QRect self = geometry();
-        m_catalogWindow->setGeometry(self.left()-100, self.top()+100, self.width(), self.height());
-        m_catalogWindow->show();
-    }
+    qApp->setShowOptionViewOnStartup(qvEnums::CatalogStartup);
     ui->actionShowCatalog->setChecked(true);
 }
 
 ////////////////////////////
 //// BrightnessWindow
 ////////////////////////////
-void MainWindow::onActionShowBrightnessWindow_triggered(bool enable)
+void MainWindow::onActionShowBrightnessWindow_triggered(bool)
 {
     if(m_brightnessWindow) {
         onBrightnessWindow_closed();
@@ -843,44 +835,24 @@ void MainWindow::onActionShowBrightnessWindow_triggered(bool enable)
 
 void MainWindow::onBrightnessWindow_closed()
 {
-    if(m_brightnessWindow) {
-        delete m_brightnessWindow;
-        m_brightnessWindow = nullptr;
-        ui->actionShowRetouchWindow->setChecked(false);
-
-        if(!m_onWindowClosing)
-            qApp->setShowOptionViewOnStartup(qvEnums::NoViewStartup);
-    }
+    retirePanel(std::exchange(m_brightnessWindow, nullptr), ui->actionShowRetouchWindow, qvEnums::RetouchStartup);
 }
 
 void MainWindow::createBrightnessWindow(bool docked)
 {
-    if(m_brightnessWindow)
-        onBrightnessWindow_closed();
-    if(m_pageManager.currentPageContent().isEmpty())
+    onBrightnessWindow_closed();
+    if (m_pageManager.currentPageContent().isEmpty()) {
+        ui->actionShowRetouchWindow->setChecked(false);
         return;
-    qApp->setShowOptionViewOnStartup(qvEnums::RetouchStartup);
-    if(docked) {
-        closeAllDockedWindow();
-        m_brightnessWindow = new BrightnessWindow(nullptr, ui);
-        connect(m_brightnessWindow, SIGNAL(closed()), this, SLOT(onBrightnessWindow_closed()));
-        connect(m_brightnessWindow, SIGNAL(brightnessChanged(ImageRetouch)), ui->graphicsView, SLOT(onBrightness_valueChanged(ImageRetouch)));
-        m_brightnessWindow->setImageView(ui->graphicsView);
-        ui->catalogSplitter->insertWidget(0, m_brightnessWindow);
-        auto sizes = ui->catalogSplitter->sizes();
-        int sum = sizes[0]+sizes[1];
-        sizes[0] = 200;
-        sizes[1] = sum-sizes[0];
-        ui->catalogSplitter->setSizes(sizes);
-    } else {
-        m_brightnessWindow = new BrightnessWindow(nullptr, ui);
-        connect(m_brightnessWindow, SIGNAL(closed()), this, SLOT(onBrightnessWindow_closed()));
-        connect(m_brightnessWindow, SIGNAL(brightnessChanged(ImageRetouch)), ui->graphicsView, SLOT(onBrightness_valueChanged(ImageRetouch)));
-        m_brightnessWindow->setImageView(ui->graphicsView);
-        QRect self = geometry();
-        m_brightnessWindow->setGeometry(self.left()-100, self.top()+100, self.width(), self.height());
-        m_brightnessWindow->show();
     }
+    if (docked)
+        closeAllDockedWindow();
+    m_brightnessWindow = new BrightnessWindow(this);
+    connect(m_brightnessWindow, &BrightnessWindow::closed, this, &MainWindow::onBrightnessWindow_closed);
+    connect(m_brightnessWindow, &BrightnessWindow::brightnessChanged, ui->graphicsView, &ImageView::onBrightness_valueChanged);
+    m_brightnessWindow->setImageView(ui->graphicsView);
+    placePanel(m_brightnessWindow, docked, 200);
+    qApp->setShowOptionViewOnStartup(qvEnums::RetouchStartup);
     ui->actionShowRetouchWindow->setChecked(true);
 }
 
@@ -917,15 +889,8 @@ void MainWindow::onActionOpenExif_triggered()
 
 void MainWindow::onExifDialog_closed()
 {
-    if(m_exifDialog) {
-        // closed() is emitted from the widget's closeEvent, while Qt still uses it.
-        m_exifDialog->hide();
-        m_exifDialog->deleteLater();
-        m_exifDialog = nullptr;
-        ui->actionOpenExif->setChecked(false);
-    }
+    retirePanel(std::exchange(m_exifDialog, nullptr), ui->actionOpenExif, qvEnums::NoViewStartup);
 }
-
 
 void MainWindow::onActionFullscreen_triggered()
 {
@@ -1518,6 +1483,8 @@ void MainWindow::onActionShowPanelSeparateWindow_triggered(bool enable)
         createFolderWindow(!qApp->ShowPanelSeparateWindow());
     if(m_catalogWindow)
         createCatalogWindow(!qApp->ShowPanelSeparateWindow());
+    if (m_brightnessWindow)
+        createBrightnessWindow(!enable);
 }
 
 template<typename MenuTypePtr>
