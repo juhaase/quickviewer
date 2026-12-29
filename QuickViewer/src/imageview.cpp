@@ -14,8 +14,6 @@ ImageView::ImageView(QWidget *parent)
     , m_pageManager(nullptr)
     , m_effectManager(this)
     , m_slideshowTimer(nullptr)
-    , m_beginScaleFactor(1.0)
-    , m_beginRotateFactor(0.0)
     , m_loupeFactor(3.0)
     , m_isMouseDown(false)
     , m_wideImage(false)
@@ -335,40 +333,10 @@ void ImageView::scrollOnZoomMode()
     verticalScrollBar()->setValue(horizontalScrollBar()->minimum()+cursorPos.y()*(verticalScrollBar()->maximum()-horizontalScrollBar()->minimum())/height());
 }
 
-void ImageView::updateViewportOffset(QPointF moved)
-{
-    setTransform(
-        QTransform()
-                .scale(m_beginScaleFactor,m_beginScaleFactor)
-                .rotate(m_beginRotateFactor)
-                .translate(moved.x(), moved.y())
-    );
-}
-static qreal s_lastScale;
-static qreal s_lastRotate;
-
-void ImageView::updateViewportFactors(qreal currentScale, qreal currentRotate)
-{
-    s_lastScale = currentScale;
-    s_lastRotate = currentRotate;
-    setTransform(
-        QTransform()
-           .scale(m_beginScaleFactor*currentScale,m_beginScaleFactor*currentScale)
-           .rotate(m_beginRotateFactor+currentRotate)
-    );
-}
-
-void ImageView::commitViewportFactors()
-{
-    m_beginScaleFactor *= s_lastScale;
-    m_beginRotateFactor += s_lastRotate;
-}
-
 void ImageView::resetViewportFactors()
 {
-    m_beginScaleFactor = 1.0;
-    m_beginRotateFactor = 0.0;
-    setTransform(QTransform());
+    const qreal scale = 1.0 / m_lastScreenPixelRatio;
+    setTransform(QTransform::fromScale(scale, scale));
 }
 
 void ImageView::setCursor(const QCursor &cursor)
@@ -404,10 +372,8 @@ void ImageView::resizeEvent(QResizeEvent *event)
         resizeCount++;
         qreal newRatio = screen()->devicePixelRatio();
         if (m_lastScreenPixelRatio != newRatio) {
-
-            QTransform scaling(1.0/newRatio, 0, 0, 1.0/newRatio, 0, 0);
-            setTransform(scaling);
             m_lastScreenPixelRatio = newRatio;
+            resetViewportFactors();
         }
         if(!m_skipResizeEvent) {
             readyForPaint();
