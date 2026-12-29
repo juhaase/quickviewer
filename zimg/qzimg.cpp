@@ -5,10 +5,6 @@
 #include "api/zimg++.hpp"
 #include "aligned_malloc.h"
 
-class QZimgPrivate
-{
-
-};
 struct Callback {
     const zimgxx::zimage_buffer *rgb_buf;
     const zimgxx::zimage_buffer *alpha_buf;
@@ -242,29 +238,7 @@ static int pack_image(void *user, unsigned i, unsigned left, unsigned right)
     return 0;
 }
 
-QZimg::QZimg(QObject *parent)
-    : QObject(parent)
-    , d(new QZimgPrivate)
-{
-
-}
-
-QZimg::~QZimg()
-{
-    delete d;
-}
-
-static void releaseBuff(void* pt)
-{
-    aligned_free(pt);
-}
-
-QImage QZimg::createPackedImage(QSize size, QImage::Format fmt, int stridePack)
-{
-    return QImage(size, fmt);
-}
-
-QImage QZimg::toPackedImage(const QImage &src, int stridePack)
+QImage QZimg::toPackedImage(const QImage &src)
 {
     if (src.isNull() || src.format() == QImage::Format_RGB32 || src.format() == QImage::Format_ARGB32)
         return src;
@@ -305,13 +279,6 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
         unsigned output_buffering = graph.get_output_buffering();
         size_t tmp_size = graph.get_tmp_size();
 
-//        qDebug() << "input buffering:  " << input_buffering;
-//        qDebug() << "output buffering: " << output_buffering;
-//        qDebug() << "heap usage: " << tmp_size;
-//        qDebug() << "img: " << img;
-//        qDebug() << "oimg: " << oimg;
-        uchar* obuff = oimg.bits();
-
         auto in_buf = allocate_buffer(in_format, input_buffering);
         auto out_buf = allocate_buffer(out_format, output_buffering);
         auto tmp_buf = allocate_buffer(tmp_size);
@@ -320,13 +287,8 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
         Callback unpack_cb_data = { &in_buf.first, nullptr, &img };
         Callback pack_cb_data = { &out_buf.first, nullptr, &oimg };
 
-//        qDebug() << "resize begin: ";
-        QElapsedTimer et_qt;et_qt.start();
         graph.process(in_buf.first.as_const(), out_buf.first, tmp_buf.get(),
                       unpack_image, &unpack_cb_data, pack_image, &pack_cb_data);
-
-        qint64 t_qt = et_qt.elapsed();
-//        qDebug() << "resize end. time: " << t_qt;
     } catch (const zimgxx::zerror &e) {
         qWarning() << e.code << e.msg;
         return {};
@@ -353,13 +315,6 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
         unsigned output_buffering = std::max(graph.get_output_buffering(), graph_alpha.get_output_buffering());
         size_t tmp_size = std::max(graph.get_tmp_size(), graph_alpha.get_tmp_size());
 
-//        qDebug() << "input buffering:  " << input_buffering;
-//        qDebug() << "output buffering: " << output_buffering;
-//        qDebug() << "heap usage: " << tmp_size;
-//        qDebug() << "img: " << img;
-//        qDebug() << "oimg: " << oimg;
-        uchar* obuff = oimg.bits();
-
         auto in_rgb_buf = allocate_buffer(in_format, input_buffering);
         auto in_alpha_plane_buf = allocate_buffer(in_format_alpha, ZIMG_BUFFER_MAX);
 
@@ -372,15 +327,8 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
         Callback unpack_cb_data = { &in_rgb_buf.first, &in_alpha_plane_buf.first, &img };
         Callback pack_cb_data = { &out_rgb_plane_buf.first, &out_alpha_buf.first, &oimg };
 
-//        qDebug() << "resize begin: ";
-        QElapsedTimer et_qt;et_qt.start();
-//        graph.process(in_buf.first.as_const(), out_buf.first, tmp_buf.get(),
-//                      unpack_image, &unpack_cb_data, pack_image, &pack_cb_data);
         graph.process(in_rgb_buf.first.as_const(), out_rgb_plane_buf.first, tmp_buf.get(), unpack_bgra, &unpack_cb_data, nullptr, nullptr);
         graph_alpha.process(in_alpha_plane_buf.first.as_const(), out_alpha_buf.first, tmp_buf.get(), nullptr, nullptr, pack_bgra, &pack_cb_data);
-
-        qint64 t_qt = et_qt.elapsed();
-//        qDebug() << "resize end. time: " << t_qt;
     } catch (const zimgxx::zerror &e) {
         qWarning() << e.code << e.msg;
         return {};

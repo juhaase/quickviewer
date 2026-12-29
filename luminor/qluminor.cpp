@@ -1,13 +1,10 @@
 #include "qluminor.h"
+#include <QColorSpace>
 #include "luminor.h"
 #include "luminor_rgba.h"
 #include "HalideBuffer.h"
 
 using namespace Halide::Runtime;
-
-QLuminor::QLuminor(QObject *parent) : QObject(parent)
-{
-}
 
 QImage QLuminor::toLuminor(const QImage &src, float brightness, float contrast, float gamma)
 {

@@ -1,15 +1,7 @@
-#ifndef QLUMINOR_H
-#define QLUMINOR_H
+#pragma once
 
-#include <QtGui>
+#include <QImage>
 
-class QLuminor : public QObject
-{
-    Q_OBJECT
-public:
-    explicit QLuminor(QObject *parent = nullptr);
-
-    static QImage toLuminor(const QImage& src, float brightness, float contrast, float gamma);
-};
-
-#endif // QLUMINOR_H
+namespace QLuminor {
+QImage toLuminor(const QImage &src, float brightness, float contrast, float gamma);
+}
