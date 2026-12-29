@@ -266,7 +266,7 @@ void ViewerTest::staleFolderOpensImageFirst()
     QSignalSpy indexed(&pages, &PageManager::pageChanged);
     QSignalSpy displayed(&pages, &PageManager::firstImageReady);
     int expected = 2;
-    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+    const auto observer = connect(&pages, &PageManager::firstImageReady, &pages, [&] {
         QVERIFY(indexed.isEmpty());
         QCOMPARE(pages.size(), 0);
         QCOMPARE(pages.currentPageContent().first().pixels.pixelColor(5, 200), pageColor(expected));
@@ -290,6 +290,19 @@ void ViewerTest::staleFolderOpensImageFirst()
     QCOMPARE(pages.size(), 3);
     QCOMPARE(pages.currentPage(), 0);
     QCOMPARE(pages.currentPageName(), QString("third.png"));
+
+    // A matching index can be used immediately. Folder controls still follow the paint.
+    disconnect(observer);
+    QSignalSpy activated(&pages, &PageManager::volumeChanged);
+    connect(&pages, &PageManager::firstImageReady, &pages, [&] {
+        QVERIFY(activated.isEmpty());
+        QCOMPARE(pages.currentPage(), 1);
+        QCOMPARE(pages.currentPageName(), QString("second.png"));
+    });
+    QVERIFY(pages.loadVolume(selected));
+    QVERIFY(!pages.openingImage());
+    QCOMPARE(displayed.count(), 3);
+    QCOMPARE(activated.count(), 1);
 }
 
 void ViewerTest::fileReplacedDuringOpen()
