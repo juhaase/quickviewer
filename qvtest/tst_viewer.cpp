@@ -260,6 +260,9 @@ void ViewerTest::initTestCase()
         clock.start();
         QVERIFY(waitForPage(-1, -1, clock) >= 0);
         measurements["startup"] = processSample();
+#ifdef QV_PROFILE_VIEWER
+        recordStages("startup");
+#endif
     }
     window->resize(1024, 740);
     QTRY_VERIFY(window->isVisible());
