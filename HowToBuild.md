@@ -11,6 +11,10 @@ If you have something you do not recognize or aware of by way of building, pleas
 
 ### Set up the source
 
+For [1.5.0](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0),
+choose the attached QuickViewer source ZIP. GitHub’s automatic archives omit
+the pinned submodules and dependency sources.
+
 If you have the matching [Windows source ZIP](docs/distribution.md), verify
 and extract it first. It already contains the pinned submodules. For a Git
 checkout use the commands below.

@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [v1.5.0](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0)
+
+- Restore reading positions by filename, refresh folder selections and keep
+  the page centered when zooming. Fix orientation, EXIF display and animation
+  timing, including animations that play once.
+- Fix catalog updates, cancellation and shutdown. Keep queued image loads
+  from replacing a newer selection.
+- Replace the bundled UnRAR and 7-Zip readers with libarchive and a fallback
+  for single-volume solid RAR4. Improve split archives, compressed TAR,
+  Unicode filenames and duplicate page handling.
+- Upgrade in place with **Keep existing settings** selected. Earlier Windows
+  installers (1.3.0, 1.4.0 and 1.4.1) are being withdrawn over archive-reader
+  licensing concerns. The source tags remain available.
+
+See the [Windows review and measurements](docs/phase2.md) for known
+limitations, including slower page turns in the offscreen benchmark.
+
 ## [v1.4.1](https://github.com/juhaase/quickviewer/releases/tag/v1.4.1)
 
 - Show new and edited images without reopening the folder. Keep the current

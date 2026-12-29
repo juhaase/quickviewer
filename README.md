@@ -4,11 +4,12 @@
 
 This fork continues KATO Kanryu's QuickViewer. [Download the latest Windows x64 installer](https://github.com/juhaase/quickviewer/releases/latest) or see the [build instructions](HowToBuild.md).
 
-QuickViewer 1.4.1 picks up new, edited, moved and deleted images while
-a folder is open. If the current image disappears, the viewer opens the
-next available image or steps back if you were at the end of the folder.
+QuickViewer 1.5.0 improves archive reading, reading positions, catalog
+updates and image display. Use this version in place of the earlier
+Windows installers. The [release downloads](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0)
+include the installer, matching source ZIP and SHA-256 checksums.
 
-### Upgrading to 1.4.1
+### Upgrading to 1.5.0
 
 Close QuickViewer and run the Windows x64 installer. Keep the detected
 installation scope and **Keep existing settings** to upgrade in place.
@@ -17,8 +18,8 @@ defaults to **Just for me**. **All users** requires administrator access.
 
 To start fresh, clear **Keep existing settings**. Setup saves a dated
 backup of the existing profile. See the
-[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.4.1/HowToBuild.md#restoring-a-profile-backup)
-and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.4.1).
+[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.5.0/HowToBuild.md#restoring-a-profile-backup)
+and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.5.0).
 
 ### Original author's notice
 
