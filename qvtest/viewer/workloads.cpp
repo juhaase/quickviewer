@@ -34,14 +34,16 @@ void ViewerTest::navigation()
         window->loadVolume(page(0));
         QTRY_VERIFY(!pages->openingImage());
         QTRY_COMPARE(center(), pageColor(0));
-        QVERIFY(slider->isVisible() && slider->isEnabled());
-        QVERIFY(!preview.isNull());
-        QCOMPARE(preview, view->viewport()->grab().toImage());
-        QCOMPARE(caption, QFileInfo(page(0)).fileName());
-        QVERIFY(!interactive);
+        const auto settled = view->viewport()->grab().toImage();
+        const bool ready = slider->isVisible() && slider->isEnabled();
         QVERIFY(window->grab().save("viewer.png"));
         window->loadVolume(page(8));
         QTRY_COMPARE(center(), pageColor(8));
+        QVERIFY(ready);
+        QVERIFY(!preview.isNull());
+        QCOMPARE(preview, settled);
+        QCOMPARE(caption, QFileInfo(page(0)).fileName());
+        QVERIFY(!interactive);
         return;
     }
     int before = paints;
@@ -51,7 +53,9 @@ void ViewerTest::navigation()
     const double open = waitForPage(0, before, clock);
     QVERIFY(open >= 0);
     measurements["openMs"] = open;
-    QVERIFY(window->grab().save("viewer.png"));
+    // Keep the immediate capture here. Never wait for the page bar
+    // before measuring the first forward request.
+    QVERIFY(window->grab().save("opening.png"));
 
 #ifdef QV_PROFILE_VIEWER
     recordStages("open");
@@ -84,6 +88,10 @@ void ViewerTest::navigation()
 #endif
     auto *slider = window->findChild<QSlider *>("pageSlider");
     QVERIFY(slider);
+    // Each cycle returns to page zero. Capture the settled controls
+    // outside the measured intervals for comparison with older versions.
+    QTRY_COMPARE(slider->value(), 1);
+    QVERIFY(window->grab().save("viewer.png"));
     QJsonArray jumps;
     for (int index : {14, 6, 18, 3, 10, 0}) {
         before = paints;

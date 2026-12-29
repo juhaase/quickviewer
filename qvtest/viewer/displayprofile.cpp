@@ -38,6 +38,7 @@ struct Frame {
     bool launch;
     double first = -1;
     double final = -1;
+    QSize firstViewport;
 };
 
 // Only the currently observed viewport paint on the GUI thread writes here.
@@ -61,8 +62,10 @@ void recordDisplayPaint(ImageView &view)
         return;
     const double now = observed->launch ? processSample()["elapsedMs"].toDouble()
                                         : observed->clock.nsecsElapsed() / 1e6;
-    if (observed->first < 0)
+    if (observed->first < 0) {
         observed->first = now;
+        observed->firstViewport = view.viewport()->size();
+    }
     const auto effect = qApp->profile().shader.effect;
     if (effect >= qvEnums::UsingFixedShader || image.fitted.key().target == image.pixels.size()
         || (!image.fitted.pixels().isNull() && image.fitted.key().effect == effect))
@@ -106,6 +109,7 @@ void ViewerTest::profileDisplay()
         QVERIFY(indexed >= 0);
         if (frame.launch || name == "folder")
             QVERIFY(frame.first <= indexed);
+        QCOMPARE(view->viewport()->size(), frame.firstViewport);
         const auto sample = center();
         QVERIFY(qAbs(color.red() - sample.red()) <= 3 && qAbs(color.green() - sample.green()) <= 3
                 && qAbs(color.blue() - sample.blue()) <= 3);
