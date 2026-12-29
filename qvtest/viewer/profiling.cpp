@@ -129,7 +129,11 @@ void ViewerTest::profileSources()
         }
         measurements["turns/" + name] = turns;
         recordStages(name);
+        profileArchiveReads(books.filePath(name));
     }
+
+    profileInactiveVolume();
+    recordStages("inactive");
 
     // Exercise both packed formats and the viewer's high quality CPU path.
     measurements["pixelRows"] = &QZimg::pixelRows() == &QZimg::portableRows ? "portable" : "avx2";
@@ -192,6 +196,70 @@ void ViewerTest::profileSources()
             profileBook(files, type, names.front());
         }
     }
+}
+
+void ViewerTest::profileArchiveReads(const QString &path)
+{
+    auto book = VolumeManagerBuilder(path, volumeOptions()).build(false);
+    QVERIFY(book);
+    const auto files = book->FileLoader()->contents();
+    QCOMPARE(files.size(), 12);
+    const auto read = [&](const QString &file) { return book->loadByteArrayByName(file); };
+    QList<QByteArray> expected;
+    for (const auto &file : files) {
+        expected.append(read(file));
+        QVERIFY(!expected.last().isEmpty());
+    }
+    QJsonArray totals;
+    for (int i = 0; i < 10; ++i) {
+        QElapsedTimer clock;
+        clock.start();
+        const auto batch = QtConcurrent::blockingMapped<QList<QByteArray>>(files, read);
+        totals.append(clock.nsecsElapsed() / 1e6);
+        QCOMPARE(batch, expected);
+    }
+    measurements["archiveMs/" + QFileInfo(path).fileName()] = totals;
+}
+
+void ViewerTest::profileInactiveVolume()
+{
+    // Eight 48 MiB rasters in one volume, as on a wide desktop with no
+    // decoder-side shrinking. Sample only after all background work settles.
+    const QDir folder(root() + "/fixtures/large-pages");
+    QVERIFY(folder.mkpath("."));
+    for (int i = 0; i < 8; ++i)
+        QVERIFY(QFile::copy("fixtures/formats/large.png", folder.filePath(QString::number(i) + ".png")));
+    auto options = volumeOptions();
+    options.decoder.options.dontShrink = true;
+    auto volume = VolumeManagerBuilder(folder.absolutePath(), options).build(false);
+    QVERIFY(volume);
+    QCOMPARE(volume->size(), 8);
+    const auto sample = [] { return processSample()["workingSetBytes"].toDouble() / (1024 * 1024); };
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    const auto before = sample();
+    volume->prefetch(0, Prefetch::Normal, {});
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+    QList<qint64> keys;
+    for (int i = 0; i < 8; ++i) {
+        const auto page = volume->getIndexedImageContent(i);
+        QCOMPARE(page.pixels.size(), QSize(4096, 3072));
+        keys.append(page.pixels.cacheKey());
+    }
+    measurements["cacheMiB/active"] = sample() - before;
+    volume->rememberPage(0);
+    measurements["cacheMiB/inactive"] = sample() - before;
+
+    QElapsedTimer clock;
+    clock.start();
+    QCOMPARE(volume->takeBookmark(), std::optional<int>(0));
+    volume->prefetch(0, Prefetch::Normal, {});
+    for (int i = 0; i < 2; ++i) {
+        const auto page = volume->getIndexedImageContent(i);
+        QCOMPARE(page.pixels.cacheKey(), keys[i]);
+        QCOMPARE(page.pixels.pixel(12, 12), qRgba(31, 98, 220, 127));
+    }
+    measurements["resumeMs/spread"] = clock.nsecsElapsed() / 1e6;
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
 }
 
 void ViewerTest::profileBook(const QDir &folder, const QString &type, const QString &start)
