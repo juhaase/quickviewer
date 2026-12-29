@@ -4,11 +4,12 @@
 #include <QThreadPool>
 #include <exception>
 #include <latch>
+#include <memory>
 
 namespace zimg::resize { class Filter; }
 
 namespace QZimg {
-const zimg::resize::Filter &kernel(FilterMode mode);
+std::unique_ptr<zimg::resize::Filter> kernel(FilterMode mode, unsigned src, unsigned dst);
 
 // Both axes shrink. Use the same intermediate orientation as zimg so
 // integer rounding happens in the same order on every backend.
@@ -51,5 +52,7 @@ inline void prepareAxes(auto vertical, auto horizontal)
         std::rethrow_exception(error);
 }
 
+QImage areaScale(const QImage &image, QSize target);
+QImage ewaScale(const QImage &image, QSize target, FilterMode mode);
 QImage parallelReduce(const QImage &image, QSize target, FilterMode mode);
 }

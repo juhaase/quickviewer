@@ -1,0 +1,97 @@
+#include "reduction.h"
+#include "parallelrows.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <numeric>
+#include <vector>
+
+namespace QZimg {
+namespace {
+// Work on the exact integer lattice shared by input and output pixel edges.
+// Only the two boundary pixels can contribute less than a full pixel.
+struct Span {
+    int first, last;
+    unsigned leading, trailing;
+};
+
+struct Axis {
+    unsigned footprint, unit;
+    std::vector<Span> spans;
+
+    Axis(int src, int dst) : footprint(src / std::gcd(src, dst)), unit(dst / std::gcd(src, dst))
+    {
+        spans.reserve(dst);
+        for (int i = 0; i < dst; ++i) {
+            const auto begin = uint64_t(i) * footprint;
+            const auto end = begin + footprint;
+            const int first = int(begin / unit);
+            const int last = int((end - 1) / unit);
+            spans.push_back({first, last, std::min(footprint, unit - unsigned(begin % unit)),
+                             1 + unsigned((end - 1) % unit)});
+        }
+    }
+};
+
+template<bool alpha>
+void integrate(const QImage &image, QImage &result)
+{
+    const Axis columns(image.width(), result.width());
+    const Axis rows(image.height(), result.height());
+    const uint64_t area = uint64_t(columns.footprint) * rows.footprint;
+    const auto *source = image.constBits();
+    const auto srcStride = image.bytesPerLine();
+    auto *dest = result.bits();
+    const auto stride = result.bytesPerLine();
+    const auto work = qint64(std::max(image.width(), result.width())) * std::max(image.height(), result.height());
+    parallelRows(result.height(), 1, workerCount(work), [&](unsigned, int begin, int end) {
+        for (int y = begin; y < end; ++y) {
+            const auto &v = rows.spans[y];
+            auto *out = reinterpret_cast<QRgb *>(dest + y * stride);
+            for (const auto &h : columns.spans) {
+                uint64_t red = 0, green = 0, blue = 0, weight = 0;
+                for (int sy = v.first; sy <= v.last; ++sy) {
+                    const auto *row = reinterpret_cast<const QRgb *>(source + sy * srcStride);
+                    const uint64_t dy = sy == v.first ? v.leading : sy == v.last ? v.trailing : rows.unit;
+                    for (int sx = h.first; sx <= h.last; ++sx) {
+                        const auto dx = sx == h.first ? h.leading : sx == h.last ? h.trailing : columns.unit;
+                        const QRgb p = row[sx];
+                        const auto w = dx * dy * (alpha ? qAlpha(p) : 1);
+                        if constexpr (alpha)
+                            weight += w;
+                        red += w * qRed(p);
+                        green += w * qGreen(p);
+                        blue += w * qBlue(p);
+                    }
+                }
+                // Unpremultiply once, after integrating both axes.
+                const auto divisor = alpha ? std::max<uint64_t>(1, weight) : area;
+                const auto channel = [divisor](uint64_t total) { return int((total + divisor / 2) / divisor); };
+                const int a = alpha ? int((weight + area / 2) / area) : 255;
+                *out++ = a ? qRgba(channel(red), channel(green), channel(blue), a) : 0;
+            }
+        }
+    });
+}
+}
+
+QImage areaScale(const QImage &image, QSize target)
+{
+    // At integral magnifications the box lies fully inside a single pixel.
+    if (!(target.width() % image.width()) && !(target.height() % image.height()))
+        return image.scaled(target, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+    QImage result(target, image.format());
+    if (result.isNull())
+        return {};
+    try {
+        if (image.hasAlphaChannel())
+            integrate<true>(image, result);
+        else
+            integrate<false>(image, result);
+    } catch (const std::bad_alloc &) {
+        return {};
+    }
+    return result;
+}
+}

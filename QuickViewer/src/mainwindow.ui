@@ -353,13 +353,18 @@
     <property name="title">
      <string>&amp;Shader</string>
     </property>
+    <addaction name="actionShaderNearestNeighbor"/>
     <addaction name="actionShaderBilinear"/>
+    <addaction name="actionShaderCpuArea"/>
     <addaction name="separator"/>
     <addaction name="actionShaderCpuBicubic"/>
-    <addaction name="actionShaderCpuLanczos4"/>
-    <addaction name="separator"/>
+    <addaction name="actionShaderCpuSpline16"/>
+    <addaction name="actionShaderCpuSpline36"/>
     <addaction name="actionShaderCpuLanczos3"/>
-    <addaction name="actionShaderNearestNeighbor"/>
+    <addaction name="actionShaderCpuMks2021"/>
+    <addaction name="separator"/>
+    <addaction name="actionShaderCpuEwaLanczosSharp"/>
+    <addaction name="actionShaderCpuEwaRobidouxSharp"/>
     <addaction name="actionShaderBicubic"/>
     <addaction name="actionShaderLanczos"/>
     <addaction name="actionShaderBilinearBeforeCpuBicubic"/>
@@ -372,16 +377,21 @@
      <property name="title">
       <string>&amp;Shader</string>
      </property>
+     <addaction name="actionShaderNearestNeighbor"/>
      <addaction name="actionShaderBilinear"/>
+     <addaction name="actionShaderCpuArea"/>
      <addaction name="separator"/>
      <addaction name="actionShaderCpuBicubic"/>
-     <addaction name="actionShaderCpuLanczos4"/>
-     <addaction name="separator"/>
+     <addaction name="actionShaderCpuSpline16"/>
+     <addaction name="actionShaderCpuSpline36"/>
      <addaction name="actionShaderCpuLanczos3"/>
-     <addaction name="actionShaderNearestNeighbor"/>
+     <addaction name="actionShaderCpuMks2021"/>
+     <addaction name="separator"/>
+     <addaction name="actionShaderCpuEwaLanczosSharp"/>
+     <addaction name="actionShaderCpuEwaRobidouxSharp"/>
+     <addaction name="actionShaderBicubic"/>
      <addaction name="actionShaderLanczos"/>
      <addaction name="actionShaderBilinearBeforeCpuBicubic"/>
-     <addaction name="actionShaderBicubic"/>
     </widget>
     <widget class="QMenu" name="menuEdit_the_image">
      <property name="title">
@@ -1261,12 +1271,36 @@
     <string extracomment="Menu that performs Lanczos3 interpolation with CPU when resizing image">Lanczos3 interpolation by CPU</string>
    </property>
   </action>
-  <action name="actionShaderCpuLanczos4">
+  <action name="actionShaderCpuMks2021">
    <property name="checkable">
     <bool>true</bool>
    </property>
    <property name="text">
-    <string extracomment="Menu that performs Lanczos4 interpolation with CPU when resizing image">Lanczos4 interpolation by CPU</string>
+    <string>Magic Kernel Sharp 2021 (MKS 2021)</string>
+   </property>
+  </action>
+  <action name="actionShaderCpuEwaLanczosSharp">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>EWA LanczosSharp</string>
+   </property>
+  </action>
+  <action name="actionShaderCpuEwaRobidouxSharp">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>EWA RobidouxSharp</string>
+   </property>
+  </action>
+  <action name="actionShaderCpuArea">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Box / Area</string>
    </property>
   </action>
   <action name="actionNextPageOrVolume">

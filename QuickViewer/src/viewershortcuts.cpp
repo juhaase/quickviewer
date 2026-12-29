@@ -3,6 +3,11 @@
 #include "qvapplication.h"
 #include "ui_mainwindow.h"
 
+namespace {
+const auto retiredLanczos = QStringLiteral("actionShaderCpuLanczos4");
+const auto currentLanczos = QStringLiteral("actionShaderCpuLanczos3");
+}
+
 ViewerShortcuts::ViewerShortcuts(QString profilePath)
     : m_profilePath(std::move(profilePath))
 {
@@ -47,8 +52,13 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
         using Sequence = typename std::decay_t<decltype(actions.keyMaps())>::mapped_type;
         profile.beginGroup(group);
         const auto names = profile.childKeys();
-        for (const auto &name : names)
-            actions.updateKey(name, Sequence(profile.value(name).toString()), true);
+        for (const auto &name : names) {
+            // An explicit Lanczos 3 binding takes precedence over a retired one.
+            if (name == retiredLanczos && names.contains(currentLanczos))
+                continue;
+            actions.updateKey(name == retiredLanczos ? currentLanczos : name,
+                              Sequence(profile.value(name).toString()), true);
+        }
         profile.endGroup();
     };
     read("KeyConfig", keys);
@@ -60,6 +70,7 @@ void ViewerShortcuts::save()
     QSettings profile(m_profilePath, QSettings::IniFormat);
     auto write = [&](const QString &group, auto &actions) {
         profile.beginGroup(group);
+        profile.remove(retiredLanczos);
         const auto &map = actions.keyMaps();
         for (auto it = map.cbegin(); it != map.cend(); ++it)
             profile.setValue(it.key(), it.value().toString());
@@ -126,7 +137,8 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionShaderBicubic, ui.actionShaderLanczos,
 #endif
         ui.actionShaderCpuBicubic, ui.actionShaderCpuSpline16, ui.actionShaderCpuSpline36,
-        ui.actionShaderCpuLanczos3, ui.actionShaderCpuLanczos4, ui.actionShaderNearestNeighbor,
+        ui.actionShaderCpuLanczos3, ui.actionShaderCpuMks2021, ui.actionShaderCpuEwaLanczosSharp,
+        ui.actionShaderCpuEwaRobidouxSharp, ui.actionShaderCpuArea, ui.actionShaderNearestNeighbor,
     });
     group(QVApplication::tr("Help", "Help Action Group"), {
         ui.actionOpenKeyConfig, ui.actionOpenMouseConfig, ui.actionOpenOptionsDialog,

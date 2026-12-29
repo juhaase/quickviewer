@@ -82,7 +82,7 @@ void ViewerTest::removedBeforeNotification()
 {
     const auto effect = qApp->profile().shader.effect;
     auto restore = qScopeGuard([&] { qApp->profile().shader.effect = effect; });
-    qApp->profile().shader.effect = qvEnums::CpuLanczos4;
+    qApp->profile().shader.effect = qvEnums::CpuMks2021;
     auto *manager = window->findChild<PageManager *>();
     QVERIFY(manager);
     QDir dir(liveFolders.filePath(QTest::currentTestFunction()));
@@ -199,7 +199,7 @@ void ViewerTest::partialAndRepeatedWrites()
 {
     const auto effect = qApp->profile().shader.effect;
     auto restore = qScopeGuard([&] { qApp->profile().shader.effect = effect; });
-    qApp->profile().shader.effect = qvEnums::CpuLanczos4;
+    qApp->profile().shader.effect = qvEnums::CpuMks2021;
     auto *manager = window->findChild<PageManager *>();
     QVERIFY(manager);
     QDir dir(liveFolders.filePath(QTest::currentTestFunction()));

@@ -1,4 +1,5 @@
 #include "gpu.h"
+#include "ewa.h"
 #include "reduction.h"
 #include "resize/filter.h"
 #include "common/except.h"
@@ -12,6 +13,7 @@
 #include <vector>
 #include "horizontal.h"
 #include "vertical.h"
+#include "polar.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -23,10 +25,24 @@ using Input = ComPtr<ID3D11ShaderResourceView>;
 using Output = ComPtr<ID3D11UnorderedAccessView>;
 using Texture = ComPtr<ID3D11Texture2D>;
 
+bool uploadWeights(ID3D11Device *device, Input &result, const std::vector<int> &values);
+
+bool makePolarWeights(ID3D11Device *device, Input &result, const EwaPlan &plan)
+{
+    const int y = 8 + int(plan.x.rows.size());
+    const int table = y + int(plan.y.rows.size());
+    std::vector<int> values{plan.x.taps, plan.y.taps, plan.target.width(), plan.target.height(),
+                            plan.alpha, y, table, EwaPlan::steps};
+    values.reserve(table + plan.weights.size());
+    for (const auto *part : {&plan.x.rows, &plan.y.rows, &plan.weights})
+        values.insert(values.end(), part->begin(), part->end());
+    return uploadWeights(device, result, values);
+}
+
 bool makeWeights(ID3D11Device *device, Input &result, FilterMode mode,
                  unsigned src, unsigned dst, bool alpha, QSize extent)
 {
-    const auto context = compute_filter(kernel(mode), src, dst, 0, src);
+    const auto context = compute_filter(*kernel(mode, src, dst), src, dst, 0, src);
     const auto taps = context.filter_width;
     std::vector<int> values(4 + dst * (taps + 1));
     values[0] = taps;
@@ -38,6 +54,11 @@ bool makeWeights(ID3D11Device *device, Input &result, FilterMode mode,
         row[0] = context.left[i];
         std::copy_n(context.data_i16.data() + i * context.stride_i16, taps, row + 1);
     }
+    return uploadWeights(device, result, values);
+}
+
+bool uploadWeights(ID3D11Device *device, Input &result, const std::vector<int> &values)
+{
     D3D11_BUFFER_DESC desc{};
     desc.ByteWidth = UINT(values.size() * sizeof(int));
     desc.Usage = D3D11_USAGE_IMMUTABLE;
@@ -62,7 +83,7 @@ quint64 textureBytes(QSize src, QSize dst)
 
 QSize capacity(QSize src, QSize dst)
 {
-    return QSize((dst.width() + 255) & ~255, (dst.height() + 255) & ~255).boundedTo(src);
+    return QSize((dst.width() + 255) & ~255, (dst.height() + 255) & ~255).boundedTo(src.expandedTo(dst));
 }
 
 struct Surfaces {
@@ -107,7 +128,7 @@ class Scaler
 {
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
-    ComPtr<ID3D11ComputeShader> vertical, horizontal;
+    ComPtr<ID3D11ComputeShader> vertical, horizontal, polar;
     Surfaces buffers;
     Input yTaps, xTaps;
     FilterMode filter{};
@@ -162,19 +183,28 @@ public:
             metrics.textureBytes = textureBytes(src, buffers.target);
             filter = {};
         }
-        if (extent != target || mode != filter || alpha != image.hasAlphaChannel() || !xTaps || !yTaps) {
+        if (extent != target || mode != filter || alpha != image.hasAlphaChannel()
+                || !xTaps || (!isEwa(mode) && !yTaps)) {
             xTaps.Reset();
             yTaps.Reset();
             alpha = image.hasAlphaChannel();
-            bool verticalReady = false, horizontalReady = false;
-            prepareAxes([&] {
-                verticalReady = makeWeights(device.Get(), yTaps, mode, src.height(), target.height(),
-                                            alpha, {src.width(), target.height()});
-            }, [&] {
-                horizontalReady = makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target);
-            });
-            if (!verticalReady || !horizontalReady)
-                return false;
+            if (isEwa(mode)) {
+                if (!polar && FAILED(device->CreateComputeShader(polarShader, sizeof(polarShader), nullptr, &polar)))
+                    return false;
+                const auto plan = ewaPlan(src, target, mode, alpha);
+                if (plan->wide || !makePolarWeights(device.Get(), xTaps, *plan))
+                    return false;
+            } else {
+                bool verticalReady = false, horizontalReady = false;
+                prepareAxes([&] {
+                    verticalReady = makeWeights(device.Get(), yTaps, mode, src.height(), target.height(),
+                                                alpha, {src.width(), target.height()});
+                }, [&] {
+                    horizontalReady = makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target);
+                });
+                if (!verticalReady || !horizontalReady)
+                    return false;
+            }
             filter = mode;
             extent = target;
         }
@@ -190,18 +220,18 @@ public:
 private:
     void dispatch(ID3D11ComputeShader *shader, ID3D11ShaderResourceView *weights,
                   ID3D11ShaderResourceView *pixels, ID3D11UnorderedAccessView *out,
-                  UINT pass, QSize size)
+                  UINT inputSlot, UINT outputSlot, QSize size)
     {
         context->CSSetShader(shader, nullptr, 0);
         context->CSSetShaderResources(0, 1, &weights);
-        context->CSSetShaderResources(1 + pass, 1, &pixels);
-        context->CSSetUnorderedAccessViews(pass, 1, &out, nullptr);
+        context->CSSetShaderResources(inputSlot, 1, &pixels);
+        context->CSSetUnorderedAccessViews(outputSlot, 1, &out, nullptr);
         context->Dispatch((size.width() + 15) / 16, (size.height() + 7) / 8, 1);
         // Release each binding before using the same surface in a different role.
         ID3D11ShaderResourceView *clear[] = {nullptr, nullptr, nullptr};
         context->CSSetShaderResources(0, 3, clear);
         out = nullptr;
-        context->CSSetUnorderedAccessViews(pass, 1, &out, nullptr);
+        context->CSSetUnorderedAccessViews(outputSlot, 1, &out, nullptr);
     }
 
 public:
@@ -210,10 +240,14 @@ public:
     {
         if (!prepare(image, target, mode))
             return {};
-        dispatch(vertical.Get(), yTaps.Get(), buffers.inputView.Get(), buffers.vertical.Get(),
-                 0, {image.width(), target.height()});
-        dispatch(horizontal.Get(), xTaps.Get(), buffers.intermediateView.Get(), buffers.horizontal.Get(),
-                 1, target);
+        if (isEwa(mode)) {
+            dispatch(polar.Get(), xTaps.Get(), buffers.inputView.Get(), buffers.horizontal.Get(), 1, 1, target);
+        } else {
+            dispatch(vertical.Get(), yTaps.Get(), buffers.inputView.Get(), buffers.vertical.Get(),
+                     1, 0, {image.width(), target.height()});
+            dispatch(horizontal.Get(), xTaps.Get(), buffers.intermediateView.Get(), buffers.horizontal.Get(),
+                     2, 1, target);
+        }
         const D3D11_BOX area{0, 0, 0, UINT(target.width()), UINT(target.height()), 1};
         context->CopySubresourceRegion(buffers.staging.Get(), 0, 0, 0, 0, buffers.output.Get(), 0, &area);
         QImage output(target, image.format());
@@ -229,6 +263,7 @@ public:
                 device.Reset();
                 xTaps.Reset();
                 yTaps.Reset();
+                polar.Reset();
                 horizontal.Reset();
                 vertical.Reset();
             }
@@ -281,8 +316,9 @@ void prepareLater(const QImage &image, QSize target, FilterMode mode)
 QImage reduce(const QImage &image, QSize target, FilterMode mode)
 {
     const auto src = image.size();
-    if (!verticalFirst(src, target)
-        || src.width() > 16384 || src.height() > 16384
+    if (mode == ResizeArea || src.isEmpty() || target.isEmpty()
+        || (!isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
+        || src.width() > 16384 || src.height() > 16384 || target.width() > 16384 || target.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()
         || textureBytes(src, capacity(src, target)) > 192 * 1024 * 1024)
         return {};

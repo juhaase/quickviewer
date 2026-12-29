@@ -31,7 +31,10 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
     case qvEnums::BilinearAndCpuSpline36: return QZimg::ResizeSpline36;
     case qvEnums::CpuLanczos3:
     case qvEnums::BilinearAndCpuLanczos: return QZimg::ResizeLanczos3;
-    case qvEnums::CpuLanczos4: return QZimg::ResizeLanczos4;
+    case qvEnums::CpuMks2021: return QZimg::ResizeMks2021;
+    case qvEnums::CpuEwaLanczosSharp: return QZimg::ResizeEwaLanczosSharp;
+    case qvEnums::CpuEwaRobidouxSharp: return QZimg::ResizeEwaRobidouxSharp;
+    case qvEnums::CpuArea: return QZimg::ResizeArea;
     default: return QZimg::ResizeBicubic;
     }
 }

@@ -264,7 +264,8 @@ void ViewerTest::startupBeforeLayout()
     ViewerProfile profile;
     BookProgressManager progress(nullptr, directory.filePath("progress.ini"));
     for (const auto effect : {qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
-                               qvEnums::CpuLanczos3, qvEnums::CpuLanczos4, qvEnums::Bilinear}) {
+                               qvEnums::CpuLanczos3, qvEnums::CpuMks2021, qvEnums::CpuEwaLanczosSharp,
+                               qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuArea, qvEnums::Bilinear}) {
         profile.shader.effect = effect;
         PageManager pages(nullptr, profile, progress);
         QVERIFY(!pages.prepareStartupImage(directory.path()));

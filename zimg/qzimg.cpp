@@ -120,9 +120,8 @@ static zimg_graph_builder_params resizeParameters(QZimg::FilterMode mode)
     case QZimg::ResizeSpline16: params.resample_filter = ZIMG_RESIZE_SPLINE16; break;
     case QZimg::ResizeSpline36: params.resample_filter = ZIMG_RESIZE_SPLINE36; break;
     case QZimg::ResizeLanczos3:
-    case QZimg::ResizeLanczos4:
         params.resample_filter = ZIMG_RESIZE_LANCZOS;
-        params.filter_param_a = mode == QZimg::ResizeLanczos4 ? 4.0 : 3.0;
+        params.filter_param_a = 3.0;
         break;
     default:
         // Keep QuickViewer's Mitchell-Netravali bicubic when zimg defaults to Catmull-Rom.
@@ -219,12 +218,19 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     const qint64 pixels = qint64(img.width()) * img.height();
     QImage accelerated;
 #ifdef QV_WITH_D3D11
-    if (pixels >= 4 * 1024 * 1024)
+    if (mode != ResizeArea && (pixels >= 4 * 1024 * 1024
+            || ((isEwa(mode) || mode == ResizeMks2021) && qint64(target.width()) * target.height() >= 1024 * 1024)))
         accelerated = gpu::reduce(img, target, mode);
 #endif
-    if (accelerated.isNull() && pixels >= 2 * 1024 * 1024)
-        accelerated = parallelReduce(img, target, mode);
-    if (!accelerated.isNull()) {
+    if (accelerated.isNull()) {
+        if (isEwa(mode))
+            accelerated = ewaScale(img, target, mode);
+        else if (mode == ResizeArea)
+            accelerated = areaScale(img, target);
+        else if (mode == ResizeMks2021 || pixels >= 2 * 1024 * 1024)
+            accelerated = parallelReduce(img, target, mode);
+    }
+    if (!accelerated.isNull() || mode == ResizeArea || mode == ResizeMks2021 || isEwa(mode)) {
         accelerated.setColorSpace(img.colorSpace());
         return accelerated;
     }

@@ -59,3 +59,36 @@ void horizontal(uint3 p : SV_DispatchThreadID)
         sum += (int4(rows[uint2(start + i, p.y)]) - 32768) * weights[offset + i + 1];
     result[p.xy] = pack(filtered(sum));
 }
+
+// Polar resampling. The CPU and GPU use identical squared-distance tables
+// and signed weights, including the cut-off at the image boundary.
+[numthreads(16, 8, 1)]
+void polar(uint3 p : SV_DispatchThreadID)
+{
+    if (p.x >= (uint)weights[2] || p.y >= (uint)weights[3])
+        return;
+    uint nx = weights[0], ny = weights[1];
+    bool alpha = weights[4] != 0;
+    uint u = 8 + p.x * (nx + 1);
+    uint v = weights[5] + p.y * (ny + 1);
+    uint2 start = uint2(weights[u], weights[v]);
+    int3 sum = 0;
+    int total = 0, opacity = 0;
+    for (uint j = 0; j < ny; ++j) {
+        int dy = weights[v + 1 + j];
+        for (uint i = 0; i < nx; ++i) {
+            int d2 = dy + weights[u + 1 + i];
+            int w = weights[weights[6] + min(d2, weights[7])];
+            uint texel = source[start + uint2(i, j)];
+            int4 rgba = int4((texel >> uint4(0, 8, 16, 24)) & 255);
+            int c = alpha ? w * rgba.a : w;
+            total += w;
+            opacity += c;
+            sum += rgba.rgb * c;
+        }
+    }
+
+    uint a = alpha ? min(255u, (uint)max(0, opacity + (total >> 1)) / (uint)max(1, total)) : 255u;
+    uint3 rgb = min(255u, uint3(max(0, sum + (opacity >> 1))) / (uint)max(1, opacity));
+    result[p.xy] = a && opacity > 0 ? rgb.r | (rgb.g << 8) | (rgb.b << 16) | (a << 24) : 0;
+}

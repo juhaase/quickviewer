@@ -238,7 +238,10 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         {ui->actionShaderCpuSpline16, qvEnums::CpuSpline16},
         {ui->actionShaderCpuSpline36, qvEnums::CpuSpline36},
         {ui->actionShaderCpuLanczos3, qvEnums::CpuLanczos3},
-        {ui->actionShaderCpuLanczos4, qvEnums::CpuLanczos4},
+        {ui->actionShaderCpuMks2021, qvEnums::CpuMks2021},
+        {ui->actionShaderCpuEwaLanczosSharp, qvEnums::CpuEwaLanczosSharp},
+        {ui->actionShaderCpuEwaRobidouxSharp, qvEnums::CpuEwaRobidouxSharp},
+        {ui->actionShaderCpuArea, qvEnums::CpuArea},
     }, [this](qvEnums::ShaderEffect effect) {
         m_profile.shader.effect = effect;
         ui->graphicsView->readyForPaint();

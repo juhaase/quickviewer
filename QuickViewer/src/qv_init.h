@@ -36,7 +36,10 @@ public:
         CpuSpline16,
         CpuSpline36,
         CpuLanczos3,
-        CpuLanczos4,
+        CpuMks2021,
+        CpuEwaLanczosSharp,
+        CpuEwaRobidouxSharp,
+        CpuArea,
 
         UsingFixedShader,
         NearestNeighbor,
