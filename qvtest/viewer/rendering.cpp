@@ -154,7 +154,18 @@ void ViewerTest::folderRaster()
         QCOMPARE(cold, pattern.size());
         QCOMPARE(cached, pattern.size().scaled(viewport, Qt::KeepAspectRatio));
         QCOMPARE(actual, reference);
+
+        QGraphicsScene scene;
+        PageContent rotated(scene, next);
+        rotated.setPageLayout(layout, 0, 180, qvEnums::Bilinear, {});
+        QCOMPARE(rotated.pixmapItem()->pixmap().size(), pattern.size());
     }
+
+    ImageContent still(pattern, "test", pattern.size(), 0);
+    QVERIFY(!still.prefit({800, 600}, qvEnums::Bilinear));
+    still.pixels = reductionPattern(QImage::Format_ARGB32);
+    QVERIFY(!still.prefit({320, 240}, qvEnums::Bilinear));
+    QVERIFY(!still.fitted.pending());
 }
 
 void ViewerTest::parallelReductions()

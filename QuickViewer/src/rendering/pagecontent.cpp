@@ -116,7 +116,8 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
     }
 
     auto *item = pixmapItem();
-    const auto &raster = fitted.pixels().isNull() ? source : fitted.pixels();
+    const bool rotatedQt = effect == qvEnums::Bilinear && rotation % 360;
+    const auto &raster = rotatedQt || fitted.pixels().isNull() ? source : fitted.pixels();
     if (m_displayed != raster.cacheKey()) {
         QV_TRACE(ToPixmap);
         item->setPixmap(QPixmap::fromImage(raster));

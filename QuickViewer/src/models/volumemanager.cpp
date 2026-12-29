@@ -232,7 +232,7 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
         return;
 
     const auto effect = m_decoder.effect;
-    if (effect >= qvEnums::UsingFixedShader)
+    if (effect >= qvEnums::UsingFixedShader && !(effect == qvEnums::Bilinear && directory()))
         viewport = {};
 
     // A quick return only needs the saved spread. Resume directional
