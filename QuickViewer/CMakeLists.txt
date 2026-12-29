@@ -45,7 +45,8 @@ function(qv_viewer target)
     target_include_directories(${target} PRIVATE src src/catalog src/widgets src/models src/folderview
         src/qfullscreenframe src/qlanguageselector src/qactionmanager)
     target_compile_definitions(${target} PRIVATE APP_VERSION="${PROJECT_VERSION}" APP_NAME="QuickViewer")
-    target_precompile_headers(${target} PRIVATE src/stdafx.h)
+    # Keep application headers out of the PCH so edits rebuild only their users.
+    target_precompile_headers(${target} PRIVATE <QtCore> <QtGui> <QtWidgets> <QtConcurrent>)
     target_link_libraries(${target} PRIVATE Qt6::SvgWidgets Qt6::Sql Qt6::Widgets
         easyexif resizehalf fileloader zimg QSVGNative)
     if(WIN32)
