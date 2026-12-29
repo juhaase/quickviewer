@@ -5,6 +5,7 @@
 #include "ui_cataloglist.h"
 #include "qc_init.h"
 #include "qvapplication.h"
+#include "volumemanager.h"
 
 ManageDatabaseDialog::ManageDatabaseDialog(QWidget* parent)
     : QDialog(parent)
@@ -99,7 +100,7 @@ void ManageDatabaseDialog::resetCatalogList()
         const CatalogRecord& catalog = m_catalogs[id];
         QTreeWidgetItem* item = new QTreeWidgetItem;
         item->setText(0, catalog.name);
-        item->setText(1, ThumbnailManager::DateTimeToIsoString(catalog.created_at));
+        item->setText(1, catalog.createdAt.toString(ISO_DATETIMEFMT));
         item->setText(2, catalog.path);
         item->setData(0, Qt::UserRole, QVariant(catalog.id));
         ui->treeWidget->addTopLevelItem(item);
@@ -132,7 +133,7 @@ void ManageDatabaseDialog::dragEnterEvent(QDragEnterEvent *e)
 
 void ManageDatabaseDialog::onAddButton_clicked()
 {
-    CatalogRecord catalog = {0};
+    CatalogRecord catalog{};
     if(!databaseSettingDialog(catalog, false))
         return;
     m_makeCatalogs << catalog;
@@ -151,7 +152,7 @@ void ManageDatabaseDialog::dropEvent(QDropEvent *e)
         QFileInfo info(url.toLocalFile());
         if (!url.isLocalFile() || !info.exists())
             continue;
-        CatalogRecord catalog = {0};
+        CatalogRecord catalog{};
         if(info.isDir()) {
 //            createCatalog(info.fileName(), QDir::toNativeSeparators(info.absoluteFilePath()));
             catalog.name = info.fileName();

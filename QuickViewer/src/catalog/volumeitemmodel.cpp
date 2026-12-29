@@ -17,7 +17,7 @@ QVariant VolumeItemModel::data(const QModelIndex &index, int role) const
     case Qt::DisplayRole:
         if(m_catalogViewMode == qvEnums::IconNoText)
            return QVariant();
-        return qApp->profile().catalog.titleWithoutOptions ? vtr->name :  vtr->realname;
+        return qApp->profile().catalog.titleWithoutOptions ? vtr->title : vtr->fileName;
     case Qt::DecorationRole:
         return QIcon(QPixmap::fromImage(QImage::fromData(vtr->thumbnail)));
     case Qt::SizeHintRole:
@@ -36,14 +36,14 @@ int VolumeItemModel::rowCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : m_volumes.size();
 }
 
-const VolumeThumbRecord *VolumeItemModel::volume(const QModelIndex &index) const
+const CatalogVolume *VolumeItemModel::volume(const QModelIndex &index) const
 {
     if (index.model() != this || index.column() != 0 || index.row() < 0 || index.row() >= m_volumes.size())
         return nullptr;
     return &m_volumes.at(index.row());
 }
 
-void VolumeItemModel::setVolumes(QList<VolumeThumbRecord> volumes)
+void VolumeItemModel::setVolumes(QList<CatalogVolume> volumes)
 {
     beginResetModel();
     m_volumes = std::move(volumes);

@@ -1,111 +1,38 @@
-#ifndef THUMBNAILMANAGER_H
-#define THUMBNAILMANAGER_H
+#pragma once
 
-#include <QObject>
-#include <QSqlDatabase>
-#include <QDateTime>
-#include <QtConcurrent>
-#include <QImage>
+#include <QFutureWatcher>
+#include "catalog/catalogstore.h"
 
-#include "volumemanager.h"
-#include "catalog/catalogtitle.h"
+using CatalogWatcher = QFutureWatcher<CatalogRecord>;
 
-// t_catalogs
-class CatalogRecord
-{
-public:
-    int id;
-    int basevolume_id;
-    QString name;
-    QString description;
-    QString path;
-    QDateTime created_at;
-    QDateTime updated_at;
-    bool created = false;
-    bool operator ==(const CatalogRecord& rhs) {return id == rhs.id;}
-};
-Q_DECLARE_METATYPE(CatalogRecord)
-
-class VolumeOrder
-{
-public:
-    int id;
-    int parent_id;
-    std::wstring realname;
-};
-
-class VolumeThumbRecord
-{
-public:
-    int id;
-    QString name;
-    QString nameNoCase;
-    QString realname;
-    QString realnameNoCase;
-    QString path;
-    int frontpage_id;
-    int thumb_id;
-    int parent_id;
-    int catalog_id;
-    QByteArray thumbnail;
-    QIcon icon;
-};
-
+// The GUI owns one reader, the last successful snapshot and one active job.
+// Indexing workers own their connections and communicate through the future.
 class ThumbnailManager : public QObject
 {
     Q_OBJECT
 public:
-    ThumbnailManager(QObject* parent, QString dbpath);
+    ThumbnailManager(QObject *parent, const QString &path);
     ~ThumbnailManager() override;
 
-    /* Catalogs */
-    QMap<int, CatalogRecord> catalogs();
+    QMap<int, CatalogRecord> catalogs() const { return m_store.catalogs(); }
+    QList<CatalogVolume> volumes();
+    QList<TagRecord> tagsByCount() const { return m_store.tagsByCount(); }
+    QList<TagRecord> tagsForVolume(int id) const { return m_store.tagsForVolume(id); }
 
-    // Connect progress and completion before starting the job on the GUI thread.
-    QFutureWatcher<QList<CatalogRecord>> *idleCatalogWatcher()
-    {
-        return m_catalogWatcher.isRunning() ? nullptr : &m_catalogWatcher;
-    }
-    QFutureWatcher<QList<CatalogRecord>>* createCatalogAsync(QList<CatalogRecord> newers, VolumeOptions options);
+    // Connect progress and completion before starting the job.
+    CatalogWatcher *idleCatalogWatcher() { return m_watcher.isRunning() ? nullptr : &m_watcher; }
+    CatalogWatcher *createCatalogAsync(QList<CatalogRecord> requests, VolumeOptions options);
     void cancelCreateCatalogAsync();
-
     bool deleteCatalog(int id);
-    bool updateCatalogName(int id, QString name);
     bool deleteAllCatalogs();
-
-    /* Volumes */
-    QList<VolumeThumbRecord> volumes();
-
-    /* Tags */
-    QList<TagRecord> tagsByCount();
-    QList<TagRecord> getTagsFromVolumeId(int volume_id);
-
-    /**
-     * Sort catalog names with the same platform order used for volume records.
-     */
-    static bool caseInsensitiveLessThanWString(const std::wstring &s1, const std::wstring &s2);
-
-    static QString DateTimeToIsoString(QDateTime datetime);
+    bool updateCatalogName(int id, const QString &name);
 
 signals:
     void catalogCreated(CatalogRecord catalog);
 
 private:
-    QSqlDatabase m_db;
-    QFutureWatcher<QList<CatalogRecord>> m_catalogWatcher;
-    QList<VolumeThumbRecord> m_volumesCache;
-    bool m_volumesDirty = true;
-    QMap<QString, int> m_tagIds;
-
-    bool execInsertQuery(QSqlQuery& query, const QString& tablename);
-    bool loadTagIds();
-    void vacuum();
-    int createVolumeInternal(QString dirpath, int catalog_id, int parent_id=-1);
-    bool updateVolumeOrders();
-
-    using Progress = QPromise<QList<CatalogRecord>>;
-    CatalogRecord createCatalog(QString name, QString path, Progress &progress, const VolumeOptions &options);
-    int createVolumesFrontPageOnly(QString dirpath, int catalog_id, Progress &progress, const VolumeOptions &options);
+    CatalogStore m_store;
+    CatalogWatcher m_watcher;
+    QList<CatalogVolume> m_snapshot;
+    bool m_dirty = true;
 };
-
-#endif // THUMBNAILMANAGER_H

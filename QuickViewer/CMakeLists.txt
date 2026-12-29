@@ -9,7 +9,8 @@ set(viewer_sources
     src/folderview/folderitemdelegate.cpp src/folderview/folderitemmodel.cpp
     src/folderview/foldertreeview.cpp src/folderview/folderwindow.cpp
     src/models/bookprogressmanager.cpp src/models/fileoperator.cpp
-    src/models/catalog/catalogtitle.cpp src/models/catalog/volumescan.cpp
+    src/models/catalog/catalogstore.cpp src/models/catalog/catalogtitle.cpp
+    src/models/catalog/catalogwriter.cpp src/models/catalog/volumescan.cpp
     src/models/imagecontent.cpp src/models/imagedecoder.cpp src/models/imagestring.cpp
     src/models/pagecontent.cpp src/models/pagelayout.cpp src/models/pagemanager.cpp src/models/qvapplication.cpp
     src/models/qvimagemetadata.cpp src/models/qvmovie.cpp src/models/shadermanager.cpp
