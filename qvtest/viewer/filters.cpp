@@ -87,7 +87,7 @@ void ViewerTest::filterKernels()
                 pattern.setPixel(x, y, qRgba(17 * x, 25 * y, (x + y) % 2 * 255, a));
             }
         }
-        for (auto size : {QSize(8, 7), QSize(23, 19), QSize(19, 6), QSize(2, 1)}) {
+        for (auto size : {QSize(8, 7), QSize(23, 19), QSize(19, 6), QSize(2, 1), QSize(1, 1), QSize(30, 22)}) {
             for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeArea}) {
                 const auto scaledImage = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QCOMPARE(scaledImage.size(), size);
@@ -155,6 +155,12 @@ void ViewerTest::filterEdges()
         for (int x = 0; x < result.width(); ++x)
             QCOMPARE(qRed(qPremultiply(result.pixel(x, 0))), 0);
     }
+
+    // The full premultiplied sum exceeds 32 bits for this footprint.
+    QImage bright(257, 263, QImage::Format_ARGB32);
+    bright.fill(Qt::white);
+    const auto one = scaled(bright, {1, 1}, Qt::IgnoreAspectRatio, ResizeArea);
+    QCOMPARE(one.pixel(0, 0), qRgb(255, 255, 255));
 
     QImage ramp(3, 1, QImage::Format_RGB32);
     ramp.setPixel(0, 0, qRgb(0, 0, 0));

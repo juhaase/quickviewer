@@ -8,6 +8,7 @@
 #include <cmath>
 #include <mutex>
 #include <numbers>
+#include <numeric>
 
 namespace QZimg {
 namespace {
@@ -95,6 +96,51 @@ EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha)
         weights[i] = qRound(table[i] * scale);
 }
 
+void EwaPlan::prepareCpuWeights() const
+{
+    std::call_once(prepared, [this] {
+        const int nx = target.width() / std::gcd(source.width(), target.width());
+        const int ny = target.height() / std::gcd(source.height(), target.height());
+        const auto count = qint64(nx) * ny;
+        const auto taps = qint64(x.taps) * y.taps;
+        // Bound storage to 2 MiB. Skip ratios with too little reuse.
+        if (count > (1 << 20) / taps || count * 8 > qint64(target.width()) * target.height())
+            return;
+
+        // A rational scale repeats after one reduced denominator. Take
+        // samples around the middle, and verify exact distances so clipped
+        // edges or a different rounding phase always use the general path.
+        const auto offsets = [](const EwaAxis &axis, int length, int period, int stride) {
+            const int base = (length / period / 2) * period;
+            std::vector<int> result(length, -1);
+            for (int i = 0; i < length; ++i) {
+                const int p = i % period;
+                const auto *start = axis.row(i) + 1;
+                if (std::equal(start, start + axis.taps, axis.row(base + p) + 1))
+                    result[i] = p * stride;
+            }
+            return result;
+        };
+        try {
+            columns = offsets(x, target.width(), nx, int(taps));
+            rows = offsets(y, target.height(), ny, nx * int(taps));
+            repeated.resize(size_t(count * taps));
+        } catch (const std::bad_alloc &) {
+            return;
+        }
+        auto *out = repeated.data();
+        for (int j = 0; j < ny; ++j) {
+            const auto *v = y.row((target.height() / ny / 2) * ny + j);
+            for (int i = 0; i < nx; ++i) {
+                const auto *h = x.row((target.width() / nx / 2) * nx + i);
+                for (int dy = 1; dy <= y.taps; ++dy)
+                    for (int dx = 1; dx <= x.taps; ++dx)
+                        *out++ = int16_t(weights[std::min(steps, v[dy] + h[dx])]);
+            }
+        }
+    });
+}
+
 std::shared_ptr<const EwaPlan> ewaPlan(QSize src, QSize dst, FilterMode mode, bool alpha)
 {
     // The rolling page cache often submits the same dimensions concurrently.
@@ -136,11 +182,12 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
             auto *out = reinterpret_cast<QRgb *>(dest + y * stride);
             for (int x = 0; x < plan.target.width(); ++x) {
                 const auto *h = plan.x.row(x);
+                auto *block = plan.repeatedWeights(x, y);
                 Sum red = 0, green = 0, blue = 0, opacity = 0, weight = 0;
                 for (int j = 0; j < plan.y.taps; ++j) {
                     const auto *row = reinterpret_cast<const QRgb *>(pixels + (v[0] + j) * srcStride) + h[0];
                     for (int i = 0; i < plan.x.taps; ++i) {
-                        const int w = lut[std::min(EwaPlan::steps, v[j + 1] + h[i + 1])];
+                        const int w = block ? *block++ : lut[std::min(EwaPlan::steps, v[j + 1] + h[i + 1])];
                         const QRgb p = row[i];
                         const Sum c = w * (alpha ? qAlpha(p) : 1);
                         weight += w;
@@ -165,6 +212,7 @@ QImage ewaScale(const QImage &image, QSize target, FilterMode mode)
         return {};
     try {
         const auto plan = ewaPlan(image.size(), target, mode, image.hasAlphaChannel());
+        plan->prepareCpuWeights();
         if (plan->alpha) {
             if (plan->wide)
                 polar<true, int64_t>(*plan, image, result);

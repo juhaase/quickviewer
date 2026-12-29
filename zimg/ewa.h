@@ -3,6 +3,7 @@
 #include "qzimg.h"
 #include <algorithm>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace QZimg {
@@ -33,6 +34,20 @@ struct EwaPlan {
     std::vector<int> weights;
 
     EwaPlan(QSize source, QSize target, FilterMode mode, bool alpha);
+    void prepareCpuWeights() const;
+    const int16_t *repeatedWeights(int i, int j) const
+    {
+        if (repeated.empty() || columns[i] < 0 || rows[j] < 0)
+            return nullptr;
+        return repeated.data() + columns[i] + rows[j];
+    }
+
+private:
+    // Only the CPU needs this optional table. Publish once to all workers
+    // using the same immutable dimensions, filter and source format.
+    mutable std::once_flag prepared;
+    mutable std::vector<int> columns, rows;
+    mutable std::vector<int16_t> repeated;
 };
 
 // Renormalize the clipped ellipse at the boundary, unpremultiply once.

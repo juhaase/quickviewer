@@ -261,8 +261,8 @@ void ViewerTest::gpuReductions()
         QCOMPARE(gpu::stats().uploads, before.uploads + 2);
         // The warm device accepts a fresh EWA page immediately. Switch
         // back to a two-pass filter without uploading its pixels again.
-        const auto next = reductionPattern(format).copy(0, 0, 571, 413);
-        const QSize zoom(811, 579);
+        const auto next = reductionPattern(format).copy(0, 0, 530, 388);
+        const QSize zoom(795, 582); // 3:2, including clipped phases at the edges.
         for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeMks2021}) {
             QCOMPARE(gpu::reduce(next, zoom, mode), scaled(next, zoom, Qt::IgnoreAspectRatio, mode));
             QCOMPARE(gpu::stats().uploads, before.uploads + 3);

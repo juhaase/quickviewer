@@ -38,6 +38,7 @@ void filter(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *d
         auto *out = reinterpret_cast<QRgb *>(dst + y * dstStride);
         for (int x = 0; x < plan.target.width(); ++x) {
             const auto *h = plan.x.row(x);
+            auto *block = plan.repeatedWeights(x, y);
             auto acc = _mm256_setzero_si256();
             auto total = _mm_setzero_si128();
             auto total64 = _mm256_setzero_si256();
@@ -45,9 +46,15 @@ void filter(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *d
                 const auto *row = reinterpret_cast<const QRgb *>(src + (v[0] + j) * srcStride) + h[0];
                 const auto dy = _mm_set1_epi32(v[j + 1]);
                 const auto add = [&](int i, __m128i mask) {
-                    const auto dx = _mm_loadu_si128(reinterpret_cast<const __m128i *>(h + 1 + i));
-                    const auto d2 = _mm_min_epi32(_mm_add_epi32(dx, dy), limit);
-                    const auto w = _mm_and_si128(mask, _mm_i32gather_epi32(lut, d2, 4));
+                    __m128i w;
+                    if (block) {
+                        w = _mm_cvtepi16_epi32(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(block + i)));
+                    } else {
+                        const auto dx = _mm_loadu_si128(reinterpret_cast<const __m128i *>(h + 1 + i));
+                        const auto d2 = _mm_min_epi32(_mm_add_epi32(dx, dy), limit);
+                        w = _mm_i32gather_epi32(lut, d2, 4);
+                    }
+                    w = _mm_and_si128(mask, w);
                     if constexpr (alpha && wide)
                         total64 = _mm256_add_epi64(total64, _mm256_cvtepi32_epi64(w));
                     else if constexpr (alpha)
@@ -68,6 +75,8 @@ void filter(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *d
                 for (int i = 0; i < last; i += 4)
                     add(i, _mm_set1_epi32(-1));
                 add(last, tail);
+                if (block)
+                    block += plan.x.taps;
             }
             if constexpr (wide) {
                 alignas(32) int64_t channels[4];
