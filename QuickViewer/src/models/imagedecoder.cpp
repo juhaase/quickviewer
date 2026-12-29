@@ -155,7 +155,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         }
         ic = ImageContent(std::move(src), path, baseSize, bytes.length(), std::move(info));
         if (!viewport.isEmpty())
-            ic.resizeToFit(viewport, effect);
+            ic.prefit(viewport, effect);
         return ic;
     }
 }

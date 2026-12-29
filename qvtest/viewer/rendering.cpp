@@ -109,7 +109,8 @@ void ViewerTest::fittedImage()
     source.fill(Qt::red);
     ImageContent image(source, "test", source.size(), 0);
     const PageLayout layout{{80, 60}, qvEnums::FitToRect, 1, 1, false, false, false, false};
-    image.resizeToFit(layout.viewport, qvEnums::CpuBicubic);
+    QVERIFY(image.fitted.prepare({source.cacheKey(), layout.viewport, qvEnums::CpuBicubic}));
+    image.fitted.resize(source);
     QCOMPARE(image.fitted.pixels().size(), layout.viewport);
     const auto prefetched = image.fitted.pixels().cacheKey();
     if (replace)

@@ -168,7 +168,7 @@ void VolumeManager::rememberPage(int index)
             continue;
         }
         const auto image = job.result();
-        const auto cost = image.pixels.sizeInBytes() + image.fitted.pixels().sizeInBytes();
+        const auto cost = image.pixels.sizeInBytes() + image.fitted.bytes();
         if (cost > remaining && !resume) {
             retired << image.pixels << image.fitted.pixels();
             m_imageCache.remove(name);
@@ -249,17 +249,12 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             ImageJob after;
             if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2)
                 after = m_imageCache.value(getIndexedFileName(index));
-            // A miss on the selected page must not wait for a speculative
-            // fit. Keep pre-scaling the other pages in their decode jobs.
+            // Publish decoded pixels independently of the speculative fit.
             m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, std::move(after)));
         } else if (step && !viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
-            if (image.prepareFit(viewport, effect)) {
-                m_imageCache.insert(name, QtConcurrent::run([image = std::move(image)]() mutable {
-                    image.fitted.resize(image.pixels);
-                    return std::move(image);
-                }));
-            }
+            if (image.prefit(viewport, effect))
+                m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(image)));
         }
     }
 }

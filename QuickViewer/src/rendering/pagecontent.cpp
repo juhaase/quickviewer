@@ -1,5 +1,3 @@
-#include <QtConcurrent>
-
 #include "pagecontent.h"
 #include "viewertrace.h"
 
@@ -57,12 +55,6 @@ PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::
     scene.addItem(m_item.get());
 }
 
-PageContent::~PageContent()
-{
-    if (m_pending)
-        m_resizeWatcher.cancel();
-}
-
 bool PageContent::turnHalf(bool backward)
 {
     if (m_part != (backward ? PageLayout::SecondHalf : PageLayout::FirstHalf))
@@ -107,7 +99,7 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
         // stale completions by source, size and effect.
         const bool large = source.sizeInBytes() >= 8 * 1024 * 1024
                 || qint64(target.width()) * target.height() >= 2 * 1024 * 1024;
-        if (cpu && !large) {
+        if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);
         } else if ((cpu || hybrid) && !m_pending) {
             // Coalesce changes while one worker is running. On completion a
@@ -115,12 +107,11 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
             m_pending = true;
             connect(&m_resizeWatcher, &QFutureWatcher<QImage>::finished, this, [this, key] {
                 m_pending = false;
-                m_image.fitted.finish(key, m_resizeWatcher.result());
+                if (!m_resizeWatcher.isCanceled())
+                    m_image.fitted.finish(key, m_resizeWatcher.result());
                 emit resizeFinished();
             }, Qt::SingleShotConnection);
-            m_resizeWatcher.setFuture(QtConcurrent::task([source, key] {
-                return FittedRaster::scale(source, key);
-            }).withPriority(1).spawn());
+            m_resizeWatcher.setFuture(fitted.request(source, 1));
         }
     }
 
