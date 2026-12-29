@@ -1,4 +1,5 @@
 #include "volumemanagerbuilder.h"
+#include "viewertrace.h"
 #include "fileloadersubdirectory.h"
 #include "fileloaderarchive.h"
 
@@ -43,13 +44,28 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
 
 std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
 {
-    auto volume = create(m_path);
-    if (!volume || volume->isArchive())
+    // A file association supplies an exact filename. Start its read and
+    // decode before enumerating siblings or creating speculative work.
+    const auto path = QDir(m_path).absoluteFilePath(member);
+    const auto version = FileLoaderDirectory::currentVersion(path);
+    VolumeManager::ImageJob requested;
+    if (version) {
+        if (m_options.decoder.effect >= qvEnums::UsingFixedShader)
+            viewport = {};
+        requested = QtConcurrent::run([decoder = m_options.decoder, member, path, viewport] {
+            QV_TRACE(DirectoryJob);
+            return decoder.decode(member, FileLoaderDirectory::readFile(path), viewport);
+        });
+    }
+    auto volume = build(false);
+    const int index = volume && !volume->isArchive() ? volume->indexOf(member) : -1;
+    if (index < 0) {
+        if (version)
+            requested.cancel();
         return nullptr;
-    volume->enumerate();
-    const auto index = volume->indexOf(member);
-    if (index < 0)
-        return nullptr;
+    }
+    if (version)
+        volume->adoptOpening(member, *version, std::move(requested));
     volume->prefetch(index, Prefetch::Opening, viewport);
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(index);

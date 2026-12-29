@@ -104,8 +104,9 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
 
 std::optional<PageManager::ImageOpen> PageManager::prepareStartupImage(const QString &path) const
 {
-    // CPU fit filters need the final viewport size before submitting work.
-    if (path.isEmpty() || m_profile.shader.effect < qvEnums::UsingFixedShader)
+    // Decode the original immediately. A missing viewport defers only
+    // the fitted raster until the window has its final dimensions.
+    if (path.isEmpty())
         return {};
     const auto location = VolumeLocation::parse(path);
     if (!location.imageFile)

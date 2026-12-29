@@ -195,6 +195,17 @@ void VolumeManager::rememberPage(int index)
     }
 }
 
+void VolumeManager::adoptOpening(const QString &name, FileLoaderDirectory::Version version, ImageJob job)
+{
+    // The scan may have seen a replacement or followed a wrapper directory.
+    auto *folder = directory();
+    if (folder && folder->volumePath() == folder->realVolumePath()
+        && folder->listing().versions.value(name) == version)
+        m_imageCache.insert(name, std::move(job));
+    else
+        job.cancel();
+}
+
 void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 {
     QV_TRACE(Prefetch);
@@ -209,7 +220,7 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 
     const bool openingJxl = mode == Prefetch::Opening
             && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
-    int parallelPages = 0;
+    int parallelPages = openingJxl && m_imageCache.contains(getIndexedFileName(index)) ? 1 : 0;
     // A quick return only needs the saved spread. Resume directional
     // read-ahead on the next turn instead of rebuilding a discarded window.
     const bool resuming = std::exchange(m_bookmark, std::nullopt) == index && mode == Prefetch::Normal;
