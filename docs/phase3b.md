@@ -177,3 +177,20 @@ deletion, failure, retry and connection lifetime cases.
 tag, then imported the same tag successfully on a one-thread pool.
 Profiles and capture comparisons passed. Next, check catalog controls
 against the stored settings and displayed rows.
+
+## Catalog controls
+
+All four new control checks failed in `brel/runs/20261229T1242571836821Z`.
+The management item selected icon-only mode, the two menus disagreed on
+display mode and the search option did not update existing results.
+`a8c6593` routes panel actions through the main exclusive group, keeps the
+local translated labels and opens the management dialog. The window owns
+its catalog manager. [CatalogFilter](../QuickViewer/src/models/catalog/catalogfilter.cpp)
+selects indices into a single list. The [model](../QuickViewer/src/catalog/volumeitemmodel.cpp)
+uses that snapshot for rows, titles, covers and activation. It supplies
+the same dimensions for size hints and the grid.
+
+`brel/runs/20261229T1246331354216Z` passed all four cases, the existing
+catalog navigation cases and the rendering, shortcut and profile checks.
+The form has five valid connections and the viewer log contained no
+connection or database lifetime warnings. Next, check include boundaries.
