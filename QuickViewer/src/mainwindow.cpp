@@ -16,7 +16,6 @@
 #include "renamedialog.h"
 #include "exifdialog.h"
 #include "exif.h"
-#include "qmousesequence.h"
 #include "fileloader.h"
 #include "qinnerframe.h"
 #include "brightnesswindow.h"
@@ -28,9 +27,10 @@
 
 MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     : QMainWindow(parent)
-    , ui(new Ui::MainWindow)
+    , ui(std::make_unique<Ui::MainWindow>())
     , m_profile(app.profile())
     , m_shortcuts(app.getFilePathOfApplicationSetting(APP_INI))
+    , m_input(*ui, m_shortcuts)
     , m_viewerWindowStateMaximized(false)
     , m_onWindowClosing(false)
     , m_pageManager(this, m_profile, *app.bookshelfManager())
@@ -65,7 +65,6 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     setAcceptDrops(true);
 
     m_shortcuts.bind(*ui);
-    ui->graphicsView->setViewerShortcuts(m_shortcuts);
     resetShortcutKeys();
 
     // Context menus(independent from menuBar)
@@ -222,7 +221,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
 #ifndef QV_WITH_LUMINOR
     ui->actionShowRetouchWindow->setVisible(false);
 #endif
-    ui->graphicsView->installEventFilter(this);
+    m_input.attach();
     ui->mainToolBar->installEventFilter(this);
     ui->pageFrame->installEventFilter(this);
 
@@ -275,7 +274,6 @@ MainWindow::~MainWindow()
         m_profile.files.lastPath = path;
     }
     m_shortcuts.save();
-    delete ui;
     qApp->saveSettings();
 }
 
@@ -304,66 +302,11 @@ void MainWindow::dropEvent(QDropEvent *e)
         }
     }
 }
-static bool needContextMenu = false;
 
-void MainWindow::wheelEvent(QWheelEvent *e)
+void MainWindow::wheelEvent(QWheelEvent *event)
 {
-    int delta_y = e->angleDelta().y();
-    int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
-    QMouseValue mv(QKeySequence(e->modifiers()), e->buttons(), delta);
-    QAction* action = m_shortcuts.actionFor(mv);
-    if(e->buttons() & Qt::RightButton)
-        needContextMenu = false;
-    if(action == ui->actionZoomIn || action == ui->actionZoomOut) {
-        action->trigger();
-        e->accept();
-        return;
-    }
-    if(ui->graphicsView->isScrollMode() && !m_profile.view.scrollWithCursor)
-        return;
-    if(action) {
-        action->trigger();
-        e->accept();
-        return;
-    }
-    QMainWindow::wheelEvent(e);
-}
-
-/**
- * @brief Support for Customized Shortcut Keys
- */
-void MainWindow::keyPressEvent(QKeyEvent *event)
-{
-    QKeySequence seq(event->key() | event->modifiers());
-    qDebug() << seq.toString() << focusWidget();
-
-    if(this->focusWidget() != ui->graphicsView)
-        return;
-    if(ui->graphicsView->isScrollMode() && !m_profile.view.scrollWithCursor) {
-        if(seq.toString()=="Left") {
-            ui->graphicsView->horizontalScrollBar()->setValue(ui->graphicsView->horizontalScrollBar()->value()-300);
-            return;
-        }
-        if(seq.toString()=="Right") {
-            ui->graphicsView->horizontalScrollBar()->setValue(ui->graphicsView->horizontalScrollBar()->value()+300);
-            return;
-        }
-        if(seq.toString()=="Up") {
-            ui->graphicsView->verticalScrollBar()->setValue(ui->graphicsView->verticalScrollBar()->value()-300);
-            return;
-        }
-        if(seq.toString()=="Down") {
-            ui->graphicsView->verticalScrollBar()->setValue(ui->graphicsView->verticalScrollBar()->value()+300);
-            return;
-        }
-    }
-
-    QAction* action = m_shortcuts.actionFor(seq);
-    if(action) {
-        action->trigger();
-        event->accept();
-        return;
-    }
+    if (!m_input.wheel(*event))
+        QMainWindow::wheelEvent(event);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -385,103 +328,16 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
             setPageCaption(m_pageCaption);
         return false;
     }
-    QKeyEvent *keyEvent = NULL;//event data, if this is a keystroke event
-    QMouseEvent *mouseEvent = NULL;//event data, if this is a keystroke event
-    //QDragEnterEvent  *dragEnterEvent = NULL;//event data, if this is a keystroke event
-    //QDropEvent *dropEvent = NULL;//event data, if this is a keystroke event
-
-//    if(obj == ui->graphicsView) {
-//        qDebug() << "graphicsView <= " << event->type();
-//    } else {
-//        qDebug() << obj << " <= " << event->type();
-//    }
-
-    switch (event->type()) {
-    case QEvent::ShortcutOverride:
+    if (event->type() == QEvent::ShortcutOverride)
         return true;
-    case QEvent::TouchBegin:
-    case QEvent::TouchUpdate:
-    case QEvent::TouchEnd:
-    case QEvent::TouchCancel:
-        if (obj == ui->graphicsView) {
-            touchEvent(static_cast<QTouchEvent *>(event));
-            event->accept();
-            return true;
-        }
-        break;
-	case QEvent::KeyPress:
-        if(obj == ui->graphicsView) {
-            keyEvent = dynamic_cast<QKeyEvent*>(event);
-            this->keyPressEvent(keyEvent);
-            return true;
-        }
-        break;
-    case QEvent::MouseButtonPress:
-    case QEvent::MouseButtonDblClick:
-        if(obj == ui->graphicsView) {
-            mouseEvent = dynamic_cast<QMouseEvent*>(event);
-            // tap left/right of window
-            if(mouseEvent->button() == Qt::LeftButton) {
-                if(ui->graphicsView->hoverState() == Qt::AnchorLeft) {
-                    ui->actionTurnPageOnLeft->triggered();
-                    return true;
-                }
-                if(ui->graphicsView->hoverState() == Qt::AnchorRight) {
-                    ui->actionTurnPageOnRight->triggered();
-                    return true;
-                }
-            }
-            // The ContextMenu event is valid only when RightButton is pushed alone
-            // and it is invalidated when the other button is pushed or the wheel moves
-            if(mouseEvent->buttons() == Qt::RightButton)
-                needContextMenu = true;
-            if((mouseEvent->buttons() & Qt::RightButton) && (mouseEvent->buttons() & ~Qt::RightButton))
-                needContextMenu = false;
-            QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), mouseEvent->buttons(), 0);
-            // Processed in ContextMenu event
-            if(mv.Key == "+::RightButton")
-                break;
-            // If isScrollMode () is enabled, priority is given to screen drag scroll
-            if(mv.Key == "+::LeftButton" && ui->graphicsView->isScrollMode())
-                break;
-            QAction* action = m_shortcuts.actionFor(mv);
-            if(action) {
-                action->trigger();
-                return true;
-            }
-        }
-        break;
-    // ContextMenu event occurs when releasing the RightButton
-    case QEvent::ContextMenu:
-        if(obj == ui->graphicsView) {
-//            QContextMenuEvent *contextMenuEvent = dynamic_cast<QContextMenuEvent*>(event);
-//            qDebug() << contextMenuEvent;
-            QMouseValue mv(QKeySequence(qApp->keyboardModifiers()), Qt::RightButton, 0);
-            QAction* action = m_shortcuts.actionFor(mv);
-            if(action && needContextMenu) {
-                action->trigger();
-                needContextMenu = false;
-            }
-            return true;
-        }
-        if(obj == ui->mainToolBar) {
-            return true;
-        }
-        break;
-    case QEvent::Leave:
-        if(obj == ui->mainToolBar && isFullScreen()) {
-            ui->mainToolBar->hide();
-            return true;
-        }
-        if(obj == ui->pageFrame && isFullScreen()) {
-            ui->pageFrame->hide();
-            return true;
-        }
-        break;
-    default:
-        break;
+    if (event->type() == QEvent::ContextMenu && obj == ui->mainToolBar)
+        return true;
+    if (event->type() == QEvent::Leave && isFullScreen()
+            && (obj == ui->mainToolBar || obj == ui->pageFrame)) {
+        static_cast<QWidget *>(obj)->hide();
+        return true;
     }
-    return QObject::eventFilter(obj, event);
+    return QMainWindow::eventFilter(obj, event);
 }
 
 void MainWindow::loadVolume(const QString &path, bool allowSpread)
@@ -716,7 +572,7 @@ void MainWindow::createFolderWindow(bool docked, QString path)
     }
     if (docked)
         closeAllDockedWindow();
-    m_folderWindow = new FolderWindow(this, ui);
+    m_folderWindow = new FolderWindow(this);
     m_folderWindow->setFolderPath(oldpath, false);
     connect(m_folderWindow, &FolderWindow::closed, this, &MainWindow::onFolderWindow_closed);
     connect(m_folderWindow, &FolderWindow::openVolume, this, &MainWindow::onFolderWindow_openVolume);
@@ -1066,80 +922,6 @@ void MainWindow::resizeEvent(QResizeEvent *e)
         ui->catalogSplitter->setSizes(sizes);
     }
     QMainWindow::resizeEvent(e);
-}
-
-void MainWindow::touchEvent(QTouchEvent *event)
-{
-    auto *view = ui->graphicsView;
-    const auto &points = event->points();
-    if (event->type() == QEvent::TouchCancel || points.isEmpty()) {
-        if (m_touch.scaling)
-            view->setTransform(m_touch.transform);
-        m_touch = {};
-        m_twoFingerTap.invalidate();
-        return;
-    }
-    const auto &first = points.first();
-    if (event->type() == QEvent::TouchBegin) {
-        m_touch = {};
-        m_touch.scroll = {view->horizontalScrollBar()->value(), view->verticalScrollBar()->value()};
-        m_touch.transform = view->transform();
-    } else if (!m_touch.count) {
-        return; // A cancelled gesture may still deliver releases.
-    }
-    m_touch.count = qMax(m_touch.count, int(points.size()));
-    const auto start = first.pressPosition();
-    const auto end = first.position();
-    const auto delta = end - start;
-    const QRectF middle(view->width() * 0.25, view->height() * 0.25,
-                        view->width() * 0.5, view->height() * 0.5);
-    if (event->type() == QEvent::TouchUpdate && middle.contains(start)) {
-        if (m_touch.count == 1) {
-            view->horizontalScrollBar()->setValue(m_touch.scroll.x() - qRound(delta.x()));
-            view->verticalScrollBar()->setValue(m_touch.scroll.y() - qRound(delta.y()));
-        } else if (m_touch.count == 2 && points.size() == 2) {
-            const auto &last = points.last();
-            const QLineF initial(start, last.pressPosition());
-            const QLineF current(end, last.position());
-            if (initial.isNull() || current.isNull())
-                return;
-            const auto movement = delta - (last.position() - last.pressPosition());
-            if (m_touch.scaling || QPointF::dotProduct(movement, movement) > 1000) {
-                m_touch.scaling = true;
-                const auto scale = current.length() / initial.length();
-                auto transform = m_touch.transform;
-                view->setTransform(transform.scale(scale, scale).rotate(current.angleTo(initial)));
-            }
-        }
-    }
-    if (event->type() != QEvent::TouchEnd)
-        return;
-
-    const auto gesture = std::exchange(m_touch, {});
-    const bool bottom = end.y() > view->height() * 0.75;
-    if (gesture.count == 2 && !gesture.scaling && delta.manhattanLength() <= 30) {
-        if (m_twoFingerTap.isValid() && m_twoFingerTap.elapsed() <= QApplication::doubleClickInterval()) {
-            view->resetViewportFactors();
-            m_twoFingerTap.invalidate();
-        } else {
-            m_twoFingerTap.start();
-        }
-        return;
-    }
-    m_twoFingerTap.invalidate();
-    if (gesture.count == 1 && bottom) {
-        if (delta.x() > 30)
-            ui->actionTurnPageOnLeft->trigger();
-        else if (delta.x() < -30)
-            ui->actionTurnPageOnRight->trigger();
-    } else if (gesture.count == 2 && !gesture.scaling) {
-        if (delta.y() < -30 && end.y() < view->height() * 0.25)
-            ui->actionFullscreen->trigger();
-        else if (delta.x() > 30 && bottom)
-            ui->actionNextOnePage->trigger();
-        else if (delta.x() < -30 && bottom)
-            ui->actionPrevOnePage->trigger();
-    }
 }
 
 void MainWindow::onActionOpenVolumeWithProgress_triggered(bool enabled)

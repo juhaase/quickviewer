@@ -11,7 +11,6 @@
 #include "models/pagecontent.h"
 
 struct ViewerProfile;
-class ViewerShortcuts;
 
 class SavedPoint : public QPoint
 {
@@ -48,7 +47,6 @@ class ImageView : public QGraphicsView, public PageContentProtocol
 public:
     explicit ImageView(QWidget *parent = Q_NULLPTR);
     void setPageManager(PageManager* manager);
-    void setViewerShortcuts(ViewerShortcuts &shortcuts) { m_shortcuts = &shortcuts; }
     Qt::AnchorPoint hoverState() const { return m_hoverState; }
     void skipRisizeEvent(bool skipped) { m_skipResizeEvent = skipped; }
     bool isSlideShow() const { return m_slideshowTimer != nullptr; }
@@ -59,7 +57,9 @@ public:
     void setSceneRectMode(bool scrolled, const QRect& sceneRect);
     void scrollOnLoupeMode();
     void scrollOnZoomMode();
-    bool isScrollMode() { return m_scrollMode; }
+    bool isScrollMode() const { return m_scrollMode; }
+    bool scrollsManually() const;
+    bool isLoupeActive() const { return m_loupeEnable; }
     DisplayPages *pages() override { return &m_pages; }
     void resetViewportFactors();
     ImageRetouch brightness() { return m_retouchParams; }
@@ -70,7 +70,7 @@ signals:
      * @brief anchorHovered a signal when the mouse moved to one of 4 edges on this widget
      */
     void anchorHovered(Qt::AnchorPoint anchor) const;
-//    void pageChanged() const;
+    void viewportChanged(QWidget *viewport);
 
     void fittingChanged(qvEnums::FitMode mode) const;
     void scrollModeChanged(bool scrolling) const;
@@ -79,12 +79,11 @@ signals:
     void slideShowStopped() const;
 
 protected:
-//    void paintEvent( QPaintEvent *event );
+    void setupViewport(QWidget *widget) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
-//    void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 public slots:
@@ -151,7 +150,6 @@ private:
     QCursor m_loupeCursor;
 
     PageManager* m_pageManager;
-    ViewerShortcuts *m_shortcuts = nullptr;
     ShaderManager m_effectManager;
     QTimer* m_slideshowTimer;
 

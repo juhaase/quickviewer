@@ -145,6 +145,19 @@ QAction *ViewerShortcuts::actionFor(QMouseValue event)
     return mouse.actions().value(mouse.getNameByValue(event));
 }
 
+QPoint ViewerShortcuts::scrollDirection(QKeyCombination key)
+{
+    if (key.keyboardModifiers() != Qt::NoModifier)
+        return {};
+    switch (key.key()) {
+    case Qt::Key_Left:  return {-1, 0};
+    case Qt::Key_Right: return {1, 0};
+    case Qt::Key_Up:    return {0, -1};
+    case Qt::Key_Down:  return {0, 1};
+    default:            return {};
+    }
+}
+
 void ViewerShortcuts::apply(bool scrolling)
 {
     const auto &actions = keys.actions();
@@ -154,9 +167,7 @@ void ViewerShortcuts::apply(bool scrolling)
         QList<QKeySequence> shortcuts;
         for (int i = 0; i < sequence.count(); ++i) {
             const auto combo = sequence[i];
-            if (scrolling && combo.keyboardModifiers() == Qt::NoModifier
-                    && (combo.key() == Qt::Key_Left || combo.key() == Qt::Key_Right
-                        || combo.key() == Qt::Key_Up || combo.key() == Qt::Key_Down))
+            if (scrolling && !scrollDirection(combo).isNull())
                 continue;
             shortcuts.append(QKeySequence(combo));
         }

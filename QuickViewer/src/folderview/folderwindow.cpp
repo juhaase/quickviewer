@@ -2,13 +2,12 @@
 #include <QtWidgets>
 
 #include "ui_folderwindow.h"
-#include "ui_mainwindow.h"
 
 #include "folderwindow.h"
 #include "models/volumemanager.h"
 #include "models/qvapplication.h"
 
-FolderWindow::FolderWindow(QWidget *parent, Ui::MainWindow *)
+FolderWindow::FolderWindow(QWidget *parent)
     : QWidget(parent)
     , ui(new Ui::FolderWindow)
     , m_sortModeMenu(nullptr)

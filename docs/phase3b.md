@@ -210,3 +210,20 @@ establish the exact cause of the original crash.
 longer invalidates a header containing every viewer component.
 `brel/runs/20261229T1257061334651Z` passed with the same captures,
 shortcut map and normalized profiles. Next, check input dispatch.
+
+## Input routing
+
+A right click picked up a stale Ctrl modifier in
+`brel/runs/20261229T1259357135738Z`. Using the press event's own modifiers
+then exposed a second click on release after right-button zoom
+(`20261229T1302358971205Z`). `de28bc1` gives each window a
+[ViewerInput](../QuickViewer/src/viewerinput.cpp) for gestures and key
+dispatch. Wheel bindings, including zoom, have one handler. The image
+view keeps scrolling and loupe behavior and knows nothing about action
+names. Replacing the viewport reattaches the filter.
+
+The checks passed through the view and its viewport
+(`20261229T1303311839955Z` and `20261229T1304552508548Z`), including
+customized keys, Ctrl-click, plain click, repeated release, wheel zoom
+and touch. The captures and all eight profiles matched. Next, separate
+caption formatting from graphical resources.

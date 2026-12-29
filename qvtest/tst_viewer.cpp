@@ -3774,7 +3774,34 @@ private slots:
         if (check == "wheel") {
             const auto before = page.DrawScale;
             const auto p = view->viewport()->rect().center();
+            const auto global = view->viewport()->mapToGlobal(p);
+            auto &mouse = window->shortcuts().mouse;
+            auto saved(mouse);
+            QAction context;
+            QSignalSpy clicked(&context, &QAction::triggered);
+            const auto restoreMouse = qScopeGuard([&] { mouse = saved; });
+            mouse.actions()["actionContextMenu"] = &context;
+            mouse.updateKey("actionContextMenu", QMouseSequence("+::RightButton, Ctrl+::RightButton"));
+            auto press = [&](Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+                QMouseEvent down(QEvent::MouseButtonPress, p, global, Qt::RightButton,
+                                 Qt::RightButton, modifiers);
+                QApplication::sendEvent(view->viewport(), &down);
+            };
+            auto release = [&] {
+                QContextMenuEvent menu(QContextMenuEvent::Mouse, p, global);
+                QApplication::sendEvent(view->viewport(), &menu);
+            };
+            press();
+            release();
+            release();
+            QCOMPARE(clicked.size(), 1);
+            press(Qt::ControlModifier);
+            QCOMPARE(clicked.size(), 2);
+            release();
+            QCOMPARE(clicked.size(), 2);
             for (bool right : {false, true}) {
+                if (right)
+                    press();
                 for (int direction : {120, -120}) {
                     QWheelEvent event(p, view->viewport()->mapToGlobal(p), {}, QPoint(0, direction),
                                       right ? Qt::RightButton : Qt::NoButton,
@@ -3786,6 +3813,8 @@ private slots:
                 }
                 QCOMPARE(page.DrawScale, before);
             }
+            release();
+            QCOMPARE(clicked.size(), 2); // A right-button wheel gesture consumes the click.
             return;
         }
 

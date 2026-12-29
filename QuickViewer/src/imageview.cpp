@@ -4,7 +4,6 @@
 #endif
 
 #include "imageview.h"
-#include "viewershortcuts.h"
 #include "qvapplication.h"
 
 ImageView::ImageView(QWidget *parent)
@@ -474,31 +473,29 @@ void ImageView::mouseMoveEvent(QMouseEvent *e)
     m_hoverState = Qt::AnchorHorizontalCenter;
 }
 
+void ImageView::setupViewport(QWidget *widget)
+{
+    QGraphicsView::setupViewport(widget);
+    emit viewportChanged(widget);
+}
+
+bool ImageView::scrollsManually() const
+{
+    return m_scrollMode && !m_profile.view.scrollWithCursor;
+}
+
 void ImageView::wheelEvent(QWheelEvent *event)
 {
-    int delta_y = event->angleDelta().y();
-    int delta = delta_y < 0 ? -Q_MOUSE_DELTA : delta_y > 0 ? Q_MOUSE_DELTA : 0;
-    QMouseValue mv(QKeySequence(event->modifiers()), event->buttons(), delta);
-    QAction *action = m_shortcuts ? m_shortcuts->actionFor(mv) : nullptr;
-    if (action && (action->objectName() == "actionZoomIn" || action->objectName() == "actionZoomOut")) {
-        action->trigger();
-        event->accept();
+    if (!m_loupeEnable) {
+        QGraphicsView::wheelEvent(event);
         return;
     }
-    if(m_loupeEnable) {
-        if(delta_y < 0)
-            m_loupeFactor = qMax(1.5, m_loupeFactor-0.5);
-        if(delta_y > 0)
-            m_loupeFactor += 0.5;
-        readyForPaint();
-        return;
-    }
-    if (m_profile.view.scrollWithCursor && action) {
-        action->trigger();
-        event->accept();
-        return;
-    }
-    QGraphicsView::wheelEvent(event);
+    const int y = event->angleDelta().y();
+    if (y < 0)
+        m_loupeFactor = qMax(1.5, m_loupeFactor - 0.5);
+    else if (y > 0)
+        m_loupeFactor += 0.5;
+    readyForPaint();
 }
 
 void ImageView::mousePressEvent(QMouseEvent *event)
