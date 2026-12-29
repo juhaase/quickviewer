@@ -2,13 +2,17 @@
 #include <memory>
 
 #include "qzimg.h"
+#include "pixelrows.h"
 #include "api/zimg++.hpp"
 #include "aligned_malloc.h"
 
+template<class Byte>
 struct Callback {
-    const zimgxx::zimage_buffer *rgb_buf;
-    const zimgxx::zimage_buffer *alpha_buf;
-    const QImage *img;
+    const zimgxx::zimage_buffer &rgb;
+    const zimgxx::zimage_buffer *alpha;
+    Byte *pixels;
+    qsizetype stride;
+    const QZimg::PixelRows &ops = QZimg::pixelRows();
 };
 
 static std::pair<zimgxx::zimage_buffer, std::shared_ptr<void>> allocate_buffer(const zimgxx::zimage_format &format, unsigned count)
@@ -62,179 +66,38 @@ static std::shared_ptr<void> allocate_buffer(size_t size)
     return buffer;
 }
 
-void unpack_bgra_straight(const void *bgra, void * const planar[4], unsigned left, unsigned right)
+template<typename T>
+static QZimg::Planes<T> planes(const zimgxx::zimage_buffer &buffer, unsigned row, unsigned left)
 {
-    const uint8_t *packed_bgra = static_cast<const uint8_t *>(bgra);
-    uint16_t *planar_r = static_cast<uint16_t *>(planar[0]);
-    uint16_t *planar_g = static_cast<uint16_t *>(planar[1]);
-    uint16_t *planar_b = static_cast<uint16_t *>(planar[2]);
-    uint8_t *planar_a = static_cast<uint8_t *>(planar[3]);
-
-    for (unsigned j = left; j < right; ++j) {
-        uint16_t r, g, b;
-        uint8_t a;
-
-        r = packed_bgra[j * 4 + 2];
-        g = packed_bgra[j * 4 + 1];
-        b = packed_bgra[j * 4 + 0];
-        a = packed_bgra[j * 4 + 3];
-
-        r = static_cast<uint16_t>(static_cast<uint32_t>(r) * a * 65535 / (255 * 255));
-        g = static_cast<uint16_t>(static_cast<uint32_t>(g) * a * 65535 / (255 * 255));
-        b = static_cast<uint16_t>(static_cast<uint32_t>(b) * a * 65535 / (255 * 255));
-
-        planar_r[j] = r;
-        planar_g[j] = g;
-        planar_b[j] = b;
-        planar_a[j] = a;
-    }
+    return {static_cast<T *>(buffer.line_at(row, 0)) + left,
+            static_cast<T *>(buffer.line_at(row, 1)) + left,
+            static_cast<T *>(buffer.line_at(row, 2)) + left};
 }
 
-void pack_bgra_straight(const void * const planar[4], void *bgra, unsigned left, unsigned right)
+// Each zimg callback covers a horizontal slice of one scanline.
+static int unpack_image(void *user, unsigned row, unsigned left, unsigned right)
 {
-    const uint16_t *planar_r = static_cast<const uint16_t *>(planar[0]);
-    const uint16_t *planar_g = static_cast<const uint16_t *>(planar[1]);
-    const uint16_t *planar_b = static_cast<const uint16_t *>(planar[2]);
-    const uint8_t *planar_a = static_cast<const uint8_t *>(planar[3]);
-    uint8_t *packed_bgra = static_cast<uint8_t *>(bgra);
-
-    for (unsigned j = left; j < right; ++j) {
-        const uint8_t alpha = planar_a[j];
-        // The separately filtered 8-bit alpha can round down relative to the
-        // 16-bit premultiplied color. Saturate before narrowing to avoid wrap.
-        const unsigned alpha16 = 257u * std::max(1u, unsigned(alpha));
-        const auto straight = [alpha16](uint16_t component) {
-            return static_cast<uint8_t>(std::min(255u, component * 255u / alpha16));
-        };
-        packed_bgra[j * 4 + 0] = straight(planar_b[j]);
-        packed_bgra[j * 4 + 1] = straight(planar_g[j]);
-        packed_bgra[j * 4 + 2] = straight(planar_r[j]);
-        packed_bgra[j * 4 + 3] = alpha;
+    const auto &cb = *static_cast<const Callback<const uchar> *>(user);
+    const auto *pixels = reinterpret_cast<const uint32_t *>(cb.pixels + row * cb.stride) + left;
+    if (cb.alpha) {
+        auto *alpha = static_cast<uint8_t *>(cb.alpha->line_at(row)) + left;
+        cb.ops.unpackAlpha(pixels, planes<uint16_t>(cb.rgb, row, left), alpha, right - left);
+    } else {
+        cb.ops.unpack(pixels, planes<uint8_t>(cb.rgb, row, left), right - left);
     }
-}
-
-
-static int unpack_bgra(void *user, unsigned i, unsigned left, unsigned right)
-{
-    const Callback *cb = static_cast<Callback *>(user);
-    const zimgxx::zimage_buffer &rgb_buf = *cb->rgb_buf;
-    const zimgxx::zimage_buffer &alpha_buf = *cb->alpha_buf;
-    const void *packed_data = cb->img->bits() + i * cb->img->bytesPerLine();
-    void *planar_data[4];
-
-    for (unsigned p = 0; p < 3; ++p) {
-        planar_data[p] = static_cast<char *>(rgb_buf.line_at(i, p));
-    }
-    planar_data[3] = static_cast<char *>(alpha_buf.line_at(i));
-
-//    if (cb->premultiply)
-//        unpack_bgra_premul(packed_data, planar_data, left, right);
-//    else
-        unpack_bgra_straight(packed_data, planar_data, left, right);
-
     return 0;
 }
 
-static int pack_bgra(void *user, unsigned i, unsigned left, unsigned right)
+static int pack_image(void *user, unsigned row, unsigned left, unsigned right)
 {
-    const Callback * cb = static_cast<Callback *>(user);
-    const zimgxx::zimage_buffer &rgb_buf = *cb->rgb_buf;
-    const zimgxx::zimage_buffer &alpha_buf = *cb->alpha_buf;
-    void *packed_data = const_cast<uchar*>(cb->img->bits()) + i * cb->img->bytesPerLine();
-    const void *planar_data[4];
-
-    for (unsigned p = 0; p < 3; ++p) {
-        planar_data[p] = static_cast<const char *>(rgb_buf.line_at(i, p));
+    const auto &cb = *static_cast<const Callback<uchar> *>(user);
+    auto *pixels = reinterpret_cast<uint32_t *>(cb.pixels + row * cb.stride) + left;
+    if (cb.alpha) {
+        const auto *alpha = static_cast<const uint8_t *>(cb.alpha->line_at(row)) + left;
+        cb.ops.packAlpha(pixels, planes<const uint16_t>(cb.rgb, row, left), alpha, right - left);
+    } else {
+        cb.ops.pack(pixels, planes<const uint8_t>(cb.rgb, row, left), right - left);
     }
-    planar_data[3] = static_cast<const char *>(alpha_buf.line_at(i));
-
-//    if (cb->premultiply)
-//        pack_bgra_premul(planar_data, packed_data, left, right);
-//    else
-        pack_bgra_straight(planar_data, packed_data, left, right);
-
-    return 0;
-}
-
-static void unpack_bgr(const void *bgr, void * const planar[3], unsigned bit_depth, unsigned left, unsigned right)
-{
-    const uint8_t *packed_bgr = static_cast<const uint8_t *>(bgr);
-    uint8_t *planar_r = static_cast<uint8_t *>(planar[0]);
-    uint8_t *planar_g = static_cast<uint8_t *>(planar[1]);
-    uint8_t *planar_b = static_cast<uint8_t *>(planar[2]);
-    unsigned step = bit_depth / 8;
-    if(step == 1) {
-        ::memcpy(&planar_r[left], &packed_bgr[left], right-left);
-        return;
-    }
-
-    for (unsigned j = left; j < right; ++j) {
-        uint8_t r, g, b;
-
-        b = packed_bgr[j * step + 0];
-        g = packed_bgr[j * step + 1];
-        r = packed_bgr[j * step + 2];
-
-        planar_r[j] = r;
-        planar_g[j] = g;
-        planar_b[j] = b;
-    }
-}
-
-static void pack_bgr(const void * const planar[3], void *bgr, unsigned bit_depth, unsigned left, unsigned right)
-{
-    const uint8_t *planar_r = static_cast<const uint8_t *>(planar[0]);
-    const uint8_t *planar_g = static_cast<const uint8_t *>(planar[1]);
-    const uint8_t *planar_b = static_cast<const uint8_t *>(planar[2]);
-    uint8_t *packed_bgr = static_cast<uint8_t *>(bgr);
-    unsigned step = bit_depth / 8;
-    if(step == 1) {
-        ::memcpy(&packed_bgr[left], &planar_r[left], right-left);
-        return;
-    }
-
-    for (unsigned j = left; j < right; ++j) {
-        uint8_t r, g, b;
-
-        r = planar_r[j];
-        g = planar_g[j];
-        b = planar_b[j];
-
-        packed_bgr[j * step + 0] = b;
-        packed_bgr[j * step + 1] = g;
-        packed_bgr[j * step + 2] = r;
-        if (step == 4)
-            packed_bgr[j * step + 3] = 255;
-    }
-}
-
-static int unpack_image(void *user, unsigned i, unsigned left, unsigned right)
-{
-    const Callback *cb = static_cast<Callback *>(user);
-    const void *img = cb->img->bits() + i * cb->img->bytesPerLine();
-    const zimgxx::zimage_buffer &buf = *cb->rgb_buf;
-    void *buf_data[4];
-
-    for (unsigned p = 0; p < 3; ++p) {
-        buf_data[p] = static_cast<char *>(buf.line_at(i, p));
-    }
-
-    unpack_bgr(img, buf_data, cb->img->depth(), left, right);
-    return 0;
-}
-
-static int pack_image(void *user, unsigned i, unsigned left, unsigned right)
-{
-    const Callback *cb = static_cast<Callback *>(user);
-    void *img = const_cast<uchar*>(cb->img->bits()) + i * cb->img->bytesPerLine();
-    const zimgxx::zimage_buffer &buf = *cb->rgb_buf;
-    const void *buf_data[3];
-
-    for (unsigned p = 0; p < 3; ++p) {
-        buf_data[p] = static_cast<const char *>(buf.line_at(i, p));
-    }
-
-    pack_bgr(buf_data, img, cb->img->depth(), left, right);
     return 0;
 }
 
@@ -284,8 +147,8 @@ static QImage scaledRGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zim
         auto tmp_buf = allocate_buffer(tmp_size);
 
 
-        Callback unpack_cb_data = { &in_buf.first, nullptr, &img };
-        Callback pack_cb_data = { &out_buf.first, nullptr, &oimg };
+        Callback<const uchar> unpack_cb_data{in_buf.first, nullptr, img.constBits(), img.bytesPerLine()};
+        Callback<uchar> pack_cb_data{out_buf.first, nullptr, oimg.bits(), oimg.bytesPerLine()};
 
         graph.process(in_buf.first.as_const(), out_buf.first, tmp_buf.get(),
                       unpack_image, &unpack_cb_data, pack_image, &pack_cb_data);
@@ -324,11 +187,11 @@ static QImage scaledARGB(QImage img, zimgxx::zimage_format in_format, zimgxx::zi
         auto tmp_buf = allocate_buffer(tmp_size);
 
 
-        Callback unpack_cb_data = { &in_rgb_buf.first, &in_alpha_plane_buf.first, &img };
-        Callback pack_cb_data = { &out_rgb_plane_buf.first, &out_alpha_buf.first, &oimg };
+        Callback<const uchar> unpack_cb_data{in_rgb_buf.first, &in_alpha_plane_buf.first, img.constBits(), img.bytesPerLine()};
+        Callback<uchar> pack_cb_data{out_rgb_plane_buf.first, &out_alpha_buf.first, oimg.bits(), oimg.bytesPerLine()};
 
-        graph.process(in_rgb_buf.first.as_const(), out_rgb_plane_buf.first, tmp_buf.get(), unpack_bgra, &unpack_cb_data, nullptr, nullptr);
-        graph_alpha.process(in_alpha_plane_buf.first.as_const(), out_alpha_buf.first, tmp_buf.get(), nullptr, nullptr, pack_bgra, &pack_cb_data);
+        graph.process(in_rgb_buf.first.as_const(), out_rgb_plane_buf.first, tmp_buf.get(), unpack_image, &unpack_cb_data, nullptr, nullptr);
+        graph_alpha.process(in_alpha_plane_buf.first.as_const(), out_alpha_buf.first, tmp_buf.get(), nullptr, nullptr, pack_image, &pack_cb_data);
     } catch (const zimgxx::zerror &e) {
         qWarning() << e.code << e.msg;
         return {};
