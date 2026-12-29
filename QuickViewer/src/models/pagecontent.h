@@ -168,14 +168,10 @@ public:
                         qreal zoom, qreal loupe, int rotation);
     QImage& applyRetouched();
     void resetSignage(QRect viewport, PageContent::PageAlign fitting);
-    void resetScene(QGraphicsScene* scene);
     void checkInitialize();
     void dispose();
 signals:
     void resizeFinished();
-public slots:
-    void on_brightnessChanged_trigger(ImageRetouch param);
-    void on_brightnessReset_trigger();
 
 private:
     void applyResize(int rotation, QRect full, bool loupe);

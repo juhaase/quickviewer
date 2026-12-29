@@ -39,11 +39,6 @@ QString ThumbnailManager::DateTimeToIsoString(QDateTime datetime)
 {
     return datetime.toString(ISO_DATETIMEFMT);
 }
-QString ThumbnailManager::currentDateTimeAsString()
-{
-    QDateTime current = QDateTime::currentDateTime();
-    return DateTimeToIsoString(current);
-}
 
 #ifdef Q_OS_WIN
 // Windows Filename sorting is not usual caseInsensitive, so call Win32Api

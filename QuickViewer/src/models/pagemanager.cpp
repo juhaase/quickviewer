@@ -675,32 +675,6 @@ QString PageManager::currentPageNumAsString() const
     }
 }
 
-QString PageManager::currentPageStatusAsString() const
-{
-    // StatusBar
-    QString pagestr = currentPageNumAsString();
-    QString status;
-    switch(m_pages.size()) {
-    case 1:
-        status = QString("%1 %2[%3x%4]")
-                    .arg(m_pages[0].Path)
-                    .arg(pagestr)
-                    .arg(m_pages[0].BaseSize.width()).arg(m_pages[0].BaseSize.height());
-        break;
-    case 2:
-        status = QString("%1 %2[%3x%4] | %5 [%6x%7]")
-                    .arg(m_pages[0].Path)
-                    .arg(pagestr)
-                    .arg(m_pages[0].BaseSize.width()).arg(m_pages[0].BaseSize.height())
-                    .arg(m_pages[1].Path)
-                    .arg(m_pages[1].BaseSize.width()).arg(m_pages[1].BaseSize.height());
-        break;
-    default:
-        break;
-    }
-    return status;
-}
-
 QString PageManager::pageSignage(int page) const
 {
     if(m_pages.size() <= page)

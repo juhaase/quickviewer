@@ -11,7 +11,7 @@ set(viewer_sources
     src/models/bookprogressmanager.cpp src/models/fileoperator.cpp src/models/imagestring.cpp
     src/models/pagecontent.cpp src/models/pagemanager.cpp src/models/qvapplication.cpp
     src/models/qvimagemetadata.cpp src/models/qvmovie.cpp src/models/shadermanager.cpp
-    src/models/thumbnailmanager.cpp src/models/timeorderdcache.cpp
+    src/models/thumbnailmanager.cpp
     src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
     src/widgets/flowlayout.cpp src/widgets/pageslider.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}
@@ -41,8 +41,7 @@ function(qv_viewer target)
     set_target_properties(${target} PROPERTIES AUTOUIC_SEARCH_PATHS "${src};${src}/qactionmanager")
     target_include_directories(${target} PRIVATE src src/catalog src/widgets src/models src/folderview
         src/qfullscreenframe src/qlanguageselector src/qactionmanager)
-    target_compile_definitions(${target} PRIVATE APP_VERSION="${PROJECT_VERSION}" APP_NAME="QuickViewer"
-        USING_PCH $<$<BOOL:${QV_PORTABLE}>:QV_PORTABLE>)
+    target_compile_definitions(${target} PRIVATE APP_VERSION="${PROJECT_VERSION}" APP_NAME="QuickViewer")
     target_precompile_headers(${target} PRIVATE src/stdafx.h)
     target_link_libraries(${target} PRIVATE Qt6::SvgWidgets Qt6::Sql Qt6::Widgets
         easyexif resizehalf fileloader zimg QSVGNative)

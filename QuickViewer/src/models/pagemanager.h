@@ -57,12 +57,6 @@ public:
             return "";
         return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(m_pages[0].Path));
     }
-    QString nextPagePathAfterDeleted() {
-        if(!m_fileVolume || m_fileVolume->isArchive() || m_fileVolume->size() <= 1)
-            return "";
-        int idx = m_fileVolume->size()-1==m_currentPage ? m_currentPage-1 : m_currentPage+1;
-        return QDir::toNativeSeparators(m_fileVolume->getPathByIndex(idx));
-    }
     QString currentPageName() const { return m_pages.isEmpty() ? QString() : m_pages.first().Path; }
 
     /**
@@ -71,12 +65,6 @@ public:
      *      or (10/2182)
      */
     QString currentPageNumAsString() const;
-    /**
-     * @brief currentPageStatusAsString: for statusbar
-     * @return some1.jpg (10-11/2182)[WIDTHxHEIGHT] | some2.jpg [WIDTHxHEIGHT]
-     *      or some1.jpg (10/2182)[WIDTHxHEIGHT]
-     */
-    QString currentPageStatusAsString() const;
     QString pageSignage(int page) const;
 
     QString volumePath() override { return m_fileVolume ? m_fileVolume->volumePath() : ""; }

@@ -8,18 +8,12 @@
 /**
  * @brief The FileLoader class
  * Abstract file reading processing.
- * It can be external plugin.
  */
 class IFileLoader : public QObject
 {
     Q_OBJECT
 
 public:
-    enum ScanMode {
-        Normal,
-        ToFastImage, // header scan, and return an image, and end(without worker)
-        ToAllFilesExtract, // header scan, and read all archived file under worker thread
-    };
 
     enum InflateCacheMode {
         InflateNoCached,
@@ -103,24 +97,6 @@ public:
      */
     virtual InflateCacheMode getCacheMode()=0;
 
-signals:
-    void imageLoaded(QString name, QByteArray data);
-    void loadFinished();
 };
-
-class FileLoaderPluginInterface
-{
-public:
-    virtual ~FileLoaderPluginInterface() {}
-    virtual IFileLoader* getFileLoader(QString path)=0;
-    /**
-     * @brief isSupported
-     * @return true, if the file is supported as the archive
-     */
-    virtual bool isSupported(QString path)=0;
-};
-
-//Q_DECLARE_INTERFACE(FileLoaderPluginInterface,
-//                    "com.quickviewer.FileLoaderPlugin/1.0")
 
 #endif // FILELOADER_H

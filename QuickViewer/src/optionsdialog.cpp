@@ -279,7 +279,3 @@ void OptionsDialog::onCheckBoxShowUsage_clicked(bool enabled)
 {
     ui->labelFormatUsage->setVisible(enabled);
 }
-void OptionsDialog::onCheckBoxDontShrinkForLargeImage_clicked(bool enabled)
-{
-}
-

@@ -70,17 +70,6 @@ protected:
 };
 
 template <typename Key, class T>
-class TimeOrderdCachePtr : public TimeOrderdCache<Key, T*>
-{
-public:
-     TimeOrderdCachePtr(int maxsize=30)
-         : TimeOrderdCache<Key, T*>(maxsize){}
-    void trash(T* oldest) {
-        delete oldest;
-    }
-};
-
-template <typename Key, class T>
 class TimeOrderdCacheFuture : public TimeOrderdCache<Key, QFuture<T> >
 {
 public:
