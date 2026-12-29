@@ -274,3 +274,18 @@ image itself.
 failure suppression and retry after a target change. All captures,
 filters, shortcuts and profiles matched. Next, organize the viewer tests
 without changing their order or measurements.
+
+## Test organization
+
+`906838b` keeps the [fixture and slot order](../qvtest/tst_viewer.h)
+together. The [driver](../qvtest/tst_viewer.cpp) covers startup, fixture
+generation and final receipts. Nine files split the tests by subject.
+[Measured workloads](../qvtest/viewer/workloads.cpp) keep their original
+place in the session.
+
+All 135 slot bodies matched the previous revision after removing the
+class indentation. `brel/runs/20261229T1325593368896Z` matched all 163
+viewer rows including the four deliberate skips and all five forwarding
+rows in order. `bheaders/runs/20261229T1327550532219Z` passed again
+without precompiled headers. Next, rebuild from a clean tree and verify
+the staged and exported applications.
