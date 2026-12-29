@@ -79,7 +79,7 @@ public:
     ImageContent getIndexedImageContent(int idx);
 
 private:
-    ImageJob loadImage(const QString &name, QSize viewport);
+    ImageJob loadImage(const QString &name, QSize viewport, ImageJob after = {});
 
     std::optional<int> m_bookmark;
     qvEnums::ImageSortBy m_sortOrder;

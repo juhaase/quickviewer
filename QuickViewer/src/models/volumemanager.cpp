@@ -158,18 +158,11 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
 
     const bool openingJxl = mode == Prefetch::Opening
             && getIndexedFileName(index).endsWith(".jxl", Qt::CaseInsensitive);
-    QStringList deferred;
     int parallelPages = 0;
     for (int step : prefetchOffsets(mode, m_imageCache.capacity())) {
         const auto name = getIndexedFileName(index + step);
         if (name.isEmpty())
             continue;
-        // One JPEG XL neighbor can overlap the requested page's serial
-        // stages. Further decodes compete for the same worker pool.
-        if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2) {
-            deferred.append(name);
-            continue;
-        }
         if (mode == Prefetch::Cover) {
             m_imageCache.insert(name, QtFuture::makeReadyValueFuture(readImage(name)));
             continue;
@@ -180,7 +173,12 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             ViewerMetrics::recordPage(job.isValid() && job.isFinished());
 #endif
         if (!m_imageCache.retain(name)) {
-            m_imageCache.insert(name, loadImage(name, viewport));
+            // Keep at most two JPEG XL decoders busy while opening. The
+            // next read can still fetch its bytes while waiting for pixels.
+            ImageJob after;
+            if (openingJxl && name.endsWith(".jxl", Qt::CaseInsensitive) && ++parallelPages > 2)
+                after = m_imageCache.value(getIndexedFileName(index));
+            m_imageCache.insert(name, loadImage(name, viewport, std::move(after)));
         } else if (!viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
             if (image.prepareFit(viewport, effect)) {
@@ -190,13 +188,6 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
                 }));
             }
         }
-    }
-    if (!deferred.isEmpty()) {
-        // Only the association worker opens a new volume this way. It already
-        // has to wait for this page before transferring ownership to the GUI.
-        m_imageCache.value(getIndexedFileName(index)).waitForFinished();
-        for (const auto &name : deferred)
-            m_imageCache.insert(name, loadImage(name, viewport));
     }
 }
 
@@ -224,13 +215,17 @@ ImageContent VolumeManager::getIndexedImageContent(int idx)
     return m_imageCache.value(name).result();
 }
 
-VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport)
+VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport, ImageJob after)
 {
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.
-        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
+        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder,
+                                  after = std::move(after)]() mutable {
             QV_TRACE(DirectoryJob);
-            return decoder.decode(name, FileLoaderDirectory::readFile(file), viewport);
+            auto bytes = FileLoaderDirectory::readFile(file);
+            if (after.isValid())
+                after.waitForFinished();
+            return decoder.decode(name, std::move(bytes), viewport);
         });
     }
     // Archive evictions wait for this read before releasing the shared reader.
