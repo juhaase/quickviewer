@@ -1,6 +1,9 @@
 #pragma once
 
 #include "qzimg.h"
+#include <QThreadPool>
+#include <exception>
+#include <latch>
 
 namespace zimg::resize { class Filter; }
 
@@ -16,6 +19,36 @@ inline bool verticalFirst(QSize src, QSize dst)
     const auto x = double(dst.width()) / src.width();
     const auto y = double(dst.height()) / src.height();
     return 2.0 + x >= 1.0 + y * 2.0;
+}
+
+// The two tap tables are independent. If the pool is full, build both
+// inline. Never leave a worker using the caller's storage on failure.
+inline void prepareAxes(auto vertical, auto horizontal)
+{
+    auto *pool = QThreadPool::globalInstance();
+    std::latch done{1};
+    std::exception_ptr error;
+    if (pool->maxThreadCount() <= 1 || !pool->tryStart([&] {
+        try {
+            vertical();
+        } catch (...) {
+            error = std::current_exception();
+        }
+        done.count_down();
+    })) {
+        vertical();
+        horizontal();
+        return;
+    }
+    try {
+        horizontal();
+    } catch (...) {
+        done.wait();
+        throw;
+    }
+    done.wait();
+    if (error)
+        std::rethrow_exception(error);
 }
 
 QImage parallelReduce(const QImage &image, QSize target, FilterMode mode);

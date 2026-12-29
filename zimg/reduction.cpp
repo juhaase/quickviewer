@@ -7,13 +7,11 @@
 #include "graph/image_filter.h"
 #include "graph/image_buffer.h"
 #include "resize/filter.h"
-#include "resize/resize.h"
-#include <QThreadPool>
+#include "resize/resize_impl.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <bit>
-#include <latch>
 #include <mutex>
 
 namespace QZimg {
@@ -62,11 +60,13 @@ struct Plan {
                 .set_pixel_in(bytes).set_pixel_out(words).set_cpu(cpu).create();
         narrow = zimg::depth::DepthConversion(dst.width(), dst.height())
                 .set_pixel_in(words).set_pixel_out(bytes).set_cpu(cpu).create();
-        auto filters = zimg::resize::ResizeConversion(src.width(), src.height(), PixelType::WORD)
-                .set_filter(&kernel(filter)).set_dst_width(dst.width()).set_dst_height(dst.height())
-                .set_cpu(cpu).create();
-        vertical = std::move(filters.first);
-        horizontal = std::move(filters.second);
+        const auto build = [&](bool across, int length, int resized) {
+            return zimg::resize::ResizeImplBuilder(src.width(), across ? dst.height() : src.height(), PixelType::WORD)
+                    .set_horizontal(across).set_filter(&kernel(filter)).set_depth(16)
+                    .set_dst_dim(resized).set_subwidth(length).set_cpu(cpu).create();
+        };
+        prepareAxes([&] { vertical = build(false, src.height(), dst.height()); },
+                    [&] { horizontal = build(true, src.width(), dst.width()); });
         ring = std::bit_ceil(vertical->get_max_buffering());
         lines = horizontal->get_simultaneous_lines();
         for (auto *step : {widen.get(), vertical.get(), horizontal.get(), narrow.get()}) {

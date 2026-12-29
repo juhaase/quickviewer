@@ -9,7 +9,6 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 #include <mutex>
-#include <QThreadPool>
 #include <vector>
 #include "horizontal.h"
 #include "vertical.h"
@@ -167,8 +166,14 @@ public:
             xTaps.Reset();
             yTaps.Reset();
             alpha = image.hasAlphaChannel();
-            if (!makeWeights(device.Get(), yTaps, mode, src.height(), target.height(), alpha, {src.width(), target.height()})
-                    || !makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target))
+            bool verticalReady = false, horizontalReady = false;
+            prepareAxes([&] {
+                verticalReady = makeWeights(device.Get(), yTaps, mode, src.height(), target.height(),
+                                            alpha, {src.width(), target.height()});
+            }, [&] {
+                horizontalReady = makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target);
+            });
+            if (!verticalReady || !horizontalReady)
                 return false;
             filter = mode;
             extent = target;
