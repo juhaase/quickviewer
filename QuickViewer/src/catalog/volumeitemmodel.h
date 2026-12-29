@@ -1,23 +1,25 @@
-#ifndef VOLUMEITEMMODEL_H
-#define VOLUMEITEMMODEL_H
+#pragma once
 
-#include <QtWidgets>
-#include "models/catalog/catalogrecords.h"
-#include "qv_init.h"
+#include <QAbstractListModel>
+#include "models/catalog/catalogfilter.h"
+#include "models/viewerprofile.h"
 
 class VolumeItemModel : public QAbstractListModel
 {
 public:
-    VolumeItemModel(QObject* parent);
+    VolumeItemModel(QObject *parent, const ViewerProfile::Catalog &settings);
     QVariant data(const QModelIndex &index, int role) const override;
     int rowCount(const QModelIndex &parent = {}) const override;
     const CatalogVolume *volume(const QModelIndex &index) const;
-    void setVolumes(QList<CatalogVolume> volumes);
-    void setViewMode(qvEnums::CatalogViewMode viewMode);
+    qsizetype total() const { return m_volumes.size(); }
+    QSize cellSize() const;
+    void setVolumes(QList<CatalogVolume> volumes, CatalogFilter filter);
+    void setFilter(CatalogFilter filter);
+    void refreshAppearance();
 
 private:
+    const ViewerProfile::Catalog &m_settings;
     QList<CatalogVolume> m_volumes;
-    qvEnums::CatalogViewMode m_catalogViewMode;
+    CatalogFilter m_filter;
+    QList<qsizetype> m_rows;
 };
-
-#endif // VOLUMEITEMMODEL_H

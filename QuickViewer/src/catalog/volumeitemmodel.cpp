@@ -1,58 +1,72 @@
 #include "volumeitemmodel.h"
-#include "qvapplication.h"
 
-VolumeItemModel::VolumeItemModel(QObject* parent)
-    : QAbstractListModel(parent)
-    , m_catalogViewMode(qvEnums::Icon)
+#include <QIcon>
+#include <QImage>
+#include <QPixmap>
+
+VolumeItemModel::VolumeItemModel(QObject *parent, const ViewerProfile::Catalog &settings)
+    : QAbstractListModel(parent), m_settings(settings)
 {
+}
 
+QSize VolumeItemModel::cellSize() const
+{
+    switch (m_settings.viewMode) {
+    case qvEnums::List: return {m_settings.iconLongText ? 300 : 200, 100};
+    case qvEnums::Icon: return {150, m_settings.iconLongText ? 170 : 120};
+    default: return {100, 100};
+    }
 }
 
 QVariant VolumeItemModel::data(const QModelIndex &index, int role) const
 {
-    const auto *vtr = volume(index);
-    if (!vtr)
+    const auto *item = volume(index);
+    if (!item)
         return {};
-    switch(role) {
+    switch (role) {
     case Qt::DisplayRole:
-        if(m_catalogViewMode == qvEnums::IconNoText)
-           return QVariant();
-        return qApp->profile().catalog.titleWithoutOptions ? vtr->title : vtr->fileName;
+        if (m_settings.viewMode == qvEnums::IconNoText)
+            return {};
+        return m_settings.titleWithoutOptions ? item->title : item->fileName;
     case Qt::DecorationRole:
-        return QIcon(QPixmap::fromImage(QImage::fromData(vtr->thumbnail)));
+        return QIcon(QPixmap::fromImage(QImage::fromData(item->thumbnail)));
     case Qt::SizeHintRole:
-        if(qApp->profile().catalog.iconLongText)
-            return m_catalogViewMode == qvEnums::List ? QSize(300, 100) :
-                   m_catalogViewMode == qvEnums::Icon ? QSize(150, 170) : QSize(100, 100);
-        else
-            return m_catalogViewMode == qvEnums::List ? QSize(200, 100) :
-                   m_catalogViewMode == qvEnums::Icon ? QSize(150, 120) : QSize(100, 100);
+        return cellSize();
+    default:
+        return {};
     }
-    return QVariant();
 }
 
 int VolumeItemModel::rowCount(const QModelIndex &parent) const
 {
-    return parent.isValid() ? 0 : m_volumes.size();
+    return parent.isValid() ? 0 : m_rows.size();
 }
 
 const CatalogVolume *VolumeItemModel::volume(const QModelIndex &index) const
 {
-    if (index.model() != this || index.column() != 0 || index.row() < 0 || index.row() >= m_volumes.size())
+    if (index.model() != this || index.column() != 0 || index.row() < 0 || index.row() >= m_rows.size())
         return nullptr;
-    return &m_volumes.at(index.row());
+    return &m_volumes.at(m_rows.at(index.row()));
 }
 
-void VolumeItemModel::setVolumes(QList<CatalogVolume> volumes)
+void VolumeItemModel::setVolumes(QList<CatalogVolume> volumes, CatalogFilter filter)
 {
+    auto rows = filter.select(volumes);
     beginResetModel();
     m_volumes = std::move(volumes);
+    m_filter = std::move(filter);
+    m_rows = std::move(rows);
     endResetModel();
 }
 
-void VolumeItemModel::setViewMode(qvEnums::CatalogViewMode viewMode)
+void VolumeItemModel::setFilter(CatalogFilter filter)
 {
-    m_catalogViewMode = viewMode;
-    if (!m_volumes.isEmpty())
-        emit dataChanged(index(0, 0), index(rowCount() - 1, 0));
+    if (filter != m_filter)
+        setVolumes(m_volumes, std::move(filter));
+}
+
+void VolumeItemModel::refreshAppearance()
+{
+    if (!m_rows.isEmpty())
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {Qt::DisplayRole, Qt::SizeHintRole});
 }
