@@ -1487,7 +1487,11 @@ private slots:
             QSaveFile save(target);
             QVERIFY(save.open(QIODevice::WriteOnly));
             QVERIFY(QImage(page(i)).save(&save, "PNG"));
-            QVERIFY(save.commit());
+            // Rotate the empty file while the viewer retries the partial read.
+            // MoveFileEx cannot overwrite an open destination on Windows.
+            if (i == 1)
+                QVERIFY(QFile::rename(target, dir.filePath("empty.bak")));
+            QVERIFY2(save.commit(), qPrintable(save.errorString()));
             QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(i), 2500);
         }
         QFile changed(page(4));
@@ -2113,7 +2117,8 @@ private slots:
         QVERIFY(dir.mkpath("series/book2 (travel)"));
         QVERIFY(writeBytes(dir.filePath("series/book (travel)/00.jpg"), "incomplete"));
         QVERIFY(writeBytes(dir.filePath("series/book (travel)/01.jpg"), taggedJpeg(6)));
-        QVERIFY(QFile::copy(page(1), dir.filePath("series/book2 (travel)/02.png")));
+        // A catalog cover can still be read when its suffix is inaccurate.
+        QVERIFY(QFile::copy(page(1), dir.filePath("series/book2 (travel)/02.jpg")));
         const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.7z");
         QVERIFY(QFile::copy(src, dir.filePath("series/nested.7z")));
         CatalogRecord request{};

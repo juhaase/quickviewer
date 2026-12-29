@@ -78,6 +78,33 @@ private Q_SLOTS:
         QCOMPARE(wrapper.contents(), QStringList{"2.png"});
     }
 
+    void replaceOpenImage()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath(QStringLiteral("保存 01.png"));
+        QImage first(32, 24, QImage::Format_RGB32);
+        first.fill(Qt::red);
+        QVERIFY(first.save(path));
+        QFile reader(path);
+        QVERIFY(FileLoaderDirectory::openImage(reader));
+        // Editors can rotate the old file to a backup while a read is in flight.
+        const auto backup = directory.filePath("backup");
+        QVERIFY(QFile::rename(path, backup));
+        QSaveFile save(path);
+        QVERIFY(save.open(QIODevice::WriteOnly));
+        QImage second(first.size(), first.format());
+        second.fill(Qt::blue);
+        QVERIFY(second.save(&save, "PNG"));
+        QVERIFY2(save.commit(), qPrintable(save.errorString()));
+        QCOMPARE(QImage::fromData(reader.readAll()).pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(QImage::fromData(FileLoaderDirectory::readFile(path)).pixelColor(0, 0), QColor(Qt::blue));
+        reader.close();
+        QVERIFY(QFile::remove(backup));
+        QVERIFY(QFile::remove(path));
+        QVERIFY(FileLoaderDirectory::readFile(path).isEmpty());
+    }
+
     void optionalFormats()
     {
         const auto supported = QImageReader::supportedImageFormats();

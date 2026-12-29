@@ -1,5 +1,11 @@
 #include "fileloaderdirectory.h"
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 FileLoaderDirectory::FileLoaderDirectory(QObject *parent, QString path, bool recursive)
     : IFileLoader(parent)
     , m_volumepath(path)
@@ -71,10 +77,38 @@ QByteArray FileLoaderDirectory::getFile(QString name, QMutex &)
     return readFile(m_directory.absoluteFilePath(name));
 }
 
+bool FileLoaderDirectory::openImage(QFile &file)
+{
+#ifdef Q_OS_WIN
+    // Editors often save to a sibling file and replace the old name. Keep
+    // reading this version while allowing a replacement on the next open.
+    QString path = QDir::toNativeSeparators(QFileInfo(file).absoluteFilePath());
+    if (path.size() >= MAX_PATH && !path.startsWith("\\\\?\\")) {
+        path = path.startsWith("\\\\") ? "\\\\?\\UNC\\" + path.mid(2) : "\\\\?\\" + path;
+    }
+    const auto handle = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return false;
+    const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(handle), _O_RDONLY | _O_BINARY);
+    if (fd < 0) {
+        CloseHandle(handle);
+        return false;
+    }
+    if (file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle))
+        return true;
+    _close(fd);
+    return false;
+#else
+    return file.open(QIODevice::ReadOnly);
+#endif
+}
+
 QByteArray FileLoaderDirectory::readFile(const QString &path)
 {
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
+    if (!openImage(file))
         return {};
     return file.readAll();
 }

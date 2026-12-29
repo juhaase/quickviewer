@@ -23,6 +23,7 @@ public:
     QStringList contents() override { return m_listing.images; }
     QStringList subArchives() override { return m_listing.subArchives; }
     QByteArray getFile(QString filename, QMutex &mutex) override;
+    static bool openImage(QFile &file);
     static QByteArray readFile(const QString &path);
     InflateCacheMode getCacheMode() override { return InflateNoCached; }
 
