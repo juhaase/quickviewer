@@ -480,7 +480,7 @@ CatalogRecord ThumbnailManager::createCatalog(QString name, QString path, Progre
     return catalog;
 }
 
-QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers)
+QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList<CatalogRecord> newers, VolumeOptions options)
 {
     if (!idleCatalogWatcher())
         return nullptr;
@@ -489,7 +489,7 @@ QFutureWatcher<QList<CatalogRecord>> *ThumbnailManager::createCatalogAsync(QList
     // The GUI watcher receives progress through the promise. Destruction joins the job.
     m_catalogWatcher.setFuture(QtConcurrent::run(
         [this, path = m_db.databaseName(), requests = std::move(newers),
-         options = VolumeOptions::current()](Progress &progress) {
+         options = std::move(options)](Progress &progress) {
             ThumbnailManager writer(nullptr, path);
             connect(&writer, &ThumbnailManager::catalogCreated, this, &ThumbnailManager::catalogCreated,
                     Qt::QueuedConnection);

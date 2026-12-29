@@ -60,7 +60,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     ui->spinMaxTextureSize->setValue(m_profile.decode.textureLimit);
     ui->checkBoxCheckeredPattern->setChecked(m_useCheckeredPattern);
     ui->checkBoxUseFastDctForJPEG->setChecked(m_profile.decode.fastDct);
-    ui->checkBoxExtractSolidToTemporary->setChecked(m_profile.decode.extractSolid);
+    ui->checkBoxExtractSolidToTemporary->setChecked(m_profile.files.extractSolid);
     ui->checkBoxProhibitMultipleRunning->setChecked(m_profile.ui.singleInstance);
     ui->checkBoxUseDirect2D->setChecked(m_profile.ui.direct2D);
     ui->checkBoxSlideshowRandomly->setChecked(m_profile.slideshow.random);
@@ -126,7 +126,7 @@ void OptionsDialog::reflectResults()
     m_profile.view.alternateBackground = m_backgroundColor2;
     m_profile.view.checkered = m_useCheckeredPattern;
     m_profile.decode.fastDct = ui->checkBoxUseFastDctForJPEG->isChecked();
-    m_profile.decode.extractSolid = ui->checkBoxExtractSolidToTemporary->isChecked();
+    m_profile.files.extractSolid = ui->checkBoxExtractSolidToTemporary->isChecked();
     m_profile.ui.singleInstance = ui->checkBoxProhibitMultipleRunning->isChecked();
     m_profile.ui.direct2D = ui->checkBoxUseDirect2D->isChecked();
     m_profile.slideshow.random = ui->checkBoxSlideshowRandomly->isChecked();

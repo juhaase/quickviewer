@@ -1,47 +1,29 @@
-#include "imageformats.h"
-#include <QtGui>
-#include <random>
-#include <QSvgRenderer>
-
 #include "volumemanager.h"
+#include <random>
+#include "fileloader.h"
 #ifdef QV_VERIFY
 #include "viewermetrics.h"
 #endif
-#include "qvapplication.h"
-#include "qzimg.h"
-#include "fileloader.h"
-#include "svgnative/SVGDocument.h"
-#include "svgnative/ports/qt/QSVGRenderer.h"
-
-using namespace SVGNative;
-
-VolumeOptions VolumeOptions::current()
-{
-    return {qApp->profile().cache.images, qApp->profile().files.recursive, qApp->profile().decode.extractSolid,
-            qApp->profile().files.order, qApp->profile().shader.effect, qApp->profile().decode.textureLimit, !qApp->profile().decode.dontShrink,
-            qApp->profile().decode.fastDct, qApp->profile().decode.svg};
-}
 
 VolumeManager::VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions options)
-    : m_options(std::move(options))
-    , m_imageCache(m_options.imageLimit, loader->isArchive())
+    : m_sortOrder(options.order)
+    , m_decoder(std::move(options.decoder))
+    , m_imageCache(options.imageLimit, loader->isArchive())
     , m_loader(loader.get())
 {
     m_loader->setParent(this);
     loader.release(); // The volume and its reader move to the GUI thread together.
 }
 
-void VolumeManager::refreshOptions()
+void VolumeManager::setRendering(const ViewerProfile::Decode &options, qvEnums::ShaderEffect effect)
 {
-    if (QThread::currentThread() != qApp->thread())
-        return;
-    auto latest = VolumeOptions::current();
-    // A changed decoder affects source pixels. A filter change only affects
-    // the fitted raster, which is checked against the effect and viewport.
-    if (m_options.textureLimit != latest.textureLimit || m_options.shrink != latest.shrink
-            || m_options.fastDct != latest.fastDct || m_options.svg != latest.svg)
+    // Decoder changes affect source pixels. A filter change invalidates
+    // only the fitted raster, checked when preparing the requested target.
+    if (m_decoder.options != options) {
         m_imageCache.clear();
-    m_options = std::move(latest);
+        m_decoder.options = options;
+    }
+    m_decoder.effect = effect;
 }
 
 VolumeManager::~VolumeManager()
@@ -54,7 +36,7 @@ void VolumeManager::enumerate()
 {
     m_filelist = m_loader->contents();
     m_enumerated = true;
-    sort(m_options.order);
+    sort(m_sortOrder);
 }
 
 static void sortImages(QStringList &files, const QHash<QString, FileLoaderDirectory::Version> &versions,
@@ -168,8 +150,7 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     if (index < 0 || index >= size())
         return;
 
-    refreshOptions();
-    const auto effect = m_options.effect;
+    const auto effect = m_decoder.effect;
     if (effect >= qvEnums::UsingFixedShader)
         viewport = {};
 
@@ -208,7 +189,6 @@ ImageContent VolumeManager::getIndexedImageContent(int idx)
     const auto name = getIndexedFileName(idx);
     if (name.isEmpty())
         return {};
-    refreshOptions();
     if (auto *folder = directory()) {
         // Navigation can beat the filesystem notification, including when
         // the old pixels are already in the prefetch cache.
@@ -225,158 +205,21 @@ ImageContent VolumeManager::getIndexedImageContent(int idx)
     return m_imageCache.value(name).result();
 }
 
-static void parseExifTextExtents(QImage& img, easyexif::EXIFInfo& info)
-{
-    info.Make = img.text("Make").toStdString();
-    info.Model = img.text("Model").toStdString();
-    info.Orientation = img.text("Orientation").toInt();
-    info.BitsPerSample = img.text("BitsPerSample").toInt();
-    info.Software = img.text("Software").toStdString();
-    info.DateTime = img.text("DateTime").toStdString();
-    info.ExposureTime = img.text("ExposureTime").toDouble();
-    info.FNumber = img.text("FNumber").toDouble();
-    info.ISOSpeedRatings = img.text("ISOSpeedRatings").toInt();
-    info.Flash = img.text("Flash").toInt();
-    info.ImageWidth = img.text("ImageWidth").toInt();
-    info.ImageHeight = img.text("ImageHeight").toInt();
-}
-
-
-static ImageContent decodeImage(const QString &path, QSize pageSize, QByteArray bytes, const VolumeOptions &options)
-{
-    if (bytes.isEmpty())
-        return ImageContent(path, 0);
-    const QSize limit(options.textureLimit, options.textureLimit);
-    const bool shrink = options.shrink;
-    auto format = ImageFormats::pageHint(path);
-    for (;;) {
-        easyexif::EXIFInfo info;
-        QBuffer buffer(&bytes);
-
-        QImageReader reader(&buffer, format);
-
-        if (!reader.canRead()) {
-            // Retry by content once. The bytes cannot change between attempts.
-            if (format.isEmpty())
-                return ImageContent(path, bytes.length());
-            format.clear();
-            continue;
-        }
-
-        if (format == "svg") {
-            const QSize baseSize = reader.size();
-            if (baseSize.isEmpty())
-                return ImageContent(path, bytes.length());
-            const QSize size = baseSize.scaled(QSize(3840, 2160), Qt::KeepAspectRatio);
-            const auto &method = options.svg;
-            QImage image;
-            if (method == "imageformat") {
-                reader.setScaledSize(size);
-                image = reader.read();
-            } else {
-                image = QImage(size, QImage::Format_ARGB32);
-                if (image.isNull())
-                    return ImageContent(path, bytes.length());
-                image.fill(Qt::transparent);
-                QPainter painter(&image);
-                if (method == "qtsvg") {
-                    QSvgRenderer renderer(bytes);
-                    if (!renderer.isValid())
-                        return ImageContent(path, bytes.length());
-                    renderer.render(&painter);
-                } else {
-                    auto renderer = std::make_shared<QSVGRenderer>();
-                    auto document = SVGDocument::CreateSVGDocument(bytes.constData(), renderer);
-                    if (!document)
-                        return ImageContent(path, bytes.length());
-                    painter.setWindow(0, 0, baseSize.width(), baseSize.height());
-                    renderer->SetPainter(&painter);
-                    document->Render();
-                }
-            }
-            return ImageContent(image, path, size, info, bytes.length());
-        }
-
-        if (reader.supportsAnimation()) {
-            ImageContent ic(path, bytes.length());
-            ic.Movie = QvMovie(bytes, format);
-            ic.BaseSize = ic.ImportSize = reader.size();
-            return ic;
-        }
-
-        if (format == "apng") {
-            format = ImageFormats::extensions().contains("lodepng") ? "lodepng" : "png";
-            continue;
-        }
-        // Apply the image handler's transform once, before caching, fitting
-        // or copying the pixels. Keep the original camera tags for the pane.
-        reader.setAutoTransform(true);
-        const auto transform = reader.transformation();
-        QSize baseSize = reader.size();
-        if (reader.format() == ImageFormats::turboJpeg && !options.fastDct)
-            reader.setQuality(0);
-        // Prefer decoder-side scaling, including the stock Qt JPEG plugin.
-        if (shrink && !baseSize.isEmpty() && baseSize.boundedTo(limit) != baseSize
-                && reader.supportsOption(QImageIOHandler::ScaledSize))
-            reader.setScaledSize(baseSize.scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1}));
-
-        QImage src;
-        ImageContent ic(path, bytes.length());
-        {
-            // The input is a complete in-memory snapshot. Retrying a failed
-            // decoder cannot supply missing bytes and holds up prefetch and exit.
-            const QImage tmp = reader.read();
-            if (tmp.isNull())
-                return ic;
-            if(baseSize.isEmpty())
-                baseSize = tmp.size();
-            src = QZimg::toPackedImage(tmp);
-            if(src.isNull()) return ImageContent(path, bytes.length());
-        }
-
-        if (bytes.startsWith("\xff\xd8")) {
-            if (info.parseFrom(reinterpret_cast<const unsigned char *>(bytes.constData()), bytes.size())
-                    == PARSE_EXIF_SUCCESS) {
-                if (!info.ImageWidth)
-                    info.ImageWidth = baseSize.width();
-                if (!info.ImageHeight)
-                    info.ImageHeight = baseSize.height();
-            }
-        } else if (ImageFormats::hasRawMetadata(path)) {
-            parseExifTextExtents(src, info);
-        }
-        if (transform.testFlag(QImageIOHandler::TransformationRotate90))
-            baseSize.transpose();
-
-        if (shrink && src.size().boundedTo(limit) != src.size()) {
-            const QSize target = src.size().scaled(limit, Qt::KeepAspectRatio).expandedTo({1, 1});
-            src = src.scaled(target, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-            if (src.isNull())
-                return ic;
-        }
-        ic = ImageContent(src, path, baseSize, info, bytes.length());
-        if (!pageSize.isEmpty())
-            ic.resizeToFit(pageSize, options.effect);
-        return ic;
-    }
-}
-
 VolumeManager::ImageJob VolumeManager::loadImage(const QString &name, QSize viewport)
 {
     if (directory()) {
         // An evicted directory read can finish after the volume is gone.
-        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, options = m_options] {
-            return decodeImage(name, viewport, FileLoaderDirectory::readFile(file), options);
+        return QtConcurrent::run([file = getPathByFileName(name), name, viewport, decoder = m_decoder] {
+            return decoder.decode(name, FileLoaderDirectory::readFile(file), viewport);
         });
     }
     // Archive evictions wait for this read before releasing the shared reader.
-    return QtConcurrent::run([this, name, viewport, options = m_options] {
-        return decodeImage(name, viewport, loadByteArrayByName(name), options);
+    return QtConcurrent::run([this, name, viewport, decoder = m_decoder] {
+        return decoder.decode(name, loadByteArrayByName(name), viewport);
     });
 }
 
 ImageContent VolumeManager::readImage(const QString &name)
 {
-    refreshOptions();
-    return decodeImage(name, {}, loadByteArrayByName(name), m_options);
+    return m_decoder.decode(name, loadByteArrayByName(name));
 }

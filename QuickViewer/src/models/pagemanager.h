@@ -114,6 +114,7 @@ private:
     static constexpr int pageInterval = 10;
     static QStringList enumVolumes(const QDir &dir);
     void moveVolume(Direction direction);
+    void updateRendering();
     void rebuildSpread();
     void leaveVolume();
     int openingIndex(const VolumeLocation &location);

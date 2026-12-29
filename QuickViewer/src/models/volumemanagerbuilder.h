@@ -8,7 +8,7 @@
 class VolumeManagerBuilder
 {
 public:
-    explicit VolumeManagerBuilder(QString path, VolumeOptions options = VolumeOptions::current())
+    VolumeManagerBuilder(QString path, VolumeOptions options)
         : m_path(std::move(path)), m_options(std::move(options)) {}
 
     std::unique_ptr<VolumeManager> build(bool onlyCover) const;
