@@ -2,21 +2,25 @@
 $archiveReaders = 'archive.dll', 'unarr.dll'
 $obsoleteArchiveName = '^(?:lib)?(?:qt7z|7z(?:a|g|ip|xa)?|unrar(?:64)?)(?:\.|$)|^7-zip(?:-lgpl)?\.txt$'
 
-function Get-ViewerLink([string]$Build) {
-    $link = & ninja.exe -C $Build -t commands -s bin/QuickViewer.exe
+function Get-ViewerInputs([string]$Build) {
+    # CMake can move a long MSVC link line into a temporary response file.
+    # Ask Ninja to expand those inputs from the graph, even after a clean link.
+    $raw = & ninja.exe -C $Build -t compdb-targets -x bin/QuickViewer.exe
     $rc = $LASTEXITCODE
-    if ($rc -or !$link) { throw 'Cannot identify viewer link inputs' }
-    $link
+    if ($rc -or !$raw) { throw 'Cannot read viewer build commands' }
+    $commands = $raw | ConvertFrom-Json
+    $link = @($commands | Where-Object output -eq 'bin/QuickViewer.exe')
+    if ($link.Count -ne 1 -or !$link[0].command) { throw 'Cannot identify viewer link inputs' }
+    [pscustomobject]@{ Link = $link[0].command; Commands = $commands.command }
 }
 
 function Assert-ArchiveBuild([string]$Build) {
-    $libs = Get-ViewerLink $Build
+    $inputs = Get-ViewerInputs $Build
+    $libs = $inputs.Link
     if (!$libs -or !($libs -match '\barchive\.lib\b') -or !($libs -match '\bunarr\.lib\b')) {
         throw 'Missing libarchive or unarr link inputs. Use a fresh shadow build.'
     }
-    $inputs = & ninja.exe -C $Build -t commands bin/QuickViewer.exe
-    $rc = $LASTEXITCODE
-    if ($rc -or !$inputs -or $inputs -match '(?i)\b(?:unrar|qt7z|lib7zip|7z)\.(?:lib|dll)\b|\bfileloader(?:7z|rar)archive\.(?:cpp|obj)\b') {
+    if ($inputs.Commands -match '(?i)\b(?:unrar|qt7z|lib7zip|7z)\.(?:lib|dll)\b|\bfileloader(?:7z|rar)archive\.(?:cpp|obj)\b') {
         throw 'Missing or obsolete archive inputs. Use a fresh build directory.'
     }
     # Reconfiguring an existing shadow directory can leave old library members.

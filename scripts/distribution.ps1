@@ -13,7 +13,7 @@ function Get-DistributionInput([string]$Name) {
 }
 
 function Assert-FilterSources([string]$Build) {
-    $libs = Get-ViewerLink $Build
+    $libs = (Get-ViewerInputs $Build).Link
     if ($libs -match 'halide_runtime\.lib' -and
         ($libs -match 'luminor-msvc2015-' -or !(Test-Path -LiteralPath "$Build/lib/Halide.txt" -PathType Leaf))) {
         throw 'Regenerate the image filters with build-luminor.ps1 and use a clean shadow build before packaging.'
