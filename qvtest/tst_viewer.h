@@ -114,6 +114,8 @@ private slots:
     void saveAfterIncompleteProgress();
     void exclusiveMenuChoices();
     void isolatedProfile();
+    void scalingChoices();
+    void retiredLanczosProfile();
     void recentPaths();
     void historyMenu();
 

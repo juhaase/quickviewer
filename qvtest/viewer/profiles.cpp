@@ -271,6 +271,52 @@ void ViewerTest::exclusiveMenuChoices()
           [] { return qApp->profile().files.order; });
 }
 
+void ViewerTest::retiredLanczosProfile()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    settings.setValue("Shader/Effect", "CpuLanczos4");
+    settings.setValue("KeyConfig/actionShaderCpuLanczos4", "Ctrl+Shift+F6");
+    settings.setValue("MouseConfig/actionShaderCpuLanczos4", "Alt+::WheelDown");
+    settings.setValue("MouseConfig/actionShaderCpuLanczos3", "Ctrl+::WheelUp");
+    settings.sync();
+    const auto profile = ViewerProfile::read(settings, 1920);
+    QCOMPARE(profile.shader.effect, qvEnums::CpuLanczos3);
+    profile.write(settings);
+    QCOMPARE(settings.value("Shader/Effect").toString(), QString("CpuLanczos3"));
+    ViewerShortcuts keys(settings.fileName());
+    QCOMPARE(keys.keys.keyMaps().value("actionShaderCpuLanczos3"), QKeySequence("Ctrl+Shift+F6"));
+    QCOMPARE(keys.mouse.keyMaps().value("actionShaderCpuLanczos3").toString(), QString("Ctrl+::WheelUp"));
+    keys.save();
+    QVERIFY(!settings.contains("KeyConfig/actionShaderCpuLanczos4"));
+    QVERIFY(!settings.contains("MouseConfig/actionShaderCpuLanczos4"));
+}
+
+void ViewerTest::scalingChoices()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    QVERIFY(!window->findChild<QAction *>("actionShaderCpuLanczos4"));
+    const auto reset = qScopeGuard([&] { action("actionShaderBilinear")->trigger(); });
+    for (const auto *name : {"CpuMks2021", "CpuEwaLanczosSharp", "CpuEwaRobidouxSharp", "CpuArea"}) {
+        const auto id = QStringLiteral("actionShader") + name;
+        auto *choice = window->shortcuts().keys.actions().value(id);
+        QVERIFY2(choice, name);
+        QCOMPARE(window->shortcuts().mouse.actions().value(id), choice);
+        for (const auto *menu : {"menuShader", "menu_Shader"}) {
+            auto *list = window->findChild<QMenu *>(menu);
+            QVERIFY(list && list->actions().contains(choice));
+        }
+        choice->trigger();
+        QVERIFY(choice->isChecked());
+        qApp->profile().write(settings);
+        QCOMPARE(settings.value("Shader/Effect").toString(), QString::fromLatin1(name));
+        QCOMPARE(ViewerProfile::read(settings, 1920).shader.effect, qApp->profile().shader.effect);
+    }
+}
+
 void ViewerTest::isolatedProfile()
 {
     QTemporaryDir directory;
