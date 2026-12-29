@@ -82,7 +82,9 @@ PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Par
     size = (size * loupe).expandedTo({1, 1});
     const int dx = available.width() - size.width();
     const int x = align == Right ? 0 : align == Left ? dx : qMax(0, dx / 2);
-    const int y = fit == qvEnums::FitToWidth ? 0 : qMax(0, (available.height() - size.height()) / 2);
+    // Keep 1:1 centering when Fit to Width is prevented from enlarging a small page.
+    const bool topAligned = fit == qvEnums::FitToWidth && dx <= 0;
+    const int y = topAligned ? 0 : qMax(0, (available.height() - size.height()) / 2);
     const QRect visible(origin + QPoint(x, y), size);
     QRect full = visible;
     if (split) {

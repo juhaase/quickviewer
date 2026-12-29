@@ -174,10 +174,13 @@ The [fit mode checks](../qvtest/viewer/rendering.cpp) bind temporary keys,
 verify a centered height fit and switch between tagged and untagged images.
 The [resolution checks](../qvtest/viewer/decoding.cpp) cover JPEG EXIF and
 JFIF, PNG, BMP, TIFF byte order and WebP metadata. The
-[restart check](../qvtest/viewer/profiles.cpp) uses 150% display scaling and
-a one-inch square with unequal horizontal and vertical resolutions. It
-measures the transformed page in screen pixels and verifies that the next
-session restores the selected height fit.
+[restart checks](../qvtest/viewer/profiles.cpp) open a small image directly
+in fullscreen at 100% and 150% display scaling. With enlargement disabled,
+Fit to width must keep the original pixel dimensions and center the image.
+A separate launch checks Fit to window. The print-size test uses a one-inch
+square with unequal horizontal and vertical resolutions at 150% scaling.
+It measures the transformed page in screen pixels and verifies that the
+next session restores the selected height fit.
 
 The catalog regression queues twelve distinct covers on three threads and
 checks each thumbnail against its own directory. The Debug build also

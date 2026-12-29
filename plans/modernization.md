@@ -469,6 +469,12 @@ Ask the user to pause background tasks before measurements.
   The one-inch check on a 111 PPI monitor measured 111 × 111 screen pixels
   at 100%, 125%, 150% and 200% process scaling. A live move between two
   physical monitors remains unverified.
+- [x] Restore centered 1:1 placement when **Fit to width** cannot enlarge
+  a small image. The [fullscreen startup checks](../qvtest/viewer/profiles.cpp)
+  and [placement checks](../qvtest/viewer/rendering.cpp) in `2e3e24f` cover
+  the 1.6.0 regression. `e76345a` fixes the shared
+  [layout](../QuickViewer/src/rendering/pagelayout.cpp) without changing
+  the top alignment of pages that fill the width.
 
 ### Scaling filters before Phase 5
 
