@@ -8,22 +8,12 @@
 #include "qv_init.h"
 #include "bookprogressmanager.h"
 #include "qlanguageselector.h"
-#include "qmousesequence.h"
-#include "qactionmanager.h"
 
 #if defined(qApp)
 #undef qApp
 #endif
 #define qApp (static_cast<QVApplication *>(QCoreApplication::instance()))
 
-
-
-namespace Ui {
-class MainWindow;
-}
-
-class QAction;
-//typedef QList<QKeySequence> QKeySequenceList;
 
 
 class QVApplication : public QApplication
@@ -101,8 +91,6 @@ class QVApplication : public QApplication
     Q_PROPERTY(QString UiTheme READ UiTheme WRITE setUiTheme)
 
 public:
-    typedef QActionManager<QKeySequence, QKeyCombination, QAction*> KeyActionManager;
-    typedef QActionManager<QMouseSequence, QMouseValue, QAction*> MouseActionManager;
     explicit QVApplication(int &argc, char **argv);
     ~QVApplication();
     QString getApplicationFilePath(QString subFilePath);
@@ -327,17 +315,9 @@ public:
     bool ConfirmDeletePage() { return m_confirmDeletePage; }
     void setConfirmDeletePage(bool confirmDeletePage) { m_confirmDeletePage = confirmDeletePage; }
 
-    // Key Config
-    KeyActionManager& keyActions() { return m_keyActions; }
-    MouseActionManager& mouseActions() { return m_mouseActions; }
-
     // Appearance
     QString UiTheme() { return m_uiTheme; }
     void setUiTheme(QString name);
-
-    void registDefaultKeyMap();
-    void registDefaultMouseMap();
-    void registActions(Ui::MainWindow* ui);
 
     // Qt selects its platform before the rest of the profile is loaded.
     static constexpr char direct2DKey[] = "View/UseDirect2D";
@@ -450,11 +430,6 @@ private:
     bool m_iconLongText;
     bool m_saveCatalogViewWidth;
     int m_catalogViewWidth;
-
-    // KeyConfig
-    KeyActionManager m_keyActions;
-    MouseActionManager m_mouseActions;
-
 
     // Shader Effect
     qvEnums::ShaderEffect m_effect;
