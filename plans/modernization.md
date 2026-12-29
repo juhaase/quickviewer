@@ -467,6 +467,11 @@ Ask the user to pause background tasks before measurements.
 
 ## 6. Validate and prepare a release
 
+**Current release policy** — Build one Windows release configuration
+with both HEIF and JPEG XL (JXL) support enabled. Defer HEIF-only
+and JXL-only release builds until the pace of releases slows. Optional
+codec configurations remain available for compatibility checks.
+
 Build from a clean checkout and documented inputs. Test the actual staged files
 and installer on disposable systems without Qt, codec SDKs or developer paths.
 Use dedicated test accounts and synthetic data for [installer](../QuickViewer/Install.nsi)
