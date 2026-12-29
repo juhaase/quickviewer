@@ -581,8 +581,13 @@ void ViewerTest::relaunch()
         }
         QVERIFY2(child.exitStatus() == QProcess::NormalExit && !child.exitCode(),
                  qPrintable("Check " + profile.filePath(step + ".log")));
+        QSettings saved(ini, QSettings::IniFormat);
+        if (custom || steps.first() == "select-text") {
+            // These sessions exit immediately, potentially before the
+            // folder worker has delivered the sorted list.
+            QCOMPARE(saved.value("File/History").toStringList(), QStringList{profile.filePath("pages")});
+        }
         if (custom) {
-            QSettings saved(ini, QSettings::IniFormat);
             QCOMPARE(saved.value("View/HowToLoadSVG").toString(), QString("qtsvg"));
             QCOMPARE(saved.value("Extra/KeepMe").toString(), QString("custom"));
             QVERIFY(!saved.contains("Catalog/CatalogDatabasePath"));
