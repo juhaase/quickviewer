@@ -18,8 +18,9 @@ The [open checks](#remaining-checks) include real system installs and upgrades.
 
 ## Corrected Windows reference
 
-The Windows x64 engineering revision is `5d0f85b81c586b5f4c9ca489f4cdf485c848fc7a`. Subsequent
-review notes do not change the build. The Windows runner used the Qt
+The Windows x64 engineering revision is `5d0f85b81c586b5f4c9ca489f4cdf485c848fc7a`. The
+later [timing correction](#timing-correction) leaves the packaged application
+unchanged. The Windows runner used the Qt
 6.12.1 MSVC kit, twelve build jobs and disposable profiles. Commands,
 host details, library paths, fixtures and results are in each
 `run.json`. Run directories in the table are relative to `build/`.
@@ -68,8 +69,86 @@ Use the following SHA-256 values for the private copies from the clean rebuild.
 
 ## Release measurements
 
-Timed comparisons are pending. Keep the two original reference runs and
-the corrected staged build separate from the Debug diagnostics.
+On 2026-12-29 UTC, with background tasks paused, the
+[paired protocol](verification.md#measurement-protocol) compared the staged
+Windows x64 Release with both earlier references. The driver at
+`1d3e365` used the same application and tests as `5d0f85b`.
+Each comparison alternated order across six pairs of fresh processes with
+`-ViewerRuns 6 -NavigationCycles 10`, matching the generated inputs and six
+private images by hash. All shared pixel checks matched. The paired run
+IDs below are under `build/p2ref/runs/`. Initial launches used the existing
+system cache.
+
+| Reference | Saved reference under `build/` | Paired run | Initial startup in ms, prior / current |
+| --- | --- | --- | ---: |
+| Phase 0, Qt 6.9.0, `8c26445` | `baseline-fixed/runs/20261228T1531122179894Z` | `20261229T0754150476215Z` | 404.007 / 174.901 |
+| Phase 1, Qt 6.12.1, `7c07f5d` | `cv/src/build/release/runs/20261228T2003071789790Z` | `20261229T0757012310526Z` | 176.341 / 152.732 |
+
+The five repeat pairs per comparison gave **median / p95** in milliseconds
+unless marked otherwise. Each column has 950 events per page direction,
+30 jumps, 30 frame intervals, 50 browsing samples and 15 decodes per
+private format. Other rows have five observations, so their p95 is the
+maximum. The driver grew from 12 or 27 to 122 Qt Test passes. Whole-suite
+duration, peak memory and post-suite handles cover different work.
+
+| Check | Phase 0 | Phase 2 paired with 0 | Phase 1 | Phase 2 paired with 1 |
+| --- | ---: | ---: | ---: | ---: |
+| Host CPU before launch (%) | 9 / 21 | 14 / 18 | 13 / 17 | 14 / 18 |
+| Startup | 150.741 / 154.145 | 143.298 / 148.332 | 150.818 / 156.975 | 146.143 / 151.459 |
+| Open | 16.047 / 22.604 | 6.805 / 7.179 | 6.077 / 7.141 | 7.091 / 7.727 |
+| Next page | 0.627 / 0.838 | 0.941 / 1.268 | 0.763 / 1.027 | 0.95 / 1.25 |
+| Previous page | 0.623 / 0.759 | 0.932 / 1.224 | 0.75 / 0.992 | 0.945 / 1.226 |
+| Jump | 0.612 / 0.661 | 0.923 / 1.373 | 0.752 / 1.025 | 0.929 / 1.227 |
+| Navigation burst | 0.813 / 0.913 | 1.86 / 2.126 | 0.89 / 0.902 | 1.889 / 1.998 |
+| Zoom | 2.854 / 3.446 | 2.641 / 3.103 | 2.918 / 3.436 | 2.675 / 3.38 |
+| Resize | 2.866 / 3.345 | 2.1 / 2.312 | 2.344 / 2.642 | 2.442 / 2.485 |
+| Frame interval | 108.988 / 216.874 | 108.626 / 124.124 | 116.727 / 216.885 | 108.656 / 124.439 |
+| First progress message | 1.183 / 1.284 | 7.833 / 8.942 | 1.16 / 1.259 | 7.602 / 7.994 |
+| Catalog | 32.889 / 34.98 | 28.692 / 30.518 | 30.271 / 32.411 | 29.553 / 30.186 |
+| Covers per second | 364.865 / 380.411 | 418.242 / 431.329 | 396.422 / 400.248 | 406.053 / 413.115 |
+| Longest catalog event gap | 1.207 / 1.709 | 1.507 / 1.514 | 1.536 / 1.786 | 1.508 / 1.603 |
+| Cancel indexing | 5.149 / 6.366 | 3.683 / 3.696 | 4.659 / 4.732 | 3.476 / 3.854 |
+| Pages ready (%) | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| Interim frames (count) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Browsing (MiB) | 87.738 / 87.77 | 90.289 / 90.496 | 90.246 / 90.289 | 90.152 / 90.328 |
+| Browsing handles (count) | 305 / 305 | 332 / 332 | 308 / 308 | 331 / 332 |
+| Private JXL decode | 80.878 / 90.034 | 81.067 / 86.397 | 83.627 / 86.702 | 81.418 / 85.455 |
+| Private PNG decode | 164.965 / 181.014 | 160.367 / 174.394 | 164.237 / 173.274 | 163.293 / 176.134 |
+
+- Next and previous pages and the eight-page burst took longer in every
+  repeat pair against both references. Compared with Phase 1, the median
+  forward turn in each run increased by 0.103–0.233 ms. The burst increased
+  by 0.963–1.120 ms. Pages were ready and there were no interim frames.
+  Retain this difference for profiling during the performance phase.
+- The twelve-book catalog finished 0.058–2.859 ms earlier than Phase 1.
+  Cancellation took 0.775–1.408 ms less. Resize and open measurements
+  changed in both directions. These offscreen observations do not establish
+  a general speed improvement.
+- For subsequent comparisons use `build/p2ref/runs/20261229T0757012310526Z` as
+  `-ReferenceRun` with the same workload and ten cycles. The saved
+  test driver and all 189 staged files still matched their recorded hashes
+  after the follow-up checks.
+
+### Timing correction
+
+The driver used by these pairs stored the first progress text as
+`firstCoverMs`. The old collector could announce the root before reading any
+cover. The newer one could finish an empty parent before the first book.
+Neither event establishes when the first thumbnail is usable. The table
+retains these values under their measured meaning.
+
+A check requiring a committed catalog failed in
+`build/p2ref/runs/20261229T0802350004796Z`. The verification-only change
+`99a8f31` separates progress text from the first decoded thumbnail and
+checks the book’s catalog ID. See [the field definitions](verification.md#measurement-protocol).
+The full Release, reduced Release and Debug checks passed in
+`p2ref/runs/20261229T0803592619683Z`,
+`p2minimal/runs/20261229T0804586615562Z` and
+`p2debugfinal/runs/20261229T0806003970480Z` under `build/`. These follow-up checks ran
+under normal background load and are excluded from the paired comparison.
+The reader keeps past observations intact. The correction affects only
+verification and its documentation. The archived installer and matching
+source still refer to the tested engineering revision.
 
 ## Diagnostics and repeated operation
 
