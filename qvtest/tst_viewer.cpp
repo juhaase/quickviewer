@@ -2539,6 +2539,23 @@ private slots:
         QCOMPARE(volume->getIndexedImageContent(0).Image.pixelColor(0, 0), pageColor(1));
     }
 
+    void imageCacheOrder()
+    {
+        TimeOrderdCacheFuture<QString, int> cache(2, false);
+        cache.insert("A", QtFuture::makeReadyValueFuture(1));
+        cache.insert("B", QtFuture::makeReadyValueFuture(2));
+        cache.retain("absent");
+        QCOMPARE(cache.keys(), QStringList({"B", "A"}));
+        cache.retain("A");
+        cache.insert("C", QtFuture::makeReadyValueFuture(3));
+        QCOMPARE(cache.keys(), QStringList({"C", "A"}));
+        QCOMPARE(cache.object("A").result(), 1);
+        cache.remove("C");
+        cache.insert("A", QtFuture::makeReadyValueFuture(4));
+        QCOMPARE(cache.keys(), QStringList({"A"}));
+        QCOMPARE(cache.object("A").result(), 4);
+    }
+
     void cacheReplacement()
     {
         TimeOrderdCacheFuturePtr<QString, QObject> cache(1);
