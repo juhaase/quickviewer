@@ -1379,6 +1379,31 @@ private slots:
         QCOMPARE(pages->currentPage(), 1);
     }
 
+    void volumeBoundaryActions()
+    {
+        auto *pages = window->findChild<PageManager *>();
+        QVERIFY(pages);
+        const QDir root(liveFolders.filePath(QTest::currentTestFunction()));
+        for (const auto &name : {"A", "B", "C", "D"})
+            QVERIFY(root.mkpath(name));
+        for (int i = 0; i < 3; ++i) {
+            const QDir volume(root.filePath(QString(QChar('A' + i))));
+            QVERIFY(QFile::copy(page(i * 2), volume.filePath("first.png")));
+            QVERIFY(QFile::copy(page(i * 2 + 1), volume.filePath("second.png")));
+        }
+        QVERIFY(pages->loadVolume(root.filePath("A")));
+        action("actionNextPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(1));
+        action("actionNextPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(2));
+        action("actionPrevPageOrVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(1));
+        action("actionNextVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(2));
+        action("actionPrevVolume")->trigger();
+        QTRY_COMPARE(center(), pageColor(0));
+    }
+
     void progressAfterJump()
     {
         auto *pages = window->findChild<PageManager *>();
