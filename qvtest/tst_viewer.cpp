@@ -255,6 +255,10 @@ void ViewerTest::initTestCase()
     QVERIFY(QFileInfo::exists(root() + "/database/thumbnail.sqlite3.db"));
     QCOMPARE(QFileInfo(qApp->catalogDatabasePath()).absolutePath(), root() + "/database");
     view->viewport()->installEventFilter(this);
+#ifdef QV_PROFILE_VIEWER
+    if (!functionalOnly && !qEnvironmentVariableIsEmpty("QV_PROFILE_FOCUS"))
+        return;
+#endif
     if (qApp->arguments().size() > 1) {
         QElapsedTimer clock;
         clock.start();
@@ -364,9 +368,16 @@ static void startVerification()
         else if (qEnvironmentVariableIntValue("QV_TEST_HANDOFF") == 1)
             args << "fixtures" << "readingProgress" << "idleSingleInstance";
 #ifdef QV_PROFILE_VIEWER
-        else if (!qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY"))
-            args << "fixtures" << "navigation" << "viewActions" << "animation"
-                 << "decode" << "catalog" << "profileSources";
+        else if (!qEnvironmentVariableIntValue("QV_FUNCTIONAL_ONLY")) {
+            const auto focus = qEnvironmentVariable("QV_PROFILE_FOCUS").toLower();
+            if (focus == "display")
+                args << "profileDisplay";
+            else if (focus == "scale")
+                args << "profileScaling";
+            else
+                args << "fixtures" << "navigation" << "viewActions" << "animation"
+                     << "decode" << "catalog" << "profileSources";
+        }
 #endif
         const int status = QTest::qExec(&test, args);
         QApplication::setQuitOnLastWindowClosed(false);

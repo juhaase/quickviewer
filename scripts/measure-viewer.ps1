@@ -10,7 +10,7 @@ foreach ($dir in $RunDir) {
     $run = Get-Content -LiteralPath "$dir/run.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
     if ($run.viewerChecks) { throw "Functional checks have no benchmark results: $dir" }
     if ($run.schema -ne 1 -or $run.result -ne 'passed') { throw "Invalid or failed run: $dir" }
-    $viewers = @($run.commands | Where-Object log -Match '^viewer-(reference-)?\d+\.log$')
+    $viewers = @($run.commands | Where-Object log -Match '^viewer-(reference-)?\d+(-[a-z0-9]+)?\.log$')
     if (!$viewers.Count) { throw "No viewer results: $dir" }
     $samples = [ordered]@{}
     $pixels = @{}
@@ -27,7 +27,7 @@ foreach ($dir in $RunDir) {
         $path = "$dir/$name"
         $data = Get-Content -LiteralPath "$path/viewer.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         $closed = Get-Content -LiteralPath "$path/closed.json" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-        $trial = $index.Split('-')[-1]
+        $trial = ($index -replace '^reference-', '').Split('-')[0]
         $prefix = $side + $(if ($ByTrial) { $trial } elseif ($trial -eq '1') { 'first' } else { 'repeat' })
         Add-Measurement "$prefix.startupMs" $data.startup.elapsedMs
         Add-Measurement "$prefix.hostCpuPercent" $run.host["cpuBefore$index"]
@@ -38,7 +38,7 @@ foreach ($dir in $RunDir) {
                           'frameIntervalsMs','firstThumbnailMs','catalogMs','catalogEventGapMs','cancelMs','interimFrames') {
             Add-Measurement "$prefix.$key" $data[$key]
         }
-        Add-Measurement "$prefix.coversPerSecond" (1000 * $data.covers / $data.catalogMs)
+        if ($data.catalogMs) { Add-Measurement "$prefix.coversPerSecond" (1000 * $data.covers / $data.catalogMs) }
         if ($data.pageRequests) {
             Add-Measurement "$prefix.readyPercent" (100 * $data.readyPages / $data.pageRequests)
         }
@@ -52,7 +52,8 @@ foreach ($dir in $RunDir) {
             Add-Measurement "$prefix.browsingHandles" $point.handles
         }
         if ($run.profileViewer) {
-            if (!$data.stages.turns.SelectPage.calls) { throw "Missing stage profile in $name" }
+            if ($run.profileFocus -and !$data.resizing.Count) { throw "Missing rendering results in $name" }
+            if (!$run.profileFocus -and !$data.stages.turns.SelectPage.calls) { throw "Missing stage profile in $name" }
             foreach ($period in $data.stages.Keys) {
                 foreach ($stage in $data.stages[$period].Keys) {
                     $sample = $data.stages[$period][$stage]
@@ -64,7 +65,7 @@ foreach ($dir in $RunDir) {
                     Add-Measurement "$key.peak" $sample.peak
                 }
             }
-            foreach ($item in $data.Keys -match '^(turns|batch|scale|firstPage|twoPages|book|cacheMiB|resumeMs|leaveMs|archiveMs)/') {
+            foreach ($item in $data.Keys -match '^(turns|batch|scale|firstPage|twoPages|book|cacheMiB|resumeMs|leaveMs|archiveMs|firstMs|finalMs|repeatScaleMs)/') {
                 Add-Measurement "$prefix.$item" $data[$item]
             }
         }

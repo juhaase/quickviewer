@@ -239,6 +239,8 @@ private slots:
 #ifdef QV_PROFILE_VIEWER
     void cleanup();
     void profileSources();
+    void profileDisplay();
+    void profileScaling();
 #endif
     void cleanupTestCase();
 };
