@@ -437,7 +437,7 @@ runtime passed in `desktop-fixed/runs/20261228T1820512119881Z`.
 
 ### Legacy Windows deployment
 
-The [qmake install target](../QuickViewer/QuickViewer.pro) also refers to
+The [1.5.0 qmake install target](https://github.com/juhaase/quickviewer/blob/v1.5.0/QuickViewer/QuickViewer.pro) also refers to
 external projects. These are absent from this checkout and the package.
 They have no local version, digest or license file to verify.
 
@@ -456,7 +456,7 @@ They have no local version, digest or license file to verify.
 
 ### Other deployment hosts
 
-The Unix packaging commands in [QuickViewer.pro](../QuickViewer/QuickViewer.pro)
+The Unix packaging commands in [the CMake install rules](../cmake/Install.cmake)
 look for system tools and do not pin releases. The latest published builds
 of [linuxdeployqt](https://github.com/probonopd/linuxdeployqt/releases)
 (`5af5737e72046234daa1c855f1f4397da9979a75`, GPLv3 and LGPLv3 notices)
@@ -471,18 +471,17 @@ None of these tools is installed or bundled by the Windows scripts.
 ## Optional source trees
 
 Four of the fourteen [submodules](../.gitmodules) were uninitialized at the
-start. All four have updated pins. No active Windows, Unix or macOS build of
-the viewer needs their contents. The root [project](../QVproject.pro) and
-[file loader](../fileloader/fileloader.pro) disable the old ZIP target. Its
-header only forward-declares `QuaZip`. The two similarly named 7-Zip
-compression units are part of 7-Zip.
+start. All four have updated pins. The [file loader](../fileloader/CMakeLists.txt)
+now uses zlib's Deflate64 sources and `zutil.c`. The [CMake project](../CMakeLists.txt)
+does not build the standalone zlib or QuaZip targets. Their earlier build
+probes below refer to the qmake wrappers retained in the 1.5.0 tag.
 
 | Source | Old → selected | Use and disposition |
 | --- | --- | --- |
 | [Exiv2 v0.28.9](https://github.com/Exiv2/exiv2/tree/b0859fc61fea5dedfc898aece6b15893ddf4314e) | `fa449a4` → `b0859fc` | GPL-2.0-or-later. No build reference. The viewer reads metadata through easyexif and the image plugins. |
 | [Expat 2.11.0](https://github.com/libexpat/libexpat/tree/bbdb35e85b68284cb20ad8876c56e9b80175babb) | `56b64ca` → `bbdb35e` | MIT. XML parser with no active build reference. Keep both of these source-only pins out of the package. |
-| [zlib 1.4](https://github.com/madler/zlib/tree/99623ef7097352da7993ba614161fd6a311e046e) | 1.2.11 `cacf7f1` → `99623ef` | zlib license. Build the [standalone library](../zlib/zlib.pro) from the 15 portable C units. The old assembler files are gone. |
-| [QuaZip v1.7.2](https://github.com/stachenov/quazip/tree/3108956647d02547615d4b9aca71b0c517f6dda1) | [fork](https://github.com/kanryu/quazip/commit/6cc7516f65f20e59739c629fe95a0eac7953260e) → `3108956` | LGPL-2.1 with the static linking exception, MiniZip under zlib terms. The [qmake target](../quazip/quazip.pro) uses native Qt 6 conversion. Upstream now handles the UTF-8 ZIP flag that motivated the fork. |
+| [zlib 1.4](https://github.com/madler/zlib/tree/99623ef7097352da7993ba614161fd6a311e046e) | 1.2.11 `cacf7f1` → `99623ef` | zlib license. Build the [1.5.0 standalone library](https://github.com/juhaase/quickviewer/blob/v1.5.0/zlib/zlib.pro) from the 15 portable C units. The old assembler files are gone. |
+| [QuaZip v1.7.2](https://github.com/stachenov/quazip/tree/3108956647d02547615d4b9aca71b0c517f6dda1) | [fork](https://github.com/kanryu/quazip/commit/6cc7516f65f20e59739c629fe95a0eac7953260e) → `3108956` | LGPL-2.1 with the static linking exception, MiniZip under zlib terms. The [1.5.0 qmake target](https://github.com/juhaase/quickviewer/blob/v1.5.0/quazip/quazip.pro) uses native Qt 6 conversion. Upstream now handles the UTF-8 ZIP flag that motivated the fork. |
 
 The Release probe `check-optional-20261228T1824391388125Z` built both
 standalone libraries and compiled the disabled loader translation unit.
@@ -502,7 +501,7 @@ the upstreams, the four empty source directories in the development
 checkout were initialized at the same revisions.
 
 Four additional source pins belong to upstream build options. The
-[Qt renderer project](../qsvgrenderer/qsvgrenderer.pro) uses its own
+[Qt renderer project](../cmake/Rendering.cmake) uses its own
 Qt painter and XML parser. It does not initialize or link
 [Boost headers](https://github.com/dirkschulze/boost_variant_property_tree/tree/da1b7bdfc3c50a127b7388e0d2271a359718739d)
 (Boost Software License 1.0), [cpp-base64](https://github.com/ReneNyffenegger/cpp-base64/tree/6420804f7ba10e8c3049c6e3b59ec88c88d808a6)
@@ -521,7 +520,7 @@ is a public-domain candidate for a future schema rebuild. The batch file deletes
 its target first. Only test it on a copy when regenerating that database.
 
 The [legacy site](jekyll-theme-merlot.gemspec) has a separate Ruby build.
-Neither qmake nor the installer invokes it. No Ruby lockfile, browser asset
+Neither CMake nor the installer invokes it. No Ruby lockfile, browser asset
 checksums or deployment environment are supplied. Leave this site out of
 the viewer build and verify it independently before publishing it.
 

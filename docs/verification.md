@@ -1,7 +1,7 @@
 # Windows verification
 
 Use PowerShell 7.2 or newer in a Qt 6 MSVC x64 developer shell. Check
-`Get-Command qmake.exe, cl.exe, nmake.exe` before building. Use the same
+`Get-Command cmake.exe, ninja.exe, cl.exe, qtpaths.exe` before building. Use the same
 kit and configuration to build QuickViewer and its tests. Follow the
 [setup instructions](../HowToBuild.md) for the submodules, SDKs and samples.
 Use PowerShell 7.4 or newer for dependency setup. Run the
@@ -17,13 +17,15 @@ metadata, cache behavior, open failures, handle release and rename on Windows.
 From the repository root, choose unused shadow directories. The runner
 refuses to overwrite a build with `-Build`. Omit that switch to test an
 existing build. After changing application sources, use `-Rebuild` to run
-the existing shadow build's `nmake qmake_all` and `nmake` before the tests.
-This updates generated build rules before compiling. Keep the same kit,
-configuration and codec options. Set `-Jobs` to change the per-project MSVC
-parallelism.
+`cmake --build` before the tests. Ninja refreshes the build rules as needed.
+Keep the same kit, configuration and codec options. Set `-Jobs` to limit
+concurrent build jobs. Use `-ViewerChecks` to exercise the widgets, catalog
+and single-instance behavior without timed workloads. This is also the
+default CTest entry on Windows. Reserve `-ViewerRuns` for the separate
+[measurement procedure](#measurement-protocol).
 
 ```powershell
-& ./scripts/test-windows.ps1 -BuildDir build/verify-release -Build
+& ./scripts/test-windows.ps1 -BuildDir build/verify-release -Build -ViewerChecks
 & ./scripts/test-windows.ps1 -BuildDir build/verify-debug -Build -Configuration Debug
 & ./scripts/test-windows.ps1 -BuildDir build/verify-minimal -Build -WithoutCodecs
 & ./scripts/test-windows.ps1 -BuildDir build/verify-jxl -Build -WithoutHeif
@@ -31,17 +33,17 @@ parallelism.
 ```
 
 The default verifies all three Qt Test projects. For each enabled codec,
-a clean build first checks that qmake rejects a missing SDK and names it
+a clean build first checks that CMake rejects a missing SDK and names it
 in the error. The `missing-*` commands must have nonzero exit codes and
 the diagnostic in `expectedError`. The real configuration must succeed.
 
 The switches pass [explicit exclusions](../HowToBuild.md#image-codecs)
-to qmake. The minimal build rejects unexpected JXL and HEIF plugins and
+to CMake. The minimal build rejects unexpected JXL and HEIF plugins and
 records the two excluded suites as intentional skips. It still runs the archive tests.
 The two single-plugin builds verify independent selection. The loader suite
 checks the enabled and disabled extensions against Qt's live format list and
 the application filter. Pass the same switches when retesting a build.
-With a configured MSVC redist, qmake also copies the matching CRT into
+With a configured MSVC redist, CMake also copies the matching CRT into
 `bin/`. The runner places a copy beside each test executable, including
 the additional Debug CRT for Debug builds. Windows can select an older
 system library before directories on PATH. Keep Debug files out of packages.
@@ -52,8 +54,8 @@ does not guarantee Japanese text displays correctly on a non-Japanese host.
 ## Packaged runtime
 
 For the [#153 regression](https://github.com/kanryu/quickviewer/issues/153),
-finish a clean full MSVC x64 Release build, then run `nmake install` from
-its shadow build directory. Use an empty output location without a
+finish a clean full MSVC x64 Release build, then run
+`cmake --build build/verify-release --target package-windows` from the repository root. Use an empty output location without a
 pre-existing portable tree. Expect a new `package-*/QuickViewer` stage
 and an installer under `dist` with no manual file copies. Continue with
 the stage and installer checks below.
@@ -110,14 +112,18 @@ on a disposable Windows system before releasing.
 
 ## Viewer smoke tests
 
-Pass `-ViewerRuns 1` for one run or use a larger count to stress navigation
+Use `-ViewerChecks` for functional checks. This prepares the same fixtures
+and captures, leaves out repeated measurements and reports timing-only tests
+as skipped. The measurement reader rejects functional receipts.
+
+Pass `-ViewerRuns 1` for one measured run or use a larger count to stress navigation
 and catalog creation. For example, after the Release build above, run
 
 ```powershell
 & ./scripts/test-windows.ps1 -BuildDir build/verify-release -ViewerRuns 5
 ```
 
-The runner compiles `QuickViewer.pro` with `CONFIG+=qv_verify` as a separate
+CMake builds the [viewer sources](../QuickViewer/CMakeLists.txt) with `QV_VERIFY` as a separate
 `tst_viewer.exe`. The shipped binary has no test driver. Each run gets an
 empty portable profile, a copy of the stock catalog and a Qt offscreen window.
 It saves screenshots, action shortcuts, an XML report and raw measurements in
