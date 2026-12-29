@@ -46,6 +46,8 @@
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "thumbnailmanager.h"
+#include "models/catalog/catalogtitle.h"
+#include "models/catalog/volumescan.h"
 #include "viewermetrics.h"
 #ifdef QV_WITH_LUMINOR
 #include "qluminor.h"
@@ -2511,6 +2513,42 @@ private slots:
         QVERIFY(!open->isChecked());
     }
 
+    void catalogTitle()
+    {
+        const auto empty = CatalogTitle::parse({});
+        QVERIFY(empty.name.isEmpty() && empty.tags.isEmpty());
+        const auto title = CatalogTitle::parse(u"  [絵] Chapter #7 (2024) (Color)  ");
+        QCOMPARE(title.name, QString("[絵] Chapter #7"));
+        QCOMPARE(title.tags.size(), 3);
+        QCOMPARE(title.tags.first().name, QString("絵"));
+        QCOMPARE(title.tags.first().kind, TagKind::Publisher);
+        QCOMPARE(title.tags.at(1).name, QString("2024"));
+        QCOMPARE(title.tags.last().name, QString("Color"));
+        QCOMPARE(title.tags.last().kind, TagKind::Label);
+    }
+
+    void catalogScan()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QDir root(directory.path());
+        QVERIFY(root.mkpath("book 10"));
+        QVERIFY(root.mkpath("book 2"));
+        QVERIFY(writeBytes(root.filePath("00.jpg"), "incomplete"));
+        QVERIFY(QFile::copy(page(1), root.filePath("01.png")));
+        QVERIFY(QFile::copy(page(2), root.filePath("02.png")));
+        QVERIFY(QFile::copy(qEnvironmentVariable("QV_TEST_ZIP"), root.filePath("archive.zip")));
+
+        const auto scan = VolumeScan::read(root.path(), volumeOptions());
+        QCOMPARE(scan.children, QStringList({"book 2", "book 10", "archive.zip"}));
+        QCOMPARE(scan.cover.filename, QString("01.png"));
+        QCOMPARE(scan.cover.imageSize, QImageReader(page(1)).size());
+        const auto thumbnail = QImage::fromData(scan.cover.jpeg);
+        QVERIFY(!thumbnail.isNull());
+        QCOMPARE(thumbnail.size(), scan.cover.thumbnailSize);
+        QCOMPARE(thumbnail.width(), 96);
+    }
+
     void catalogBatchSnapshots()
     {
         QTemporaryDir rootDir;
@@ -2547,7 +2585,7 @@ private slots:
         for (const auto &volume : snapshot) {
             titles.insert(volume.realname, volume.name);
             for (const auto &tag : manager.getTagsFromVolumeId(volume.id))
-                tags.insert(tag.name, tag.type_id);
+                tags.insert(tag.name, static_cast<int>(tag.kind));
         }
         QCOMPARE(titles.value(first), QString("[Studio(Mai)] 空"));
         QCOMPARE(titles.value(last), QString("[Press(Sam)] Part 2"));
