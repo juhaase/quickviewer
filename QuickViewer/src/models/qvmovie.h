@@ -15,6 +15,9 @@ public:
 
     QMovie* data() const { return m_movie.data(); }
     bool isNull() const { return m_bytes.isNull(); }
+    bool sharesSource(const QvMovie &other) const {
+        return !isNull() && m_bytes.isSharedWith(other.m_bytes) && m_format == other.m_format;
+    }
 private:
     QSharedPointer<QMovie> m_movie;
     QByteArray m_bytes;

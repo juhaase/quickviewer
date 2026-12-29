@@ -148,7 +148,7 @@ void PageManager::watchImageOpen(ImageOpen image)
         if (options != m_profile.decode)
             source = {};
         leaveVolume();
-        if (!source.page.pixels.isNull()) {
+        if (!source.page.pixels.isNull() || !source.page.animation.isNull()) {
             appendPage(source.page);
             emit firstImageReady();
         }
@@ -605,7 +605,8 @@ void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
         m_readRetries = 0;
 
     if (opening && second.path.isEmpty() && m_pages.size() == 1
-        && first.pixels.cacheKey() == m_pages.first().pixels.cacheKey()) {
+        && (first.animation.sharesSource(m_pages.first().animation)
+            || (!first.pixels.isNull() && first.pixels.cacheKey() == m_pages.first().pixels.cacheKey()))) {
         // Preserve the already painted page and any pending refinement.
         watchPages();
         emit readyForPaint();
@@ -628,9 +629,7 @@ void PageManager::pagePainted()
     if (!m_turn || m_turn->painted)
         return;
     m_turn->painted = true;
-    if (m_turn->saveProgress)
-        bookProgress();
-    // Do not change controls or re-enter layout from a paint event.
+    // Return to Qt for presentation before reading progress or updating controls.
     // One callback handles the latest painted frame of a burst.
     if (!std::exchange(m_finishQueued, true))
         QMetaObject::invokeMethod(this, &PageManager::finishTurn, Qt::QueuedConnection);
@@ -641,11 +640,13 @@ void PageManager::finishTurn()
     m_finishQueued = false;
     if (!m_turn || !m_turn->painted)
         return;
-    const auto mode = m_turn->mode;
+    const auto turn = *m_turn;
     m_turn.reset();
     if (!m_fileVolume || openingImage())
         return;
-    m_fileVolume->prefetch(m_currentPage, mode, m_viewport);
+    if (turn.saveProgress)
+        bookProgress();
+    m_fileVolume->prefetch(m_currentPage, turn.mode, m_viewport);
     if (isFolder()) {
         watchPages();
         // Catch edits which arrived before the filesystem notification.
