@@ -135,7 +135,9 @@ Each invocation with viewer trials also runs an isolated `viewer-routing-1`
 trial. Only the routing profiles enable single-instance mode. The driver
 and its client share a fresh pipe name through a process-local `USERNAME`.
 Copies of the real viewer forward an absolute Unicode path and a relative
-filename from a different working directory. The receiver must announce
+filename from a different working directory. During the relative file
+request, another client asks to raise the window. All clients must exit
+normally. The receiver must announce
 the new folder before painting its pages, display both requested images
 and release the global image workers while waiting for another launch. A page timeout saves
 `unexpected-page.png` alongside the XML log. To stress the handoff, set
