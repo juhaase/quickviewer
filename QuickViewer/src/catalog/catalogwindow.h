@@ -40,7 +40,6 @@ public:
     void dropEvent(QDropEvent *e);
     void resizeEvent(QResizeEvent *event);
     bool isCatalogSearching();
-    void clearTagFrame();
     void initTagButtons();
     void resetTagButtons(QStringList buttons, QStringList checks);
     QStringList getTagWords();

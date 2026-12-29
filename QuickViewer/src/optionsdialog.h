@@ -26,7 +26,6 @@ public:
     void resetColorBox();
     void resetWindowTitleSample();
     void resetStatusbarSample();
-    void initFormatUsage();
 
 public slots:
     void onBtnColorSelect_clicked();
@@ -37,7 +36,6 @@ public slots:
     void onLineEditWindowTitleUserStyle_textEdited(QString text);
     void onLineEditStatusBarUserStyle_textEdited(QString text);
     void onCheckBoxShowUsage_clicked(bool enabled);
-    void onCheckBoxDontShrinkForLargeImage_clicked(bool enabled);
 
 private:
     QScopedPointer<Ui::OptionsDialog> ui;

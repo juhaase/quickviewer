@@ -3,23 +3,7 @@
 #include <Shellapi.h>
 #include <QtCore>
 
-#include "qvapplication.h"
 #include "mainwindowforwindows.h"
-#include "ui_mainwindow.h"
-
-#define IDM_SHOWMAINMENU 2
-
-MainWindowForWindows* MainWindowForWindows::MainWindowForWindows_self;
-WNDPROC MainWindowForWindows::DefStaticProc;
-
-MainWindowForWindows::MainWindowForWindows(QWidget *parent)
-    : MainWindow(parent), bFirstView(true)
-{
-    QString menutxt = tr("Sh&ow/Hide MainMenuBar", "An additional menu displayed when right-clicking the title bar, which is used when undoing the main menu when it is hidden");
-    menutxt = ui->actionShowMainMenuBar->text();
-
-    MainWindowForWindows_self = this;
-}
 
 bool MainWindowForWindows::setStayOnTop(bool top)
 {
@@ -145,62 +129,7 @@ void MainWindowForWindows::setMailAttachment(QString path)
 
 bool MainWindowForWindows::eventFilter(QObject *obj, QEvent *event)
 {
-    switch (event->type()) {
-    case QEvent::Leave:
-//        if(obj == ui->pageFrame && isFullScreen()) {
-//            ui->pageFrame->hide();
-//            return true;
-//        }
+    if (event->type() == QEvent::Leave)
         return QObject::eventFilter(obj, event);
-    default:
-        break;
-    }
     return MainWindow::eventFilter(obj, event);
-}
-
-
-// // This method is used because QShowEvent may not be called
-// bool MainWindowForWindows::nativeEvent(const QByteArray &, void *, long *)
-// {
-//     if(!bFirstView)
-//         return false;
-
-// //    int mes = reinterpret_cast<int>(message);
-//     auto hwnd = reinterpret_cast<HWND>(winId());
-//     m_showMainMenu = ::GetSystemMenu(hwnd, false);
-
-//     QString menutxt = ui->actionShowMainMenuBar->text();
-
-//     ::AppendMenu(m_showMainMenu, MF_SEPARATOR, IDM_SHOWMAINMENU-1, 0);
-//     ::AppendMenu(m_showMainMenu, MF_STRING, IDM_SHOWMAINMENU,
-//                  reinterpret_cast<LPCWSTR>(menutxt.utf16()));
-
-// #ifdef _WIN64
-//     DefStaticProc = (WNDPROC)GetWindowLongPtr(hwnd , GWLP_WNDPROC);
-//     SetWindowLongPtr(hwnd , GWLP_WNDPROC , reinterpret_cast<LONG_PTR>(StaticProc));
-// #else
-//     DefStaticProc = (WNDPROC)GetWindowLongPtr(hwnd , GWL_WNDPROC);
-//     SetWindowLongPtr(hwnd , GWL_WNDPROC , reinterpret_cast<LONG_PTR>(StaticProc));
-// #endif
-//     bFirstView = false;
-//     return false;
-// }
-
-
-LRESULT CALLBACK MainWindowForWindows::StaticProc(HWND hwnd , UINT msg , WPARAM wp , LPARAM lp) {
-    switch(msg) {
-    case WM_SYSCOMMAND:
-        if (LOWORD(wp) == IDM_SHOWMAINMENU) {
-                if(qApp->ShowMenuBar()) {
-                    MainWindowForWindows_self->ui->actionShowMenuBar->setChecked(false);
-                    MainWindowForWindows_self->ui->actionShowMenuBar->triggered(false);
-                }
-                else {
-                    MainWindowForWindows_self->ui->actionShowMenuBar->setChecked(true);
-                    MainWindowForWindows_self->ui->actionShowMenuBar->triggered(true);
-                }
-            return 0;
-        }
-    }
-    return CallWindowProc(DefStaticProc , hwnd , msg , wp , lp);
 }

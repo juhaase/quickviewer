@@ -36,14 +36,8 @@ public:
 
     void resetShortcutKeys();
     void makeHistoryMenu();
-    void resetVolume(VolumeManager* newer);
     void uncheckAllShaderMenus() {
         foreach(QAction* action, m_shaderMenuGroup) {
-            action->setChecked(false);
-        }
-    }
-    void uncheckAllLanguageMenus() {
-        foreach(QAction* action, m_languageMenuGroup) {
             action->setChecked(false);
         }
     }
@@ -61,7 +55,6 @@ public:
     void closeAllDockedWindow();
 
     // FolderWindow
-    bool isFolderSearching();
     void createFolderWindow(bool docked, QString path="");
     bool changeFolderPath(QString path);
 
@@ -245,7 +238,6 @@ protected:
     PageManager m_pageManager;
     ImageString m_imageString;
     QList<QAction*> m_shaderMenuGroup;
-    QList<QAction*> m_languageMenuGroup;
     QList<QAction*> m_sortByMenuGroup;
     ThumbnailManager* m_thumbManager = nullptr;
     FolderWindow* m_folderWindow;

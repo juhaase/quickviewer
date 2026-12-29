@@ -305,11 +305,6 @@ void PageContent::dispose()
     }
 }
 
-void PageContent::resetScene(QGraphicsScene *)
-{
-
-}
-
 void PageContent::checkInitialize()
 {
     if(initialized)
@@ -323,16 +318,4 @@ void PageContent::checkInitialize()
         });
     }
     initialized = true;
-}
-
-void PageContent::on_brightnessChanged_trigger(ImageRetouch param)
-{
-#ifdef QV_WITH_LUMINOR
-#endif
-}
-
-void PageContent::on_brightnessReset_trigger()
-{
-#ifdef QV_WITH_LUMINOR
-#endif
 }

@@ -1,5 +1,4 @@
 add_library(zimg STATIC qzimg.cpp)
-set_target_properties(zimg PROPERTIES AUTOMOC ON)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/zimg/src/zimg")
 target_include_directories(zimg PUBLIC . PRIVATE "${src}" zimg/src/testcommon)
 target_link_libraries(zimg PRIVATE Qt6::Gui)

@@ -203,7 +203,6 @@ public:
     static bool caseInsensitiveLessThanWString(const std::wstring &s1, const std::wstring &s2);
 
     static QString DateTimeToIsoString(QDateTime datetime);
-    static QString currentDateTimeAsString();
 
 signals:
     void catalogCreated(CatalogRecord catalog);

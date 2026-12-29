@@ -740,11 +740,6 @@ void MainWindow::onFolderWindow_closed()
     retirePanel(std::exchange(m_folderWindow, nullptr), ui->actionShowFolder, qvEnums::FolderStartup);
 }
 
-bool MainWindow::isFolderSearching()
-{
-    return m_folderWindow && !m_folderWindow->isWindow();
-}
-
 void MainWindow::onFolderWindow_openVolume(QString path)
 {
     loadVolume(path);

@@ -8,22 +8,11 @@ class MainWindowForWindows : public MainWindow
 {
     Q_OBJECT
 public:
-    MainWindowForWindows(QWidget *parent = 0);
-    virtual bool setStayOnTop(bool top) override;
-    virtual void setWindowTop(bool signalOnly) override;
-    virtual void setMailAttachment(QString path) override;
-    virtual bool eventFilter(QObject *obj, QEvent *event) override;
-    bool nativeEvent(const QByteArray &eventType, void *message, long *result);
-
-public slots:
-
-private:
-    bool bFirstView;
-    HMENU m_showMainMenu; // HMENU
-
-    static MainWindowForWindows* MainWindowForWindows_self;
-    static WNDPROC DefStaticProc;
-    static LRESULT CALLBACK StaticProc(HWND hwnd , UINT msg , WPARAM wp , LPARAM lp);
+    using MainWindow::MainWindow;
+    bool setStayOnTop(bool top) override;
+    void setWindowTop(bool signalOnly) override;
+    void setMailAttachment(QString path) override;
+    bool eventFilter(QObject *obj, QEvent *event) override;
 };
 
 #endif // MAINWINDOWFORWINDOWS_H

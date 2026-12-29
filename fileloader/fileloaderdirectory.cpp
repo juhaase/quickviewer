@@ -27,7 +27,6 @@ FileLoaderDirectory::FileLoaderDirectory(QObject *parent, QString path, bool rec
         }
     }
     m_listing = scan(m_directory.path(), recursive);
-    emit loadFinished();
 }
 
 FileLoaderDirectory::Version FileLoaderDirectory::version(const QFileInfo &info)
