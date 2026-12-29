@@ -133,8 +133,13 @@ ViewerProfile ViewerProfile::read(const QSettings &settings, int screenWidth)
         if (!stored.isValid())
             return;
         if constexpr (std::is_enum_v<T>) {
+            auto name = stored.toByteArray();
+            if constexpr (std::is_same_v<T, qvEnums::ShaderEffect>) {
+                if (name == "CpuLanczos4")
+                    name = "CpuLanczos3";
+            }
             bool valid = false;
-            const auto code = QMetaEnum::fromType<T>().keyToValue(stored.toByteArray(), &valid);
+            const auto code = QMetaEnum::fromType<T>().keyToValue(name, &valid);
             if (valid)
                 value = static_cast<T>(code);
         } else if constexpr (std::is_same_v<T, QColor>) {

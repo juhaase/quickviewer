@@ -1,5 +1,6 @@
 #include "reduction.h"
 
+#include "parallelrows.h"
 #include "pixelrows.h"
 #include "common/cpuinfo.h"
 #include "common/except.h"
@@ -10,24 +11,52 @@
 #include "resize/resize_impl.h"
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <bit>
+#include <cmath>
 #include <mutex>
 
 namespace QZimg {
-const zimg::resize::Filter &kernel(FilterMode mode)
+// The quadratic B-spline followed by Costella's seven Sharp 2021
+// coefficients (eq. 35, https://johncostella.com/magic/mks.pdf).
+// Sharpen on the output grid, including fractional enlargements.
+class MagicKernelSharp final : public zimg::resize::Filter
+{
+    const double spacing;
+
+    static double magic(double distance)
+    {
+        const double x = std::abs(distance);
+        if (x <= 0.5)
+            return 0.75 - x * x;
+        if (x >= 1.5)
+            return 0;
+        return 0.5 * (1.5 - x) * (1.5 - x);
+    }
+
+public:
+    MagicKernelSharp(unsigned input, unsigned output)
+        : spacing(std::min(1.0, double(input) / output)) {}
+
+    unsigned support() const override { return unsigned(std::ceil(1.5 + 3 * spacing)); }
+    double operator()(double x) const override
+    {
+        const auto pair = [=](double offset) { return magic(x - offset) + magic(x + offset); };
+        return (204 * magic(x) - 35 * pair(spacing) + 6 * pair(2 * spacing) - pair(3 * spacing)) / 144;
+    }
+};
+
+std::unique_ptr<zimg::resize::Filter> kernel(FilterMode mode, unsigned src, unsigned dst)
 {
     using namespace zimg::resize;
-    static const BicubicFilter cubic{1.0 / 3.0, 1.0 / 3.0};
-    static const Spline16Filter spline16;
-    static const Spline36Filter spline36;
-    static const LanczosFilter lanczos3{3}, lanczos4{4};
     switch (mode) {
-    case ResizeSpline16: return spline16;
-    case ResizeSpline36: return spline36;
-    case ResizeLanczos3: return lanczos3;
-    case ResizeLanczos4: return lanczos4;
-    default: return cubic;
+    case ResizeSpline16: return std::make_unique<Spline16Filter>();
+    case ResizeSpline36: return std::make_unique<Spline36Filter>();
+    case ResizeLanczos3: return std::make_unique<LanczosFilter>(3);
+    case ResizeMks2021:
+        if (src == dst)
+            return std::make_unique<PointFilter>();
+        return std::make_unique<MagicKernelSharp>(src, dst);
+    default: return std::make_unique<BicubicFilter>(1.0 / 3.0, 1.0 / 3.0);
     }
 }
 
@@ -61,8 +90,9 @@ struct Plan {
         narrow = zimg::depth::DepthConversion(dst.width(), dst.height())
                 .set_pixel_in(words).set_pixel_out(bytes).set_cpu(cpu).create();
         const auto build = [&](bool across, int length, int resized) {
+            const auto axis = kernel(filter, length, resized);
             return zimg::resize::ResizeImplBuilder(src.width(), across ? dst.height() : src.height(), PixelType::WORD)
-                    .set_horizontal(across).set_filter(&kernel(filter)).set_depth(16)
+                    .set_horizontal(across).set_filter(axis.get()).set_depth(16)
                     .set_dst_dim(resized).set_subwidth(length).set_cpu(cpu).create();
         };
         prepareAxes([&] { vertical = build(false, src.height(), dst.height()); },
@@ -82,7 +112,7 @@ struct Plan {
     {
         const auto src = (source.width() + 63) & ~63;
         const auto dst = (target.width() + 63) & ~63;
-        return scratch + 3 * src + 8 * (size_t(src) * (ring + lines) + size_t(dst) * lines);
+        return scratch + 3 * std::max(src, dst) + 8 * (size_t(src) * (ring + lines) + size_t(dst) * lines);
     }
 };
 
@@ -147,7 +177,7 @@ public:
                 ptr += stride * count;
             }
         };
-        assign(bytes, plan.source.width(), 1, 1);
+        assign(bytes, std::max(plan.source.width(), plan.target.width()), 1, 1);
         assign(input, plan.source.width(), plan.ring, 2);
         assign(middle, plan.source.width(), plan.lines, 2);
         assign(output, plan.target.width(), plan.lines, 2);
@@ -186,23 +216,34 @@ struct Cache {
 QImage parallelReduce(const QImage &image, QSize target, FilterMode mode)
 {
     const auto src = image.size();
-    if (!verticalFirst(src, target) || src.width() > 8192 || src.height() > 16384
-        || 16 * target.width() < src.width() || 16 * target.height() < src.height())
+    const bool magic = mode == ResizeMks2021;
+    if (target.isEmpty() || image.isNull() || isEwa(mode) || mode == ResizeArea)
         return {};
-    // Parallelize one large resize at a time. Independent decodes retain
-    // the regular single-worker path when the cache is occupied.
-    static Cache cache;
-    std::unique_lock lock(cache.gate, std::try_to_lock);
-    if (!lock)
+    if (!magic && (!verticalFirst(src, target) || src.width() > 8192 || src.height() > 16384
+        || 16 * target.width() < src.width() || 16 * target.height() < src.height()))
         return {};
-    auto *pool = QThreadPool::globalInstance();
-    const unsigned count = std::clamp(pool->maxThreadCount() / 2, 1, int(maxWorkers));
+    // Reuse plans on the fast path. For a busy cache, MKS can build its
+    // own plan while the original filters use their zimg graph fallback.
+    static Cache shared;
+    std::unique_lock lock(shared.gate, std::try_to_lock);
+    if (!lock && !magic)
+        return {};
+    Cache local;
+    Cache &cache = lock ? shared : local;
+    const auto pixels = qint64(src.width()) * src.height() + qint64(target.width()) * target.height();
+    unsigned count = lock ? std::min(maxWorkers, workerCount(pixels)) : 1;
     try {
         if (!cache.plan || cache.plan->source != src || cache.plan->target != target || cache.plan->mode != mode)
             cache.plan = std::make_unique<Plan>(src, target, mode);
         if (cache.plan->vertical->get_image_attributes().width != unsigned(src.width())
-            || !std::has_single_bit(cache.plan->lines) || cache.plan->workspace() > 8 * 1024 * 1024)
+            || !std::has_single_bit(cache.plan->lines))
             return {};
+        const auto bytes = cache.plan->workspace();
+        if (bytes > 8 * 1024 * 1024) {
+            if (!magic)
+                return {};
+            count = 1;
+        }
         for (unsigned n = 0; n < count; ++n)
             cache.rows[n].prepare(*cache.plan);
     } catch (const zimg::error::Exception &) {
@@ -216,34 +257,9 @@ QImage parallelReduce(const QImage &image, QSize target, FilterMode mode)
         return {};
     auto *dest = result.bits();
     const auto stride = result.bytesPerLine();
-    const unsigned height = target.height();
-    const auto lines = cache.plan->lines;
-    const auto groups = (height + lines - 1) / lines;
-    const auto block = std::max(1u, (groups + count * 2 - 1) / (count * 2)) * lines;
-    std::atomic_uint next{};
-    std::latch done(count);
-    const auto work = [&](unsigned n) {
-        for (;;) {
-            auto start = next.fetch_add(block, std::memory_order_relaxed);
-            if (start >= height)
-                break;
-            cache.rows[n].filter(*cache.plan, image, dest, stride, start, std::min(start + block, height));
-        }
-        done.count_down();
-    };
-    // Never queue a child job behind the worker waiting for it. Even a
-    // saturated pool or a one-thread configuration can finish inline.
-    for (unsigned n = 1; n < count; ++n) {
-        try {
-            if (pool->tryStart([&, n] { work(n); }))
-                continue;
-        } catch (const std::bad_alloc &) {
-            // Complete the remaining work with the threads already running.
-        }
-        done.count_down();
-    }
-    work(0);
-    done.wait();
+    parallelRows(target.height(), cache.plan->lines, count, [&](unsigned n, unsigned start, unsigned end) {
+        cache.rows[n].filter(*cache.plan, image, dest, stride, start, end);
+    });
     return result;
 }
 }

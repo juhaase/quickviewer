@@ -153,7 +153,8 @@ fulltitle: QuickViewer オフィシャルページ
     - ~~Lanczos補間 (v0.9.3で廃止)~~
     - バイキュービック補間 (CPU処理)
     - Lanczos3補間 (CPU処理, v1.0.9)
-    - Lanczos4補間 (CPU処理, v1.0.9)
+    - Spline16補間、Spline36補間
+    - MKS 2021、EWA LanczosSharp、EWA RobidouxSharp、ボックス / 面積平均（開発版）
 - タッチパネル入力
     - 画面の回転、拡大縮小、ページ切り替え(通常移動、１ページだけ移動)、フルスクリーン切り替え
 - キー入力設定のカスタマイズ

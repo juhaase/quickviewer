@@ -47,7 +47,7 @@ void ViewerTest::progressiveResize()
     PageContent page(scene, ImageContent(original, "photo", original.size(), 0));
     PageLayout layout{{800, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
     QSignalSpy finished(&page, &PageContent::resizeFinished);
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuLanczos4, {});
+    page.setPageLayout(layout, 0, 0, qvEnums::CpuMks2021, {});
     QVERIFY(page.image().fitted.pixels().isNull());
     QCOMPARE(page.pixmapItem()->pixmap().size(), original.size());
     // Change the key while the first result is still in flight. Its
@@ -62,6 +62,26 @@ void ViewerTest::progressiveResize()
     QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
     QCOMPARE(page.image().fitted.pixels(),
              FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
+}
+
+void ViewerTest::ewaPreview()
+{
+    QImage small(320, 240, QImage::Format_RGB32);
+    small.fill(Qt::blue);
+    QGraphicsScene scene;
+    PageContent page(scene, ImageContent(small, "thumbnail", small.size(), 0));
+    const PageLayout layout{{640, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
+    QSignalSpy finished(&page, &PageContent::resizeFinished);
+    for (auto filter : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
+        page.setPageLayout(layout, 0, 0, filter, {});
+        QCOMPARE(page.pixmapItem()->pixmap().size(), small.size());
+        QVERIFY(page.image().fitted.pending());
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
+        finished.clear();
+        page.setPageLayout(layout, 0, 0, filter, {});
+        QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
+        QCOMPARE(page.image().fitted.key().effect, filter);
+    }
 }
 
 void ViewerTest::decodedBeforePrefit()
@@ -179,7 +199,7 @@ void ViewerTest::parallelReductions()
         const auto pattern = reductionPattern(format);
         QVERIFY(parallelReduce(pattern, {123, 452}, ResizeBicubic).isNull());
         for (const auto size : {QSize(257, 187), QSize(480, 321), QSize(63, 41), QSize(640, 456)}) {
-            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeLanczos4}) {
+            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeMks2021}) {
                 const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QVERIFY(!reference.isNull());
                 for (const int workers : {1, threads}) {
@@ -212,7 +232,7 @@ void ViewerTest::gpuReductions()
         if (gpu::stats().adapter.isEmpty())
             QSKIP("No Direct3D 11 hardware for comparison");
         for (const auto size : {QSize(257, 187), QSize(480, 321), QSize(63, 41), QSize(545, 385)}) {
-            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeLanczos4}) {
+            for (const auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeLanczos3, ResizeMks2021}) {
                 const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QVERIFY(!reference.isNull());
                 QCOMPARE(gpu::reduce(pattern, size, mode), reference);
@@ -220,6 +240,18 @@ void ViewerTest::gpuReductions()
             QCOMPARE(gpu::stats().uploads, before.uploads + 1);
         }
 
+        // Exercise the new single-pass elliptical shader as well as both
+        // directions of the separable MKS filter, reusing this upload.
+        // The small targets also need wider sums for exact alpha.
+        for (const auto size : {QSize(257, 187), QSize(887, 604), QSize(780, 330),
+                                QSize(91, 74), QSize(63, 41)}) {
+            for (const auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+                const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
+                QCOMPARE(reference.size(), size);
+                QCOMPARE(gpu::reduce(pattern, size, mode), reference);
+            }
+        }
+        QCOMPARE(gpu::stats().uploads, before.uploads + 1);
         pattern.fill(Qt::cyan);
         for (int i = 0; i < 3; ++i)
             QVERIFY(gpu::reduce(pattern, {257, 187}, ResizeBicubic).isNull());
@@ -227,6 +259,14 @@ void ViewerTest::gpuReductions()
         QCOMPARE(gpu::reduce(pattern, {257, 187}, ResizeBicubic),
                  scaled(pattern, {257, 187}, Qt::IgnoreAspectRatio, ResizeBicubic));
         QCOMPARE(gpu::stats().uploads, before.uploads + 2);
+        // The warm device accepts a fresh EWA page immediately. Switch
+        // back to a two-pass filter without uploading its pixels again.
+        const auto next = reductionPattern(format).copy(0, 0, 530, 388);
+        const QSize zoom(795, 582); // 3:2, including clipped phases at the edges.
+        for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeMks2021}) {
+            QCOMPARE(gpu::reduce(next, zoom, mode), scaled(next, zoom, Qt::IgnoreAspectRatio, mode));
+            QCOMPARE(gpu::stats().uploads, before.uploads + 3);
+        }
     }
     if (!functionalOnly)
         measurements["afterGpuCheck"] = processSample();
@@ -416,7 +456,8 @@ void ViewerTest::largePage()
         QVERIFY(decoded.pixelColor(0, decoded.height() - 1).blue() > 40);
     }
     for (auto filter : {qvEnums::Bilinear, qvEnums::NearestNeighbor, qvEnums::CpuBicubic,
-                        qvEnums::CpuLanczos4, qvEnums::BilinearAndCpuBicubic}) {
+                        qvEnums::CpuMks2021, qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp,
+                        qvEnums::CpuArea, qvEnums::BilinearAndCpuBicubic}) {
         qApp->profile().shader.effect = filter;
         view->readyForPaint();
         const auto fit = original.scaled(view->viewport()->size(), Qt::KeepAspectRatio);
@@ -447,7 +488,7 @@ void ViewerTest::resizeAspect()
     QImage wide(320, 40, QImage::Format_RGB32);
     wide.fill(Qt::cyan);
     wide.setColorSpace(QColorSpace::SRgb);
-    const auto resized = QZimg::scaled(wide, {160, 90}, Qt::KeepAspectRatio, QZimg::ResizeLanczos4);
+    const auto resized = QZimg::scaled(wide, {160, 90}, Qt::KeepAspectRatio, QZimg::ResizeMks2021);
     QCOMPARE(resized.size(), QSize(160, 20));
     QCOMPARE(resized.colorSpace(), wide.colorSpace());
     for (int y = 0; y < resized.height(); ++y)
@@ -509,7 +550,7 @@ void ViewerTest::printPlacement()
     ImageContent poster(small, "poster", small.size(), 0);
     poster.printDpi = {1, 1};
     PageContent item(scene, std::move(poster));
-    item.setPageLayout(layout, 0, 0, qvEnums::CpuLanczos4, {});
+    item.setPageLayout(layout, 0, 0, qvEnums::CpuMks2021, {});
     QCOMPARE(item.bounds().size().toSize(), QSize(10656, 7104));
     QVERIFY(!item.image().fitted.pending());
     QCOMPARE(item.pixmapItem()->pixmap().size(), small.size());
@@ -586,7 +627,7 @@ void ViewerTest::splitPagePixels()
         qApp->profile().view.rightToLeft = rtl;
         window->resize(initialSize);
     });
-    qApp->profile().shader.effect = qvEnums::CpuLanczos4;
+    qApp->profile().shader.effect = qvEnums::CpuMks2021;
     qApp->profile().view.splitWide = true;
     qApp->profile().view.rightToLeft = false;
     window->resize(580, 820);

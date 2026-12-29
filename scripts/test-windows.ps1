@@ -236,7 +236,8 @@ function Get-ReferenceViewer([string]$Path, [hashtable]$Environment) {
 function Invoke-ViewerGroup([string]$Name, [string]$Driver, [hashtable]$Environment, [string]$Index) {
     Invoke-ViewerTrial $Name $Driver $Environment $Index 'Bilinear'
     if ($ProfileFocus -eq 'Display') {
-        foreach ($mode in 'NearestNeighbor','CpuBicubic','CpuSpline16','CpuSpline36','CpuLanczos3','CpuLanczos4') {
+        foreach ($mode in 'NearestNeighbor','CpuBicubic','CpuSpline16','CpuSpline36','CpuLanczos3',
+                          'CpuMks2021','CpuEwaLanczosSharp','CpuEwaRobidouxSharp','CpuArea') {
             Invoke-ViewerTrial "$Name-$mode" $Driver $Environment "$Index-$mode" $mode
         }
     }

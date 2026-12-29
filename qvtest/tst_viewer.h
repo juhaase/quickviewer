@@ -65,6 +65,8 @@ private slots:
     void nativeSvg();
     void resizing();
     void resizingAlpha();
+    void filterKernels();
+    void filterEdges();
     void packedPixelRows();
     void independentPageDecoding();
     void decoderSettingsInvalidatePixels();
@@ -114,6 +116,8 @@ private slots:
     void saveAfterIncompleteProgress();
     void exclusiveMenuChoices();
     void isolatedProfile();
+    void scalingChoices();
+    void retiredLanczosProfile();
     void recentPaths();
     void historyMenu();
 
@@ -125,6 +129,7 @@ private slots:
     // rendering
     void lateResizeResult();
     void progressiveResize();
+    void ewaPreview();
     void decodedBeforePrefit();
     void folderRaster();
     void parallelReductions();

@@ -132,7 +132,7 @@ if(WIN32)
         target_sources(tst_viewer PRIVATE
             ../qvtest/tst_viewer.cpp ../qvtest/tst_viewer.h
             ../qvtest/viewer/catalog.cpp ../qvtest/viewer/decoding.cpp
-            ../qvtest/viewer/files.cpp ../qvtest/viewer/formats.cpp
+            ../qvtest/viewer/files.cpp ../qvtest/viewer/filters.cpp ../qvtest/viewer/formats.cpp
             ../qvtest/viewer/interaction.cpp ../qvtest/viewer/navigation.cpp
             ../qvtest/viewer/profiles.cpp ../qvtest/viewer/rendering.cpp
             ../qvtest/viewer/workloads.cpp)

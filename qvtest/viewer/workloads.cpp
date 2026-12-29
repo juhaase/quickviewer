@@ -213,7 +213,7 @@ void ViewerTest::linkedFolders()
     measurements["linkedFolderKind"] = link.isJunction() ? "junction" : "symlink";
     QJsonArray trials;
     int n = 0;
-    for (auto filter : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuLanczos4}) {
+    for (auto filter : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuMks2021}) {
         qApp->profile().shader.effect = filter;
         for (const auto &folder : {source, linked}) {
             const auto name = QString::number(++n) + "/photo.png";

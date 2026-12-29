@@ -152,18 +152,19 @@ void ViewerTest::profileScaling()
             row[x] = qRgba(x, y, (x ^ y) * 31, x + 17 * y);
     }
     QJsonObject hashes, sizes;
-    // Each filter leads once per five warm trials. Alternate the first
+    // Each filter leads once per full rotation of warm trials. Alternate the first
     // pixel format so that extended runs don't always penalize alpha.
     const auto trial = qEnvironmentVariableIntValue("QV_SCALE_TRIAL");
     std::array sources{pattern.convertToFormat(QImage::Format_RGB32), pattern};
     if (trial % 2)
         std::swap(sources.front(), sources.back());
     std::array effects{qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
-                       qvEnums::CpuLanczos3, qvEnums::CpuLanczos4};
+                       qvEnums::CpuLanczos3, qvEnums::CpuMks2021, qvEnums::CpuEwaLanczosSharp,
+                       qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuArea};
     std::rotate(effects.begin(), effects.begin() + (trial > 1 ? (trial - 2) % effects.size() : 0), effects.end());
-    for (const auto &source : sources) {
+    const auto measure = [&](const QImage &source, const QString &direction) {
         for (const auto effect : effects) {
-            const auto key = filterName(effect) + (source.hasAlphaChannel() ? "/alpha" : "/opaque");
+            const auto key = filterName(effect) + direction + (source.hasAlphaChannel() ? "/alpha" : "/opaque");
             QImage first;
             QJsonArray samples;
             for (int i = 0; i < 6; ++i) {
@@ -205,6 +206,12 @@ void ViewerTest::profileScaling()
             measurements["changingSizeMs/" + key] = changing;
             recordStages(key);
         }
+    };
+    for (const auto &source : sources) {
+        measure(source, {});
+        // Same destination as the reduction trial. Exercise exact 2x
+        // enlargement and six fractional zoom ratios on actual input data.
+        measure(source.copy(0, 0, 720, 540), "/up");
     }
     measurements["changingSize"] = sizes;
     writeRenderResults(measurements, hashes);

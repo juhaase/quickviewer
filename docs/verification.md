@@ -355,6 +355,31 @@ the reader in either mode to report each launch separately. For example,
 `reference.2.forwardMs` and `2.forwardMs` are the first repeat pair.
 Keep the full driver for acceptance checks and end-to-end comparisons.
 
+### Scaling filter checks
+
+`-ViewerChecks` covers both Shader menus, shortcuts and profile migration.
+The checks in [filters.cpp](../qvtest/viewer/filters.cpp) compare the
+production resamplers with independent calculations on small patterns.
+
+- MKS uses the quadratic Magic Kernel and the seven coefficients in
+  [equation 35 of Costella’s paper](https://johncostella.com/magic/mks.pdf#page=7).
+  The [sharpening pass operates on the output grid](https://johncostella.com/magic/)
+  in both directions. Check the impulse response against separate passes.
+- The EWA kernels use the [libplacebo preset parameters](https://github.com/haasn/libplacebo/blob/master/src/filters.c).
+  LanczosSharp uses a windowed Jinc. RobidouxSharp uses a radial cubic.
+  Compare quantized squared distances against direct double-precision
+  weights, including unequal horizontal and vertical ratios.
+- Box / Area integrates exact fractional overlaps. A 3-to-2 reduction of
+  levels 0, 120 and 240 gives 40 and 200. Whole-number enlargement repeats
+  pixels. Check transparency without bleeding hidden colors into the result.
+
+The numerical checks allow one level in opaque channels and two in
+premultiplied channels. Direct3D output must match CPU output exactly for
+the same input and target. [Rendering checks](../qvtest/viewer/rendering.cpp)
+exercise fresh pages, a reused upload and switching between one-pass
+and two-pass filters. A machine without suitable graphics hardware can
+still run the CPU checks.
+
 ### First paint and scaling
 
 Use a separate Release build with `-ProfileViewer`. The two optional
@@ -364,7 +389,7 @@ The [reader](../scripts/measure-viewer.ps1) reports individual trial
 medians with `-ByTrial`, or separate first and repeat samples by default.
 
 - `-ProfileFocus Display -LargeStartup` opens a patterned 2980 × 4160
-  PNG in a fresh profile for each of the seven menu filters. The same
+  PNG in a fresh profile for each of the ten menu filters. The same
   viewer opens the requested image among 1,024 entries, jumps outside
   the six-image cache to a 3600 × 2400 JPEG and opens a CBZ. The driver
   observes completed viewport paints, checks the expected page and
@@ -373,9 +398,10 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   the request. `readyMs` records when indexed navigation was available.
   Direct file opens must draw the selected page before that signal.
   The fixture creation and hashes are outside the measured intervals.
-- `-ProfileFocus Scale` uses identical 4096 × 3072 RGB and alpha patterns
-  at a 1440 × 1080 target for all five CPU filters. `scale` measures the
-  first request and `repeatScaleMs` measures five more. `newImageMs`
+- `-ProfileFocus Scale` reduces a 4096 × 3072 pattern and enlarges a
+  720 × 540 crop to 1440 × 1080 with all eight resamplers, each in RGB
+  and straight alpha. Enlargement keys include `/up/`. `scale` measures
+  the first request and `repeatScaleMs` measures five more. `newImageMs`
   measures three source changes of the same size, including any
   transfers. `changingSizeMs` measures six new target sizes with
   unchanged input. The first filter rotates across warm trials and
@@ -383,11 +409,50 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   The reader checks hashes across runs, including changing sizes when
   both drivers supply them. Inspect `viewer.json` under `gpu` for the
   adapter, completed frames, uploads and retained texture bytes on
-  Direct3D builds. Fresh opens should need zero uploads.
+  Direct3D builds. Separable filters wait for repeated requests before
+  preparing an upload. EWA can warm the device in the background on the
+  first request and use it immediately for later pages.
 
 These modes are disabled for `-ViewerChecks`. Use the normal driver for
 workload comparisons across phases. A new process or profile does not
 imply cold storage.
+
+### Scaling results on Windows
+
+The December 2026 run used the scaler at `acbee88` on an
+AMD Ryzen 9 9950X3D and NVIDIA GeForce RTX 4090 with Qt 6.12.1.
+Gigapixel was running on the same machine. Treat these as local observations.
+The table shows median milliseconds for **CPU only / GPU enabled**.
+The viewer still chooses the CPU for Box / Area and small-source MKS
+enlargement. Variation there reflects run-to-run noise.
+
+| Filter | 2× enlargement | Reduction | Fractional zoom |
+| --- | ---: | ---: | ---: |
+| Lanczos 3 | 3.33 / 3.14 | 3.33 / 2.66 | 3.90 / 3.30 |
+| MKS 2021 | 0.56 / 0.50 | 3.62 / 3.85 | 1.48 / 0.99 |
+| EWA LanczosSharp | 5.97 / 1.51 | 14.12 / 9.96 | 6.85 / 2.23 |
+| EWA RobidouxSharp | 3.71 / 1.30 | 6.52 / 6.47 | 3.69 / 1.66 |
+| Box / Area | 0.45 / 0.44 | 3.76 / 3.36 | 1.86 / 1.58 |
+
+The first two columns each use nine fresh copies of an opaque image
+from trials 2–4 of four alternating pairs. Enlargement starts at 720 × 540 and
+reduction at 4096 × 3072. Both end at 1440 × 1080. The last column
+covers 18 changes of target width from 1280 through 1600 using the
+same 720 × 540 input. Transfers and readback count toward scaling time.
+The CPU and GPU builds agreed on all 224 output hashes for these
+workloads, including alpha. Timings for transparent images varied more.
+
+With a 2980 × 4160 PNG, the four new filters had median startup
+times of 143–153 ms to the first image and 149–201 ms to the final image.
+These are offscreen observations across three repeat launches per
+filter, including process startup. EWA LanczosSharp took the longest
+to finish. The original image remains visible until then.
+
+Reproduce with the [first-paint and scaling workloads](#first-paint-and-scaling)
+and `-ViewerRuns 4`. For the CPU comparison configure a second profiling
+build with `-DQV_WITH_D3D11=OFF` and use its Scale receipt as
+`-ReferenceRun`. The local run IDs were `20261229T2300214862980Z`
+for Scale and `20261229T2301396805017Z` for Display.
 
 ## Evidence
 

@@ -1,4 +1,4 @@
-add_library(zimg STATIC qzimg.cpp pixelrows.cpp reduction.cpp)
+add_library(zimg STATIC qzimg.cpp pixelrows.cpp reduction.cpp area.cpp ewa.cpp)
 set(src "${CMAKE_CURRENT_SOURCE_DIR}/zimg/src/zimg")
 target_include_directories(zimg PUBLIC . PRIVATE "${src}" zimg/src/testcommon)
 target_link_libraries(zimg PRIVATE Qt6::Gui)
@@ -6,11 +6,11 @@ target_link_libraries(zimg PRIVATE Qt6::Gui)
 # Ship bytecode with the application. Neither the shader compiler nor
 # the graphics runtime is required for a CPU-only build.
 if(WIN32 AND MSVC)
-    option(QV_WITH_D3D11 "Try Direct3D 11 compute for large image reductions" ON)
+    option(QV_WITH_D3D11 "Try Direct3D 11 compute for repeated image resizes" ON)
     if(QV_WITH_D3D11)
         find_program(QV_FXC NAMES fxc)
         if(QV_FXC)
-            foreach(pass vertical horizontal)
+            foreach(pass vertical horizontal polar polarWide)
                 set(header "${CMAKE_CURRENT_BINARY_DIR}/${pass}.h")
                 add_custom_command(OUTPUT "${header}"
                     COMMAND "${QV_FXC}" /nologo /T cs_5_0 /E ${pass} /O3 /WX /Fh "${header}"
@@ -45,7 +45,8 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|i.86|x86)$")
     if(QV_WITH_AVX2_ROWS)
         target_compile_definitions(zimg PRIVATE QV_PIXELROWS_AVX2)
         # Keep CPU-specific code outside whole-program optimization.
-        add_library(qv_pixelrows_avx2 OBJECT pixelrows_avx2.cpp)
+        add_library(qv_pixelrows_avx2 OBJECT pixelrows_avx2.cpp ewa_avx2.cpp)
+        target_link_libraries(qv_pixelrows_avx2 PRIVATE Qt6::Gui)
         set_target_properties(qv_pixelrows_avx2 PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
         target_compile_options(qv_pixelrows_avx2 PRIVATE "$<IF:$<CXX_COMPILER_ID:MSVC>,/arch:AVX2,-mavx2>")
         target_sources(zimg PRIVATE $<TARGET_OBJECTS:qv_pixelrows_avx2>)
