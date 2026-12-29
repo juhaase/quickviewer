@@ -43,6 +43,9 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     , m_exifDialog(nullptr)
 {
     QV_TRACE(MainWindow);
+    const auto arguments = app.arguments();
+    const auto path = arguments.size() > 1 ? arguments.last() : QString();
+    auto startup = m_pageManager.prepareStartupImage(path);
     {
         QV_TRACE(SetupUi);
         ui->setupUi(this);
@@ -257,8 +260,11 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     }
 
     // when drop a folder/archive icon to this app
-    if(qApp->arguments().length() >= 2) {
-        loadVolume(qApp->arguments().last());
+    if (arguments.size() > 1) {
+        if (startup)
+            m_pageManager.watchImageOpen(std::move(*startup));
+        else
+            loadVolume(path);
         setWindowTop(!m_profile.window.raiseOnOpen);
         return;
     }

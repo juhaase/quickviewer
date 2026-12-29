@@ -13,7 +13,7 @@ public:
 
     std::unique_ptr<VolumeManager> build(bool onlyCover) const;
     VolumeManager *buildAsync(bool onlyCover) const;
-    VolumeManager *buildForAssoc(const QString &member, QSize viewport) const;
+    std::unique_ptr<VolumeManager> buildForAssoc(const QString &member, QSize viewport) const;
     ImageContent thumbnail() const;
 
 private:

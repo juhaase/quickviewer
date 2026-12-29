@@ -98,21 +98,44 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
         return activateVolume(location);
     }
 
-    // Build the volume in the background. Publish its pages and change the
-    // cache only on the owning thread, and only for the latest open request.
+    watchImageOpen(beginImageOpen(location));
+    return true;
+}
+
+std::optional<PageManager::ImageOpen> PageManager::prepareStartupImage(const QString &path) const
+{
+    // CPU fit filters need the final viewport size before submitting work.
+    if (path.isEmpty() || m_profile.shader.effect < qvEnums::UsingFixedShader)
+        return {};
+    const auto location = VolumeLocation::parse(path);
+    if (!location.imageFile)
+        return {};
+    return beginImageOpen(location);
+}
+
+PageManager::ImageOpen PageManager::beginImageOpen(const VolumeLocation &location) const
+{
+    return {location, QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
+                                         member = location.member, viewport = m_viewport] {
+        return builder.buildForAssoc(member, viewport);
+    })};
+}
+
+void PageManager::watchImageOpen(ImageOpen image)
+{
+    // Only the latest request may publish pages and change the GUI cache.
     stopWatching();
     auto *opening = new FileOpen(this);
     m_fileOpens.insert(opening);
     m_latestOpen = opening;
-    connect(opening, &FileOpen::finished, this, [this, opening, location] {
+    connect(opening, &FileOpen::finished, this, [this, opening, location = std::move(image.location)] {
         m_fileOpens.remove(opening);
         opening->deleteLater();
-        if (opening != m_latestOpen) {
-            delete opening->result();
+        auto volume = opening->future().takeResult();
+        if (opening != m_latestOpen)
             return;
-        }
         m_latestOpen = nullptr;
-        auto *newer = opening->result();
+        auto *newer = volume.get();
         if (!newer) {
             activateVolume(location);
             return;
@@ -121,7 +144,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
         if (resort)
             newer->sort(m_profile.files.order);
         leaveVolume();
-        m_volumes.insert(location.root, opening->future());
+        m_volumes.insert(location.root, QtFuture::makeReadyValueFuture(volume.release()));
         m_fileVolume = newer;
         updateRendering();
         m_currentPage = std::max(0, newer->indexOf(location.member));
@@ -134,11 +157,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
         rebuildSpread();
         emit pageChanged();
     });
-    opening->setFuture(QtConcurrent::run([builder = VolumeManagerBuilder(location.root, VolumeOptions(m_profile)),
-                                          member = location.member, viewport = m_viewport] {
-        return builder.buildForAssoc(member, viewport);
-    }));
-    return true;
+    opening->setFuture(image.job);
 }
 
 
@@ -583,7 +602,7 @@ PageManager::~PageManager()
     // still waiting for delivery have not been transferred to the cache.
     for (auto *opening : std::as_const(m_fileOpens)) {
         opening->waitForFinished();
-        delete opening->result();
+        opening->future().takeResult().reset();
         delete opening;
     }
 }

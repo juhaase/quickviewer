@@ -41,7 +41,7 @@ VolumeManager *VolumeManagerBuilder::buildAsync(bool onlyCover) const
     return volume.release();
 }
 
-VolumeManager *VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
+std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(const QString &member, QSize viewport) const
 {
     auto volume = create(m_path);
     if (!volume || volume->isArchive())
@@ -54,7 +54,7 @@ VolumeManager *VolumeManagerBuilder::buildForAssoc(const QString &member, QSize 
     // Finish the requested page before handing it to the GUI.
     volume->getIndexedImageContent(index);
     volume->moveToThread(m_owner);
-    return volume.release();
+    return volume;
 }
 
 ImageContent VolumeManagerBuilder::thumbnail() const
