@@ -121,3 +121,23 @@ capture used to verify it. Each peak counts active calls to that stage.
   individual decodes before adding workers. Packing the common decoded
   images took very little time. The separate large-image CPU resize
   probe showed more scope for improvement, particularly with alpha.
+
+## Navigation experiments
+
+All paired profiles here use a warm-up and five alternating repeats.
+Times use milliseconds unless marked. Each functional run also checks
+the app, loaders, installed codecs and forwarding. For each comparison
+the runner saved a copy of the tested runtime. Matching rendered pixels,
+shortcuts, captures, ready pages and interim frames are required.
+
+### File modification time
+
+`fe7c022` compares the file modification instant in UTC on Qt 6.6 and
+newer. It keeps the size and time check even on a hit, so a deletion or
+replacement before notification is still visible. The functional run
+was `p4tune/runs/20261229T1427068648879Z`. Against `41e580a`
+(`p4tune/runs/20261229T1428250855609Z`), the average metadata check per
+turn fell in every repeat pair (median 112.382 → 96.299 µs).
+Forward turns improved in five pairs and reverse in four. Load varied.
+Open, jump, burst and resize alerts need review on the full comparison.
+Keep the simpler time conversion.

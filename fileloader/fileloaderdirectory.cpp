@@ -32,7 +32,13 @@ FileLoaderDirectory::FileLoaderDirectory(QObject *parent, QString path, bool rec
 
 FileLoaderDirectory::Version FileLoaderDirectory::version(const QFileInfo &info)
 {
+    // The version is an instant. Avoid a local-time conversion for every
+    // entry scanned and every cache hit, including at a daylight-saving fold.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    return {info.size(), info.lastModified(QTimeZone::UTC).toMSecsSinceEpoch()};
+#else
     return {info.size(), info.lastModified().toMSecsSinceEpoch()};
+#endif
 }
 
 FileLoaderDirectory::Listing FileLoaderDirectory::scan(const QString &path, bool recursive)
