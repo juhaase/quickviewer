@@ -1,9 +1,11 @@
 # QuickViewer modernization plan
 
-**Status** — Phases 0 and 1 are implemented for Windows x64. See the
+**Status** — Windows x64 builds include the Phase 2 repairs. See the
 [baseline](../docs/baseline.md), [verification procedure](../docs/verification.md),
 [combined checks](../docs/dependencies.md#combined-windows-checks) and
 [paired measurements](../docs/dependencies.md#lower-load-comparison).
+The [Phase 2 reference](../docs/phase2.md) records the verified fixes,
+source rebuild and remaining distribution checks.
 The clean Windows deployment and real installer checks below are still open.
 Native Unix and macOS builds remain unverified.
 
@@ -143,16 +145,22 @@ or commit, decision and test result. Include the binaries in the staged installe
 
 ## 2. Review the codebase and fix defects
 
-- [ ] **Start with the [original QuickViewer issue tracker](https://github.com/kanryu/quickviewer/issues).**
+Use `5d0f85b` as the [Windows reference](../docs/phase2.md#corrected-windows-reference).
+The [issue ledger](../docs/fixed-upstream-issues.md) covers the original reports.
+The [archive reader](../docs/archive-reader.md) and local rebuild passed the
+Windows checks. The [release review](../docs/archive-release-review.md) was
+read-only. Keep distribution on hold pending the [owner checks](../docs/distribution.md#owner-checks-before-offering-a-download).
+
+- [x] **Start with the [original QuickViewer issue tracker](https://github.com/kanryu/quickviewer/issues).**
   Record the review date and read every open issue across all pages, including
   the discussion. Treat the original repository as read-only. Do not comment
   on, edit, label, close or otherwise update any upstream issue.
-- [ ] For each issue, decide whether it describes a bug that could affect
+- [x] For each issue, decide whether it describes a bug that could affect
   Windows, even if reported on another platform. Try to reproduce each such
   bug on the current Windows build. Fix every one that reproduces in this
   fork and verify it using the regression procedure below. Record why each
   remaining report needs no fix or could not be reproduced.
-- [ ] Maintain `docs/fixed-upstream-issues.md` in this fork. For each verified
+- [x] Maintain `docs/fixed-upstream-issues.md` in this fork. For each verified
   fix, list the original issue number and link, a short description of the
   fix and the regression test or manual check. Include all issue numbers
   when several reports share one fix.
@@ -173,13 +181,13 @@ local modifications and integration separately from application-owned code.
 | File and archive operations | Missing or locked files, non-ASCII names, duplicate entries, solid extraction order, errors during rename or removal, and cleanup of temporary files and handles. |
 | Settings and integration | Inspect `QVApplication`, progress storage, portable versus Roaming locations, custom catalog paths, single-instance routing, shortcuts, registry scope, upgrade and uninstall behavior. |
 
-- [ ] Prioritize data loss, crashes, hangs and incorrect image or progress data.
+- [x] Prioritize data loss, crashes, hangs and incorrect image or progress data.
   Follow with resource leaks, visual defects and usability issues. Treat the
   table as review questions until a finding is demonstrated.
-- [ ] Reproduce each fixable defect on the affected revision. Add a failing
+- [x] Reproduce each fixable defect on the affected revision. Add a failing
   regression test when practical, apply the smallest fix, then rerun the test
   and related suites. Capture a scripted manual case for GUI-only failures.
-- [ ] Use compiler diagnostics, supported memory diagnostics and repeated
+- [x] Use compiler diagnostics, supported memory diagnostics and repeated
   open/navigate/close cycles to check lifetimes. Exercise slow I/O and shutdown
   during indexing. Keep diagnostic timings separate from release benchmarks.
 - [ ] Recheck outstanding findings and rerun phase 0. Preserve this corrected
