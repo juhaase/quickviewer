@@ -60,7 +60,8 @@ matched the baseline's decoded pixels and shortcuts. The only changed
 application translation was the previously near-empty English catalog.
 The kit still emitted existing deprecation warnings and C4715 in
 `PageManager::loadVolumeWithFile`. The [file-open fix](#folder-change-during-an-image-open)
-removed that missing return path. Review the remaining deprecations in phase 2.
+removed that missing return path. The [Phase 2 diagnostic review](phase2.md#diagnostics-and-repeated-operation)
+records the remaining deprecation in the action manager.
 
 Forward navigation took longer on the Qt 6.12.1 offscreen platform. The
 untouched 6.9 test executable initially failed to load with the new Qt Test
@@ -365,7 +366,7 @@ or association dialog.
 | [qactionmanager](https://github.com/kanryu/qactionmanager/commit/f44f273c4c93247b3876f057607bfe03e5c34d56) | `f44f273` | Compare the shortcut map between versions. Exercise navigation and retain the next-page shortcuts through a language change. |
 | [qfullscreenframe](https://github.com/kanryu/qfullscreenframe/commit/d5e076efb86c11dc8e9eeac12cc2943008f83a98) | `d5e076e` | Enter and leave fullscreen in the viewer test. Check taskbar and multiple monitors on a real desktop before release. |
 | [qlanguageselector](https://github.com/kanryu/qlanguageselector/commit/18dead921794e4769961cae111163f766c27c47f) | `18dead9` | Load English and Spanish catalogs through the real menu. Verify the File menu in both languages and restore the initial selection. |
-| [qnamedpipe](https://github.com/kanryu/qnamedpipe/commit/ce437d300af2c1f4954e63d1cee935cca43a4be5) | `ce437d3` | Open a Unicode filename through a second process. Check exit status, title and painted page. Keep termination and overlapping requests on the phase 2 review list because the asynchronous listener accesses state owned by the pipe. |
+| [qnamedpipe](https://github.com/kanryu/qnamedpipe/commit/ce437d300af2c1f4954e63d1cee935cca43a4be5) | `ce437d3` | Open a Unicode filename through a second process. Check exit status, title and painted page. Phase 2 moved the Windows listener to [Qt local sockets](../QuickViewer/src/main.cpp). The original helper remains in the unverified non-Windows path. |
 
 The file association, window activation, Recycle Bin and MAPI helpers
 use Windows SDK APIs. Check the [dialog](../AssociateFilesWithQuickViewer/fileassocdialog.cpp)
@@ -376,7 +377,8 @@ offered. Under `zimg-fixed/runs/`, both plugins passed in
 in `20261228T1752060753496Z` and neither in `20261228T1752277463949Z`. The latter
 three used separate runtime copies excluding the respective plugins and DLLs.
 The earlier [codec checks](#image-plugins) cover the corresponding builds.
-Review removal of stale ProgIDs and capability entries on deselection in phase 2.
+Phase 2 checked removal of the viewer’s ProgIDs and capability entries on
+deselection with file-backed settings. See [the Windows review](phase2.md).
 Windows defaults, alternate credentials and Explorer behavior need a disposable
 host. No real file registrations were changed.
 

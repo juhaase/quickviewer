@@ -137,9 +137,9 @@ and its client share a fresh pipe name through a process-local `USERNAME`.
 Copies of the real viewer forward an absolute Unicode path and a relative
 filename from a different working directory. During the relative file
 request, another client asks to raise the window. All clients must exit
-normally. The receiver must announce
-the new folder before painting its pages, display both requested images
-and release the global image workers while waiting for another launch. A page timeout saves
+normally. The receiver must announce the new folder before painting its
+pages, display both requested images and release the global image workers
+while waiting for another launch. A page timeout saves
 `unexpected-page.png` alongside the XML log. To stress the handoff, set
 `-ViewerRuns 1 -RoutingRuns 30`. Routing trials use separate profiles and
 are excluded from the measurement summary. The regular trial also checks
@@ -156,9 +156,15 @@ with the tests. Checks include dimensions, color, rotation, transparency,
 animation, Unicode filenames, malformed input, rapid page changes, zoom,
 dual view, fullscreen, repeated EXIF closure and persisted reading positions.
 The catalog regression queues twelve distinct covers on three threads and
-checks each thumbnail against its own directory. Do not copy personal images
-into the fixture tree. The HEIF downloads stay in the local build and retain
-the upstream terms listed by their source projects.
+checks each thumbnail against its own directory. The Debug build also
+checks the order in which the dialog connects its watcher and starts the
+worker. Wait for the completion signal before checking for late catalog
+notifications. The [Phase 2 checks](phase2.md#diagnostics-and-repeated-operation)
+cover retries, interruptions and shutdown with work outstanding.
+
+Do not copy personal images into the fixture tree. The HEIF downloads stay
+in the local build and retain the upstream terms listed by their source
+projects.
 
 | Fixture source | Expected result |
 | --- | --- |
