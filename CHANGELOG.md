@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## [v1.8.0](https://github.com/juhaase/quickviewer/releases/tag/v1.8.0)
 
 - Simplify both **Scaling** menus. **2D Lanczos3** uses EWA LanczosSharp
   with a fixed 50% sigmoid midpoint for enlargement. The other filters
@@ -13,6 +13,8 @@
   the quoted path. **Copy File to clipboard** remains available.
 - Add **Toggle Box / Area** to shortcut configuration for comparing the
   current filter with Box / Area in either zoom direction.
+- Shorten the Spline16, Spline36 and Magic Kernel Sharp 2021 labels
+  in shortcut configuration. Existing filter bindings still work.
 
 ## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
