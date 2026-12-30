@@ -1,4 +1,7 @@
-### 日本語 / [English](https://github.com/kanryu/quickviewer#readme)
+> **旧版の日本語ガイド** · [現在の Windows 版の README（英語）](README.md) · [最新版のダウンロード](https://github.com/juhaase/quickviewer/releases/latest)
+>
+> 以下は主に [オリジナルの QuickViewer](https://github.com/kanryu/quickviewer) の説明です。
+> このフォークでは、対応 OS、インストール方法、メニューなどが異なります。
 
 QuickViewer
 ===========
@@ -9,16 +12,6 @@ QuickViewer
 画像データの読み込みを先回りして行い、読み込んだ画像データをOpenGLで画面に描画することで、これまでにない軽快さで画像を閲覧できるようになります。
 
 **QuickViewer** は GPLv3 のフリーソフトウェアです。
-
-![github tag](https://badgen.net/github/tag/kanryu/quickviewer)
-![github downloads](https://badgen.net/github/assets-dl/kanryu/quickviewer)
-![github last commit](https://badgen.net/github/last-commit/kanryu/quickviewer)
-![opencollective backers](https://badgen.net/opencollective/backers/quickviewer)
-![opencollective contributors](https://badgen.net/opencollective/contributors/quickviewer)
-![opencollective balance](https://badgen.net/opencollective/balance/quickviewer)
-![opencollective yearly](https://badgen.net/opencollective/yearly/quickviewer)
-[![Join the chat at https://gitter.im/kanryu/quickviewer](https://badges.gitter.im/kanryu/quickviewer.svg)](https://gitter.im/kanryu/quickviewer?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
-
 
 ## こういうソフトです
 
@@ -98,7 +91,7 @@ QuickViewer
     - フルスクリーン表示
     - 常に手前に表示
     - ウィンドウの表示を次回起動時に復元する
-- [シェーダープログラム](shader-ja) による表示品質の切り替え
+- [シェーダープログラム](docs/shader-ja.md) による表示品質の切り替え
     - バイリニア補間(標準)
     - 最近傍補間
     - ~~バイキュービック補間~~ (v0.9.3で廃止)
@@ -145,9 +138,9 @@ QuickViewer
 
 ### シェーダーによる描画品質の変更
 
-画像の描画品質が向上します。詳しくは [シェーダー](shader-ja) にて。
+画像の描画品質が向上します。詳しくは [シェーダー](docs/shader-ja.md) にて。
 
-![1 of compared](compared1.png)
+![1 of compared](docs/compared1.png)
 
 
 ### 画像の場所をExplorerで確認
