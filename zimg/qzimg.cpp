@@ -203,7 +203,8 @@ static QImage scaledARGB(const QImage &img, zimgxx::zimage_format in_format, zim
 
 }
 
-QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMode aspectMode, QZimg::FilterMode mode)
+QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMode aspectMode,
+                     QZimg::FilterMode mode, bool sigmoid)
 {
     if (src.isNull() || newsize.isEmpty())
         return {};
@@ -216,23 +217,24 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     if (img.isNull() || img.size() == target)
         return img;
     const qint64 pixels = qint64(img.width()) * img.height();
+    sigmoid = sigmoid && usesSigmoid(mode, img.size(), target);
     QImage accelerated;
 #ifdef QV_WITH_D3D11
     // For modest source images MKS zoom is faster on the CPU than a
     // GPU round trip. EWA benefits even when only the output is large.
     if (mode != ResizeArea && (pixels >= 4 * 1024 * 1024
-            || (isEwa(mode) && qint64(target.width()) * target.height() >= 1024 * 1024)))
-        accelerated = gpu::reduce(img, target, mode);
+            || ((isEwa(mode) || sigmoid) && qint64(target.width()) * target.height() >= 1024 * 1024)))
+        accelerated = gpu::reduce(img, target, mode, sigmoid);
 #endif
     if (accelerated.isNull()) {
         if (isEwa(mode))
-            accelerated = ewaScale(img, target, mode);
+            accelerated = ewaScale(img, target, mode, sigmoid);
         else if (mode == ResizeArea)
             accelerated = areaScale(img, target);
-        else if (mode == ResizeMks2021 || pixels >= 2 * 1024 * 1024)
-            accelerated = parallelReduce(img, target, mode);
+        else if (sigmoid || mode == ResizeMks2021 || pixels >= 2 * 1024 * 1024)
+            accelerated = parallelReduce(img, target, mode, sigmoid);
     }
-    if (!accelerated.isNull() || mode == ResizeArea || mode == ResizeMks2021 || isEwa(mode)) {
+    if (!accelerated.isNull() || sigmoid || mode == ResizeArea || mode == ResizeMks2021 || isEwa(mode)) {
         accelerated.setColorSpace(img.colorSpace());
         return accelerated;
     }

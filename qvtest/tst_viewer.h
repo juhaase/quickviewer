@@ -67,6 +67,7 @@ private slots:
     void resizingAlpha();
     void filterKernels();
     void filterEdges();
+    void sigmoidalUpscaling();
     void packedPixelRows();
     void independentPageDecoding();
     void decoderSettingsInvalidatePixels();

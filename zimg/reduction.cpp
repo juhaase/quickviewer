@@ -2,6 +2,7 @@
 
 #include "parallelrows.h"
 #include "pixelrows.h"
+#include "sigmoid.h"
 #include "common/cpuinfo.h"
 #include "common/except.h"
 #include "depth/depth.h"
@@ -70,11 +71,13 @@ using zimg::PixelType;
 struct Plan {
     QSize source, target;
     FilterMode mode;
+    const Sigmoid *curve;
     std::unique_ptr<Filter> widen, vertical, horizontal, narrow;
     unsigned ring, lines;
     size_t scratch = 0;
 
-    Plan(QSize src, QSize dst, FilterMode filter) : source(src), target(dst), mode(filter)
+    Plan(QSize src, QSize dst, FilterMode filter, const Sigmoid *transfer)
+        : source(src), target(dst), mode(filter), curve(transfer)
     {
 #ifdef ZIMG_X86_AVX512
         constexpr auto cpu = zimg::CPUClass::AUTO_64B;
@@ -85,13 +88,16 @@ struct Plan {
         // endpoints as limited range to widen bytes exactly by shifting.
         const zimg::PixelFormat bytes{PixelType::BYTE, 8};
         const zimg::PixelFormat words{PixelType::WORD, 16};
-        widen = zimg::depth::DepthConversion(src.width(), src.height())
-                .set_pixel_in(bytes).set_pixel_out(words).set_cpu(cpu).create();
-        narrow = zimg::depth::DepthConversion(dst.width(), dst.height())
-                .set_pixel_in(words).set_pixel_out(bytes).set_cpu(cpu).create();
+        if (!curve) {
+            widen = zimg::depth::DepthConversion(src.width(), src.height())
+                    .set_pixel_in(bytes).set_pixel_out(words).set_cpu(cpu).create();
+            narrow = zimg::depth::DepthConversion(dst.width(), dst.height())
+                    .set_pixel_in(words).set_pixel_out(bytes).set_cpu(cpu).create();
+        }
         const auto build = [&](bool across, int length, int resized) {
             const auto axis = kernel(filter, length, resized);
-            return zimg::resize::ResizeImplBuilder(src.width(), across ? dst.height() : src.height(), PixelType::WORD)
+            const auto type = curve ? PixelType::FLOAT : PixelType::WORD;
+            return zimg::resize::ResizeImplBuilder(src.width(), across ? dst.height() : src.height(), type)
                     .set_horizontal(across).set_filter(axis.get()).set_depth(16)
                     .set_dst_dim(resized).set_subwidth(length).set_cpu(cpu).create();
         };
@@ -100,6 +106,8 @@ struct Plan {
         ring = std::bit_ceil(vertical->get_max_buffering());
         lines = horizontal->get_simultaneous_lines();
         for (auto *step : {widen.get(), vertical.get(), horizontal.get(), narrow.get()}) {
+            if (!step)
+                continue;
             if (step->get_flags().has_state || step->get_flags().entire_plane
                 || step->get_context_size() > sizeof(unsigned)
                 || (step != horizontal.get() && step->get_simultaneous_lines() != 1))
@@ -112,7 +120,8 @@ struct Plan {
     {
         const auto src = (source.width() + 63) & ~63;
         const auto dst = (target.width() + 63) & ~63;
-        return scratch + 3 * std::max(src, dst) + 8 * (size_t(src) * (ring + lines) + size_t(dst) * lines);
+        const auto samples = size_t(src) * (ring + lines) + size_t(dst) * lines;
+        return scratch + (curve ? 16 * samples : 3 * std::max(src, dst) + 8 * samples);
     }
 };
 
@@ -142,7 +151,22 @@ class Rows {
     void unpack(const Plan &plan, const uint32_t *pixels, unsigned row, bool alpha)
     {
         const auto width = plan.source.width();
-        if (alpha) {
+        if (plan.curve) {
+            const auto &lut = plan.curve->input;
+            auto *r = static_cast<float *>(input[0][row]);
+            auto *g = static_cast<float *>(input[1][row]);
+            auto *b = static_cast<float *>(input[2][row]);
+            auto *a = static_cast<float *>(input[3][row]);
+            for (int x = 0; x < width; ++x) {
+                const auto p = pixels[x];
+                const float opacity = alpha ? qAlpha(p) / 255.0f : 1.0f;
+                r[x] = lut[qRed(p)] * opacity;
+                g[x] = lut[qGreen(p)] * opacity;
+                b[x] = lut[qBlue(p)] * opacity;
+                if (alpha)
+                    a[x] = opacity;
+            }
+        } else if (alpha) {
             ops.unpackAlpha(pixels, planes<uint16_t>(input, row), static_cast<uchar *>(bytes[0][0]), width);
             process(*plan.widen, bytes[0], input[3], row);
         } else {
@@ -155,7 +179,14 @@ class Rows {
     void pack(const Plan &plan, uint32_t *pixels, unsigned row, bool alpha)
     {
         const auto width = plan.target.width();
-        if (alpha) {
+        if (plan.curve) {
+            const auto *r = static_cast<const float *>(output[0][row]);
+            const auto *g = static_cast<const float *>(output[1][row]);
+            const auto *b = static_cast<const float *>(output[2][row]);
+            const auto *a = static_cast<const float *>(output[3][row]);
+            for (int x = 0; x < width; ++x)
+                pixels[x] = plan.curve->pack(r[x], g[x], b[x], alpha ? a[x] : 1.0f);
+        } else if (alpha) {
             process(*plan.narrow, output[3], bytes[0], row);
             ops.packAlpha(pixels, planes<const uint16_t>(output, row), static_cast<uchar *>(bytes[0][0]), width);
         } else {
@@ -177,10 +208,12 @@ public:
                 ptr += stride * count;
             }
         };
-        assign(bytes, std::max(plan.source.width(), plan.target.width()), 1, 1);
-        assign(input, plan.source.width(), plan.ring, 2);
-        assign(middle, plan.source.width(), plan.lines, 2);
-        assign(output, plan.target.width(), plan.lines, 2);
+        if (!plan.curve)
+            assign(bytes, std::max(plan.source.width(), plan.target.width()), 1, 1);
+        const int depth = plan.curve ? 4 : 2;
+        assign(input, plan.source.width(), plan.ring, depth);
+        assign(middle, plan.source.width(), plan.lines, depth);
+        assign(output, plan.target.width(), plan.lines, depth);
         temporary = ptr;
     }
 
@@ -213,34 +246,35 @@ struct Cache {
 };
 }
 
-QImage parallelReduce(const QImage &image, QSize target, FilterMode mode)
+QImage parallelReduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
 {
     const auto src = image.size();
-    const bool magic = mode == ResizeMks2021;
+    const auto *curve = sigmoid ? &sigmoidCurve() : nullptr;
+    const bool dedicated = mode == ResizeMks2021 || sigmoid;
     if (target.isEmpty() || image.isNull() || isEwa(mode) || mode == ResizeArea)
         return {};
-    if (!magic && (!verticalFirst(src, target) || src.width() > 8192 || src.height() > 16384
+    if (!dedicated && (!verticalFirst(src, target) || src.width() > 8192 || src.height() > 16384
         || 16 * target.width() < src.width() || 16 * target.height() < src.height()))
         return {};
-    // Reuse plans on the fast path. For a busy cache, MKS can build its
-    // own plan while the original filters use their zimg graph fallback.
+    // MKS and sigmoidal Lanczos have no equivalent zimg graph fallback.
     static Cache shared;
     std::unique_lock lock(shared.gate, std::try_to_lock);
-    if (!lock && !magic)
+    if (!lock && !dedicated)
         return {};
     Cache local;
     Cache &cache = lock ? shared : local;
     const auto pixels = qint64(src.width()) * src.height() + qint64(target.width()) * target.height();
     unsigned count = lock ? std::min(maxWorkers, workerCount(pixels)) : 1;
     try {
-        if (!cache.plan || cache.plan->source != src || cache.plan->target != target || cache.plan->mode != mode)
-            cache.plan = std::make_unique<Plan>(src, target, mode);
+        if (!cache.plan || cache.plan->source != src || cache.plan->target != target
+                || cache.plan->mode != mode || cache.plan->curve != curve)
+            cache.plan = std::make_unique<Plan>(src, target, mode, curve);
         if (cache.plan->vertical->get_image_attributes().width != unsigned(src.width())
             || !std::has_single_bit(cache.plan->lines))
             return {};
         const auto bytes = cache.plan->workspace();
         if (bytes > 8 * 1024 * 1024) {
-            if (!magic)
+            if (!dedicated)
                 return {};
             count = 1;
         }

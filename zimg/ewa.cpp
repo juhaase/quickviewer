@@ -2,6 +2,8 @@
 #include "parallelrows.h"
 #include "pixelrows.h"
 #include "reduction.h"
+#include "sigmoid.h"
+#include <QVector4D>
 
 #include <algorithm>
 #include <array>
@@ -159,6 +161,60 @@ std::shared_ptr<const EwaPlan> ewaPlan(QSize src, QSize dst, FilterMode mode, bo
 }
 
 namespace {
+// An enlargement uses at most seven source rows. Convert each entering
+// row once per worker block, then reuse it across overlapping ellipses.
+void polarSigmoid(const EwaPlan &plan, const QImage &image, QImage &result)
+{
+    const auto &curve = sigmoidCurve();
+    const auto width = image.width();
+    const int nx = plan.x.taps, ny = plan.y.taps;
+    Q_ASSERT(ny <= 7 && nx <= 7);
+    const auto count = workerCount(qint64(result.width()) * result.height());
+    const auto samples = size_t(width) * ny;
+    std::vector<QVector4D> storage(samples * count);
+    auto *dest = result.bits();
+    const auto stride = result.bytesPerLine();
+    parallelRows(result.height(), 1, count, [&](unsigned worker, int begin, int end) {
+        auto *ring = storage.data() + worker * samples;
+        int loaded = 0;
+        for (int y = begin; y < end; ++y) {
+            const auto *v = plan.y.row(y);
+            const QVector4D *rows[7];
+            for (int j = 0; j < ny; ++j) {
+                const int line = v[0] + j;
+                auto *row = ring + size_t(line % ny) * width;
+                rows[j] = row;
+                if (line < loaded)
+                    continue;
+                const auto *src = reinterpret_cast<const QRgb *>(image.constScanLine(line));
+                for (int x = 0; x < width; ++x) {
+                    const auto p = src[x];
+                    const float a = plan.alpha ? qAlpha(p) / 255.0f : 1.0f;
+                    row[x] = {curve.input[qRed(p)] * a, curve.input[qGreen(p)] * a,
+                              curve.input[qBlue(p)] * a, a};
+                }
+                loaded = line + 1;
+            }
+            auto *out = reinterpret_cast<QRgb *>(dest + y * stride);
+            for (int x = 0; x < plan.target.width(); ++x) {
+                const auto *h = plan.x.row(x);
+                auto *block = plan.repeatedWeights(x, y);
+                QVector4D sum;
+                int total = 0;
+                for (int j = 0; j < ny; ++j) {
+                    const auto *pixels = rows[j] + h[0];
+                    for (int i = 0; i < nx; ++i) {
+                        const int w = block ? *block++ : plan.weights[std::min(EwaPlan::steps, v[j+1] + h[i+1])];
+                        sum += pixels[i] * float(w);
+                        total += w;
+                    }
+                }
+                out[x] = curve.pack(sum.x(), sum.y(), sum.z(), sum.w(), float(total));
+            }
+        }
+    });
+}
+
 template<bool alpha, typename Sum>
 void polar(const EwaPlan &plan, const QImage &image, QImage &result)
 {
@@ -205,7 +261,7 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
 }
 }
 
-QImage ewaScale(const QImage &image, QSize target, FilterMode mode)
+QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
 {
     QImage result(target, image.format());
     if (result.isNull())
@@ -213,7 +269,9 @@ QImage ewaScale(const QImage &image, QSize target, FilterMode mode)
     try {
         const auto plan = ewaPlan(image.size(), target, mode, image.hasAlphaChannel());
         plan->prepareCpuWeights();
-        if (plan->alpha) {
+        if (sigmoid) {
+            polarSigmoid(*plan, image, result);
+        } else if (plan->alpha) {
             if (plan->wide)
                 polar<true, int64_t>(*plan, image, result);
             else
