@@ -53,6 +53,18 @@ FolderWindow::~FolderWindow()
     delete ui;
 }
 
+void FolderWindow::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::LanguageChange) {
+        ui->retranslateUi(this);
+        resetSortMode();
+        resetPathLabel(width());
+        ui->folderView->header()->viewport()->update();
+        reset();
+    }
+}
+
 void FolderWindow::setAsToplevelWindow()
 {
     ui->menuBar->setVisible(true);
@@ -208,7 +220,7 @@ void FolderWindow::setFolderPath(QString path, bool showParent)
     }
 
     if(volumes.empty()) {
-        volumes << QvFolderItem(tr("Not found any Folders or Archives", "Display when there is no display item in Folder Window"), QvFolderItem::NoItems, QDateTime());
+        volumes << QvFolderItem({}, QvFolderItem::NoItems, QDateTime());
     }
     m_reloadTimer.stop();
     const auto watched = m_folderWatcher.directories();

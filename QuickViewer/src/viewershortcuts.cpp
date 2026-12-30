@@ -95,6 +95,8 @@ void ViewerShortcuts::save()
 
 void ViewerShortcuts::bind(Ui::MainWindow &ui)
 {
+    // Rebuild translated headings without changing the saved key or mouse maps.
+    keys.nameByGroups().clear();
     // The form's object names are also the persisted shortcut IDs.
     auto group = [this](const QString &label, std::initializer_list<QAction *> actions) {
         for (auto *action : actions)

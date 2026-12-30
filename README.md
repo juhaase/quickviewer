@@ -52,8 +52,10 @@ reading progress and catalog. [Installation and recovery](docs/README.md#install
 | Toggle fullscreen | `F11` | Middle click |
 | Copy the path | `Ctrl+Shift+C` | Right-click → **Copy as path** |
 
-Customize shortcuts under **Help → Key Config**. Press `F9` if the menu
+Customize shortcuts under **Help → Keyboard shortcuts**. Press `F9` if the menu
 bar is hidden.
+
+Choose **Help → Language** to [change the interface language](docs/README.md#change-the-interface-language).
 
 ## Issue reports and development
 

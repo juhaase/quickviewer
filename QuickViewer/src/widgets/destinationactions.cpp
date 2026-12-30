@@ -12,7 +12,6 @@ DestinationActions::DestinationActions(QWidget *owner, Ui::MainWindow &ui, Viewe
                                        PageManager &pages, QStringList &folders)
     : QObject(owner), m_owner(owner), m_ui(ui), m_pages(pages), m_folders(folders)
 {
-    const auto group = tr("Destination folders");
     const auto populate = [&](QMenu *menu, auto &actions, Mode mode) {
         const auto id = mode == Mode::Copy ? QStringLiteral("actionCopyToFolder") : QStringLiteral("actionMoveToFolder");
         auto *before = menu->actions().first();
@@ -22,13 +21,12 @@ DestinationActions::DestinationActions(QWidget *owner, Ui::MainWindow &ui, Viewe
             action->setObjectName(id + QString::number(i + 1));
             action->setAutoRepeat(false);
             menu->insertAction(before, action);
-            shortcuts.keys.registAction(action->objectName(), action, group);
-            shortcuts.mouse.registAction(action->objectName(), action, group);
             connect(action, &QAction::triggered, this, [this, i, mode] { start(i, mode); });
         }
     };
     populate(ui.menuCopyTo, m_copy, Mode::Copy);
     populate(ui.menuMoveTo, m_move, Mode::Move);
+    bindShortcuts(shortcuts);
     connect(&pages, &PageManager::volumeChanged, this, &DestinationActions::updateEnabled);
     updateLabels();
 }
@@ -37,6 +35,17 @@ DestinationActions::~DestinationActions()
 {
     if (m_job)
         m_job->waitForFinished();
+}
+
+void DestinationActions::bindShortcuts(ViewerShortcuts &shortcuts) const
+{
+    const auto group = tr("Destination folders");
+    for (int i = 0; i < count; ++i) {
+        for (auto *action : {m_copy[i], m_move[i]}) {
+            shortcuts.keys.registAction(action->objectName(), action, group);
+            shortcuts.mouse.registAction(action->objectName(), action, group);
+        }
+    }
 }
 
 void DestinationActions::updateLabels()

@@ -23,7 +23,7 @@ CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow &actions, Thumbnail
     ui->volumeList->setModel(&m_itemModel);
     connect(ui->searchCombo, &QComboBox::currentTextChanged, this, &CatalogWindow::searchByWord);
     connect(ui->searchCombo->lineEdit(), &QLineEdit::editingFinished, this, &CatalogWindow::onLineEdit_editingFinished);
-    ui->searchCombo->lineEdit()->setPlaceholderText(tr("Field the search term and press enter key to search by the title.", "Gray text that prompts a keyword search of Volume"));
+    updateSearchHint();
 
     ui->tagFrame->setVisible(settings.showTagBar);
     auto *layout = new FlowLayout;
@@ -52,6 +52,21 @@ CatalogWindow::CatalogWindow(QWidget *parent, Ui::MainWindow &actions, Thumbnail
 CatalogWindow::~CatalogWindow()
 {
     delete ui;
+}
+
+void CatalogWindow::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::LanguageChange) {
+        ui->retranslateUi(this);
+        updateSearchHint();
+        updateCount();
+    }
+}
+
+void CatalogWindow::updateSearchHint()
+{
+    ui->searchCombo->lineEdit()->setPlaceholderText(tr("Field the search term and press enter key to search by the title.", "Gray text that prompts a keyword search of Volume"));
 }
 
 void CatalogWindow::resetViewMode()

@@ -80,7 +80,7 @@ FileAssocDialog::FileAssocDialog(QWidget *parent) :
     m_assocs["RawDng"] = AssocInfo{"RawDng", tr("Adobe Digital Negative Format", "description of File format on Explorer(.dng)"), "qv_raw.ico", {".dng"}};
 
     m_assocOfActions["RawNicon"] = ui->checkBoxRawNicon;
-    m_assocs["RawNicon"] = AssocInfo{"RawNicon", tr("Nicon Raw Format", "description of File format on Explorer(.nef)"), "qv_raw.ico", {".nef"}};
+    m_assocs["RawNicon"] = AssocInfo{"RawNicon", tr("Nikon RAW image", "description of File format on Explorer(.nef)"), "qv_raw.ico", {".nef"}};
 
     m_assocOfActions["RawSony"] = ui->checkBoxRawSony;
     m_assocs["RawSony"] = AssocInfo{"RawSony", tr("Sony Raw Format", "description of File format on Explorer(.arw)"), "qv_raw.ico", {".arw"}};
