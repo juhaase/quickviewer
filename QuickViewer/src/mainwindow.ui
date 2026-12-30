@@ -429,6 +429,11 @@
      <addaction name="actionFitToWidth"/>
      <addaction name="actionFitToHeight"/>
      <addaction name="actionFitToRealSize"/>
+     <addaction name="separator"/>
+     <addaction name="actionZoom100"/>
+     <addaction name="actionZoom200"/>
+     <addaction name="actionZoom300"/>
+     <addaction name="actionZoom400"/>
     </widget>
     <addaction name="actionNextOnePage"/>
     <addaction name="actionPrevOnePage"/>
@@ -498,6 +503,11 @@
      <addaction name="actionFitToWidth"/>
      <addaction name="actionFitToHeight"/>
      <addaction name="actionFitToRealSize"/>
+     <addaction name="separator"/>
+     <addaction name="actionZoom100"/>
+     <addaction name="actionZoom200"/>
+     <addaction name="actionZoom300"/>
+     <addaction name="actionZoom400"/>
     </widget>
     <addaction name="actionRotate"/>
     <addaction name="actionShowRetouchWindow"/>
@@ -871,6 +881,26 @@
     <string extracomment="Menu to copy currently displayed image file on Explorer">Copy File to clipboard</string>
    </property>
   </action>
+  <action name="actionZoom100">
+   <property name="text">
+    <string>Zoom to 100% (1:1)</string>
+   </property>
+  </action>
+  <action name="actionZoom200">
+   <property name="text">
+    <string>Zoom to 200% (2×)</string>
+   </property>
+  </action>
+  <action name="actionZoom300">
+   <property name="text">
+    <string>Zoom to 300% (3×)</string>
+   </property>
+  </action>
+  <action name="actionZoom400">
+   <property name="text">
+    <string>Zoom to 400% (4×)</string>
+   </property>
+  </action>
   <action name="actionKeepZoom">
    <property name="checkable">
     <bool>true</bool>
@@ -893,6 +923,9 @@
    </property>
    <property name="text">
     <string>Return to 100%</string>
+   </property>
+   <property name="iconText">
+    <string>Return to 100% on image change</string>
    </property>
   </action>
   <action name="actionShuffleFolder">

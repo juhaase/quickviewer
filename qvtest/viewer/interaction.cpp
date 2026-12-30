@@ -62,7 +62,11 @@ void ViewerTest::browsingOptions()
     view->on_scaleUp_triggered();
     pages->reloadCurrentPage();
     QVERIFY(!profile.view.fitting);
-    action("actionActualPixels")->trigger();
+    const auto beforeChange = view->pages().front().scale();
+    auto *actual = action("actionActualPixels");
+    actual->trigger();
+    QCOMPARE(view->pages().front().scale(), beforeChange);
+    QVERIFY(actual->iconText().contains("image change", Qt::CaseInsensitive));
     view->on_prevPage_triggered();
     QCOMPARE(pages->currentPage(), 1);
     QCOMPARE(view->pages().front().scale(), 1.0);

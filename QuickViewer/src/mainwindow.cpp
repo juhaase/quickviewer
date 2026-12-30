@@ -163,6 +163,13 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         m_profile.view.fitMode = mode;
         ui->graphicsView->on_fitting_triggered(true);
     });
+    const auto bindZoom = [view = ui->graphicsView](QAction *action, int factor) {
+        connect(action, &QAction::triggered, view, [view, factor] { view->setManualZoom(factor); });
+    };
+    bindZoom(ui->actionZoom100, 1);
+    bindZoom(ui->actionZoom200, 2);
+    bindZoom(ui->actionZoom300, 3);
+    bindZoom(ui->actionZoom400, 4);
 
     ui->actionDualView->setChecked(m_profile.view.dual);
     ui->graphicsView->on_dualView_triggered(m_profile.view.dual);

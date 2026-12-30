@@ -99,8 +99,21 @@ You can assign either command under **Help → Keyboard shortcuts**.
 
 ## Fit modes
 
-Open **Image → Fit method**. Assign either command under **Help → Keyboard shortcuts**.
-Both start without a shortcut.
+Open **Image → Fit method** or right-click the image and choose **Fit method**.
+You can change these number-row defaults under **Help → Keyboard shortcuts → Image**.
+
+| Key | Action |
+| --- | --- |
+| `1` | Zoom to 100% (one image pixel per screen pixel) |
+| `2`, `3`, `4` | Zoom to 200%, 300% or 400% |
+| `8` | Fit to real size |
+| `9` | Fit to width |
+| `0` | Fit to window |
+
+Pressing `1` through `4` sets the zoom immediately. Your preferred fit method
+stays selected. **Image → Zoom on image change → Return to 100%** takes
+effect when you switch images. Choose **Keep current zoom** to carry the
+selected magnification across images.
 
 - **Fit to real size** uses the image’s print resolution and the physical
   density of the current monitor. A 300-pixel image tagged at 300 DPI spans
@@ -110,7 +123,7 @@ Both start without a shortcut.
 - **Fit to height** scales the page to the viewing area’s height. Wider
   pages start centered, and you can pan to either edge. To enlarge small
   images too, clear
-  **Image → Don't enlarge small images on Fitting**. This option has no
+  **Image → Don’t enlarge small images to fit**. This option has no
   effect on physical print size.
 
 ## Scaling filters
