@@ -1,6 +1,6 @@
 #include "volumemanager.h"
 #include "viewertrace.h"
-#include <random>
+#include <algorithm>
 #include "fileloader.h"
 #ifdef QV_VERIFY
 #include "viewermetrics.h"
@@ -78,7 +78,7 @@ bool VolumeManager::updateFolder(Listing listing, const QSet<QString> &dirty)
         }
     }
 
-    if (!m_randomfilelist.isEmpty()) {
+    if (m_shuffled) {
         m_randomfilelist.removeIf([&](const QString &name) { return !listing.versions.contains(name); });
         for (const auto &name : std::as_const(listing.images))
             if (!old.versions.contains(name))
@@ -111,20 +111,23 @@ void VolumeManager::sort(qvEnums::ImageSortBy sortBy)
     m_imageCache.clear();
 }
 
-bool VolumeManager::setRandomOrder(bool random)
+bool VolumeManager::setRandomOrder(bool random, const QString &first)
 {
-    const bool shuffled = !m_randomfilelist.isEmpty();
-    if (random == shuffled || m_filelist.isEmpty())
+    if (random == m_shuffled)
         return false;
+    m_shuffled = random;
     if (random) {
         m_randomfilelist = m_filelist;
-        std::mt19937 generator(std::random_device{}());
-        std::shuffle(m_randomfilelist.begin(), m_randomfilelist.end(), generator);
+        const int pinned = first.isEmpty() ? -1 : indexOf(first);
+        if (pinned >= 0)
+            m_randomfilelist.swapItemsAt(0, pinned);
+        std::shuffle(m_randomfilelist.begin() + (pinned >= 0), m_randomfilelist.end(),
+                     *QRandomGenerator::global());
     } else {
         m_randomfilelist.clear();
     }
+    // Decodes and fitted rasters are keyed by file name, not by position.
     m_bookmark.reset();
-    m_imageCache.clear();
     return true;
 }
 

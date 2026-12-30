@@ -1055,6 +1055,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>Τυχαία σειρά φακέλου</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>Μεγέθυνση κατά την αλλαγή εικόνας</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>Διατήρηση τρέχουσας μεγέθυνσης</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>Επιστροφή στην επιλεγμένη προσαρμογή</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>Επιστροφή στο 100%</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>Κυκλική περιήγηση στον φάκελο</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>Απόκρυψη πλαισίου φακέλων σε πλήρη οθόνη</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>Απόκρυψη γραμμών κύλισης σε παράθυρο</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>Εμφάνιση μεμονωμένων pixel χωρίς ανάμειξη.</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>Επανάληψη pixel σε ακέραιες μεγεθύνσεις. Μέσος όρος των καλυπτόμενων pixel στη σμίκρυνση.</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>Ομαλή και γρήγορη απόδοση με ελαφρώς πιο απαλές ακμές.</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>Ισορροπία απαλών ακμών και λεπτομέρειας.</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>Διατήρηση λεπτομερειών. Πιθανά φωτοστέφανα σε ακμές υψηλής αντίθεσης.</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>Φιλτράρισμα προς όλες τις κατευθύνσεις με ηπιότερη αντίθεση στις ακμές κατά τη μεγέθυνση.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>&amp;Αρχείο</translation>

@@ -355,18 +355,21 @@ void FolderWindow::onPageManager_volumeChanged(QString path)
     QFileInfo info(QDir::toNativeSeparators(path));
     if(!info.exists() || m_currentPath != info.canonicalPath())
         return;
-    QString name = info.fileName();
-    int row = -1;
-    for (const auto &item : m_itemModel.volumes()) {
-        row++;
-        if(name != item.name)
-            continue;
-        QModelIndex midx = m_itemModel.index(row, 0, QModelIndex());
-        const QSignalBlocker blocker(ui->folderView);
-        ui->folderView->setCurrentIndex(midx);
+    selectFile(QDir(m_currentPath).filePath(info.fileName()));
+}
 
-        break;
-    }
+void FolderWindow::selectFile(const QString &path)
+{
+    // Do not navigate an independently browsed pane or reopen the image.
+    const QFileInfo file(path);
+    if (path.isEmpty() || file.absolutePath() != m_currentPath)
+        return;
+    const auto index = m_itemModel.indexForName(file.fileName());
+    if (!index.isValid() || ui->folderView->currentIndex() == index)
+        return;
+    const QSignalBlocker blocker(ui->folderView);
+    ui->folderView->setCurrentIndex(index);
+    ui->folderView->scrollTo(index, QAbstractItemView::EnsureVisible);
 }
 
 void FolderWindow::on_itemSingleClicked(const QModelIndex &index)

@@ -1055,6 +1055,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>Shuffle folder</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>Zoom on image change</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>Keep current zoom</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>Return to selected fit mode</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>Return to 100%</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>Loop through folder</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>Hide folder pane in full screen</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>Hide scroll bars in windowed mode</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>Show individual pixels without blending.</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>Smooth and fast, with slightly softer edges.</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>Balance smooth edges and fine detail.</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>Keep fine detail with a sharp filter. High-contrast edges may show halos.</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>Filter in all directions with gentler contrast at sharp edges when enlarging.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="17"/>
         <source>QuickViewer</source>
         <translation type="unfinished"></translation>

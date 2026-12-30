@@ -30,6 +30,9 @@ void visitFields(auto &p, auto field)
 {
     field("View/ImageSortBy", p.files.order);
     field("View/Fitting", p.view.fitting);
+    field("View/ZoomOnChange", p.view.zoomOnChange);
+    field("View/LoopFolder", p.view.loopFolder);
+    field("View/ShuffleFolder", p.view.shuffleFolder);
     field("View/ImageFitMode", p.view.fitMode);
     field("View/DualView", p.view.dual);
     field("View/StayOnTop", p.window.stayOnTop);
@@ -64,6 +67,8 @@ void visitFields(auto &p, auto field)
     field("View/HideToolBarInFullscreen", p.window.hideToolBarInFullscreen);
     field("View/HidePageBarInFullscreen", p.window.hidePageBarInFullscreen);
     field("View/HideScrollBarInFullscreen", p.window.hideScrollBarInFullscreen);
+    field("View/HideWindowScrollBars", p.window.hideWindowScrollBars);
+    field("View/HideFolderFullscreen", p.window.hideFolderFullscreen);
     field("View/HideMouseCursorInFullscreen", p.window.hideMouseCursorInFullscreen);
     field("View/TitleTextFormat", p.window.titleFormat);
     field("View/StatusTextFormat", p.window.statusFormat);

@@ -30,6 +30,9 @@ class qvEnums : public QObject
 public:
     qvEnums(QObject* parent):QObject(parent) {}
 
+    enum ZoomOnChange { KeepZoom, RestoreFit, ActualPixels };
+    Q_ENUM(ZoomOnChange)
+
     enum ShaderEffect {
         UnPrepared,
         CpuBicubic,

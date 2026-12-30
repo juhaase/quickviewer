@@ -93,6 +93,7 @@ bool PageManager::activateVolume(const VolumeLocation &location, bool coverOnly)
         emit volumeChanged({});
         return false;
     }
+    m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder), location.member);
     watchDirectories();
     if (isFolder())
         scheduleRefresh(); // Catch changes while this volume was inactive or opening.
@@ -116,6 +117,7 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
     const auto job = m_volumes.value(location.root);
     auto *cached = job.isValid() && job.isFinished() ? job.result() : nullptr;
     if (cached && cached->directory() && cached->sortOrder() == m_profile.files.order
+            && cached->isShuffled() == (m_profile.view.shuffleFolder || m_randomSlideshow)
             && cached->hasSubDirectories() == m_profile.files.recursive) {
         const auto index = cached->indexOf(location.member);
         if (index >= 0) {
@@ -186,7 +188,7 @@ void PageManager::watchImageOpen(ImageOpen image)
         leaveVolume();
         if (!source.page.pixels.isNull() || !source.page.animation.isNull()) {
             m_previewRoot = location.root;
-            appendPage(source.page);
+            appendPage(source.page, m_profile.view.zoomOnChange);
             emit firstImageReady();
             if (m_read == read)
                 emit volumeVisited(location.root);
@@ -226,8 +228,10 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
         const bool visited = !m_previewRoot.isEmpty();
         m_previewRoot.clear();
         updateRendering();
+        const bool changedOrder = newer->setRandomOrder(m_profile.view.shuffleFolder || m_randomSlideshow,
+                                                        location.member);
         m_currentPage = std::max(0, newer->indexOf(location.member));
-        if (resort)
+        if (resort || changedOrder)
             newer->prefetch(m_currentPage, Prefetch::Normal, prefitViewport());
         watchDirectories();
         scheduleRefresh();
@@ -247,15 +251,26 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
 
 void PageManager::onSlideShowStarted()
 {
-    if (!size()) return;
-    if (m_fileVolume->setRandomOrder(m_profile.slideshow.random))
+    m_randomSlideshow = m_profile.slideshow.random;
+    if (size() && m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder)))
         firstPage();
 }
 
 void PageManager::onSlideShowStopped()
 {
-    if (m_fileVolume && m_fileVolume->setRandomOrder(false))
+    m_randomSlideshow = false;
+    if (m_fileVolume && m_fileVolume->setRandomOrder(isFolder() && m_profile.view.shuffleFolder))
         firstPage();
+}
+
+void PageManager::updateFolderShuffle()
+{
+    // An opening worker reconciles its snapshot with the latest settings.
+    if (!isFolder() || openingImage())
+        return;
+    const auto name = currentPageName();
+    if (m_fileVolume->setRandomOrder(m_profile.view.shuffleFolder || m_randomSlideshow, name) && size())
+        selectPage(std::max(0, m_fileVolume->indexOf(name)));
 }
 
 void PageManager::moveVolume(Direction direction)
@@ -289,13 +304,27 @@ void PageManager::turnPage(Direction direction, bool crossVolumes)
     if (deferNavigation(&PageManager::turnPage, direction, crossVolumes))
         return;
     const bool moved = direction == Forward ? nextPage() : prevPage();
-    if (!moved && crossVolumes) {
+    if (moved)
+        return;
+    if (crossVolumes) {
         moveVolume(direction);
         if (direction == Forward)
             firstPage();
         else
             lastPage();
+    } else {
+        wrapFolder(direction);
     }
+}
+
+void PageManager::wrapFolder(Direction direction)
+{
+    if (!m_profile.view.loopFolder || !isFolder() || size() <= currentPageCount())
+        return;
+    if (direction == Forward)
+        firstPage();
+    else
+        lastPage();
 }
 
 void PageManager::reloadVolumeAfterRemoveImage()
@@ -594,6 +623,8 @@ void PageManager::nextOnlyOnePage()
         return;
     if (const auto position = navigation(); position.canAdvance())
         selectPage(position.first + 1);
+    else
+        wrapFolder(Forward);
 }
 
 void PageManager::prevOnlyOnePage()
@@ -602,6 +633,8 @@ void PageManager::prevOnlyOnePage()
         return;
     if (const auto position = navigation(); position.canRetreat())
         selectPage(position.first - 1, Prefetch::Backward);
+    else
+        wrapFolder(Backward);
 }
 
 void PageManager::updateRendering()
@@ -663,10 +696,15 @@ void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
         return;
     }
     const bool navigating = !m_pages.isEmpty();
+    // A watcher refresh, rotation or redisplay of the same image must
+    // preserve a manual zoom. Decide before discarding the previous page.
+    auto zoom = m_profile.view.zoomOnChange;
+    if (zoom != qvEnums::KeepZoom && navigating && m_pages.first().path == first.path)
+        zoom = qvEnums::KeepZoom;
     clearPages();
-    appendPage(std::move(first));
+    appendPage(std::move(first), zoom);
     if (!second.path.isEmpty() && !(position.wideAlone && second.wideImage()))
-        appendPage(std::move(second));
+        appendPage(std::move(second), qvEnums::KeepZoom);
     if (turn)
         m_turn = Turn{*turn, navigating};
     else
@@ -746,11 +784,11 @@ void PageManager::publishTurn()
     emit pageChanged();
 }
 
-void PageManager::appendPage(ImageContent page)
+void PageManager::appendPage(ImageContent page, qvEnums::ZoomOnChange zoom)
 {
     page.startAnimation();
     const auto &visible = m_pages.emplaceBack(std::move(page));
-    emit pageAdded(visible);
+    emit pageAdded(visible, zoom);
 }
 
 void PageManager::clearPages()

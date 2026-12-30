@@ -111,6 +111,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionTurnPageOnLeft, ui.actionTurnPageOnRight, ui.actionFastForward,
         ui.actionFastBackward, ui.actionLastPage, ui.actionFirstPage, ui.actionNextVolume,
         ui.actionPrevVolume, ui.actionNextOnePage, ui.actionPrevOnePage, ui.actionSlideShow,
+        ui.actionLoopFolder, ui.actionShuffleFolder,
     });
     group(QVApplication::tr("Folder", "Folder Action Group"), {
         ui.actionShowFolder, ui.actionShowSubfolders,
@@ -122,6 +123,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     group(QVApplication::tr("Image", "Image Action Group"), {
         ui.actionRotate, ui.actionFitting, ui.actionFitToWindow, ui.actionFitToWidth,
         ui.actionFitToHeight, ui.actionFitToRealSize,
+        ui.actionKeepZoom, ui.actionRestoreFit, ui.actionActualPixels,
         ui.actionZoomIn, ui.actionZoomOut, ui.actionDontEnlargeSmallImagesOnFitting,
         ui.actionScrollWithCursorWhenZooming, ui.actionLoupeTool,
     });
@@ -134,6 +136,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionShowPageBar, ui.actionShowMenuBar, ui.actionShowFullscreenSignage,
         ui.actionRestoreWindowState, ui.actionFullscreen, ui.actionExitApplicationOrFullscreen,
         ui.actionMaximizeOrNormal, ui.actionShowPanelSeparateWindow, ui.actionStayOnTop,
+        ui.actionHideFolderFullscreen, ui.actionHideWindowScrollBars,
         ui.actionHideMouseCursorInFullscreen, ui.actionSortByFileName,
         ui.actionSortByFileNameDescending, ui.actionSortByFileSize,
         ui.actionSortByFileSizeDescending, ui.actionSortByModifiedTime,

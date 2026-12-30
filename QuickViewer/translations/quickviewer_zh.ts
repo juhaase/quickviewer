@@ -1055,6 +1055,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>随机排列文件夹内的图像</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>切换图像时的缩放</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>保持当前缩放比例</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>恢复所选适应模式</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>恢复为 100%</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>循环浏览文件夹</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>全屏时隐藏文件夹面板</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>窗口模式下隐藏滚动条</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>逐个显示像素，不混合。</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>整数倍放大时复制像素，缩小时按覆盖面积取平均值。</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>快速平滑，边缘稍柔和。</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>兼顾平滑边缘与精细细节。</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>保留清晰细节，高对比度边缘可能出现光晕。</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>全方向滤波，放大时柔化锐利边缘的对比度。</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>文件(&amp;F)</translation>

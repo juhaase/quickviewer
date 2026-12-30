@@ -1331,6 +1331,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>Перемешать изображения в папке</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>Масштаб при смене изображения</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>Сохранить текущий масштаб</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>Вернуться к выбранному режиму подгонки</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>Вернуться к 100 %</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>Зацикливать просмотр папки</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>Скрывать панель папок в полноэкранном режиме</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>Скрывать полосы прокрутки в оконном режиме</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>Показывает отдельные пиксели без смешивания.</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>При целом увеличении повторяет пиксели, при уменьшении усредняет их по площади.</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>Быстрое сглаживание с лёгким смягчением контуров.</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>Баланс плавности контуров и мелких деталей.</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>Сохраняет мелкие детали. На контрастных границах возможны ореолы.</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>Фильтрует во всех направлениях и смягчает контраст резких границ при увеличении.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>&amp;Файл</translation>

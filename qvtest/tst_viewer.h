@@ -152,6 +152,9 @@ private slots:
     void volumeBoundaryActions();
     void progressAfterJump();
     void controlsDuringScroll();
+    void browsingOptions();
+    void shuffleFolder();
+    void followFolderSelection();
     void startupBeforeLayout();
     void staleFolderOpensImageFirst();
     void fileReplacedDuringOpen();

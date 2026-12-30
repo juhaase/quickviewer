@@ -28,6 +28,9 @@ struct ViewerProfile
 
     struct View {
         bool fitting = true;
+        qvEnums::ZoomOnChange zoomOnChange = qvEnums::KeepZoom;
+        bool loopFolder = false;
+        bool shuffleFolder = false;
         qvEnums::FitMode fitMode = qvEnums::FitToRect;
         bool dual = false;
         bool rightToLeft = QLocale::system().language() == QLocale::Japanese;
@@ -63,6 +66,8 @@ struct ViewerProfile
         bool hideToolBarInFullscreen = false;
         bool hidePageBarInFullscreen = false;
         bool hideScrollBarInFullscreen = true;
+        bool hideWindowScrollBars = false;
+        bool hideFolderFullscreen = false;
         bool hideMouseCursorInFullscreen = false;
         bool hideMenuBarPermanently = false;
         bool hideToolBarPermanently = false;

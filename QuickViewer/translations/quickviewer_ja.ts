@@ -1055,6 +1055,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>フォルダー内をシャッフル</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>画像切り替え時のズーム</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>現在の倍率を維持</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>選択したフィットモードに戻す</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>100% に戻す</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>フォルダー内を循環</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>全画面時にフォルダーパネルを隠す</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>ウィンドウ表示時にスクロールバーを隠す</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>ピクセルを混ぜずに表示します。</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>整数倍ではピクセルを複製し、縮小時は対象領域を平均します。</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>高速で滑らかですが、輪郭はややぼやけます。</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>滑らかな輪郭と細部のバランスを取ります。</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>細部を鮮明に保ちます。コントラストの強い輪郭にハローが出ることがあります。</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>全方向にフィルターを適用し、拡大時に輪郭の強いコントラストを和らげます。</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>ファイル(&amp;F)</translation>

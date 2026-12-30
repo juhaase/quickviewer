@@ -22,12 +22,14 @@ struct VolumeOptions
     int imageLimit;
     bool recursive;
     bool extractSolid;
+    bool shuffleFolder;
     qvEnums::ImageSortBy order;
     ImageDecoder decoder;
 
     explicit VolumeOptions(const ViewerProfile &profile)
         : imageLimit(profile.cache.images), recursive(profile.files.recursive),
-          extractSolid(profile.files.extractSolid), order(profile.files.order),
+          extractSolid(profile.files.extractSolid), shuffleFolder(profile.view.shuffleFolder),
+          order(profile.files.order),
           decoder{profile.decode, profile.shader} {}
 };
 
@@ -58,7 +60,8 @@ public:
 
     void sort(qvEnums::ImageSortBy sortBy);
     qvEnums::ImageSortBy sortOrder() const { return m_sortOrder; }
-    bool setRandomOrder(bool random);
+    bool setRandomOrder(bool random, const QString &first = {});
+    bool isShuffled() const { return m_shuffled; }
 
     QString getPathByFileName(const QString &name) const {
         if (isArchive())
@@ -88,6 +91,7 @@ private:
     qvEnums::ImageSortBy m_sortOrder;
     QStringList m_filelist;
     QStringList m_randomfilelist;
+    bool m_shuffled = false;
     ImageDecoder m_decoder;
     FutureCache<ImageContent> m_imageCache;
     IFileLoader *m_loader;

@@ -39,11 +39,13 @@ public:
     QModelIndex	parent(const QModelIndex &) const override;
 
     void setVolumes(QList<QvFolderItem> volumes);
+    QModelIndex indexForName(const QString &name);
     const QList<QvFolderItem> &volumes() const { return m_volumes; }
     void setColumns(int c) { m_columns=c; }
 
 private:
     QList<QvFolderItem> m_volumes;
+    QHash<QString, int> m_rows;
     int m_columns;
 };
 

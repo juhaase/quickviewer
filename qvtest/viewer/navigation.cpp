@@ -9,6 +9,64 @@
 
 using namespace ViewerFixtures;
 
+void ViewerTest::shuffleFolder()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *shuffle = action("actionShuffleFolder");
+    QVERIFY(pages && !shuffle->isChecked());
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto restore = qScopeGuard([&] {
+        shuffle->setChecked(false);
+        profile.view = oldView;
+    });
+    profile.view.dual = false;
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    for (int i = 1; i <= 8; ++i)
+        QVERIFY(QFile::copy(page(i), folder.filePath(QString::number(i) + ".png")));
+    QVERIFY(pages->loadVolume(folder.path()));
+    QVERIFY(pages->selectPage(3));
+    const auto first = pages->currentPageName();
+    shuffle->trigger();
+    QCOMPARE(pages->currentPageName(), first);
+    QCOMPARE(pages->currentPage(), 0);
+    QStringList order{first};
+    while (pages->nextPage()) {
+        QVERIFY(!order.contains(pages->currentPageName()));
+        order << pages->currentPageName();
+    }
+    QCOMPARE(order.size(), 8);
+    pages->onSlideShowStarted();
+    pages->onSlideShowStopped();
+    for (int i = 7; i >= 0; --i) {
+        QCOMPARE(pages->currentPageName(), order[i]);
+        if (i)
+            QVERIFY(pages->prevPage());
+    }
+    QVERIFY(QFile::copy(page(1), folder.filePath("9.png")));
+    QTRY_COMPARE(pages->size(), 9);
+    pages->lastPage();
+    QCOMPARE(pages->currentPageName(), QString("9.png"));
+    QVERIFY(pages->selectPage(2));
+    shuffle->trigger();
+    QCOMPARE(pages->currentPageName(), order[2]);
+    QCOMPARE(pages->currentPage(), order[2].left(1).toInt() - 1);
+    const QDir second(liveFolders.filePath("shuffleOpen"));
+    QVERIFY(second.mkpath("."));
+    for (int i = 1; i <= 4; ++i)
+        QVERIFY(QFile::copy(page(i), second.filePath(QString::number(i) + ".png")));
+    shuffle->trigger();
+    QVERIFY(pages->loadVolume(second.filePath("3.png")));
+    QTRY_VERIFY(!pages->openingImage());
+    QCOMPARE(pages->currentPage(), 0);
+    QCOMPARE(pages->currentPageName(), QString("3.png"));
+    action("actionSortByFileName")->trigger();
+    QVERIFY(!shuffle->isChecked());
+    QCOMPARE(pages->currentPage(), 2);
+    QCOMPARE(pages->currentPageName(), QString("3.png"));
+}
+
 void ViewerTest::openLocation_data()
 {
     QTest::addColumn<QString>("book");
@@ -404,6 +462,8 @@ void ViewerTest::supersededOpen()
     QVERIFY(QFile::copy(page(7), other));
     auto *manager = window->findChild<PageManager *>();
     QVERIFY(manager);
+    // Establish the cache hit independently of other tests' folder churn.
+    QVERIFY(manager->loadVolume(QFileInfo(page(4)).absolutePath()));
     QSignalSpy changes(manager, &PageManager::volumeChanged);
     window->loadVolume(other);
     window->loadVolume(page(4));

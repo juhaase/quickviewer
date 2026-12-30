@@ -1380,6 +1380,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>Mélanger les images du dossier</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>Zoom au changement d’image</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>Conserver le zoom actuel</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>Revenir au mode d’ajustement choisi</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>Revenir à 100 %</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>Parcourir le dossier en boucle</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>Masquer le volet des dossiers en plein écran</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>Masquer les barres de défilement en mode fenêtré</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>Affiche chaque pixel sans le mélanger aux autres.</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>Répète les pixels aux agrandissements entiers. Calcule leur moyenne à la réduction.</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>Fluide et rapide, avec des contours un peu plus doux.</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>Équilibre la douceur des contours et les détails fins.</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>Préserve les détails fins. Des halos peuvent apparaître sur les contours très contrastés.</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>Filtre dans toutes les directions et adoucit le contraste des contours nets à l’agrandissement.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>&amp;Fichier</translation>

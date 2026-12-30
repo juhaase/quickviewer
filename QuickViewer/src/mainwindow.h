@@ -166,6 +166,8 @@ private:
     void makeHistoryMenu();
     void makeBookmarkMenu();
     void updateCaptions();
+    void updateFolderVisibility(bool fullscreen);
+    void followDisplayedImage();
     void removeCurrentPage(bool recycle);
     void placePanel(QWidget *panel, bool docked, int width);
     void retirePanel(QWidget *panel, QAction *action, qvEnums::OptionViewOnStartup choice);

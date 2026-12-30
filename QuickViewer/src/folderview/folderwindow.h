@@ -26,6 +26,7 @@ public:
     void setFolderPath(QString path, bool showParent=true);
     void reset();
     void resetSortMode();
+    void selectFile(const QString &path);
     void resetPathLabel(int maxWidth);
     QString currentPath() { return m_currentPath; }
     QString itemPath(const QModelIndex& index);
