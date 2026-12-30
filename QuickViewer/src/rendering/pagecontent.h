@@ -36,6 +36,8 @@ public:
     bool turnHalf(bool backward);
 
     PageLayout::Placement placement(const PageLayout &layout, int index, int rotation) const;
+    bool prepareZoom(const PageLayout &layout, int index, int rotation,
+                     RasterFilter filter, const ImageRetouch &adjustments);
     PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation,
                                         RasterFilter filter, const ImageRetouch &adjustments);
     void setSignage(const QString &text, QRect viewport, PageLayout::Alignment align);
@@ -49,6 +51,7 @@ private:
     qreal m_scale = 1.0;
     std::unique_ptr<QGraphicsItem> m_item;
     std::unique_ptr<QGraphicsTextItem> m_signage;
+    bool prepareResize(QSize target, RasterFilter filter, const QImage &source);
     void applyResize(int rotation, QRect full, RasterFilter filter, const ImageRetouch &adjustments);
     qint64 m_displayed = 0;
     bool m_pending = false;

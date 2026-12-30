@@ -1173,10 +1173,10 @@
         <translation>اظ&amp;هار/اخفاء شريط القوائم الرئيسي</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="360"/>
-        <location filename="../src/mainwindow.ui" line="379"/>
-        <source>&amp;Shader</source>
-        <translation>&amp;اكثر ظلالا</translation>
+        <location filename="../src/mainwindow.ui" line="354"/>
+        <location filename="../src/mainwindow.ui" line="375"/>
+        <source>&amp;Scaling</source>
+        <translation>&amp;التحجيم</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="793"/>
@@ -1310,10 +1310,9 @@
         <translation>نسخ الملف الى الحافظة</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="764"/>
-        <source>&amp;Bilinear interpolation (fast)</source>
-        <extracomment>Menu to resize the image by bilinear interpolation by GPU</extracomment>
-        <translation>الاستكمال الخطي (سريع)</translation>
+        <location filename="../src/mainwindow.ui" line="766"/>
+        <source>&amp;Bilinear</source>
+        <translation>&amp;ثنائي الخطية</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="444"/>
@@ -1375,10 +1374,9 @@
         <translation>فتح الصور والمقامة دائما حتى مع صفحة واحدة فقط</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="788"/>
-        <source>&amp;Nearest Neighbor interpolation (fast but coarse)</source>
-        <extracomment>Menu to resize image by Nearest Neighbor interpolation by GPU</extracomment>
-        <translation>&amp;اقرب الاستيفاء الجار (سريع ولكن خشنة)</translation>
+        <location filename="../src/mainwindow.ui" line="790"/>
+        <source>&amp;Nearest Neighbor</source>
+        <translation>&amp;أقرب جار</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="801"/>
@@ -1411,10 +1409,9 @@
         <translation>اكبر &amp;شبكة لعرض عنوان طويل</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1006"/>
-        <source>Bicubic interpolation by CPU (quality)</source>
-        <extracomment>Menu that performs bicubic interpolation with CPU when resizing image</extracomment>
-        <translation>الاستيفاء ثنائي المكعب من قبل المعالج (الجودة)</translation>
+        <location filename="../src/mainwindow.ui" line="1011"/>
+        <source>Bicubic</source>
+        <translation>ثنائي التكعيب</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1018"/>
@@ -1686,10 +1683,9 @@
         <translation>Spline36 interpolation by CPU</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1241"/>
-        <source>Lanczos3 interpolation by CPU</source>
-        <extracomment>Menu that performs Lanczos3 interpolation with CPU when resizing image</extracomment>
-        <translation>Lanczos3 interpolation by CPU</translation>
+        <location filename="../src/mainwindow.ui" line="1265"/>
+        <source>Lanczos3</source>
+        <translation>Lanczos3</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1279"/>
@@ -1697,9 +1693,24 @@
         <translation>Magic Kernel Sharp 2021 (MKS 2021)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1287"/>
-        <source>EWA LanczosSharp</source>
-        <translation>EWA LanczosSharp</translation>
+        <location filename="../src/mainwindow.ui" line="1281"/>
+        <source>2D Lanczos3</source>
+        <translation>Lanczos3 ثنائي الأبعاد</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1284"/>
+        <source>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</source>
+        <translation>يستخدم EWA LanczosSharp منحنى سيغمويدي بنقطة وسط ثابتة عند 50% عند التكبير.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1300"/>
+        <source>Background high-quality scaling</source>
+        <translation>تحجيم عالي الجودة في الخلفية</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1303"/>
+        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
+        <translation>عرض معاينة سريعة أثناء التحجيم. عطّل هذا الخيار للإبقاء على العرض الحالي حتى يكتمل التحجيم.</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1295"/>
@@ -1712,9 +1723,9 @@
         <translation>تكبير بمنحنى سيغمويدي</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1310"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
-        <translation>استخدام منحنى سيغمويدي بنقطة وسط عند 50% عند التكبير باستخدام Lanczos 3 أو EWA LanczosSharp أو EWA RobidouxSharp.</translation>
+        <location filename="../src/mainwindow.ui" line="1314"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
+        <translation>استخدام منحنى سيغمويدي بنقطة وسط عند 50% عند التكبير باستخدام Lanczos3 أو EWA RobidouxSharp.</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
@@ -2375,10 +2386,10 @@
         <translation>قائمة السياق</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="286"/>
-        <source>Shader</source>
-        <comment>Shader Action Group</comment>
-        <translation>تظليل</translation>
+        <location filename="../src/viewershortcuts.cpp" line="136"/>
+        <source>Scaling</source>
+        <comment>Scaling Action Group</comment>
+        <translation>التحجيم</translation>
     </message>
     <message>
         <location filename="../src/models/qvapplication.cpp" line="301"/>

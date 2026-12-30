@@ -220,12 +220,17 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->statusLabel->installEventFilter(this);
     setPageCaption(tr("Any folder or archive is not loaded.", "The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated"));
 
-    // Shader
+    // Scaling
     ui->actionShaderBilinearBeforeCpuBicubic->setVisible(false);
 #ifdef QV_WITHOUT_OPENGL
     ui->actionShaderBicubic->setVisible(false);
     ui->actionShaderLanczos->setVisible(false);
 #endif
+    ui->actionBackgroundScaling->setChecked(m_profile.shader.backgroundScaling);
+    connect(ui->actionBackgroundScaling, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.shader.backgroundScaling = enabled;
+        ui->graphicsView->readyForPaint();
+    });
     ui->actionSigmoidalUpscaling->setChecked(m_profile.shader.sigmoid);
     connect(ui->actionSigmoidalUpscaling, &QAction::toggled, this, [this](bool enabled) {
         m_profile.shader.sigmoid = enabled;

@@ -503,6 +503,13 @@ Ask the user to pause background tasks before measurements.
   checks. The existing 1.7.0 screenshot and filter checks were unchanged.
   The new paths have no timing results yet. Native macOS and Linux
   verification remains open.
+- [x] Simplify both [Scaling menus](../README.md#scaling-filters).
+  `50ce50e` updates `QuickViewer/src`, the eight translation catalogs and
+  `qvtest/viewer`. Keep hidden filters and bindings. Use the 50% curve
+  for 2D Lanczos3 enlargement and allow users to turn off zoom previews.
+  The combined Windows Release passed the [scaling checks](../docs/verification.md#scaling-filter-checks)
+  and isolated package checks. Only the menu title changed in the three
+  reference screenshots. Phase 5 remains next.
 
 ## 5. Modernize the interface
 

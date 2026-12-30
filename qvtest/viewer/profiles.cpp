@@ -308,32 +308,52 @@ void ViewerTest::scalingChoices()
     auto *toggle = window->shortcuts().keys.actions().value("actionSigmoidalUpscaling");
     QVERIFY(toggle && toggle->isCheckable() && toggle->isChecked());
     QCOMPARE(window->shortcuts().mouse.actions().value("actionSigmoidalUpscaling"), toggle);
+    auto *background = window->shortcuts().keys.actions().value("actionBackgroundScaling");
+    QVERIFY(background && background->isCheckable() && background->isChecked());
+    QCOMPARE(window->shortcuts().mouse.actions().value("actionBackgroundScaling"), background);
     for (const auto *menu : {"menuShader", "menu_Shader"}) {
         auto *list = window->findChild<QMenu *>(menu);
-        QVERIFY(list && list->actions().contains(toggle));
+        QVERIFY(list);
+        QCOMPARE(list->title().remove('&'), QString("Scaling"));
+        QStringList labels;
+        for (auto *item : list->actions())
+            if (item->isVisible() && !item->isSeparator())
+                labels.append(item->text().remove('&'));
+        QCOMPARE(labels, QStringList({"Nearest Neighbor", "Box / Area", "Bilinear", "Bicubic",
+                                      "Lanczos3", "2D Lanczos3", "Background high-quality scaling"}));
+        QVERIFY(list->actions().contains(background));
+        QVERIFY(!list->actions().contains(toggle));
     }
     action("actionShaderCpuLanczos3")->trigger();
+    background->trigger();
+    QVERIFY(!background->isChecked());
     toggle->trigger();
     QVERIFY(!toggle->isChecked());
     QVERIFY(action("actionShaderCpuLanczos3")->isChecked());
     qApp->profile().write(settings);
+    QCOMPARE(settings.value("Shader/BackgroundScaling"), QVariant(false));
+    QVERIFY(!ViewerProfile::read(settings, 1920).shader.backgroundScaling);
+    background->trigger();
     QCOMPARE(settings.value("Shader/SigmoidalUpscaling"), QVariant(false));
     QVERIFY(!ViewerProfile::read(settings, 1920).shader.sigmoid);
     toggle->trigger();
-    for (const auto *name : {"CpuMks2021", "CpuEwaLanczosSharp", "CpuEwaRobidouxSharp", "CpuArea"}) {
+    for (const auto *name : {"CpuSpline16", "CpuSpline36", "CpuMks2021", "CpuEwaLanczosSharp", "CpuEwaRobidouxSharp", "CpuArea"}) {
         const auto id = QStringLiteral("actionShader") + name;
         auto *choice = window->shortcuts().keys.actions().value(id);
         QVERIFY2(choice, name);
         QCOMPARE(window->shortcuts().mouse.actions().value(id), choice);
         for (const auto *menu : {"menuShader", "menu_Shader"}) {
             auto *list = window->findChild<QMenu *>(menu);
-            QVERIFY(list && list->actions().contains(choice));
+            const bool shown = id == "actionShaderCpuEwaLanczosSharp" || id == "actionShaderCpuArea";
+            QCOMPARE(list->actions().contains(choice), shown);
         }
         choice->trigger();
         QVERIFY(choice->isChecked());
         QVERIFY(toggle->isChecked());
+        QVERIFY(background->isChecked());
         qApp->profile().write(settings);
         QVERIFY(ViewerProfile::read(settings, 1920).shader.sigmoid);
+        QVERIFY(ViewerProfile::read(settings, 1920).shader.backgroundScaling);
         QCOMPARE(settings.value("Shader/Effect").toString(), QString::fromLatin1(name));
         QCOMPARE(ViewerProfile::read(settings, 1920).shader.effect, qApp->profile().shader.effect);
     }

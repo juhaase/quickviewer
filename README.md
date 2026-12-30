@@ -39,29 +39,31 @@ Both start without a shortcut.
 
 ### Scaling filters
 
-Choose a filter under **Shader** in the menu bar or the right-click menu.
-It applies to both zoom directions. Assign a shortcut under **Help → Key Config**.
+Choose a filter in the menu bar or the right-click menu. In development
+builds the menu is called **Scaling**. In 1.7.0 it is called **Shader**.
+The selection applies to both zoom directions.
 
 | Filter | When to try it |
 | --- | --- |
-| Magic Kernel Sharp 2021 (MKS 2021) | Fine detail and crisp edges. High-contrast edges can show faint rings. |
-| EWA LanczosSharp | Detailed photographs and diagonal textures. The elliptical filter can ring near sharp edges. |
-| EWA RobidouxSharp | Curves and outlines where you prefer less ringing. |
+| Nearest Neighbor | Inspecting individual pixels without blending. |
 | Box / Area | Pixel art at whole-number zoom levels or an exact area average when shrinking. |
+| Bilinear | Fast, smooth browsing. This is the default. |
+| Bicubic | Smoother gradients and a little more detail than Bilinear. |
+| Lanczos3 | Fine detail using separate horizontal and vertical filters. |
+| 2D Lanczos3 | Text and artwork on the same page. This is EWA LanczosSharp, which weights a two-dimensional ellipse of pixels. |
 
-EWA uses a weighted ellipse of source pixels. On larger images you can
-navigate while the final image is rendering. Lanczos 4 selections become
-Lanczos 3 on load. The default stays Bilinear.
+**Background high-quality scaling** is on by default. When you zoom,
+QuickViewer shows a quick preview while it finishes filtering. Turn it
+off to keep the current view until the new zoom is ready. You can still
+change the zoom again or turn the page while waiting.
 
-In development builds, **Shader → Sigmoidal upscaling** is on by default.
-Try it with **EWA LanczosSharp** for small text and artwork on the same
-page. It changes how the filter blends colors near edges, which can soften
-bright or dark halos. Uncheck it to compare on the current page.
-
-The toggle uses a fixed 50% midpoint with Lanczos 3, EWA LanczosSharp
-and EWA RobidouxSharp. It leaves 1:1, reductions and other filters
-unchanged. QuickViewer remembers the setting separately from the filter.
-You can bind it under **Help → Key Config**.
+**2D Lanczos3** always uses a 50% sigmoid midpoint when enlarging. This
+changes how colors blend near edges. It leaves 1:1 and reductions unchanged.
+The **Sigmoidal upscaling** shortcut still controls Lanczos3 and EWA
+RobidouxSharp. Under **Help → Key Config** you can also assign shortcuts
+to Spline16, Spline36, Magic Kernel Sharp 2021 and EWA RobidouxSharp.
+Existing filter selections and bindings still work. Old Lanczos 4
+selections become Lanczos3 on load.
 
 ### Original author's notice
 

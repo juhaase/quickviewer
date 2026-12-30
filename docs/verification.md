@@ -360,7 +360,12 @@ Keep the full driver for acceptance checks and end-to-end comparisons.
 
 ### Scaling filter checks
 
-`-ViewerChecks` covers both Shader menus, shortcuts and profile migration.
+`-ViewerChecks` covers both Scaling menus, shortcuts and profile migration.
+Check the visible order and labels, then exercise the hidden actions through
+their original shortcut IDs. In the background zoom check, turn previews off
+and zoom twice before processing events. Expect the previous page bounds
+and scroll area until the final raster is ready. Turn previews back on and
+check that the scale changes immediately.
 The checks in [filters.cpp](../qvtest/viewer/filters.cpp) compare the
 production resamplers with independent calculations on small patterns.
 
@@ -390,8 +395,10 @@ Check both extremes against the double-precision preview, including
 the reversed edge and a constant near-black channel. Check tiny images,
 transparent edges and unchanged pixels for reductions, mixed-axis scaling,
 1:1 and other filters. A late background result must leave the current
-selection intact. Switch the curve off and back on without changing the
-filter or uploading the source again.
+selection intact. The viewer always applies the curve for 2D Lanczos3
+enlargements, including profiles that disabled it. Check the optional
+curve with ordinary Lanczos3. At the kernel level, switching the curve
+off and back on must reuse the uploaded source.
 
 The [shared curve](../zimg/sigmoid.h) converts sRGB to linear light and
 applies the inverse normalized logistic curve with slope 6.5 and midpoint

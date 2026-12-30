@@ -94,14 +94,22 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
     return position;
 }
 
-void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
-                              const ImageRetouch &adjustments)
+bool PageContent::prepareZoom(const PageLayout &layout, int index, int rotation,
+                              RasterFilter filter, const ImageRetouch &adjustments)
 {
-    const auto target = rotation % 180 ? full.size().transposed() : full.size();
+    // Never hold back the first frame of a new page or an animation.
+    if (!m_displayed || !m_image.animation.isNull())
+        return true;
+    const auto full = placement(layout, index, rotation).full;
+    return prepareResize(rotation % 180 ? full.size().transposed() : full.size(),
+                         filter, applyRetouched(adjustments));
+}
+
+bool PageContent::prepareResize(QSize target, RasterFilter filter, const QImage &source)
+{
     const auto effect = filter.effect;
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
-    const QImage &source = applyRetouched(adjustments);
     auto &fitted = m_image.fitted;
     const auto key = FittedRaster::keyFor(source, target, filter);
     if (fitted.prepare(key) && source.size() != target) {
@@ -115,7 +123,9 @@ void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
         const bool large = source.sizeInBytes() >= 4 * limit || qint64(target.width()) * target.height() >= limit;
         if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);
-        } else if ((cpu || hybrid) && !m_pending) {
+        } else if (cpu || hybrid) {
+            if (m_pending)
+                return false;
             // Coalesce changes while one worker is running. On completion a
             // fresh layout either consumes this raster or requests the latest.
             m_pending = true;
@@ -126,9 +136,20 @@ void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
                 emit resizeFinished();
             }, Qt::SingleShotConnection);
             m_resizeWatcher.setFuture(fitted.request(source, 1));
+            return false;
         }
     }
+    return true;
+}
 
+void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
+                              const ImageRetouch &adjustments)
+{
+    const auto target = rotation % 180 ? full.size().transposed() : full.size();
+    const auto effect = filter.effect;
+    const QImage &source = applyRetouched(adjustments);
+    prepareResize(target, filter, source);
+    const auto &fitted = m_image.fitted;
     auto *item = pixmapItem();
     const bool rotatedQt = effect == qvEnums::Bilinear && rotation % 360;
     const auto &raster = rotatedQt || fitted.pixels().isNull() ? source : fitted.pixels();
