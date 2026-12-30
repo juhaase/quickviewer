@@ -205,6 +205,12 @@ private slots:
     // interaction
     void shortcutGroups();
     void scrollingShortcuts();
+    void firstViewerKey_data();
+    void firstViewerKey();
+    void cursorPanning_data();
+    void cursorPanning();
+    void fullscreenViewportChange();
+    void viewerFocusControls();
     void exifShortcut();
 
     // catalog

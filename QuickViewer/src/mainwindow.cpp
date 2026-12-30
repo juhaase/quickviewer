@@ -424,6 +424,20 @@ void MainWindow::wheelEvent(QWheelEvent *event)
         QMainWindow::wheelEvent(event);
 }
 
+void MainWindow::keyPressEvent(QKeyEvent *event)
+{
+    // On reactivation Qt can deliver the first key to the window itself.
+    // Also let the page bar and toolbar pass through keys they did not use.
+    auto *focus = focusWidget();
+    if ((!focus || focus == this || focus == ui->graphicsView->viewport()
+         || focus == ui->pageSlider || focus == m_fullscreenButton || ui->mainToolBar->isAncestorOf(focus))
+        && m_input.keyPress(*event)) {
+        event->accept();
+        return;
+    }
+    QMainWindow::keyPressEvent(event);
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     m_onWindowClosing = true;
@@ -852,11 +866,11 @@ void MainWindow::onExifDialog_closed()
 
 void MainWindow::onActionFullscreen_triggered()
 {
-    qDebug() << "on_fullscreen_triggered";
-    if(isFullScreen()) {
-        emit changingFullscreen(false);
-        ui->graphicsView->setWillFullscreen(false);
-        ui->graphicsView->skipRisizeEvent(true);
+    const bool entering = !isFullScreen();
+    emit changingFullscreen(entering);
+    ui->graphicsView->setWillFullscreen(entering);
+    ui->graphicsView->suspendResizeLayout(true);
+    if (!entering) {
         updateFolderVisibility(false);
         if(m_profile.window.showMenuBar)
             menuBar()->show();
@@ -867,7 +881,6 @@ void MainWindow::onActionFullscreen_triggered()
         if(m_profile.window.showStatusBar)
             statusBar()->show();
         ui->actionFullscreen->setChecked(false);
-        ui->graphicsView->skipRisizeEvent(false);
         ui->graphicsView->setCursor(Qt::ArrowCursor);
 
         if(m_viewerWindowStateMaximized) {
@@ -878,9 +891,6 @@ void MainWindow::onActionFullscreen_triggered()
         if(!m_profile.slideshow.windowed && ui->graphicsView->isSlideShow())
             ui->graphicsView->toggleSlideShow();
     } else {
-        emit changingFullscreen(true);
-        ui->graphicsView->setWillFullscreen(true);
-        ui->graphicsView->skipRisizeEvent(true);
         m_viewerWindowStateMaximized = isMaximized();
         updateFolderVisibility(true);
         if(m_profile.window.hideMouseCursorInFullscreen)
@@ -893,6 +903,7 @@ void MainWindow::onActionFullscreen_triggered()
         ui->actionFullscreen->setChecked(true);
         showFullScreen();
     }
+    ui->graphicsView->suspendResizeLayout(false);
     ui->graphicsView->readyForPaint();
 }
 

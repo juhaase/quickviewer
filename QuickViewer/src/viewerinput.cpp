@@ -44,7 +44,7 @@ bool ViewerInput::wheel(QWheelEvent &event)
     return true;
 }
 
-void ViewerInput::keyPress(const QKeyEvent &event)
+bool ViewerInput::keyPress(const QKeyEvent &event)
 {
     auto *view = m_ui.graphicsView;
     const auto key = event.keyCombination();
@@ -53,13 +53,15 @@ void ViewerInput::keyPress(const QKeyEvent &event)
         if (!step.isNull()) {
             auto *bar = step.x() ? view->horizontalScrollBar() : view->verticalScrollBar();
             bar->setValue(bar->value() + (step.x() ? step.x() : step.y()));
-            return;
+            return true;
         }
     }
     if (auto *action = m_shortcuts.actionFor(QKeySequence(key))) {
         if (!event.isAutoRepeat() || action->autoRepeat())
             action->trigger();
+        return true;
     }
+    return false;
 }
 
 bool ViewerInput::mousePress(const QMouseEvent &event)
@@ -94,11 +96,19 @@ bool ViewerInput::eventFilter(QObject *watched, QEvent *event)
         return event->type() == QEvent::Wheel && wheel(*static_cast<QWheelEvent *>(event));
 
     switch (event->type()) {
-    case QEvent::ShortcutOverride:
-        return true;
+    case QEvent::ShortcutOverride: {
+        // Claim the viewer's bindings before Qt dispatches menu shortcuts.
+        // The corresponding KeyPress will go through the same map once.
+        const auto key = static_cast<QKeyEvent *>(event)->keyCombination();
+        if (m_shortcuts.actionFor(QKeySequence(key))
+            || (m_ui.graphicsView->scrollsManually() && !ViewerShortcuts::scrollDirection(key).isNull())) {
+            event->accept();
+            return true;
+        }
+        return false;
+    }
     case QEvent::KeyPress:
-        keyPress(*static_cast<QKeyEvent *>(event));
-        return true;
+        return keyPress(*static_cast<QKeyEvent *>(event));
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:
         return mousePress(*static_cast<QMouseEvent *>(event));
