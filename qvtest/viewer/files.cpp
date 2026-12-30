@@ -357,8 +357,13 @@ void ViewerTest::copyDisplayedFile()
     QVERIFY(pages->loadVolume(dir.path()));
     QTRY_COMPARE(center(), pageColor(4));
     auto *clipboard = qApp->clipboard();
+    auto *menu = window->findChild<QMenu *>("menuContextMenu");
+    QVERIFY(menu && menu->actions().contains(action("actionCopyAsPath")));
     view->setFocus();
     QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(clipboard->text(), '"' + QDir::toNativeSeparators(local) + '"');
+    QVERIFY(!clipboard->mimeData()->hasUrls());
+    action("actionCopyFile")->trigger();
     const auto *mime = clipboard->mimeData();
     QVERIFY(mime && mime->hasUrls());
     QCOMPARE(mime->urls(), QList<QUrl>{QUrl::fromLocalFile(local)});
@@ -366,11 +371,16 @@ void ViewerTest::copyDisplayedFile()
 
     const auto src = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir().filePath("pages.cbz");
     QVERIFY(pages->loadVolume(src + "::chapter 1/page2.bmp"));
+    action("actionCopyAsPath")->trigger();
+    QCOMPARE(clipboard->text(), '"' + pages->currentPagePath() + '"');
+    QVERIFY(!clipboard->mimeData()->hasUrls());
     action("actionCopyFile")->trigger();
     QCOMPARE(clipboard->text(), pages->currentPagePath());
     QVERIFY(!clipboard->mimeData()->hasUrls());
     const auto last = clipboard->text();
     QVERIFY(!pages->loadVolume(dir.filePath("missing")));
+    action("actionCopyAsPath")->trigger();
+    QCOMPARE(clipboard->text(), last);
     action("actionCopyFile")->trigger();
     QCOMPARE(clipboard->text(), last);
 }

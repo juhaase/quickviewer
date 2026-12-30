@@ -1746,7 +1746,17 @@
         <translation>EWA LanczosSharp με σιγμοειδή καμπύλη και σταθερό μέσο σημείο στο 50% κατά τη μεγέθυνση.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>Αντιγραφή ως διαδρομή</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>Εναλλαγή πλαισίου / εμβαδού</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>Κλιμάκωση υψηλής ποιότητας στο παρασκήνιο</translation>
     </message>

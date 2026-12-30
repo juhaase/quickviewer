@@ -236,7 +236,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         m_profile.shader.sigmoid = enabled;
         ui->graphicsView->readyForPaint();
     });
-    bindChoices(m_profile.shader.effect, {
+    const std::initializer_list<std::pair<QAction *, qvEnums::ShaderEffect>> filters{
         {ui->actionShaderNearestNeighbor, qvEnums::NearestNeighbor},
         {ui->actionShaderBilinear, qvEnums::Bilinear},
 #ifndef QV_WITHOUT_OPENGL
@@ -252,9 +252,28 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         {ui->actionShaderCpuEwaLanczosSharp, qvEnums::CpuEwaLanczosSharp},
         {ui->actionShaderCpuEwaRobidouxSharp, qvEnums::CpuEwaRobidouxSharp},
         {ui->actionShaderCpuArea, qvEnums::CpuArea},
-    }, [this](qvEnums::ShaderEffect effect) {
-        m_profile.shader.effect = effect;
+    };
+    bindChoices(m_profile.shader.effect, filters, [this](qvEnums::ShaderEffect effect) {
+        auto &shader = m_profile.shader;
+        if (effect == qvEnums::CpuArea && shader.effect != qvEnums::CpuArea)
+            shader.beforeArea = shader.effect;
+        shader.effect = effect;
         ui->graphicsView->readyForPaint();
+    });
+    connect(ui->actionToggleArea, &QAction::triggered, this, [this, choices = QList(filters)] {
+        const auto &shader = m_profile.shader;
+        if (shader.effect != qvEnums::CpuArea) {
+            ui->actionShaderCpuArea->trigger();
+            return;
+        }
+        // Route both directions through the regular selection and repaint.
+        for (const auto &[action, effect] : choices) {
+            if (effect == shader.beforeArea && effect != qvEnums::CpuArea) {
+                action->trigger();
+                return;
+            }
+        }
+        ui->actionShaderBilinear->trigger();
     });
 #ifndef QV_WITH_LUMINOR
     ui->actionShowRetouchWindow->setVisible(false);

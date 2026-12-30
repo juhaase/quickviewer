@@ -1699,7 +1699,17 @@
         <translation>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>Copy as path</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>Toggle Box / Area</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>Background high-quality scaling</translation>
     </message>

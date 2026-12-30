@@ -768,6 +768,13 @@ void ImageView::on_copyPage_triggered()
     clipboard->setImage(m_pages[0].image().pixels);
 }
 
+void ImageView::on_copyAsPath_triggered()
+{
+    const auto path = m_pageManager->currentPagePath();
+    if (!path.isEmpty())
+        qApp->clipboard()->setText('"' + path + '"');
+}
+
 void ImageView::on_copyFile_triggered()
 {
     const auto path = m_pageManager->currentPagePath();

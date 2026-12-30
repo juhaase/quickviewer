@@ -132,6 +132,7 @@ public slots:
     void on_openFiler_triggered();
     void on_copyPage_triggered();
     void on_copyFile_triggered();
+    void on_copyAsPath_triggered();
 
     // Retouch
     void onBrightness_valueChanged(ImageRetouch params);

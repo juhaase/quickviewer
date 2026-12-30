@@ -118,6 +118,8 @@ private slots:
     void exclusiveMenuChoices();
     void isolatedProfile();
     void scalingChoices();
+    void copyPathShortcuts();
+    void toggleArea();
     void retiredLanczosProfile();
     void recentPaths();
     void historyMenu();

@@ -9,6 +9,10 @@
   completed zoom before switching views. Quick previews remain the default.
 - Limit high-quality upscaling to a padded window at large single-page
   zoom levels. Reuse filtered pixels and fill exposed strips during pans.
+- Add **Copy as path** to the image context menu. Ctrl+Shift+C now copies
+  the quoted path. **Copy File to clipboard** remains available.
+- Add **Toggle Box / Area** to shortcut configuration for comparing the
+  current filter with Box / Area in either zoom direction.
 
 ## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
