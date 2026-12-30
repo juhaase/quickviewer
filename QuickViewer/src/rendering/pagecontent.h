@@ -40,7 +40,6 @@ public:
                      RasterFilter filter, const ImageRetouch &adjustments);
     PageLayout::Placement setPageLayout(const PageLayout &layout, int index, int rotation,
                                         RasterFilter filter, const ImageRetouch &adjustments);
-    void setSignage(const QString &text, QRect viewport, PageLayout::Alignment align);
 signals:
     void resizeFinished();
 
@@ -50,7 +49,6 @@ private:
     PageLayout::Part m_part;
     qreal m_scale = 1.0;
     std::unique_ptr<QGraphicsItem> m_item;
-    std::unique_ptr<QGraphicsTextItem> m_signage;
     bool prepareResize(const PageLayout &layout, int rotation, QSize target,
                        RasterFilter filter, const QImage &source);
     void applyResize(const PageLayout &layout, int rotation, QRect full,

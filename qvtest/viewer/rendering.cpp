@@ -394,28 +394,64 @@ void ViewerTest::fittedImage()
 
 void ViewerTest::fullscreenCaption()
 {
-    QGraphicsScene scene;
-    {
-        const QImage image(10, 10, QImage::Format_RGB32);
-        PageContent page(scene, ImageContent(image, "sample", image.size(), 0));
-        page.setSignage("sample (1/2)", {0, 0, 600, 400}, PageLayout::Right);
-        QPointer<QGraphicsTextItem> label;
-        for (auto *item : scene.items()) {
-            if (auto *text = qgraphicsitem_cast<QGraphicsTextItem *>(item))
-                label = text;
-        }
-        QVERIFY(label);
-        QCOMPARE(label->toPlainText(), QString("sample (1/2)"));
-        QCOMPARE(qRound(label->sceneBoundingRect().right()), 599);
-        page.setSignage("sample (1/2)", {0, 0, 900, 600}, PageLayout::Right);
-        QCOMPARE(qRound(label->sceneBoundingRect().right()), 899);
-        page.setSignage("sample (1/123)", {0, 0, 900, 600}, PageLayout::Left);
-        QCOMPARE(label->toPlainText(), QString("sample (1/123)"));
-        QCOMPARE(qRound(label->sceneBoundingRect().left()), 0);
-        page.setSignage({}, {0, 0, 900, 600}, PageLayout::Left);
-        QVERIFY(!label);
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto oldShader = profile.shader;
+    const auto oldSignage = profile.window.fullscreenSignage;
+    const auto restore = qScopeGuard([&] {
+        view->setWillFullscreen(false);
+        profile.view = oldView;
+        profile.shader = oldShader;
+        profile.window.fullscreenSignage = oldSignage;
+        view->readyForPaint();
+    });
+    profile.view.dual = false;
+    profile.view.scrollWithCursor = false;
+    profile.view.fitting = true;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.shader.effect = qvEnums::NearestNeighbor;
+    profile.window.fullscreenSignage = true;
+    view->setWillFullscreen(true);
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    QImage solid(1600, 1200, QImage::Format_RGB32);
+    solid.fill(Qt::black);
+    QVERIFY(solid.save(folder.filePath("first.png")));
+    QVERIFY(solid.save(folder.filePath("second.png")));
+    QVERIFY(pages->loadVolume(folder.path()));
+    QTRY_COMPARE(pages->size(), 2);
+    auto *label = view->findChild<QLabel *>("fullscreenFilename0");
+    QVERIFY(label && label->isVisible());
+    QVERIFY(label->text().endsWith("first.png (1/2)"));
+    QVERIFY(label->testAttribute(Qt::WA_TransparentForMouseEvents));
+    const auto corner = label->geometry();
+    QCOMPARE(corner.topLeft(), view->viewport()->pos());
+    const auto before = view->grab(corner).toImage();
+    for (int i = 0; i < 4; ++i)
+        view->on_scaleUp_triggered();
+    for (auto *bar : {view->horizontalScrollBar(), view->verticalScrollBar()}) {
+        QVERIFY(bar->maximum() > 0);
+        bar->setValue(bar->maximum());
     }
-    QVERIFY(scene.items().isEmpty());
+    QCOMPARE(label->geometry(), corner);
+    QCOMPARE(view->grab(corner).toImage(), before);
+    QVERIFY(pages->nextPage());
+    QTRY_VERIFY(label->text().endsWith("second.png (2/2)"));
+    profile.view.dual = true;
+    profile.view.wideAlone = false;
+    profile.view.coverAlone = false;
+    profile.view.rightToLeft = true;
+    pages->firstPage();
+    QTRY_COMPARE(pages->currentPageCount(), 2);
+    auto *other = view->findChild<QLabel *>("fullscreenFilename1");
+    QVERIFY(other && other->isVisible());
+    QCOMPARE(label->geometry().right(), view->viewport()->geometry().right());
+    QCOMPARE(other->pos(), view->viewport()->pos());
+    QVERIFY(!label->geometry().intersects(other->geometry()));
+    view->onActionShowFullscreenSignage_triggered(false);
+    QVERIFY(!label->isVisible() && !other->isVisible());
 }
 
 void ViewerTest::pageCaptions_data()
