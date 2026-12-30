@@ -31,9 +31,8 @@ scroll forward or back without waiting for the whole folder to load.
 
 ## Install or upgrade
 
-I’ve tested this fork on Windows x64. The project includes
-[build instructions for Linux and macOS](HowToBuild.md#other-platforms),
-but I haven’t tested those builds yet.
+> **Untested on Linux and macOS.** I’ve tested this fork on Windows x64.
+> See the [build guide](HowToBuild.md#other-platforms) for other platforms.
 
 The [latest release](https://github.com/juhaase/quickviewer/releases/latest)
 includes the source code and a Windows x64 installer with support for

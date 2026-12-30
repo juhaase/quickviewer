@@ -6,8 +6,8 @@
 
 ## Install or upgrade
 
-I’ve tested this fork on Windows x64. I haven’t yet tested the
-[Linux and macOS builds](../HowToBuild.md#other-platforms).
+> **Untested on Linux and macOS.** I’ve tested this fork on Windows x64.
+> See the [build guide](../HowToBuild.md#other-platforms) for other platforms.
 
 On Windows, run `QuickViewer-…-windows-x64-setup.exe` from the [latest release](https://github.com/juhaase/quickviewer/releases/latest).
 A new installation defaults to **Just for me**. **All users** requires
