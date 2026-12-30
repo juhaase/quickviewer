@@ -3,9 +3,9 @@
 #include "qzimg.h"
 
 namespace QZimg::gpu {
-// Cold devices and busy contexts return immediately for CPU processing.
-// A warm device can accept new EWA pages as well as resident sources.
-QImage reduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false);
+// Full pages bypass cold or busy devices. Windows serialize their
+// fills to keep identical sampling across overlapping regions.
+QImage reduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false, QRect window = {});
 
 struct Stats {
     QString adapter;

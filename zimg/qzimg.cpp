@@ -1,5 +1,6 @@
 #include <QtGui>
 #include <memory>
+#include <numeric>
 
 #include "qzimg.h"
 #include "reduction.h"
@@ -203,15 +204,75 @@ static QImage scaledARGB(const QImage &img, zimgxx::zimage_format in_format, zim
 
 }
 
+bool QZimg::supportsWindow(QSize source, QSize target, FilterMode mode)
+{
+    if (source.isEmpty() || target.width() < source.width() || target.height() < source.height()
+            || target == source)
+        return false;
+    if (isEwa(mode) || mode == ResizeArea)
+        return true;
+    // A subimage must begin and end on the same input/output lattice.
+    // Reject ratios that would require padding by most of the image.
+    const auto simple = [](int src, int dst) { return dst / std::gcd(src, dst) <= 16; };
+    return simple(source.width(), target.width()) && simple(source.height(), target.height());
+}
+
+namespace {
+struct Span {
+    int start, length, offset, scaled;
+};
+
+Span paddedSpan(int src, int dst, int pos, int count, int halo)
+{
+    const int blocks = std::gcd(src, dst);
+    const int in = src / blocks, out = dst / blocks;
+    const int extra = (halo + in - 1) / in;
+    const int first = std::max(0, pos / out - extra);
+    const int end = std::min(blocks, (pos + count - 1) / out + 1 + extra);
+    return {first * in, (end - first) * in, pos - first * out, (end - first) * out};
+}
+}
+
 QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMode aspectMode,
-                     QZimg::FilterMode mode, bool sigmoid)
+                     QZimg::FilterMode mode, bool sigmoid, QRect window)
 {
     if (src.isNull() || newsize.isEmpty())
         return {};
     const auto target = src.size().scaled(newsize, aspectMode).expandedTo(QSize(1, 1));
+    if (!window.isNull()) {
+        if (window.isEmpty() || !QRect({}, target).contains(window) || !supportsWindow(src.size(), target, mode))
+            return {};
+        if (!isEwa(mode) && mode != ResizeArea) {
+#ifdef QV_WITH_D3D11
+            // Cropping the input loses the resident texture. Keep it across
+            // zooms and pans for the two-pass sigmoid Lanczos shader.
+            if (sigmoid && usesSigmoid(mode, src.size(), target)
+                    && qint64(target.width()) * target.height() >= 1024 * 1024) {
+                auto result = gpu::reduce(toPackedImage(src), target, mode, true, window);
+                if (!result.isNull()) {
+                    result.setColorSpace(src.colorSpace());
+                    return result;
+                }
+            }
+#endif
+            // Keep the entire kernel support outside the returned pixels.
+            // MKS uses up to five source pixels on either side.
+            constexpr int halo = 6;
+            const auto x = paddedSpan(src.width(), target.width(), window.x(), window.width(), halo);
+            const auto y = paddedSpan(src.height(), target.height(), window.y(), window.height(), halo);
+            const auto crop = src.copy(x.start, y.start, x.length, y.length);
+            const auto padded = scaled(crop, {x.scaled, y.scaled}, Qt::IgnoreAspectRatio, mode, sigmoid);
+            if (padded.isNull())
+                return {};
+            if (padded.size() == window.size())
+                return padded;
+            return padded.copy(x.offset, y.offset, window.width(), window.height());
+        }
+    }
     // Large manual zooms can be painted directly without caching a full raster.
     const int limit = QImageReader::allocationLimit();
-    if (limit > 0 && qint64(target.width()) * target.height() > qint64(limit) * 1024 * 1024 / 4)
+    const QSize output = window.isNull() ? target : window.size();
+    if (limit > 0 && qint64(output.width()) * output.height() > qint64(limit) * 1024 * 1024 / 4)
         return {};
     const QImage img = toPackedImage(src);
     if (img.isNull() || img.size() == target)
@@ -224,13 +285,13 @@ QImage QZimg::scaled(const QImage &src, const QSize &newsize, Qt::AspectRatioMod
     // GPU round trip. EWA benefits even when only the output is large.
     if (mode != ResizeArea && (pixels >= 4 * 1024 * 1024
             || ((isEwa(mode) || sigmoid) && qint64(target.width()) * target.height() >= 1024 * 1024)))
-        accelerated = gpu::reduce(img, target, mode, sigmoid);
+        accelerated = gpu::reduce(img, target, mode, sigmoid, window);
 #endif
     if (accelerated.isNull()) {
         if (isEwa(mode))
-            accelerated = ewaScale(img, target, mode, sigmoid);
+            accelerated = ewaScale(img, target, mode, sigmoid, window);
         else if (mode == ResizeArea)
-            accelerated = areaScale(img, target);
+            accelerated = areaScale(img, target, window);
         else if (sigmoid || mode == ResizeMks2021 || pixels >= 2 * 1024 * 1024)
             accelerated = parallelReduce(img, target, mode, sigmoid);
     }

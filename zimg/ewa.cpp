@@ -65,14 +65,15 @@ const auto &radialTable()
 }
 }
 
-EwaAxis::EwaAxis(int source, int target, double radius)
+EwaAxis::EwaAxis(int source, int target, double radius, int first, int count)
 {
     const double scale = double(source) / target;
     const double extent = radius * std::max(1.0, scale);
     taps = int(std::min(double(source), std::ceil(2 * extent)));
-    rows.resize(size_t(target) * (taps + 1));
-    for (int i = 0; i < target; ++i) {
-        const double center = (i + 0.5) * scale - 0.5;
+    rows.resize(size_t(count) * (taps + 1));
+    for (int i = 0; i < count; ++i) {
+        // Keep the full raster's phase and clip only at true source edges.
+        const double center = (first + i + 0.5) * scale - 0.5;
         auto *row = rows.data() + size_t(i) * (taps + 1);
         row[0] = int(std::clamp(std::ceil(center - extent), 0.0, double(source - taps)));
         for (int j = 0; j < taps; ++j) {
@@ -82,9 +83,10 @@ EwaAxis::EwaAxis(int source, int target, double radius)
     }
 }
 
-EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha)
-    : source(src), target(dst), mode(filter), alpha(hasAlpha),
-      x(src.width(), dst.width(), radius(filter)), y(src.height(), dst.height(), radius(filter))
+EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha, QRect window)
+    : source(src), target(window.size()), full(dst), origin(window.topLeft()), mode(filter), alpha(hasAlpha),
+      x(src.width(), dst.width(), radius(filter), origin.x(), target.width()),
+      y(src.height(), dst.height(), radius(filter), origin.y(), target.height())
 {
     // Keep extra headroom for signed lobes and premultiplied samples.
     // Large footprints use a wider CPU accumulator instead of losing precision.
@@ -101,8 +103,10 @@ EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha)
 void EwaPlan::prepareCpuWeights() const
 {
     std::call_once(prepared, [this] {
-        const int nx = target.width() / std::gcd(source.width(), target.width());
-        const int ny = target.height() / std::gcd(source.height(), target.height());
+        const int nx = full.width() / std::gcd(source.width(), full.width());
+        const int ny = full.height() / std::gcd(source.height(), full.height());
+        if (nx > target.width() || ny > target.height())
+            return;
         const auto count = qint64(nx) * ny;
         const auto taps = qint64(x.taps) * y.taps;
         // Bound storage to 2 MiB. Skip ratios with too little reuse.
@@ -143,7 +147,7 @@ void EwaPlan::prepareCpuWeights() const
     });
 }
 
-std::shared_ptr<const EwaPlan> ewaPlan(QSize src, QSize dst, FilterMode mode, bool alpha)
+std::shared_ptr<const EwaPlan> ewaPlan(QSize src, QSize dst, FilterMode mode, bool alpha, QRect window)
 {
     // The rolling page cache often submits the same dimensions concurrently.
     // Publish immutable plans without holding the lock during preparation or use.
@@ -151,10 +155,11 @@ std::shared_ptr<const EwaPlan> ewaPlan(QSize src, QSize dst, FilterMode mode, bo
     static std::shared_ptr<const EwaPlan> last;
     {
         std::lock_guard lock(gate);
-        if (last && last->source == src && last->target == dst && last->mode == mode && last->alpha == alpha)
+        if (last && last->source == src && last->full == dst && last->mode == mode && last->alpha == alpha
+                && last->target == window.size() && last->origin == window.topLeft())
             return last;
     }
-    auto plan = std::make_shared<EwaPlan>(src, dst, mode, alpha);
+    auto plan = std::make_shared<EwaPlan>(src, dst, mode, alpha, window);
     std::lock_guard lock(gate);
     last = plan;
     return plan;
@@ -166,7 +171,8 @@ namespace {
 void polarSigmoid(const EwaPlan &plan, const QImage &image, QImage &result)
 {
     const auto &curve = sigmoidCurve();
-    const auto width = image.width();
+    const int left = plan.x.row(0)[0];
+    const int width = plan.x.row(plan.target.width() - 1)[0] + plan.x.taps - left;
     const int nx = plan.x.taps, ny = plan.y.taps;
     Q_ASSERT(ny <= 7 && nx <= 7);
     const auto count = workerCount(qint64(result.width()) * result.height());
@@ -186,7 +192,7 @@ void polarSigmoid(const EwaPlan &plan, const QImage &image, QImage &result)
                 rows[j] = row;
                 if (line < loaded)
                     continue;
-                const auto *src = reinterpret_cast<const QRgb *>(image.constScanLine(line));
+                const auto *src = reinterpret_cast<const QRgb *>(image.constScanLine(line)) + left;
                 for (int x = 0; x < width; ++x) {
                     const auto p = src[x];
                     const float a = plan.alpha ? qAlpha(p) / 255.0f : 1.0f;
@@ -202,7 +208,7 @@ void polarSigmoid(const EwaPlan &plan, const QImage &image, QImage &result)
                 QVector4D sum;
                 int total = 0;
                 for (int j = 0; j < ny; ++j) {
-                    const auto *pixels = rows[j] + h[0];
+                    const auto *pixels = rows[j] + (h[0] - left);
                     for (int i = 0; i < nx; ++i) {
                         const int w = block ? *block++ : plan.weights[std::min(EwaPlan::steps, v[j+1] + h[i+1])];
                         sum += pixels[i] * float(w);
@@ -261,13 +267,17 @@ void polar(const EwaPlan &plan, const QImage &image, QImage &result)
 }
 }
 
-QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
+QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid, QRect window)
 {
-    QImage result(target, image.format());
+    if (window.isNull())
+        window = QRect({}, target);
+    if (window.isEmpty() || !QRect({}, target).contains(window))
+        return {};
+    QImage result(window.size(), image.format());
     if (result.isNull())
         return {};
     try {
-        const auto plan = ewaPlan(image.size(), target, mode, image.hasAlphaChannel());
+        const auto plan = ewaPlan(image.size(), target, mode, image.hasAlphaChannel(), window);
         plan->prepareCpuWeights();
         if (sigmoid) {
             polarSigmoid(*plan, image, result);

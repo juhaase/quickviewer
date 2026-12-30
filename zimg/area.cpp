@@ -22,11 +22,11 @@ struct Axis {
     unsigned footprint, unit;
     std::vector<Span> spans;
 
-    Axis(int src, int dst) : footprint(src / std::gcd(src, dst)), unit(dst / std::gcd(src, dst))
+    Axis(int src, int dst, int offset, int count) : footprint(src / std::gcd(src, dst)), unit(dst / std::gcd(src, dst))
     {
-        spans.reserve(dst);
-        for (int i = 0; i < dst; ++i) {
-            const auto begin = uint64_t(i) * footprint;
+        spans.reserve(count);
+        for (int i = 0; i < count; ++i) {
+            const auto begin = uint64_t(offset + i) * footprint;
             const auto end = begin + footprint;
             const int first = int(begin / unit);
             const int last = int((end - 1) / unit);
@@ -38,29 +38,40 @@ struct Axis {
 
 // Integral enlargement reduces to duplicating pixels, including their
 // original straight alpha. Generate each distinct row only once.
-void replicate(const QImage &image, QImage &result)
+void replicate(const QImage &image, QImage &result, QSize target, QRect window)
 {
-    const int dx = result.width() / image.width(), dy = result.height() / image.height();
+    const int dx = target.width() / image.width(), dy = target.height() / image.height();
+    const int left = window.x() / dx, top = window.y() / dy;
+    const int lead = std::min(window.width(), (dx - window.x() % dx) % dx);
+    const int whole = (window.width() - lead) / dx;
+    const int tail = window.width() - lead - whole * dx;
     const auto *pixels = image.constBits();
     const auto srcStride = image.bytesPerLine();
     auto *dest = result.bits();
     const auto stride = result.bytesPerLine();
     const auto work = qint64(result.width()) * result.height();
-    parallelRows(image.height(), 1, workerCount(work), [&](unsigned, int begin, int end) {
-        for (int y = begin; y < end; ++y) {
-            const auto *in = reinterpret_cast<const QRgb *>(pixels + y * srcStride);
-            auto *out = reinterpret_cast<QRgb *>(dest + y * dy * stride);
+    parallelRows(window.bottom() / dy - top + 1, 1, workerCount(work), [&](unsigned, int begin, int end) {
+        for (int y = top + begin; y < top + end; ++y) {
+            const auto *in = reinterpret_cast<const QRgb *>(pixels + y * srcStride) + left;
+            const int start = std::max(0, y * dy - window.y());
+            const int stop = std::min(window.height(), (y + 1) * dy - window.y());
+            auto *row = reinterpret_cast<QRgb *>(dest + start * stride);
+            if (lead)
+                std::fill_n(row, lead, *in++);
+            auto *out = row + lead;
             if (dx == 1) {
                 std::memcpy(out, in, stride);
             } else if (dx == 2) {
-                for (int x = 0; x < image.width(); ++x)
+                for (int x = 0; x < whole; ++x)
                     out[2*x] = out[2*x + 1] = in[x];
             } else {
-                for (int x = 0; x < image.width(); ++x)
+                for (int x = 0; x < whole; ++x)
                     std::fill_n(out + x * dx, dx, in[x]);
             }
-            for (int j = 1; j < dy; ++j)
-                std::memcpy(dest + (y * dy + j) * stride, out, stride);
+            if (tail)
+                std::fill_n(out + whole * dx, tail, in[whole]);
+            for (int j = start + 1; j < stop; ++j)
+                std::memcpy(dest + j * stride, row, stride);
         }
     });
 }
@@ -109,10 +120,10 @@ void integrateSpans(const QImage &image, QImage &result, const Axis &columns, co
 }
 
 template<bool alpha>
-void integrate(const QImage &image, QImage &result)
+void integrate(const QImage &image, QImage &result, QSize target, QRect window)
 {
-    const Axis columns(image.width(), result.width());
-    const Axis rows(image.height(), result.height());
+    const Axis columns(image.width(), target.width(), window.x(), window.width());
+    const Axis rows(image.height(), target.height(), window.y(), window.height());
     // Include premultiplication and half a divisor for rounding.
     constexpr unsigned maxSample = alpha ? 255 * 255 + 128 : 256;
     const uint64_t area = uint64_t(columns.footprint) * rows.footprint;
@@ -123,18 +134,22 @@ void integrate(const QImage &image, QImage &result)
 }
 }
 
-QImage areaScale(const QImage &image, QSize target)
+QImage areaScale(const QImage &image, QSize target, QRect window)
 {
-    QImage result(target, image.format());
+    if (window.isNull())
+        window = QRect({}, target);
+    if (window.isEmpty() || !QRect({}, target).contains(window))
+        return {};
+    QImage result(window.size(), image.format());
     if (result.isNull())
         return {};
     try {
         if (!(target.width() % image.width()) && !(target.height() % image.height()))
-            replicate(image, result);
+            replicate(image, result, target, window);
         else if (image.hasAlphaChannel())
-            integrate<true>(image, result);
+            integrate<true>(image, result, target, window);
         else
-            integrate<false>(image, result);
+            integrate<false>(image, result, target, window);
     } catch (const std::bad_alloc &) {
         return {};
     }
