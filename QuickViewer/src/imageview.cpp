@@ -27,8 +27,6 @@ ImageView::ImageView(QWidget *parent)
     , m_lastScreenPixelRatio(1.0)
 {
     setScene(new QGraphicsScene(this));
-    // A spread has at most two items, replaced on each turn.
-    scene()->setItemIndexMethod(QGraphicsScene::NoIndex);
     setResizeAnchor(QGraphicsView::AnchorViewCenter);
     setAcceptDrops(false);
 #ifdef QV_WITHOUT_OPENGL
@@ -42,27 +40,6 @@ ImageView::ImageView(QWidget *parent)
     resetBackgroundColor();
     setAttribute(Qt::WA_AcceptTouchEvents);
 
-}
-
-void ImageView::drawBackground(QPainter *painter, const QRectF &rect)
-{
-    // Do not fill the checkerboard underneath an opaque photo. Drawing
-    // just the exposed strips preserves the original brush origin.
-    const auto interior = m_pages.size() == 1 && cacheMode() == CacheNone
-        ? m_pages.front().opaqueInterior() : QRectF();
-    if (interior.isEmpty() || !interior.intersects(rect))
-        return QGraphicsView::drawBackground(painter, rect);
-
-    const auto covered = interior.intersected(rect);
-    const auto brush = backgroundBrush();
-    if (rect.top() < covered.top())
-        painter->fillRect(QRectF(rect.left(), rect.top(), rect.width(), covered.top() - rect.top()), brush);
-    if (covered.bottom() < rect.bottom())
-        painter->fillRect(QRectF(rect.left(), covered.bottom(), rect.width(), rect.bottom() - covered.bottom()), brush);
-    if (rect.left() < covered.left())
-        painter->fillRect(QRectF(rect.left(), covered.top(), covered.left() - rect.left(), covered.height()), brush);
-    if (covered.right() < rect.right())
-        painter->fillRect(QRectF(covered.right(), covered.top(), rect.right() - covered.right(), covered.height()), brush);
 }
 
 void ImageView::paintEvent(QPaintEvent *event)
@@ -117,13 +94,6 @@ void ImageView::toggleSlideShow()
 
 void ImageView::resetBackgroundColor()
 {
-#ifdef QV_WITHOUT_OPENGL
-    // An opaque brush and the page repaint every exposed pixel. Avoid
-    // clearing the raster viewport with the palette underneath them.
-    const auto &view = m_profile.view;
-    viewport()->setAttribute(Qt::WA_OpaquePaintEvent, view.background.alpha() == 255
-                             && (!view.checkered || view.alternateBackground.alpha() == 255));
-#endif
     if(!m_profile.view.checkered) {
         setBackgroundBrush(QBrush(m_profile.view.background, Qt::SolidPattern));
         return;
@@ -322,6 +292,21 @@ void ImageView::setSceneRectMode(const PageLayout &layout, const QRect &sceneRec
     const auto newrect = newMode ? QRectF(QPoint(qMin(0, sceneRect.left()), 0),
                                          sceneRect.size().expandedTo(layout.viewport))
                                  : QRectF(QPoint(), available);
+#ifdef QV_WITHOUT_OPENGL
+    // Fitted photos often occupy just a fraction of the window. Let
+    // Qt invalidate the item instead of the full viewport on each turn.
+    // Repaint all margins whenever the visible geometry changes.
+    const bool fitted = layout.fit == qvEnums::FitToRect && !newMode && !m_loupeEnable
+        && !layout.dual && !layout.splitWide && m_pages.size() == 1
+        && !m_pageRotations.value(m_pages.front().image().path);
+    const auto mode = fitted ? BoundingRectViewportUpdate : FullViewportUpdate;
+    if (mode != viewportUpdateMode()) {
+        setViewportUpdateMode(mode);
+        viewport()->update();
+    } else if (fitted && (oldPage != sceneRect || oldrect != newrect)) {
+        viewport()->update();
+    }
+#endif
     scene()->setSceneRect(newrect);
     if(newMode) {
         if(m_loupeEnable) {

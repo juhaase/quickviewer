@@ -392,7 +392,64 @@ void ViewerTest::fittedImage()
     QCOMPARE(raster.cacheKey() != prefetched, replace);
 }
 
-void ViewerTest::opaquePagePaint()
+void ViewerTest::fitPageUpdates()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto oldEffect = profile.shader.effect;
+    const auto restore = qScopeGuard([&] {
+        profile.view = oldView;
+        profile.shader.effect = oldEffect;
+        action("actionFitting")->setChecked(oldView.fitting);
+        view->readyForPaint();
+    });
+    profile.view.dual = false;
+    profile.view.fitting = true;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.view.dontEnlargeSmall = true;
+    profile.view.splitWide = false;
+    profile.shader.effect = qvEnums::NearestNeighbor;
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    QImage tile(180, 321, QImage::Format_RGB32);
+    tile.fill(Qt::cyan);
+    QVERIFY(tile.save(folder.filePath("one.png")));
+    tile.fill(Qt::yellow);
+    QVERIFY(tile.save(folder.filePath("two.png")));
+    QSignalSpy ready(pages, &PageManager::pageChanged);
+    QVERIFY(pages->loadVolume(folder.path()));
+    QTRY_VERIFY(!ready.isEmpty());
+    QTRY_COMPARE(center(), QColor(Qt::cyan));
+    QCoreApplication::processEvents();
+
+    struct Damage final : QObject {
+        QRegion area;
+        bool eventFilter(QObject *, QEvent *event) override
+        {
+            if (event->type() == QEvent::Paint && area.isEmpty())
+                area = static_cast<QPaintEvent *>(event)->region();
+            return false;
+        }
+    } damage;
+    auto *surface = view->viewport();
+    surface->installEventFilter(&damage);
+    QVERIFY(pages->nextPage());
+    QTRY_VERIFY(!damage.area.isEmpty());
+    surface->removeEventFilter(&damage);
+    QCOMPARE(center(), QColor(Qt::yellow));
+    QVERIFY(damage.area.contains(surface->rect().center()));
+    // This small page occupies under a tenth of the viewport. Allow
+    // extra coverage for Qt's antialiasing border and rounding.
+    const auto dirty = damage.area.boundingRect();
+    QVERIFY2(dirty.width() * dirty.height() < surface->width() * surface->height() / 4,
+             "Equal-size fitted pages should leave untouched margins out of the paint");
+    view->on_scaleUp_triggered();
+    QCOMPARE(view->viewportUpdateMode(), QGraphicsView::FullViewportUpdate);
+}
+
+void ViewerTest::fitPageMargins()
 {
     auto *pages = window->findChild<PageManager *>();
     QVERIFY(pages);
@@ -432,8 +489,6 @@ void ViewerTest::opaquePagePaint()
             QVERIFY(pages->selectPage(i));
             QTRY_COMPARE(view->pages().front().image().pixels.size(), i == 4 ? alpha.size()
                             : QImageReader(folder.filePath(QString::number(i + 1) + ".png")).size());
-            const auto interior = view->pages().front().opaqueInterior();
-            QCOMPARE(interior.isEmpty(), i == 2 || i == 4);
             auto *surface = view->viewport();
             const auto result = surface->grab().toImage();
             // The background cache must contain a complete brush under the
