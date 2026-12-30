@@ -1671,16 +1671,14 @@
         <translation>تغيير قيمة السطوع والتباين او غاما</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1225"/>
-        <source>Spline16 interpolation by CPU</source>
-        <extracomment>Menu that performs Spline16 interpolation with CPU when resizing image</extracomment>
-        <translation>Spline16 interpolation by CPU</translation>
+        <location filename="../src/mainwindow.ui" line="1255"/>
+        <source>Spline16</source>
+        <translation>Spline16</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1233"/>
-        <source>Spline36 interpolation by CPU</source>
-        <extracomment>Menu that performs Spline36 interpolation with CPU when resizing image</extracomment>
-        <translation>Spline36 interpolation by CPU</translation>
+        <location filename="../src/mainwindow.ui" line="1263"/>
+        <source>Spline36</source>
+        <translation>Spline36</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1265"/>
@@ -1689,8 +1687,8 @@
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1279"/>
-        <source>Magic Kernel Sharp 2021 (MKS 2021)</source>
-        <translation>Magic Kernel Sharp 2021 (MKS 2021)</translation>
+        <source>Magic Kernel Sharp 2021</source>
+        <translation>Magic Kernel Sharp 2021</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1281"/>

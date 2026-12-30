@@ -1252,7 +1252,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string extracomment="Menu that performs Spline16 interpolation with CPU when resizing image">Spline16 interpolation by CPU</string>
+    <string>Spline16</string>
    </property>
   </action>
   <action name="actionShaderCpuSpline36">
@@ -1260,7 +1260,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string extracomment="Menu that performs Spline36 interpolation with CPU when resizing image">Spline36 interpolation by CPU</string>
+    <string>Spline36</string>
    </property>
   </action>
   <action name="actionShaderCpuLanczos3">
@@ -1276,7 +1276,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>Magic Kernel Sharp 2021 (MKS 2021)</string>
+    <string>Magic Kernel Sharp 2021</string>
    </property>
   </action>
   <action name="actionShaderCpuEwaLanczosSharp">
