@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## [v1.8.1](https://github.com/juhaase/quickviewer/releases/tag/v1.8.1)
+
+- Add **File → Compare folders…** with synchronized zoom and pan. Images
+  pair by position in natural filename order. For matching dimensions,
+  an optional third panel shows differences against 50% gray.
+- Preview images by hovering over the page bar. Use **View → Thumbnail
+  grid…** to jump to an image in a folder or archive.
+- Configure up to eight folders for **Copy to** and **Move to**, with
+  separate shortcuts for each destination.
+- Add folder looping, shuffling and a choice of zoom on image change.
+  Fit to Window and Fit to Width now take effect in one step.
+- Keep the fullscreen filename in place while zooming and panning.
+  The folder pane follows the current image. You can hide it in fullscreen
+  and hide scroll bars in windowed mode independently.
+- Rename **2D Lanczos3** to **EWA LanczosSharp**, add filter tooltips
+  and make **EWA Mitchell** available through shortcut configuration.
+- Fix missed shortcuts when the viewer has no focused control. Resume
+  automatic panning on pointer entry or reactivation and update the
+  fullscreen layout when the viewing area changes.
+
 ## [v1.8.0](https://github.com/juhaase/quickviewer/releases/tag/v1.8.0)
 
 - Simplify both **Scaling** menus. **2D Lanczos3** uses EWA LanczosSharp
