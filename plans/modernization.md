@@ -510,6 +510,15 @@ Ask the user to pause background tasks before measurements.
   The combined Windows Release passed the [scaling checks](../docs/verification.md#scaling-filter-checks)
   and isolated package checks. Only the menu title changed in the three
   reference screenshots. Phase 5 remains next.
+- [x] Limit large single-page enlargements to a padded viewport.
+  `2759902` adds regional sampling to `zimg`. `9778db1` reuses overlap
+  and prepares pan updates in `QuickViewer/src`, with pixel comparisons
+  in `qvtest` and a viewport workload in `scripts/test-windows.ps1`.
+  The combined Windows Release, Direct3D and CPU-only profiles passed
+  the [viewport checks](../docs/verification.md#viewport-checks). The
+  isolated package passed its file and launch checks. See the
+  [results and limitations](../docs/verification.md#viewport-results-on-windows).
+  Native macOS and Linux verification remains open. Phase 5 is next.
 
 ## 5. Modernize the interface
 

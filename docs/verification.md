@@ -410,16 +410,83 @@ axes and stores signed half floats between them. Neither path adds a
 full-frame conversion pass. For these floating-point paths, compare
 premultiplied CPU and GPU channels within two byte levels.
 
+#### Viewport checks
+
+`windowFilters` compares full renders with crops at the same scale on
+opaque and transparent patterns. It exercises fractional zoom, single
+columns, corner crops and internal edges. The Direct3D checks compare
+offset EWA and sigmoid Lanczos3 windows with the matching portion of
+a full GPU output, including a one-pixel strip.
+
+`viewportPans` paints the scene at a sequence of overlapping and disjoint
+positions, including reversals and rotation. `zoomControls:viewport`
+checks actual viewport captures after rapid zoom changes with quick
+previews on and off. Both compare visible pixels with full-image output.
+Run `-ViewerChecks` in the normal and CPU-only configurations.
+
+#### Viewport results on Windows
+
+The Windows builds at `9778db1` use Qt 6.12.1. The Release check
+(`20261230T1211533542763Z`) passed the full-image comparisons above,
+including rotated pan reversals. The existing viewer, dual-page and
+EXIF screenshots matched `8528603`. The two profiling builds passed
+the functional checks with Direct3D (`20261230T1211156226480Z`) and
+without it (`20261230T1213046508206Z`). The combined HEIF and JXL
+package passed isolated verification (`20261230T1214188427560Z`).
+
+The window applies to manual single-page zoom when the full output
+has at least 1,048,576 pixels and the padded view covers at most half.
+It extends each side by one eighth of the visible dimension, clamped
+to 64–384 pixels. Separable filters keep the full raster if they cannot
+align a crop within 16 output pixels. EWA and Box / Area support
+arbitrary enlargement ratios. When panning outruns the margin, painting
+waits for complete coverage. This can delay a frame on a large jump.
+
+In the paired comparison, Gigapixel shared the machine with the
+RTX 4090 build. The first Direct3D run (`20261230T1208014926646Z`)
+exposed a regression at 2× with ordinary Lanczos3. Cropping the source
+lost GPU texture reuse. The revised path slices the two GPU weight
+tables and retains the original upload. A rapid-pan check also caught
+a one-level color difference when a strip switched to the CPU during
+GPU activity. Regional GPU work now waits for the device lock.
+
+The table reports repeat-launch medians in milliseconds for **full
+image / padded window / pan refill**. See the [viewport workload](#first-paint-and-scaling)
+for image and display sizes. The Direct3D figures below predate the
+Lanczos3 upload fix. The CPU-only path is unchanged
+(`20261230T1208237158311Z`). These are raster times. A pan within
+a cached full image needs no refill.
+
+| Filter | Zoom | Direct3D enabled, before Lanczos3 fix | CPU only |
+| --- | ---: | ---: | ---: |
+| 2D Lanczos3 | 2x | 6.151 / 3.333 / 2.242 | 44.800 / 12.867 / 2.871 |
+| 2D Lanczos3 | 4x | 16.961 / 5.378 / 5.732 | 162.638 / 48.910 / 10.794 |
+| 2D Lanczos3 | 6x | 369.889 / 10.776 / 11.084 | 250.590 / 68.236 / 15.116 |
+| Lanczos3 | 2x | 3.545 / 4.087 / 2.150 | 7.267 / 3.854 / 1.837 |
+| Lanczos3 | 4x | 24.843 / 14.362 / 6.758 | 21.190 / 11.844 / 5.120 |
+| Lanczos3 | 6x | 68.050 / 37.435 / 18.856 | 34.719 / 18.306 / 9.555 |
+| Bicubic | 2x | 9.448 / 4.996 / 2.772 | 8.717 / 3.711 / 1.866 |
+| Bicubic | 4x | 27.802 / 14.845 / 6.756 | 34.269 / 19.341 / 10.097 |
+| Bicubic | 6x | 42.281 / 20.129 / 9.791 | 41.276 / 20.147 / 10.876 |
+| Box / Area | 2x | 1.224 / 0.753 / 0.714 | 0.951 / 0.516 / 0.514 |
+| Box / Area | 4x | 3.667 / 1.128 / 1.194 | 3.945 / 1.103 / 1.271 |
+| Box / Area | 6x | 6.589 / 1.967 / 1.940 | 6.838 / 2.017 / 2.004 |
+
+Full 6× 2D Lanczos3 exceeded the 192 MiB GPU texture budget and ran on
+the CPU. The smaller window still fit on the GPU. The largest observed
+CPU/GPU difference in these comparisons was one level per 8-bit
+channel. The same-backend checks require identical pixels.
+
 ### First paint and scaling
 
-Use a separate Release build with `-ProfileViewer`. The two optional
+Use a separate Release build with `-ProfileViewer`. The optional
 `-ProfileFocus` choices select smaller workloads in that test executable.
 Use the same focus and launch size on both sides of `-ReferenceRun`.
 The [reader](../scripts/measure-viewer.ps1) reports individual trial
 medians with `-ByTrial`, or separate first and repeat samples by default.
 
 - `-ProfileFocus Display -LargeStartup` opens a patterned 2980 × 4160
-  PNG in a fresh profile for each of the ten menu filters. The same
+  PNG in a fresh profile for each of ten filters, including hidden ones. The same
   viewer opens the requested image among 1,024 entries, jumps outside
   the six-image cache to a 3600 × 2400 JPEG and opens a CBZ. The driver
   observes completed viewport paints, checks the expected page and
@@ -442,6 +509,17 @@ medians with `-ByTrial`, or separate first and repeat samples by default.
   Direct3D builds. Separable filters wait for repeated requests before
   preparing an upload. EWA can warm the device in the background on the
   first request and use it immediately for later pages.
+- `-ProfileFocus Viewport` compares full and windowed enlargement of a
+  1280 × 960 opaque pattern at 2×, 4× and 6×. The visible regions are
+  1280 × 720, 2560 × 1440 and 3840 × 2160 respectively. One warm-up
+  precedes six pairs in alternating order per filter and zoom. Read
+  `scale/<filter>/<zoom>/full` and `/window` for the two raster times.
+  `/pan` measures a horizontal jump of one sixth of the viewport width,
+  including copying overlap and filling the missing strip. Integer Box
+  zooms regenerate the window directly instead. A fully cached
+  image needs no filtering for a pan. These timings exclude display and
+  fixture setup. Check `maxChannelError` and the window hashes in
+  `resizing` alongside the [functional checks](#viewport-checks).
 
 These modes are disabled for `-ViewerChecks`. Use the normal driver for
 workload comparisons across phases. A new process or profile does not
