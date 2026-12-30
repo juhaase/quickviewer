@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>EWA Mitchell</source>
+        <translation>EWA Mitchell</translation>
+    </message>
+    <message>
         <source>Copy to</source>
         <translation>Αντιγραφή σε</translation>
     </message>
@@ -1895,8 +1899,8 @@
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1314"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
-        <translation>Χρήση σιγμοειδούς καμπύλης με μέσο σημείο στο 50% κατά τη μεγέθυνση με Lanczos3 ή EWA RobidouxSharp.</translation>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</source>
+        <translation>Χρήση σιγμοειδούς καμπύλης με μέσο σημείο στο 50% κατά τη μεγέθυνση με Lanczos3, EWA Mitchell ή EWA RobidouxSharp.</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>

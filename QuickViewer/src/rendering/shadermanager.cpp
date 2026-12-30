@@ -126,6 +126,7 @@ void ShaderManager::prepare(QGraphicsPixmapItem *item, const ImageContent &, QSi
     case qvEnums::CpuMks2021:
     case qvEnums::CpuEwaLanczosSharp:
     case qvEnums::CpuEwaRobidouxSharp:
+    case qvEnums::CpuEwaMitchell:
     case qvEnums::CpuArea:
     case qvEnums::Bilinear:
     case qvEnums::BilinearAndCpuBicubic:

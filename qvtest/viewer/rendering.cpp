@@ -94,7 +94,7 @@ void ViewerTest::ewaPreview()
     PageContent page(scene, ImageContent(small, "thumbnail", small.size(), 0));
     const PageLayout layout{{640, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
     QSignalSpy finished(&page, &PageContent::resizeFinished);
-    for (auto filter : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
+    for (auto filter : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuEwaMitchell}) {
         page.setPageLayout(layout, 0, 0, {filter}, {});
         QCOMPARE(page.pixmapItem()->pixmap().size(), small.size());
         QVERIFY(page.image().fitted.pending());
@@ -267,7 +267,7 @@ void ViewerTest::gpuReductions()
         // The small targets also need wider sums for exact alpha.
         for (const auto size : {QSize(257, 187), QSize(887, 604), QSize(780, 330),
                                 QSize(91, 74), QSize(63, 41)}) {
-            for (const auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+            for (const auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell}) {
                 const auto reference = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QCOMPARE(reference.size(), size);
                 QCOMPARE(gpu::reduce(pattern, size, mode), reference);
@@ -275,7 +275,7 @@ void ViewerTest::gpuReductions()
         }
         QCOMPARE(gpu::stats().uploads, before.uploads + 1);
         // Reuse both the source texture and the geometry across curve changes.
-        for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+        for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell}) {
             const QSize size(887, 604);
             const auto cpu = scaled(pattern, size, Qt::IgnoreAspectRatio, mode, true);
             const auto gpuImage = gpu::reduce(pattern, size, mode, true);
@@ -309,7 +309,7 @@ void ViewerTest::gpuReductions()
         // back to a two-pass filter without uploading its pixels again.
         const auto next = reductionPattern(format).copy(0, 0, 530, 388);
         const QSize zoom(795, 582); // 3:2, including clipped phases at the edges.
-        for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeMks2021}) {
+        for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell, ResizeMks2021}) {
             QCOMPARE(gpu::reduce(next, zoom, mode), scaled(next, zoom, Qt::IgnoreAspectRatio, mode));
             QCOMPARE(gpu::stats().uploads, before.uploads + 3);
         }
@@ -325,7 +325,7 @@ void ViewerTest::viewportPans()
 {
     const QSize viewport(308, 217);
     for (auto effect : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuArea,
-                        qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
+                        qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuEwaMitchell}) {
         const auto src = reductionPattern(QImage::Format_RGB32);
         const auto target = src.size() * 2;
         QGraphicsScene scene;
@@ -636,6 +636,7 @@ void ViewerTest::largePage()
     }
     for (auto filter : {qvEnums::Bilinear, qvEnums::NearestNeighbor, qvEnums::CpuBicubic,
                         qvEnums::CpuMks2021, qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp,
+                        qvEnums::CpuEwaMitchell,
                         qvEnums::CpuArea, qvEnums::BilinearAndCpuBicubic}) {
         qApp->profile().shader.effect = filter;
         view->readyForPaint();

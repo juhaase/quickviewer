@@ -22,7 +22,8 @@ double polarWeight(FilterMode filter, double distance)
         };
         return jinc(x) * jinc(x * 1.2196698912665045 / 3.238315484166236);
     }
-    const double b = 0.2620145123990142, c = 0.3689927438004929;
+    const double b = filter == ResizeEwaMitchell ? 1.0 / 3 : 0.2620145123990142;
+    const double c = filter == ResizeEwaMitchell ? 1.0 / 3 : 0.3689927438004929;
     if (distance < 1)
         return 1 - b / 3 + distance * distance
                 * (-3 + 2*b + c + distance * (2 - 1.5*b - c));
@@ -88,7 +89,7 @@ void ViewerTest::filterKernels()
             }
         }
         for (auto size : {QSize(8, 7), QSize(23, 19), QSize(19, 6), QSize(2, 1), QSize(1, 1), QSize(30, 22)}) {
-            for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeArea}) {
+            for (auto mode : {ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell, ResizeArea}) {
                 const auto scaledImage = scaled(pattern, size, Qt::IgnoreAspectRatio, mode);
                 QCOMPARE(scaledImage.size(), size);
                 for (int y = 0; y < size.height(); ++y) {
@@ -131,7 +132,7 @@ void ViewerTest::sigmoidalUpscaling()
         for (int x = 0; x < edge.width(); ++x)
             edge.setPixel(x, y, x < 8 ? qRgb(45, 210, 3) : qRgb(210, 45, 3));
     const QSize zoom(64, 32);
-    for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+    for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell}) {
         const auto plain = scaled(edge, zoom, Qt::IgnoreAspectRatio, mode);
         const auto curved = scaled(edge, zoom, Qt::IgnoreAspectRatio, mode, true);
         QCOMPARE(curved.size(), zoom);
@@ -153,8 +154,10 @@ void ViewerTest::sigmoidalUpscaling()
             QCOMPARE(qGreen(p), qRed(curved.pixel(63 - x, 16)));
             QCOMPARE(qBlue(p), 3);
         }
-        const int expectedLow = mode == ResizeLanczos3 ? 18 : (mode == ResizeEwaLanczosSharp ? 17 : 25);
-        const int expectedHigh = mode == ResizeEwaRobidouxSharp ? 220 : 223;
+        const auto [expectedLow, expectedHigh] =
+                mode == ResizeLanczos3 ? std::pair{18, 223}
+              : mode == ResizeEwaLanczosSharp ? std::pair{17, 223}
+              : mode == ResizeEwaMitchell ? std::pair{30, 218} : std::pair{25, 220};
         QVERIFY2(std::abs(low - expectedLow) <= 1 && std::abs(high - expectedHigh) <= 1,
                  qPrintable(QString("mode %1 range %2..%3").arg(mode).arg(low).arg(high)));
         for (QSize size : {edge.size(), QSize(8, 4), QSize(32, 4)})
@@ -187,7 +190,7 @@ void ViewerTest::windowFilters()
                 pattern.setPixel(x, y, qRgba(x * 47, y * 31, ((x + y) & 1) * 255,
                                             format == QImage::Format_RGB32 ? 255 : (x * 29 + y * 17) & 255));
         for (auto mode : {ResizeBicubic, ResizeArea, ResizeLanczos3, ResizeEwaLanczosSharp,
-                          ResizeEwaRobidouxSharp, ResizeMks2021, ResizeSpline16, ResizeSpline36}) {
+                          ResizeEwaRobidouxSharp, ResizeEwaMitchell, ResizeMks2021, ResizeSpline16, ResizeSpline36}) {
             for (QSize target : {pattern.size() * 1.5, pattern.size() * 3, pattern.size() * 8, QSize(403, 287)}) {
                 if (!supportsWindow(pattern.size(), target, mode)) {
                     QVERIFY(!isEwa(mode) && target == QSize(403, 287));
@@ -208,7 +211,7 @@ void ViewerTest::windowFilters()
 
 void ViewerTest::filterEdges()
 {
-    for (auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeArea}) {
+    for (auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeEwaMitchell, ResizeArea}) {
         for (auto size : {QSize(1, 1), QSize(1, 7), QSize(5, 1), QSize(7, 9)}) {
             QImage flat(size, QImage::Format_ARGB32);
             flat.setColorSpace(QColorSpace::SRgb);

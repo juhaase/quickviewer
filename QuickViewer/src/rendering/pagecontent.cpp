@@ -165,8 +165,7 @@ bool PageContent::prepareResize(const PageLayout &layout, int rotation, QSize ta
         // stale completions by source, size and effect.
         // A radial kernel visits the full ellipse, even at modest zoom.
         // Leave the event loop free while it works on a screen-sized page.
-        const bool radial = effect == qvEnums::CpuEwaLanczosSharp || effect == qvEnums::CpuEwaRobidouxSharp;
-        const qint64 limit = (radial || key.sigmoid) ? 64 * 1024 : 2 * 1024 * 1024;
+        const qint64 limit = (key.sigmoid || key.isEwa()) ? 64 * 1024 : 2 * 1024 * 1024;
         const bool large = source.sizeInBytes() >= 4 * limit || qint64(target.width()) * target.height() >= limit;
         if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);

@@ -190,7 +190,7 @@ void ViewerTest::resizing()
         check("half", half);
         for (auto filter : {QZimg::ResizeBicubic, QZimg::ResizeSpline16, QZimg::ResizeSpline36,
                             QZimg::ResizeLanczos3, QZimg::ResizeMks2021, QZimg::ResizeEwaLanczosSharp,
-                        QZimg::ResizeEwaRobidouxSharp, QZimg::ResizeArea})
+                            QZimg::ResizeEwaRobidouxSharp, QZimg::ResizeEwaMitchell, QZimg::ResizeArea})
             check(QString::number(filter), QZimg::scaled(source, half.size(), Qt::IgnoreAspectRatio, filter));
     }
     measurements["resizing"] = hashes;
@@ -206,7 +206,7 @@ void ViewerTest::resizingAlpha()
 
     for (auto filter : {QZimg::ResizeBicubic, QZimg::ResizeSpline16, QZimg::ResizeSpline36,
                         QZimg::ResizeLanczos3, QZimg::ResizeMks2021, QZimg::ResizeEwaLanczosSharp,
-                        QZimg::ResizeEwaRobidouxSharp, QZimg::ResizeArea}) {
+                        QZimg::ResizeEwaRobidouxSharp, QZimg::ResizeEwaMitchell, QZimg::ResizeArea}) {
         const auto image = QZimg::scaled(source, {31, 19}, Qt::IgnoreAspectRatio, filter);
         QCOMPARE(image.size(), QSize(31, 19));
         for (int y = 0; y < image.height(); ++y) {

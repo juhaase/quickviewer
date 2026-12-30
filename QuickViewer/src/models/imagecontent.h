@@ -19,6 +19,7 @@ public:
         qvEnums::ShaderEffect effect;
         bool sigmoid = false;
         QRect window; // Empty for the whole raster. Coordinates are in target pixels.
+        bool isEwa() const;
         bool operator==(const Key &) const = default;
     };
 

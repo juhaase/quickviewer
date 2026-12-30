@@ -43,6 +43,7 @@ public:
         CpuEwaLanczosSharp,
         CpuEwaRobidouxSharp,
         CpuArea,
+        CpuEwaMitchell,
 
         UsingFixedShader,
         NearestNeighbor,

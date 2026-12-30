@@ -1403,6 +1403,14 @@
     <string>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</string>
    </property>
   </action>
+  <action name="actionShaderCpuEwaMitchell">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>EWA Mitchell</string>
+   </property>
+  </action>
   <action name="actionShaderCpuEwaRobidouxSharp">
    <property name="checkable">
     <bool>true</bool>
@@ -1430,7 +1438,7 @@
     <string>Sigmoidal upscaling</string>
    </property>
    <property name="statusTip">
-    <string>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</string>
+    <string>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</string>
    </property>
   </action>
   <action name="actionShaderCpuArea">
