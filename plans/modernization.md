@@ -520,6 +520,15 @@ Ask the user to pause background tasks before measurements.
   [results and limitations](../docs/verification.md#viewport-results-on-windows).
   Native macOS and Linux verification remains open. Phase 5 is next.
 
+- [x] Add [Copy as path](../README.md#copy-as-path) and
+  [Toggle Box / Area](../README.md#scaling-filters). `c98d37e` updates
+  `QuickViewer/src`, the eight translation catalogs and `qvtest/viewer`.
+  The combined Windows Release passed `copyDisplayedFile`,
+  `copyPathShortcuts` and `toggleArea`, including existing shortcut
+  profiles and saving the previous filter. Isolated package checks passed.
+  The follow-up Direct3D timing for viewport Lanczos3 remains unmeasured.
+  Phase 5 remains next.
+
 ## 5. Modernize the interface
 
 - [ ] Review baseline screenshots and frequently used workflows. Sketch the
