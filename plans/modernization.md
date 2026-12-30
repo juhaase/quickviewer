@@ -178,7 +178,12 @@ read-only. Keep distribution on hold pending the [owner checks](../docs/distribu
 - [x] Maintain `docs/fixed-upstream-issues.md` in this fork. For each verified
   fix, list the original issue number and link, a short description of the
   fix and the regression test or manual check. Include all issue numbers
-  when several reports share one fix.
+  when several reports share one fix. To refresh the
+  [pinned review in this fork](https://github.com/juhaase/quickviewer/issues/1),
+  run `./scripts/format-upstream-issue.ps1 | Set-Clipboard` in PowerShell
+  from the repository root and replace the existing issue body. The
+  [formatter](../scripts/format-upstream-issue.ps1) resolves file links
+  and avoids creating backlinks on the original reports.
 
 Then review the full codebase, including areas without upstream reports.
 Track coverage by directory and component using the tracked file list. Record
@@ -459,7 +464,7 @@ Ask the user to pause background tasks before measurements.
 
 ### Fit modes before Phase 5
 
-- [x] Add [Fit to real size and Fit to height](../README.md#fit-modes)
+- [x] Add [Fit to real size and Fit to height](../docs/README.md#fit-modes)
   to both fit menus and the shortcut editor. Keep existing keys. Use 1:1 if
   the print size is unknown, and center wide images for the
   [upstream height request](../docs/fixed-upstream-issues.md#closed--wont-do-issues).
@@ -478,7 +483,7 @@ Ask the user to pause background tasks before measurements.
 
 ### Scaling filters before Phase 5
 
-- [x] Add [MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area](../README.md#scaling-filters)
+- [x] Add [MKS 2021, EWA LanczosSharp, EWA RobidouxSharp and Box / Area](../docs/README.md#scaling-filters)
   to both Shader menus. Apply the selection when enlarging and reducing.
   Keep Bilinear as the default. Migrate Lanczos 4 settings and bindings to
   Lanczos 3, preserving any explicit Lanczos 3 bindings.
@@ -503,7 +508,7 @@ Ask the user to pause background tasks before measurements.
   checks. The existing 1.7.0 screenshot and filter checks were unchanged.
   The new paths have no timing results yet. Native macOS and Linux
   verification remains open.
-- [x] Simplify both [Scaling menus](../README.md#scaling-filters).
+- [x] Simplify both [Scaling menus](../docs/README.md#scaling-filters).
   `50ce50e` updates `QuickViewer/src`, the eight translation catalogs and
   `qvtest/viewer`. Keep hidden filters and bindings. Use the 50% curve
   for 2D Lanczos3 enlargement and allow users to turn off zoom previews.
@@ -520,8 +525,8 @@ Ask the user to pause background tasks before measurements.
   [results and limitations](../docs/verification.md#viewport-results-on-windows).
   Native macOS and Linux verification remains open. Phase 5 is next.
 
-- [x] Add [Copy as path](../README.md#copy-as-path) and
-  [Toggle Box / Area](../README.md#scaling-filters). `c98d37e` updates
+- [x] Add [Copy as path](../docs/README.md#copy-as-path) and
+  [Toggle Box / Area](../docs/README.md#scaling-filters). `c98d37e` updates
   `QuickViewer/src`, the eight translation catalogs and `qvtest/viewer`.
   The combined Windows Release passed `copyDisplayedFile`,
   `copyPathShortcuts` and `toggleArea`, including existing shortcut

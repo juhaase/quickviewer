@@ -1,92 +1,150 @@
-# The Merlot theme
+# QuickViewer guide
 
-[![Build Status](https://travis-ci.org/pages-themes/merlot.svg?branch=master)](https://travis-ci.org/pages-themes/merlot) [![Gem Version](https://badge.fury.io/rb/jekyll-theme-merlot.svg)](https://badge.fury.io/rb/jekyll-theme-merlot)
+[Download for Windows x64](https://github.com/juhaase/quickviewer/releases/latest) · [Project overview](../README.md) · [Release history](../CHANGELOG.md)
 
-*Merlot is a Jekyll theme for GitHub Pages. You can [preview the theme to see what it looks like](http://pages-themes.github.io/merlot), or even [use it today](#usage).*
+[Install](#install-or-upgrade) · [Browse](#browse-images) · [Compare folders](#compare-folders) · [Organize files](#organize-files) · [Fit modes](#fit-modes) · [Scaling filters](#scaling-filters)
 
-![Thumbnail of merlot](thumbnail.png)
+## Install or upgrade
 
-## Usage
+Run the Windows x64 installer from the [latest release](https://github.com/juhaase/quickviewer/releases/latest).
+A new installation defaults to **Just for me**. **All users** requires
+administrator access. The installer is unsigned. Each release includes
+a SHA-256 checksum for the installer and another for the source ZIP.
 
-To use the Merlot theme:
+Close QuickViewer before upgrading. Keep the detected installation scope
+and **Keep existing settings**. Choosing the other scope installs a separate
+copy. To start fresh, clear **Keep existing settings**. Setup saves a dated
+backup of the existing profile. See [restoring a profile backup](../HowToBuild.md#restoring-a-profile-backup).
 
-1. Add the following to your site's `_config.yml`:
+## Browse images
 
-    ```yml
-    theme: jekyll-theme-merlot
-    ```
+Drop an image, folder or archive onto QuickViewer. Scroll to move between
+images. Use `Home` or `End` to jump to the first or last item. Press `F4`
+to show the folder pane, `F7` for a slideshow or `F10` for a two-page spread.
 
-2. Optionally, if you'd like to preview your site on your computer, add the following to your site's `Gemfile`:
+- **Jump to a thumbnail.** Hover over the page bar to see a preview, filename
+  and position. Open **View → Thumbnail grid…** to browse the folder or archive.
+  Click a thumbnail or press `Enter` to open it. Press `Esc` to cancel.
+- **Change the order.** Under **Navigation**, turn on **Loop through folder**
+  to wrap around at either end. **Shuffle folder** works outside a slideshow.
+  Turn it off to restore the previous order and keep the current image.
+- **Keep your zoom.** Under **Image → Zoom on image change**, choose whether
+  to retain your zoom, return to the selected fit mode or switch to 100%.
+- **Use fullscreen.** Press `F11` to switch modes. The filename stays in
+  the corner as you zoom and pan. **View → Hide folder pane in full screen**
+  restores the pane when you leave fullscreen. **Hide scroll bars in windowed
+  mode** is independent of that setting.
 
-    ```ruby
-    gem "github-pages", group: :jekyll_plugins
-    ```
+## Compare folders
 
+Choose **File → Compare folders…** and select a left and a right folder.
+QuickViewer pairs the first image in each folder, then the second, and so
+on. It uses natural filename order (`card2` before `card10`) independently
+on each side and ignores subfolders. A missing file in the middle shifts
+all later pairs. The shorter list ends with placeholders.
 
+Use the usual page controls to move one pair at a time. Both images share
+the same zoom and pan. **Show a difference panel** adds a third image
+when the pixel dimensions match. QuickViewer subtracts the left image
+from the right before scaling. Unchanged pixels are 50% gray (RGB 128).
+Lighter channels increased and darker channels decreased.
 
-## Customizing
+| Difference scale | When to use it |
+| --- | --- |
+| Direct | Inspect small changes at their original strength. Large differences can clip. |
+| Half strength | Compare large changes without clipping the extremes. |
+| Normalized | Stretch the largest absolute channel change in the pair to the full range in both directions. |
+| Logarithmic | Bring out subtle changes even when a few pixels differ greatly. |
 
-### Configuration variables
+The last two scales use one peak across all three color channels for each
+pair. For a consistent scale across a whole folder, choose Direct or Half
+strength. Transparent pixels are compared over neutral gray. Animated
+images use the first frame.
 
-Merlot will respect the following variables, if set in your site's `_config.yml`:
+Reopen **Compare folders…** to change the scale or refresh the lists.
+Keeping the same folders preserves your position. Open another image or
+close QuickViewer to end the comparison. The dialog remembers both
+folders and your difference settings.
 
-```yml
-title: [The title of your site]
-description: [A short description of your site's purpose]
-```
+## Organize files
 
-Additionally, you may choose to set the following optional variables:
+Use **File → Copy to** or **File → Move to** and select **Configure destinations…**.
+Choose up to eight folders. Both menus are also available when you right-click
+the image. In **Help → Key Config**, you can assign a separate copy shortcut
+and move shortcut for each folder.
 
-```yml
-show_downloads: ["true" or "false" to indicate whether to provide a download URL]
-google_analytics: [Your Google Analytics tracking ID]
-```
+These commands operate on image files on disk. If the destination already
+contains a file with the same name, QuickViewer adds a number to the new
+filename and leaves the existing file intact.
 
-### Stylesheet
+### Copy as path
 
-If you'd like to add your own custom styles:
+Right-click the image and choose **Copy as path** or press
+**Ctrl+Shift+C**. QuickViewer copies the full path in double quotes
+as plain text. For an archive page, the path includes the member name.
+To paste the file itself, use **Edit the image → Copy File to clipboard**.
+You can assign either command under **Help → Key Config**.
 
-1. Create a file called `/assets/css/style.scss` in your site
-2. Add the following content to the top of the file, exactly as shown:
-    ```scss
-    ---
-    ---
+## Fit modes
 
-    @import "{{ site.theme }}";
-    ```
-3. Add any custom CSS (or Sass, including imports) you'd like immediately after the `@import` line
+Open **Image → Fit mode**. Assign either command under **Help → Key Config**.
+Both start without a shortcut.
 
-### Layouts
+- **Fit to real size** uses the image’s print resolution and the physical
+  density of the current monitor. A 300-pixel image tagged at 300 DPI spans
+  one inch. If either measurement is unavailable, the viewer uses 1:1
+  (one image pixel per screen pixel). The next tagged image returns to print
+  size automatically. Accuracy depends on the image and monitor metadata.
+- **Fit to height** scales the page to the viewing area’s height. Wider
+  pages start centered, and you can pan to either edge. To enlarge small
+  images too, clear
+  **Image → Don't enlarge small images on Fitting**. This option has no
+  effect on physical print size.
 
-If you'd like to change the theme's HTML layout:
+## Scaling filters
 
-1. [Copy the original template](https://github.com/pages-themes/merlot/blob/master/_layouts/default.html) from the theme's repository<br />(*Pro-tip: click "raw" to make copying easier*)
-2. Create a file called `/_layouts/default.html` in your site
-3. Paste the default layout content copied in the first step
-4. Customize the layout as you'd like
+Choose **Scaling** in the menu bar or the right-click menu. This menu
+was called **Shader** in 1.7.0. The selection applies to both zoom directions.
 
-## Roadmap
+| Filter | When to try it |
+| --- | --- |
+| Nearest Neighbor | Inspecting individual pixels without blending. |
+| Box / Area | Pixel art at whole-number zoom levels or an exact area average when shrinking. |
+| Bilinear | Fast, smooth browsing. This is the default. |
+| Bicubic | Smoother gradients and a little more detail than Bilinear. |
+| Lanczos3 | Fine detail using separate horizontal and vertical filters. |
+| EWA LanczosSharp | Text and artwork on the same page. It weights pixels within an ellipse around each output sample. |
 
-See the [open issues](https://github.com/pages-themes/merlot/issues) for a list of proposed features (and known issues).
+To compare your filter with **Box / Area**, assign **Toggle Box / Area**
+under **Help → Key Config → Scaling**. It has no default shortcut.
+Press it again to return to the previous filter, even after restarting.
+If there is no previous selection, QuickViewer returns to Bilinear.
 
-## Project philosophy
+**Background high-quality scaling** is on by default. When you zoom,
+QuickViewer shows a quick preview while it finishes filtering. Turn it
+off to keep the current view until the new zoom is ready. You can still
+change the zoom again or turn the page while waiting.
 
-The Merlot theme is intended to make it quick and easy for GitHub Pages users to create their first (or 100th) website. The theme should meet the vast majority of users' needs out of the box, erring on the side of simplicity rather than flexibility, and provide users the opportunity to opt-in to additional complexity if they have specific needs or wish to further customize their experience (such as adding custom CSS or modifying the default layout). It should also look great, but that goes without saying.
+At large manual zoom levels on a single page, QuickViewer filters the
+visible area and a margin around it. As you pan, it reuses the overlap
+and prepares the next strip near an edge. A jump outside the cache
+can take longer because the viewer fills the new area before drawing it.
+Smaller enlargements prepare the full image. Nearest Neighbor and Bilinear
+continue to use the graphics view directly.
 
-## Contributing
+**EWA LanczosSharp** always uses a 50% sigmoid midpoint when enlarging. This
+changes how colors blend near edges. It leaves 1:1 and reductions unchanged.
+The **Sigmoidal upscaling** shortcut controls Lanczos3, EWA Mitchell
+and EWA RobidouxSharp. Under **Help → Key Config → Scaling** you can
+assign shortcuts to Spline16, Spline36, Magic Kernel Sharp 2021,
+EWA Mitchell and EWA RobidouxSharp.
+Existing filter selections and bindings still work. Old Lanczos 4
+selections become Lanczos3 on load.
 
-Interested in contributing to Merlot? We'd love your help. Merlot is an open source project, built one contribution at a time by users like you. See [the CONTRIBUTING file](CONTRIBUTING.md) for instructions on how to contribute.
+## Project documentation
 
-### Previewing the theme locally
-
-If you'd like to preview the theme locally (for example, in the process of proposing a change):
-
-1. Clone down the theme's repository (`git clone https://github.com/pages-themes/merlot`)
-2. `cd` into the theme's directory
-3. Run `script/bootstrap` to install the necessary dependencies
-4. Run `bundle exec jekyll serve` to start the preview server
-5. Visit [`localhost:4000`](http://localhost:4000) in your browser to preview the theme
-
-### Running tests
-
-The theme contains a minimal test suite, to ensure a site with the theme would build successfully. To run the tests, simply run `script/cibuild`. You'll need to run `script/bootstrap` one before the test script will work.
+- [Build instructions](../HowToBuild.md) and [verification procedure](verification.md)
+- [Dependencies](dependencies.md), [archive support](archive-reader.md) and [distribution notices](distribution.md)
+- [Upstream issue review](fixed-upstream-issues.md) and the [pinned tracker](https://github.com/juhaase/quickviewer/issues/1)
+- [Modernization plan](../plans/modernization.md) and [performance results](phase4b.md#final-folder-results)
+- [Pre-1.3 README](history/README-pre-1.3.md) and [legacy website theme](history/merlot.md)

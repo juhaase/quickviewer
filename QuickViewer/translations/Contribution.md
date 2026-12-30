@@ -12,38 +12,13 @@ The file whose author name is specified is the copyrighted work of the author, b
     - It is part of the Qt SDK, but since it is not included in the current SDK, it is included in this source tree.
     - http://code.qt.io/cgit/qt/qttranslations.git/commit/?id=44647ef2cd1908279f4a1142b7cbe43caede544d
 
-## How to translate
+## How to translate for a local build
 
-### Get translation tool
+The translation catalogs and [languages.ini](languages.ini) live in this
+directory. To add a language to your own build, copy an existing
+`quickviewer_*.ts` catalog, edit it in Qt Linguist and add the corresponding
+language entry to `languages.ini`.
 
-Get a Qt SDK from there. 
-
-- https://www.qt.io/download-open-source/ (official)
-- https://goo.gl/3TZjmW (in Windows)
-- *apt install qt4-linguist-tools* (in Ubuntu Linux)
-
-### Procedure of work
-
-1. clone the repository into local. https://github.com/kanryu/quickviewer
-1. rename 'QuickViewer/translations/quickviewer_es.ts' to yours (e.g. quickviewer_de.ts as German)
-1. Open 'quickviewer_de.ts' with Qt Linguist
-   usually "[QtSDK]/msvc2015_64/bin/linguist.exe" (on Windows)
-1. Translate terms from English to German :)
-
-[File]->[Release] and the quickviewer_de.qm file and language.ini put on "QuickViewer-XXX-x64/translations/"
-You can check translations.
-
-Please add in the language.ini as follows.
-```
-[German]
-code=de
-caption=German
-qm=quickviewer_de.qm
-```
-
-
-
-You can send 'quickviewer_de.ts' to us as an email attachment or you can send it with the usual GitHub pull request procedure.
-
-
-
+The [Windows packaging script](../../scripts/package-windows.ps1) runs
+Qt's `lrelease` on each `quickviewer_*.ts` file and copies the resulting
+`.qm` files and `languages.ini` into the package.
