@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>Compare folders</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Images are paired in filename order (2 before 10). Names may differ.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Browse…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>Left folder</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>Right folder</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Show a difference panel when pixel dimensions match</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Direct (1×, clips extremes)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>Half strength (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>Normalized to the strongest change</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Logarithmic (emphasize small changes)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>Difference scale</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Right minus left. Unchanged pixels are 50% gray.</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>Reading folders…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>Neither folder contains supported images.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Choose two existing, readable folders with absolute paths.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>No image</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Difference</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>Compare folders…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>No image</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Difference</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>Different sizes</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>Loading comparison…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2445,6 +2539,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>No image</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>Cannot read image</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>

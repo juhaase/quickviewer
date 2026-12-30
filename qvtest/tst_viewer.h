@@ -164,6 +164,13 @@ private slots:
     void fileReplacedDuringOpen();
     void supersededOpen();
 
+    // folder comparison
+    void comparisonPixels();
+    void comparisonLayout();
+    void comparisonDialog();
+    void comparisonNavigation();
+    void comparisonLifetime();
+
     // files
     void liveFolderEdits();
     void liveFolderMembership();

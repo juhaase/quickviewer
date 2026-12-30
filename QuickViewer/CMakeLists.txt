@@ -8,7 +8,7 @@ set(viewer_sources
     src/catalog/managedatabasedialog.cpp src/catalog/volumeitemmodel.cpp
     src/folderview/folderitemdelegate.cpp src/folderview/folderitemmodel.cpp
     src/folderview/foldertreeview.cpp src/folderview/folderwindow.cpp
-    src/models/bookprogressmanager.cpp src/models/fileoperator.cpp
+    src/models/bookprogressmanager.cpp src/models/fileoperator.cpp src/models/foldercomparison.cpp
     src/models/catalog/catalogfilter.cpp src/models/catalog/catalogstore.cpp src/models/catalog/catalogtitle.cpp
     src/models/catalog/catalogwriter.cpp src/models/catalog/volumescan.cpp
     src/models/imagecontent.cpp src/models/imagedecoder.cpp src/models/imagestring.cpp src/models/printresolution.cpp
@@ -17,7 +17,8 @@ set(viewer_sources
     src/rendering/viewportraster.cpp
     src/models/pagethumbnails.cpp src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumelocation.cpp src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
-    src/widgets/destinationactions.cpp src/widgets/flowlayout.cpp src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
+    src/widgets/comparisondialog.cpp src/widgets/destinationactions.cpp src/widgets/flowlayout.cpp
+    src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}
     src/qactionmanager/keyconfigdialog.cpp src/qactionmanager/mouseconfigdialog.cpp
     src/qactionmanager/qactionmanager.cpp src/qactionmanager/qmousesequence.cpp
@@ -132,7 +133,7 @@ if(WIN32)
         qv_viewer(tst_viewer)
         target_sources(tst_viewer PRIVATE
             ../qvtest/tst_viewer.cpp ../qvtest/tst_viewer.h
-            ../qvtest/viewer/catalog.cpp ../qvtest/viewer/decoding.cpp
+            ../qvtest/viewer/catalog.cpp ../qvtest/viewer/comparison.cpp ../qvtest/viewer/decoding.cpp
             ../qvtest/viewer/files.cpp ../qvtest/viewer/filters.cpp ../qvtest/viewer/formats.cpp
             ../qvtest/viewer/interaction.cpp ../qvtest/viewer/navigation.cpp
             ../qvtest/viewer/profiles.cpp ../qvtest/viewer/rendering.cpp

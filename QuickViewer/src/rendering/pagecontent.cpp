@@ -7,6 +7,29 @@
 #endif
 
 namespace {
+class ComparisonPlaceholder final : public QGraphicsRectItem
+{
+public:
+    explicit ComparisonPlaceholder(QString label) : m_label(std::move(label)) {
+        setPen(Qt::NoPen);
+    }
+
+    void paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override {
+        painter->fillRect(rect(), QColor(32, 32, 32, 180));
+        if (rect().width() < 4 || rect().height() < 4)
+            return;
+        painter->setPen(QPen(Qt::lightGray, 1, Qt::DashLine));
+        painter->drawRect(rect().adjusted(1, 1, -1, -1));
+        const auto font = painter->fontMetrics();
+        if (font.height() + 8 < rect().height() && font.horizontalAdvance(m_label) + 8 < rect().width()) {
+            painter->setPen(Qt::white);
+            painter->drawText(rect(), Qt::AlignCenter, m_label);
+        }
+    }
+private:
+    QString m_label;
+};
+
 class PagePixmapItem final : public QGraphicsPixmapItem
 {
 public:
@@ -45,10 +68,12 @@ public:
 };
 }
 
-PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part)
+PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part, bool placeholder)
     : m_image(std::move(image)), m_part(part)
 {
-    if (m_image.pixels.isNull()) {
+    if (placeholder) {
+        m_item = std::make_unique<ComparisonPlaceholder>(m_image.path.isEmpty() ? tr("No image") : tr("Cannot read image"));
+    } else if (m_image.pixels.isNull()) {
         auto error = std::make_unique<QGraphicsTextItem>(
                 tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));
         error->setDefaultTextColor(Qt::white);
@@ -87,6 +112,8 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
     m_scale = position.scale;
     m_part = position.part;
     if (m_image.pixels.isNull()) {
+        if (layout.comparison)
+            static_cast<ComparisonPlaceholder *>(m_item.get())->setRect(QRectF(QPointF(), position.visible.size()));
         m_item->setPos(position.visible.topLeft());
         return position;
     }

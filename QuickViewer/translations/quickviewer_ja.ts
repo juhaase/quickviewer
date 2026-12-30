@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>フォルダーの比較</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>ファイル名順（2、10 の順）に画像を組み合わせます。名前は異なっていてもかまいません。</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>左のフォルダー</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>右のフォルダー</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>ピクセル数が縦横とも一致する場合は差分を表示</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>等倍（1×、範囲外は切り捨て）</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>半分（½×）</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>最大の差に合わせて正規化</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>対数（小さな差を強調）</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>差分の表示倍率</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>右の画像から左の画像を引きます。変化のない部分は 50% グレーで表示されます。</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>フォルダーを読み込んでいます…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>どちらのフォルダーにも対応する画像がありません。</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>読み取り可能な既存のフォルダーを 2 つ、絶対パスで指定してください。</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>画像なし</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>差分</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>フォルダーの比較…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>画像なし</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>差分</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>サイズが異なります</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>比較画像を読み込んでいます…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2445,6 +2539,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>画像なし</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>画像を読み込めません</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>

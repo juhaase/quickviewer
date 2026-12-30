@@ -17,6 +17,7 @@ struct ImageDecoder
 
     ViewerProfile::Decode options;
     RasterFilter filter;
+    bool firstFrameOnly = false;
 
     DirectoryImage readFile(const QString &path, const QString &name) const;
     ImageContent decode(const QString &path, QByteArray bytes, QSize viewport = {}) const;

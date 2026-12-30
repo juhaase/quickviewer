@@ -1378,7 +1378,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>Comparer des dossiers</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Les images sont associées par ordre de nom (2 avant 10). Les noms peuvent différer.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>Dossier de gauche</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>Dossier de droite</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Afficher les différences si les dimensions en pixels sont identiques</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Directe (1×, écrête les extrêmes)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>Demi-intensité (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>Normalisée sur le plus grand écart</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Logarithmique (accentue les petits écarts)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>Échelle des différences</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Droite moins gauche. Les pixels inchangés sont en gris à 50 %.</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>Lecture des dossiers…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>Aucun des deux dossiers ne contient d’image prise en charge.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Choisissez deux dossiers existants et lisibles en indiquant leurs chemins absolus.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>Aucune image</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Différence</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>Comparer des dossiers…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>Aucune image</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Différence</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>Tailles différentes</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>Chargement de la comparaison…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2925,6 +3019,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>Aucune image</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>Impossible de lire l’image</translation>
+    </message>
     <message>
         <source>NOT IMAGE FILE</source>
         <extracomment>Error messages to be displayed on screen when image loading fails</extracomment>

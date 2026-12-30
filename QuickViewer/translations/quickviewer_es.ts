@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>Comparar carpetas</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Las imágenes se emparejan por orden de nombre (2 antes de 10). Los nombres pueden ser distintos.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>Carpeta izquierda</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>Carpeta derecha</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Mostrar las diferencias si coinciden las dimensiones en píxeles</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Directa (1×, recorta los extremos)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>Media intensidad (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>Normalizada al cambio más intenso</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Logarítmica (resalta los cambios pequeños)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>Escala de diferencias</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Derecha menos izquierda. Los píxeles sin cambios se ven en gris al 50 %.</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>Leyendo carpetas…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>Ninguna de las carpetas contiene imágenes compatibles.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Elija dos carpetas existentes y legibles con rutas absolutas.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>Sin imagen</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Diferencia</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>Comparar carpetas…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>Sin imagen</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Diferencia</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>Tamaños distintos</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>Cargando comparación…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2445,6 +2539,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>Sin imagen</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>No se puede leer la imagen</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>

@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>Σύγκριση φακέλων</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Οι εικόνες αντιστοιχίζονται κατά όνομα αρχείου (2 πριν από 10). Τα ονόματα μπορούν να διαφέρουν.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Αναζήτηση…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>Αριστερός φάκελος</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>Δεξιός φάκελος</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Εμφάνιση διαφορών όταν οι διαστάσεις σε pixel συμπίπτουν</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Άμεση (1×, αποκοπή ακραίων τιμών)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>Μισή ένταση (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>Κανονικοποίηση βάσει της μέγιστης διαφοράς</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Λογαριθμική (τονίζει τις μικρές διαφορές)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>Κλίμακα διαφορών</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Δεξιά μείον αριστερή εικόνα. Τα αμετάβλητα pixel είναι γκρι 50%.</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>Ανάγνωση φακέλων…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>Κανένας από τους δύο φακέλους δεν περιέχει υποστηριζόμενες εικόνες.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Επιλέξτε δύο υπάρχοντες αναγνώσιμους φακέλους με απόλυτες διαδρομές.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>Χωρίς εικόνα</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Διαφορά</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>Σύγκριση φακέλων…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>Χωρίς εικόνα</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Διαφορά</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>Διαφορετικά μεγέθη</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>Φόρτωση σύγκρισης…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2451,6 +2545,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>Χωρίς εικόνα</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>Αδυναμία ανάγνωσης εικόνας</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>

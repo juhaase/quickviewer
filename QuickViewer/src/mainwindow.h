@@ -167,6 +167,9 @@ public slots:
 private:
     ThumbnailBrowser &thumbnails();
     DestinationActions &destinations();
+    void compareFolders();
+    void setComparisonMode(bool active);
+    void updateComparisonCaption();
     void makeHistoryMenu();
     void makeBookmarkMenu();
     void updateCaptions();

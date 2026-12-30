@@ -125,6 +125,13 @@ struct ViewerProfile
         bool confirmDelete = true;
     } files;
 
+    struct Comparison {
+        QString left;
+        QString right;
+        bool difference = false;
+        qvEnums::DifferenceScale scale = qvEnums::DifferenceScale::Direct;
+    } comparison;
+
     RecentPaths history{36, {}};
     RecentPaths bookmarks{20, {}};
 

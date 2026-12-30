@@ -24,7 +24,8 @@ class PageContent : public QObject
 {
     Q_OBJECT
 public:
-    PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part = PageLayout::Whole);
+    PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part = PageLayout::Whole,
+                bool placeholder = false);
 
     const ImageContent &image() const { return m_image; }
     qreal scale() const { return m_scale; }

@@ -36,11 +36,7 @@ private:
     QPoint m_ptSaved;
 };
 
-/**
- * @brief The ImageView class
- * It provides to show 1 or 2 images once, using OpenGL.
- * It is made on QGraphicView, each images is used as QGraphicsItem
- */
+// One scene for a single image, a book spread or a folder comparison.
 class ImageView : public QGraphicsView
 {
     Q_OBJECT
@@ -147,7 +143,8 @@ private:
     void turnPage(PageManager::Direction direction, bool crossVolumes);
 
     void updateFilename(int index, PageLayout::Alignment side);
-    QLabel *m_filenames[2]{};
+    const QString &rotationKey(const PageContent &page) const;
+    QLabel *m_filenames[3]{};
     DisplayPages m_pages;
 
     SavedPoint m_ptLeftTop;

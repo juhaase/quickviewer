@@ -4,6 +4,7 @@
 #include <QtGui>
 #include <functional>
 #include <stop_token>
+#include "foldercomparison.h"
 #include "volumemanager.h"
 #include "volumelocation.h"
 #include "pagenavigation.h"
@@ -30,6 +31,8 @@ public:
 
     // Volumes
     bool loadVolume(const QString &path, bool allowSpread = false);
+    void compareFolders(FolderComparison::Listing listing);
+    bool comparing() const { return bool(m_comparison); }
     enum Direction { Forward, Backward };
     void nextVolume() { moveVolume(Forward); }
     void prevVolume() { moveVolume(Backward); }
@@ -64,6 +67,8 @@ public:
         if (offset < 0 || offset >= m_pages.size())
             return {};
         const auto &name = m_pages[offset].path;
+        if (m_comparison)
+            return QDir::toNativeSeparators(name);
         if (m_fileVolume)
             return QDir::toNativeSeparators(m_fileVolume->getPathByFileName(name));
         return m_previewRoot.isEmpty() ? QString()
@@ -76,7 +81,7 @@ public:
     const VolumeManager *currentVolume() const { return m_fileVolume; }
     bool isArchive() const { return m_fileVolume && m_fileVolume->isArchive(); }
     bool isFolder() const { return m_fileVolume && !m_fileVolume->isArchive(); }
-    int size() const { return m_fileVolume ? m_fileVolume->size() : 0; }
+    int size() const { return m_fileVolume ? m_fileVolume->size() : m_comparison ? m_comparison->size() : 0; }
 
 signals:
     void pagesCleared();
@@ -88,6 +93,7 @@ signals:
     void volumeVisited(QString path);
     void volumeChanged(QString path);
     void listingChanged();
+    void comparisonChanged(bool active);
 
 public slots:
     void onSlideShowStarted();
@@ -147,6 +153,7 @@ private:
     OwnedFutureCache<VolumeManager> m_volumes;
 
     VolumeManager* m_fileVolume; // Borrowed from m_volumes until the next open or shutdown.
+    std::unique_ptr<FolderComparison> m_comparison;
     QSize m_viewport;
 
     // Only commands received while the selected file has no index yet.

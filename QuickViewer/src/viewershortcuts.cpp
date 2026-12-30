@@ -101,7 +101,8 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
             keys.registAction(action->objectName(), action, label);
     };
     group(QVApplication::tr("File", "File Action Group"), {
-        ui.actionOpenFolder, ui.actionConfigureDestinations, ui.actionClearHistory, ui.actionAutoLoaded, ui.actionExit,
+        ui.actionOpenFolder, ui.actionCompareFolders, ui.actionConfigureDestinations,
+        ui.actionClearHistory, ui.actionAutoLoaded, ui.actionExit,
     });
     group(QVApplication::tr("Bookmark", "Bookmark Action Group"), {
         ui.actionClearBookmarks, ui.actionLoadBookmark, ui.actionSaveBookmark,
