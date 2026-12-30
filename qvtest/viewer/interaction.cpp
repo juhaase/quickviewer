@@ -533,6 +533,231 @@ void ViewerTest::scrollingShortcuts()
     QCOMPARE(rotate->shortcuts().size(), 3);
 }
 
+void ViewerTest::firstViewerKey_data()
+{
+    QTest::addColumn<QString>("focus");
+    QTest::addColumn<int>("key");
+    for (const auto &name : {"image", "reactivated", "no-widget", "alt-switch"}) {
+        QTest::newRow(qPrintable(QString(name) + "-fit")) << QString(name) << int(Qt::Key_0);
+        QTest::newRow(qPrintable(QString(name) + "-escape")) << QString(name) << int(Qt::Key_Escape);
+    }
+}
+
+void ViewerTest::firstViewerKey()
+{
+    QFETCH(QString, focus);
+    QFETCH(int, key);
+    auto *pages = window->findChild<PageManager *>();
+    auto &keys = window->shortcuts().keys;
+    auto previous(keys);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    auto *fullscreen = action("actionFullscreen");
+    auto *fit = action("actionFitToWindow");
+    auto *escape = action("actionExitApplicationOrFullscreen");
+    const auto restore = qScopeGuard([&] {
+        if (window->isFullScreen())
+            fullscreen->trigger();
+        profile.view = oldView;
+        action("actionFitting")->setChecked(oldView.fitting);
+        keys = previous;
+        window->resetShortcutKeys();
+        view->readyForPaint();
+        view->setFocus();
+    });
+    QVERIFY(pages && fullscreen && escape && fit);
+    keys.updateKey("actionFitToWindow", QKeySequence("0"));
+    window->resetShortcutKeys();
+    profile.view.dual = false;
+    profile.view.scrollWithCursor = true;
+    QVERIFY(pages->loadVolume(QFileInfo(page(1)).absolutePath()));
+    fullscreen->trigger();
+    QTRY_VERIFY(window->isFullScreen());
+    window->activateWindow();
+    view->setFocus();
+    QTRY_VERIFY(view->hasFocus());
+    action("actionZoomIn")->trigger();
+    QVERIFY(!profile.view.fitting);
+    QWidget other;
+    if (focus == "reactivated" || focus == "alt-switch") {
+        if (focus == "alt-switch")
+            QTest::keyPress(window->windowHandle(), Qt::Key_Alt);
+        other.show();
+        other.activateWindow();
+        QTRY_VERIFY(other.isActiveWindow());
+        window->activateWindow();
+        QTRY_VERIFY(window->isActiveWindow());
+        if (focus == "alt-switch")
+            QTest::keyRelease(window->windowHandle(), Qt::Key_Alt);
+    } else if (focus == "no-widget") {
+        view->clearFocus();
+        QVERIFY(!window->focusWidget());
+    }
+    QSignalSpy invoked(key == Qt::Key_0 ? fit : escape, &QAction::triggered);
+    QTest::keyClick(window->windowHandle(), Qt::Key(key));
+    QCOMPARE(invoked.count(), 1);
+    if (key == Qt::Key_0) {
+        QVERIFY(profile.view.fitting);
+        QCOMPARE(profile.view.fitMode, qvEnums::FitToRect);
+    } else {
+        QVERIFY(!window->isFullScreen());
+    }
+}
+
+void ViewerTest::cursorPanning_data()
+{
+    QTest::addColumn<QString>("event");
+    for (const auto *name : {"move", "edge", "enter", "inactive", "new-viewport", "reactivate", "manual"})
+        QTest::newRow(name) << QString(name);
+}
+
+void ViewerTest::cursorPanning()
+{
+    QFETCH(QString, event);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto oldFilter = profile.shader.effect;
+    const auto restore = qScopeGuard([&] {
+        profile.view = oldView;
+        profile.shader.effect = oldFilter;
+        action("actionFitting")->setChecked(oldView.fitting);
+        view->readyForPaint();
+        window->activateWindow();
+        view->setFocus();
+    });
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages && pages->loadVolume(QFileInfo(page(1)).absolutePath()));
+    profile.view.dual = false;
+    profile.view.splitWide = profile.view.loupe = false;
+    profile.view.scrollWithCursor = event != "manual";
+    profile.shader.effect = qvEnums::Bilinear;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.view.dontEnlargeSmall = false;
+    view->on_fitting_triggered(true);
+    for (int i = 0; i < 6 && view->horizontalScrollBar()->maximum() == 0; ++i)
+        view->on_scaleUp_triggered();
+    QVERIFY(view->isScrollMode());
+    QCOMPARE(view->scrollsManually(), event == "manual");
+    auto *x = view->horizontalScrollBar();
+    auto *y = view->verticalScrollBar();
+    QVERIFY(x->maximum() > 0 && y->maximum() > 0);
+    if (event == "new-viewport")
+        view->setViewport(new QWidget);
+    QWidget other;
+    if (event == "inactive" || event == "reactivate") {
+        other.show();
+        other.activateWindow();
+        QTRY_VERIFY(other.isActiveWindow());
+    }
+    auto *viewport = view->viewport();
+    QVERIFY(viewport->hasMouseTracking());
+    if (event == "reactivate") {
+        // Use the offscreen plugin's virtual pointer only. After positioning
+        // it, activation must recover the pan with no further mouse motion.
+        if (QGuiApplication::platformName() != "offscreen")
+            QSKIP("Requires the offscreen platform's virtual cursor");
+        const auto oldCursor = QCursor::pos();
+        const auto restorePointer = qScopeGuard([&] { QCursor::setPos(oldCursor); });
+        const QPoint point(viewport->width() / 5, viewport->height() / 5);
+        QCursor::setPos(viewport->mapToGlobal(point));
+        QCoreApplication::processEvents();
+        QCOMPARE(viewport->mapFromGlobal(QCursor::pos()), point);
+        x->setValue(x->maximum());
+        y->setValue(y->maximum());
+        window->activateWindow();
+        QTRY_VERIFY(window->isActiveWindow());
+        QCOMPARE(x->value(), x->minimum());
+        QCOMPARE(y->value(), y->minimum());
+        return;
+    }
+    x->setValue(x->minimum());
+    y->setValue(y->maximum());
+    const QPoint point(event == "edge" ? viewport->width() - 2 : 4 * viewport->width() / 5,
+                       viewport->height() / 5);
+    const auto global = viewport->mapToGlobal(point);
+    const auto scene = viewport->mapTo(window, point);
+    if (event == "enter") {
+        QEnterEvent enter(point, scene, global);
+        QApplication::sendEvent(viewport, &enter);
+    } else {
+        QMouseEvent move(QEvent::MouseMove, point, scene, global, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &move);
+    }
+    QCOMPARE(x->value(), event == "manual" ? x->minimum() : x->maximum());
+    QCOMPARE(y->value(), event == "manual" ? y->maximum() : y->minimum());
+    if (event == "inactive") {
+        QVERIFY(other.isActiveWindow());
+        window->activateWindow();
+        QTRY_VERIFY(window->isActiveWindow());
+    }
+}
+
+void ViewerTest::fullscreenViewportChange()
+{
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    auto *fullscreen = action("actionFullscreen");
+    auto *pages = window->findChild<PageManager *>();
+    const auto restore = qScopeGuard([&] {
+        window->closeAllDockedWindow();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        if (window->isFullScreen())
+            fullscreen->trigger();
+        profile.view = oldView;
+        action("actionFitting")->setChecked(oldView.fitting);
+        view->readyForPaint();
+    });
+    QVERIFY(pages && pages->loadVolume(QFileInfo(page(1)).absolutePath()));
+    profile.view.fitMode = qvEnums::FitToWidth;
+    profile.view.scrollWithCursor = true;
+    profile.view.dontEnlargeSmall = profile.view.dual = false;
+    view->on_fitting_triggered(true);
+    fullscreen->trigger();
+    QTRY_VERIFY(window->isFullScreen());
+    const auto width = view->viewport()->width();
+    window->createFolderWindow(true, pages->realVolumePath());
+    QTRY_VERIFY(view->viewport()->width() < width);
+    QCOMPARE(view->pages().front().bounds().width(),
+             qreal(qRound(view->viewport()->width() * view->devicePixelRatioF())));
+    window->activateWindow();
+    QTRY_VERIFY(window->isActiveWindow());
+}
+
+void ViewerTest::viewerFocusControls()
+{
+    auto &keys = window->shortcuts().keys;
+    auto previous(keys);
+    auto *fit = action("actionFitToWindow");
+    auto *fullscreen = action("actionFullscreen");
+    const auto restore = qScopeGuard([&] {
+        if (window->isFullScreen())
+            fullscreen->trigger();
+        keys = previous;
+        window->resetShortcutKeys();
+        view->setFocus();
+    });
+    keys.updateKey("actionFitToWindow", QKeySequence("0"));
+    window->resetShortcutKeys();
+    fullscreen->trigger();
+    QTRY_VERIFY(window->isFullScreen() && window->isActiveWindow());
+    QSignalSpy invoked(fit, &QAction::triggered);
+    QSignalSpy escaped(action("actionExitApplicationOrFullscreen"), &QAction::triggered);
+    QLineEdit editor(window);
+    editor.show();
+    editor.setFocus();
+    QTRY_VERIFY(editor.hasFocus());
+    QTest::keyClick(window->windowHandle(), Qt::Key_0);
+    QCOMPARE(editor.text(), QString("0"));
+    QTest::keyClick(window->windowHandle(), Qt::Key_Escape);
+    QCOMPARE(invoked.count(), 0);
+    QCOMPARE(escaped.count(), 0);
+    QVERIFY(window->isFullScreen());
+    editor.hide();
+    view->setFocus();
+    QTest::keyClick(window->windowHandle(), Qt::Key_0);
+    QCOMPARE(invoked.count(), 1);
+}
+
 void ViewerTest::exifShortcut()
 {
     auto *pages = window->findChild<PageManager *>();

@@ -44,7 +44,7 @@ public:
     explicit ImageView(QWidget *parent = Q_NULLPTR);
     void setPageManager(PageManager* manager);
     Qt::AnchorPoint hoverState() const { return m_hoverState; }
-    void skipRisizeEvent(bool skipped) { m_skipResizeEvent = skipped; }
+    void suspendResizeLayout(bool suspend) { m_skipResizeEvent = suspend; }
     bool isSlideShow() const { return m_slideshowTimer != nullptr; }
     void toggleSlideShow();
     bool isFullscreen() { return m_isFullScreen; }
@@ -52,8 +52,6 @@ public:
     void resetBackgroundColor();
     void resetViewportFactors();
     bool printSizeUnavailable() const { return m_printSizeUnavailable; }
-    void scrollOnLoupeMode();
-    void scrollOnZoomMode();
     bool isScrollMode() const { return m_scrollMode; }
     bool scrollsManually() const;
     bool isLoupeActive() const { return m_loupeEnable; }
@@ -76,6 +74,7 @@ signals:
 
 protected:
     void setupViewport(QWidget *widget) override;
+    bool viewportEvent(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
@@ -135,6 +134,8 @@ public slots:
 
 private:
     PageLayout pageLayout() const;
+    void scrollOnLoupeMode();
+    void scrollOnZoomMode(QPointF position);
     void observeScreen(QScreen *display);
     bool updatePixelRatio();
     void setSceneRectMode(const PageLayout &layout, const QRect &sceneRect, bool printSizeUnavailable);

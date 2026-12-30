@@ -172,13 +172,12 @@ void ImageView::updateFilename(int index, PageLayout::Alignment side)
     label->show();
 }
 
-static QPointF scrollFraction(const QWidget &view)
+static QPointF scrollFraction(QPointF position, QSize viewport)
 {
-    const auto position = view.mapFromGlobal(QCursor::pos());
-    const auto fraction = [](int cursor, int span) {
-        return qBound(0.0, 2.0 * (cursor - span / 4) / qMax(1, span), 1.0);
+    const auto fraction = [](qreal cursor, int span) {
+        return qBound(0.0, 2.0 * (cursor - span / 4.0) / qMax(1, span), 1.0);
     };
-    return {fraction(position.x(), view.width()), fraction(position.y(), view.height())};
+    return {fraction(position.x(), viewport.width()), fraction(position.y(), viewport.height())};
 }
 
 const QString &ImageView::rotationKey(const PageContent &page) const
@@ -207,7 +206,7 @@ PageLayout ImageView::pageLayout() const
     }
     if (!view.fitting && !layout.dual && m_zoom > 1 && m_profile.shader.effect < qvEnums::UsingFixedShader) {
         if (view.scrollWithCursor) {
-            layout.focus = scrollFraction(*this);
+            layout.focus = scrollFraction(viewport()->mapFromGlobal(QCursor::pos()), viewport()->size());
             layout.cursorFocus = true;
         } else if (!m_sceneRect.isEmpty()) {
             const auto offset = mapToScene(viewport()->rect().center()) - m_sceneRect.topLeft();
@@ -343,7 +342,7 @@ void ImageView::setSceneRectMode(const PageLayout &layout, const QRect &sceneRec
             setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             setDragMode(QGraphicsView::NoDrag);
             if (layout.fit != qvEnums::FitToHeight)
-                scrollOnZoomMode();
+                scrollOnZoomMode(viewport()->mapFromGlobal(QCursor::pos()));
         } else {
             const bool heightFit = layout.fit == qvEnums::FitToHeight;
             const bool horizontal = !heightFit || layout.viewport.height() < available.height();
@@ -418,14 +417,14 @@ void ImageView::scrollOnLoupeMode()
 //    qDebug() << "S" << S << "K" << K << "L" << L << "R" << R << "scroolBase" << m_scrollBaseValues;
 }
 
-void ImageView::scrollOnZoomMode()
+void ImageView::scrollOnZoomMode(QPointF position)
 {
-    const auto position = scrollFraction(*this);
+    const auto fraction = scrollFraction(position, viewport()->size());
     const auto scroll = [](QScrollBar *bar, qreal fraction) {
         bar->setValue(bar->minimum() + qRound(fraction * (bar->maximum() - bar->minimum())));
     };
-    scroll(horizontalScrollBar(), position.x());
-    scroll(verticalScrollBar(), position.y());
+    scroll(horizontalScrollBar(), fraction.x());
+    scroll(verticalScrollBar(), fraction.y());
 }
 
 void ImageView::showEvent(QShowEvent *event)
@@ -616,7 +615,9 @@ void ImageView::onActionHideMouseCursorInFullscreen_triggered(bool enable)
 void ImageView::mouseMoveEvent(QMouseEvent *e)
 {
     QGraphicsView::mouseMoveEvent(e);
-//    qDebug() << "m_profile.window.hideMouseCursorInFullscreen" << m_profile.window.hideMouseCursorInFullscreen;
+    // The side navigation zones still need the last pan step at either edge.
+    if (m_scrollMode && m_profile.view.scrollWithCursor && !m_loupeEnable)
+        scrollOnZoomMode(e->position());
     int NOT_HOVER_AREA = width() / 3;
     int hover_border = m_profile.window.largeToolbarIcons ? 3 * HOVER_BORDER : HOVER_BORDER;
     if(e->pos().x() < hover_border && e->pos().y() < height()- hover_border) {
@@ -647,12 +648,8 @@ void ImageView::mouseMoveEvent(QMouseEvent *e)
     } else {
         setCursor(Qt::ArrowCursor);
     }
-//    qDebug() << m_profile.view.scrollWithCursor << scene()->sceneRect() << size();
     if(m_loupeEnable)
         scrollOnLoupeMode();
-    else if(m_profile.view.scrollWithCursor && (scene()->sceneRect().width() > width() || scene()->sceneRect().height() > height())) {
-        scrollOnZoomMode();
-    }
 
     if(e->pos().y() < hover_border) {
         if(m_hoverState != Qt::AnchorTop)
@@ -674,7 +671,28 @@ void ImageView::mouseMoveEvent(QMouseEvent *e)
 void ImageView::setupViewport(QWidget *widget)
 {
     QGraphicsView::setupViewport(widget);
+    widget->setMouseTracking(true);
     emit viewportChanged(widget);
+}
+
+bool ImageView::viewportEvent(QEvent *event)
+{
+    // Returning to a window may deliver Enter or WindowActivate without a
+    // subsequent move. Never require a button press to resume following.
+    if (event->type() == QEvent::Enter || event->type() == QEvent::WindowActivate) {
+        if (!viewport()->hasMouseTracking())
+            viewport()->setMouseTracking(true);
+        if (m_scrollMode && m_profile.view.scrollWithCursor && !m_loupeEnable) {
+            const auto point = event->type() == QEvent::Enter
+                ? static_cast<QEnterEvent *>(event)->position()
+                : QPointF(viewport()->mapFromGlobal(QCursor::pos()));
+            if (viewport()->rect().contains(point.toPoint()))
+                scrollOnZoomMode(point);
+        }
+    } else if (event->type() == QEvent::Leave) {
+        m_hoverState = Qt::AnchorHorizontalCenter;
+    }
+    return QGraphicsView::viewportEvent(event);
 }
 
 bool ImageView::scrollsManually() const

@@ -19,10 +19,10 @@ public:
     ViewerInput(Ui::MainWindow &ui, ViewerShortcuts &shortcuts);
     void attach();
     bool wheel(QWheelEvent &event);
+    bool keyPress(const QKeyEvent &event);
 
 private:
     bool eventFilter(QObject *watched, QEvent *event) override;
-    void keyPress(const QKeyEvent &event);
     bool mousePress(const QMouseEvent &event);
     void touch(const QTouchEvent &event);
 
