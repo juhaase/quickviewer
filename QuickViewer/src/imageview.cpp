@@ -120,6 +120,43 @@ void ImageView::addImage(ImageContent image, bool append)
 void ImageView::clearImages()
 {
     m_pages.clear();
+    for (auto *label : m_filenames)
+        if (label)
+            label->hide();
+}
+
+void ImageView::updateFilename(int index, PageLayout::Alignment side)
+{
+    // A sibling of the scrolling viewport stays in logical screen coordinates
+    // even when QGraphicsView scrolls its backing store or swaps viewports.
+    auto *&label = m_filenames[index];
+    if (!m_isFullScreen || !m_profile.window.fullscreenSignage || !m_pageManager->size()
+        || index >= m_pageManager->currentPageCount()) {
+        if (label)
+            label->hide();
+        return;
+    }
+    if (!label) {
+        label = new QLabel(this);
+        label->setObjectName(QStringLiteral("fullscreenFilename%1").arg(index));
+        label->setAttribute(Qt::WA_TransparentForMouseEvents);
+        label->setTextFormat(Qt::PlainText);
+        label->setMargin(4);
+        label->setAutoFillBackground(true);
+        auto colors = label->palette();
+        colors.setColor(QPalette::Window, QColor(0, 0, 0, 128));
+        colors.setColor(QPalette::WindowText, Qt::green);
+        label->setPalette(colors);
+    }
+    const auto text = m_pageManager->currentPagePath(index)
+        + QStringLiteral(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
+    const auto area = viewport()->geometry();
+    const int width = side == PageLayout::Center ? area.width() : area.width() / 2;
+    label->setText(label->fontMetrics().elidedText(text, Qt::ElideLeft, qMax(0, width - 2 * label->margin())));
+    const auto size = label->sizeHint().boundedTo({width, area.height()});
+    const int x = side == PageLayout::Right ? area.right() + 1 - size.width() : area.left();
+    label->setGeometry(QRect(QPoint(x, area.top()), size));
+    label->show();
 }
 
 static QPointF scrollFraction(const QWidget &view)
@@ -205,12 +242,8 @@ void ImageView::readyForPaint()
         for (auto &page : m_pages) {
             const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().path),
                                                      m_profile.shader, m_retouchParams);
-            QString label;
-            if (m_profile.window.fullscreenSignage && m_isFullScreen && m_pageManager->size() && index < m_pageManager->currentPageCount()) {
-                label = m_pageManager->currentPagePath(index)
-                        + QString(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
-            }
-            page.setSignage(label, viewport()->rect(), position.align);
+            if (m_isFullScreen || m_filenames[index])
+                updateFilename(index, position.align);
             m_effectManager.prepare(page.pixmapItem(), page.image(), position.visible.size());
             printSizeUnavailable |= position.printSizeUnavailable;
             sceneRect = sceneRect.united(position.visible);

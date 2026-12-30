@@ -146,6 +146,8 @@ private:
     void changeZoom(bool increase);
     void turnPage(PageManager::Direction direction, bool crossVolumes);
 
+    void updateFilename(int index, PageLayout::Alignment side);
+    QLabel *m_filenames[2]{};
     DisplayPages m_pages;
 
     SavedPoint m_ptLeftTop;

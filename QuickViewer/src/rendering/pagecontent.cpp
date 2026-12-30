@@ -43,15 +43,6 @@ public:
         painter->restore();
     }
 };
-
-class PageLabel final : public QGraphicsTextItem
-{
-    void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override
-    {
-        painter->fillRect(boundingRect(), QColor(0, 0, 0, 128));
-        QGraphicsTextItem::paint(painter, option, widget);
-    }
-};
 }
 
 PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part)
@@ -229,23 +220,4 @@ const QImage &PageContent::applyRetouched([[maybe_unused]] const ImageRetouch &p
         return m_retouched;
 #endif
     return m_image.pixels;
-}
-
-void PageContent::setSignage(const QString &text, QRect viewport, PageLayout::Alignment align)
-{
-    if (text.isEmpty()) {
-        m_signage.reset();
-        return;
-    }
-    if (!m_signage) {
-        m_signage = std::make_unique<PageLabel>();
-        m_signage->setDefaultTextColor(Qt::green);
-        m_signage->setZValue(1);
-        m_item->scene()->addItem(m_signage.get());
-    }
-    if (m_signage->toPlainText() != text)
-        m_signage->setPlainText(text);
-    const auto x = align == PageLayout::Right ? viewport.right() - m_signage->boundingRect().width()
-                                             : viewport.left();
-    m_signage->setPos(x, viewport.top());
 }
