@@ -143,6 +143,7 @@ private slots:
     void viewportPans();
     void fittedImage_data();
     void fittedImage();
+    void opaquePagePaint();
     void fullscreenCaption();
     void pageCaptions_data();
     void pageCaptions();

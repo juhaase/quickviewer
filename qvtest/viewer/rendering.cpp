@@ -392,6 +392,60 @@ void ViewerTest::fittedImage()
     QCOMPARE(raster.cacheKey() != prefetched, replace);
 }
 
+void ViewerTest::opaquePagePaint()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto oldEffect = profile.shader.effect;
+    const auto oldCache = view->cacheMode();
+    const auto restore = qScopeGuard([&] {
+        profile.view = oldView;
+        profile.shader.effect = oldEffect;
+        view->setCacheMode(oldCache);
+        view->resetBackgroundColor();
+        view->readyForPaint();
+    });
+    profile.view.dual = false;
+    profile.view.fitting = true;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.view.dontEnlargeSmall = true;
+    profile.shader.effect = qvEnums::NearestNeighbor;
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    int n = 0;
+    for (auto size : {QSize(221, 467), QSize(915, 173), QSize(1, 3), QSize(1503, 1047)}) {
+        QImage tile(size, QImage::Format_RGB32);
+        tile.fill(Qt::cyan);
+        QVERIFY(tile.save(folder.filePath(QString::number(++n) + ".png")));
+    }
+    QImage alpha(411, 205, QImage::Format_ARGB32_Premultiplied);
+    alpha.fill(QColor(192, 0, 7, 120));
+    QVERIFY(alpha.save(folder.filePath("alpha.png")));
+    QVERIFY(pages->loadVolume(folder.path()));
+    QCOMPARE(pages->size(), 5);
+    for (bool checkered : {true, false}) {
+        profile.view.checkered = checkered;
+        view->resetBackgroundColor();
+        for (int i = 0; i < pages->size(); ++i) {
+            QVERIFY(pages->selectPage(i));
+            QTRY_COMPARE(view->pages().front().image().pixels.size(), i == 4 ? alpha.size()
+                            : QImageReader(folder.filePath(QString::number(i + 1) + ".png")).size());
+            const auto interior = view->pages().front().opaqueInterior();
+            QCOMPARE(interior.isEmpty(), i == 2 || i == 4);
+            auto *surface = view->viewport();
+            const auto result = surface->grab().toImage();
+            // The background cache must contain a complete brush under the
+            // page. Use that Qt path as the pixel reference for every edge.
+            view->setCacheMode(QGraphicsView::CacheBackground);
+            const auto full = surface->grab().toImage();
+            view->setCacheMode(QGraphicsView::CacheNone);
+            QCOMPARE(result, full);
+        }
+    }
+}
+
 void ViewerTest::fullscreenCaption()
 {
     auto *pages = window->findChild<PageManager *>();

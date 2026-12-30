@@ -65,6 +65,20 @@ PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::
     scene.addItem(m_item.get());
 }
 
+QRectF PageContent::opaqueInterior() const
+{
+    if (m_image.pixels.isNull() || !m_image.animation.isNull())
+        return {};
+    const auto *item = static_cast<const PagePixmapItem *>(m_item.get());
+    if (item->window || !item->pageClip.isEmpty() || !item->isVisible() || item->opacity() != 1
+        || item->graphicsEffect() || item->transform().type() > QTransform::TxScale
+        || item->pixmap().hasAlphaChannel())
+        return {};
+    // The scene uses physical pixels. Include a pixel of background at
+    // each edge for fractional positioning and transformed sampling.
+    return bounds().adjusted(1, 1, -1, -1);
+}
+
 bool PageContent::turnHalf(bool backward)
 {
     if (m_part != (backward ? PageLayout::SecondHalf : PageLayout::FirstHalf))
