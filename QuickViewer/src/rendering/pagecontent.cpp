@@ -71,7 +71,7 @@ PageLayout::Placement PageContent::placement(const PageLayout &layout, int index
 }
 
 PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int index, int rotation,
-                                                  qvEnums::ShaderEffect effect, const ImageRetouch &adjustments)
+                                                  RasterFilter filter, const ImageRetouch &adjustments)
 {
     const auto position = placement(layout, index, rotation);
     m_scale = position.scale;
@@ -85,8 +85,8 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
     const bool hugeFit = (layout.fit == qvEnums::FitToRealSize || layout.fit == qvEnums::FitToHeight)
             && qint64(position.full.width()) * position.full.height() > 64 * 1024 * 1024;
     if (!m_image.animation.isNull() || layout.loupe > 1.0 || hugeFit)
-        effect = qvEnums::Bilinear;
-    applyResize(rotation, position.full, effect, adjustments);
+        filter.effect = qvEnums::Bilinear;
+    applyResize(rotation, position.full, filter, adjustments);
     // Keep a single raster for both halves without painting into the margins.
     auto *item = static_cast<PagePixmapItem *>(m_item.get());
     item->pageClip = position.full == position.visible
@@ -94,15 +94,16 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
     return position;
 }
 
-void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect effect,
+void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
                               const ImageRetouch &adjustments)
 {
     const auto target = rotation % 180 ? full.size().transposed() : full.size();
+    const auto effect = filter.effect;
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
     const QImage &source = applyRetouched(adjustments);
     auto &fitted = m_image.fitted;
-    const FittedRaster::Key key{source.cacheKey(), target, effect};
+    const auto key = FittedRaster::keyFor(source, target, filter);
     if (fitted.prepare(key) && source.size() != target) {
         // Keep the requested pixels visible while a large raster is
         // filtered. The existing watcher coalesces changes and rejects
@@ -110,7 +111,7 @@ void PageContent::applyResize(int rotation, QRect full, qvEnums::ShaderEffect ef
         // A radial kernel visits the full ellipse, even at modest zoom.
         // Leave the event loop free while it works on a screen-sized page.
         const bool radial = effect == qvEnums::CpuEwaLanczosSharp || effect == qvEnums::CpuEwaRobidouxSharp;
-        const qint64 limit = radial ? 64 * 1024 : 2 * 1024 * 1024;
+        const qint64 limit = (radial || key.sigmoid) ? 64 * 1024 : 2 * 1024 * 1024;
         const bool large = source.sizeInBytes() >= 4 * limit || qint64(target.width()) * target.height() >= limit;
         if (cpu && !large && !fitted.pending()) {
             fitted.resize(source);

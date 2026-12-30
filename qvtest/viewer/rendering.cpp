@@ -34,6 +34,23 @@ void ViewerTest::lateResizeResult()
     QVERIFY(!cache.prepare(changed)); // Do not retry a failing filter every paint.
     changed.target.rwidth() += 1;
     QVERIFY(cache.prepare(changed));
+
+    // A previous page fit may complete after the user unchecks the toggle.
+    const RasterFilter on{qvEnums::CpuEwaLanczosSharp}, off{on.effect, false};
+    const QSize zoom = first.size() * 2;
+    ImageContent page(first, "small", first.size(), 0);
+    QVERIFY(page.prefit(zoom, on));
+    const auto pending = page.fitted.key();
+    QVERIFY(pending.sigmoid);
+    const auto plain = FittedRaster::keyFor(first, zoom, off);
+    QVERIFY(!plain.sigmoid);
+    QVERIFY(page.fitted.prepare(plain));
+    page.fitted.finish(pending, second);
+    QVERIFY(page.fitted.pixels().isNull());
+    for (const auto size : {first.size(), first.size() / 2})
+        QCOMPARE(FittedRaster::keyFor(first, size, on), FittedRaster::keyFor(first, size, off));
+    QCOMPARE(FittedRaster::keyFor(first, zoom, {qvEnums::CpuMks2021}),
+             FittedRaster::keyFor(first, zoom, {qvEnums::CpuMks2021, false}));
 }
 
 void ViewerTest::progressiveResize()
@@ -47,18 +64,18 @@ void ViewerTest::progressiveResize()
     PageContent page(scene, ImageContent(original, "photo", original.size(), 0));
     PageLayout layout{{800, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
     QSignalSpy finished(&page, &PageContent::resizeFinished);
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuMks2021, {});
+    page.setPageLayout(layout, 0, 0, {qvEnums::CpuMks2021}, {});
     QVERIFY(page.image().fitted.pixels().isNull());
     QCOMPARE(page.pixmapItem()->pixmap().size(), original.size());
     // Change the key while the first result is still in flight. Its
     // completion must never replace a newer request, even momentarily.
     layout.viewport = {600, 360};
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    page.setPageLayout(layout, 0, 0, {qvEnums::CpuSpline16}, {});
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
     QVERIFY(page.image().fitted.pixels().isNull());
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    page.setPageLayout(layout, 0, 0, {qvEnums::CpuSpline16}, {});
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 10000);
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuSpline16, {});
+    page.setPageLayout(layout, 0, 0, {qvEnums::CpuSpline16}, {});
     QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
     QCOMPARE(page.image().fitted.pixels(),
              FittedRaster::scale(original, {original.cacheKey(), layout.viewport, qvEnums::CpuSpline16}));
@@ -73,12 +90,12 @@ void ViewerTest::ewaPreview()
     const PageLayout layout{{640, 480}, qvEnums::FitToRect, 1, 1, false, false, false, false};
     QSignalSpy finished(&page, &PageContent::resizeFinished);
     for (auto filter : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
-        page.setPageLayout(layout, 0, 0, filter, {});
+        page.setPageLayout(layout, 0, 0, {filter}, {});
         QCOMPARE(page.pixmapItem()->pixmap().size(), small.size());
         QVERIFY(page.image().fitted.pending());
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
         finished.clear();
-        page.setPageLayout(layout, 0, 0, filter, {});
+        page.setPageLayout(layout, 0, 0, {filter}, {});
         QCOMPARE(page.pixmapItem()->pixmap().size(), layout.viewport);
         QCOMPARE(page.image().fitted.key().effect, filter);
     }
@@ -97,7 +114,7 @@ void ViewerTest::decodedBeforePrefit()
     });
 
     auto decoder = volumeOptions().decoder;
-    decoder.effect = qvEnums::CpuSpline36;
+    decoder.filter.effect = qvEnums::CpuSpline36;
     QFile file(page(0));
     QVERIFY(file.open(QIODevice::ReadOnly));
     const PageLayout layout{{240, 360}, qvEnums::FitToRect, 1, 1, false, false, false, false};
@@ -108,14 +125,14 @@ void ViewerTest::decodedBeforePrefit()
     QGraphicsScene scene;
     PageContent item(scene, next);
     QSignalSpy finished(&item, &PageContent::resizeFinished);
-    item.setPageLayout(layout, 0, 0, decoder.effect, {});
+    item.setPageLayout(layout, 0, 0, decoder.filter, {});
     QCOMPARE(item.pixmapItem()->pixmap().size(), next.pixels.size());
     gate->release();
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10000);
     QVERIFY(!item.image().fitted.pixels().isNull());
     // Another visit reuses the same completed work owned by the cache.
     PageContent revisit(scene, next);
-    revisit.setPageLayout(layout, 0, 0, decoder.effect, {});
+    revisit.setPageLayout(layout, 0, 0, decoder.filter, {});
     QCOMPARE(revisit.image().fitted.pixels().cacheKey(), item.image().fitted.pixels().cacheKey());
 }
 
@@ -140,7 +157,7 @@ void ViewerTest::folderRaster()
     QVERIFY(pattern.save(directory.filePath("a.png")));
     QVERIFY(pattern.save(directory.filePath("b.png")));
     auto options = volumeOptions();
-    options.decoder.effect = qvEnums::Bilinear;
+    options.decoder.filter.effect = qvEnums::Bilinear;
     auto volume = VolumeManagerBuilder(directory.path(), options).build(false);
     QVERIFY(volume);
 
@@ -157,7 +174,7 @@ void ViewerTest::folderRaster()
         auto draw = [&](ImageContent image, QSize *used) {
             QGraphicsScene scene;
             PageContent item(scene, std::move(image));
-            item.setPageLayout(layout, 0, 0, qvEnums::Bilinear, {});
+            item.setPageLayout(layout, 0, 0, {qvEnums::Bilinear}, {});
             item.pixmapItem()->setTransformationMode(Qt::SmoothTransformation);
             *used = item.pixmapItem()->pixmap().size();
             QImage frame(viewport, QImage::Format_RGB32);
@@ -177,14 +194,14 @@ void ViewerTest::folderRaster()
 
         QGraphicsScene scene;
         PageContent rotated(scene, next);
-        rotated.setPageLayout(layout, 0, 180, qvEnums::Bilinear, {});
+        rotated.setPageLayout(layout, 0, 180, {qvEnums::Bilinear}, {});
         QCOMPARE(rotated.pixmapItem()->pixmap().size(), pattern.size());
     }
 
     ImageContent still(pattern, "test", pattern.size(), 0);
-    QVERIFY(!still.prefit({800, 600}, qvEnums::Bilinear));
+    QVERIFY(!still.prefit({800, 600}, {qvEnums::Bilinear}));
     still.pixels = reductionPattern(QImage::Format_ARGB32);
-    QVERIFY(!still.prefit({320, 240}, qvEnums::Bilinear));
+    QVERIFY(!still.prefit({320, 240}, {qvEnums::Bilinear}));
     QVERIFY(!still.fitted.pending());
 }
 
@@ -252,6 +269,27 @@ void ViewerTest::gpuReductions()
             }
         }
         QCOMPARE(gpu::stats().uploads, before.uploads + 1);
+        // Reuse both the source texture and the geometry across curve changes.
+        for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+            const QSize size(887, 604);
+            const auto cpu = scaled(pattern, size, Qt::IgnoreAspectRatio, mode, true);
+            const auto gpuImage = gpu::reduce(pattern, size, mode, true);
+            QCOMPARE(cpu.size(), size);
+            QCOMPARE(gpuImage.size(), size);
+            int worst = 0;
+            for (int y = 0; y < size.height(); ++y) {
+                for (int x = 0; x < size.width(); ++x) {
+                    const auto a = qPremultiply(cpu.pixel(x, y));
+                    const auto b = qPremultiply(gpuImage.pixel(x, y));
+                    for (int shift : {0, 8, 16, 24})
+                        worst = std::max(worst, std::abs(int((a >> shift) & 255) - int((b >> shift) & 255)));
+                }
+            }
+            QVERIFY2(worst <= 2, qPrintable(QString("mode %1 max error %2").arg(mode).arg(worst)));
+            if (isEwa(mode))
+                QCOMPARE(gpu::reduce(pattern, size, mode), scaled(pattern, size, Qt::IgnoreAspectRatio, mode));
+            QCOMPARE(gpu::stats().uploads, before.uploads + 1);
+        }
         pattern.fill(Qt::cyan);
         for (int i = 0; i < 3; ++i)
             QVERIFY(gpu::reduce(pattern, {257, 187}, ResizeBicubic).isNull());
@@ -297,7 +335,7 @@ void ViewerTest::fittedImage()
     if (replace)
         image.pixels.fill(Qt::blue);
     PageContent page(scene, std::move(image));
-    page.setPageLayout(layout, 0, 0, qvEnums::CpuBicubic, {});
+    page.setPageLayout(layout, 0, 0, {qvEnums::CpuBicubic}, {});
     const auto &raster = page.image().fitted.pixels();
     QCOMPARE(raster.pixelColor(20, 20), replace ? QColor(Qt::blue) : QColor(Qt::red));
     QCOMPARE(raster.cacheKey() != prefetched, replace);
@@ -559,7 +597,7 @@ void ViewerTest::printPlacement()
     ImageContent poster(small, "poster", small.size(), 0);
     poster.printDpi = {1, 1};
     PageContent item(scene, std::move(poster));
-    item.setPageLayout(layout, 0, 0, qvEnums::CpuMks2021, {});
+    item.setPageLayout(layout, 0, 0, {qvEnums::CpuMks2021}, {});
     QCOMPARE(item.bounds().size().toSize(), QSize(10656, 7104));
     QVERIFY(!item.image().fitted.pending());
     QCOMPARE(item.pixmapItem()->pixmap().size(), small.size());

@@ -123,6 +123,61 @@ void ViewerTest::filterKernels()
     }
 }
 
+void ViewerTest::sigmoidalUpscaling()
+{
+    QImage edge(16, 8, QImage::Format_RGB32);
+    edge.setColorSpace(QColorSpace::SRgb);
+    for (int y = 0; y < edge.height(); ++y)
+        for (int x = 0; x < edge.width(); ++x)
+            edge.setPixel(x, y, x < 8 ? qRgb(45, 210, 3) : qRgb(210, 45, 3));
+    const QSize zoom(64, 32);
+    for (auto mode : {ResizeLanczos3, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp}) {
+        const auto plain = scaled(edge, zoom, Qt::IgnoreAspectRatio, mode);
+        const auto curved = scaled(edge, zoom, Qt::IgnoreAspectRatio, mode, true);
+        QCOMPARE(curved.size(), zoom);
+        QCOMPARE(curved.colorSpace(), edge.colorSpace());
+        QVERIFY(plain != curved);
+        for (auto size : {QSize(1, 1), QSize(1, 7), QSize(5, 1)}) {
+            QImage flat(size, QImage::Format_RGB32);
+            flat.fill(qRgb(1, 47, 241));
+            QImage expected(11, 13, flat.format());
+            expected.fill(flat.pixel(0, 0));
+            QCOMPARE(scaled(flat, expected.size(), Qt::IgnoreAspectRatio, mode, true), expected);
+        }
+        // Extrema of a 45 -> 210 edge in the 4x double-precision preview.
+        int low = 255, high = 0;
+        for (int x = 0; x < zoom.width(); ++x) {
+            const auto p = curved.pixel(x, 16);
+            low = std::min(low, qRed(p));
+            high = std::max(high, qRed(p));
+            QCOMPARE(qGreen(p), qRed(curved.pixel(63 - x, 16)));
+            QCOMPARE(qBlue(p), 3);
+        }
+        const int expectedLow = mode == ResizeLanczos3 ? 18 : (mode == ResizeEwaLanczosSharp ? 17 : 25);
+        const int expectedHigh = mode == ResizeEwaRobidouxSharp ? 220 : 223;
+        QVERIFY2(std::abs(low - expectedLow) <= 1 && std::abs(high - expectedHigh) <= 1,
+                 qPrintable(QString("mode %1 range %2..%3").arg(mode).arg(low).arg(high)));
+        for (QSize size : {edge.size(), QSize(8, 4), QSize(32, 4)})
+            QCOMPARE(scaled(edge, size, Qt::IgnoreAspectRatio, mode, true),
+                     scaled(edge, size, Qt::IgnoreAspectRatio, mode));
+
+        QImage alpha(8, 7, QImage::Format_ARGB32);
+        alpha.fill(qRgba(255, 0, 0, 0));
+        alpha.setPixel(4, 3, qRgba(0, 7, 203, 121));
+        const auto result = scaled(alpha, {27, 21}, Qt::IgnoreAspectRatio, mode, true);
+        QCOMPARE(result.size(), QSize(27, 21));
+        QVERIFY(qAlpha(result.pixel(15, 10)) > 80);
+        for (int y = 0; y < result.height(); ++y) {
+            for (int x = 0; x < result.width(); ++x) {
+                const auto p = result.pixel(x, y);
+                QCOMPARE(p, qAlpha(p) ? qRgba(0, 7, 203, qAlpha(p)) : 0u);
+            }
+        }
+    }
+    for (auto mode : {ResizeBicubic, ResizeSpline16, ResizeSpline36, ResizeMks2021, ResizeArea})
+        QCOMPARE(scaled(edge, zoom, Qt::IgnoreAspectRatio, mode, true), scaled(edge, zoom, Qt::IgnoreAspectRatio, mode));
+}
+
 void ViewerTest::filterEdges()
 {
     for (auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeArea}) {

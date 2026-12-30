@@ -53,6 +53,6 @@ inline void prepareAxes(auto vertical, auto horizontal)
 }
 
 QImage areaScale(const QImage &image, QSize target);
-QImage ewaScale(const QImage &image, QSize target, FilterMode mode);
-QImage parallelReduce(const QImage &image, QSize target, FilterMode mode);
+QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false);
+QImage parallelReduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false);
 }

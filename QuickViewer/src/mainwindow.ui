@@ -368,6 +368,8 @@
     <addaction name="actionShaderBicubic"/>
     <addaction name="actionShaderLanczos"/>
     <addaction name="actionShaderBilinearBeforeCpuBicubic"/>
+    <addaction name="separator"/>
+    <addaction name="actionSigmoidalUpscaling"/>
    </widget>
    <widget class="QMenu" name="menuContextMenu">
     <property name="title">
@@ -392,6 +394,8 @@
      <addaction name="actionShaderBicubic"/>
      <addaction name="actionShaderLanczos"/>
      <addaction name="actionShaderBilinearBeforeCpuBicubic"/>
+     <addaction name="separator"/>
+     <addaction name="actionSigmoidalUpscaling"/>
     </widget>
     <widget class="QMenu" name="menuEdit_the_image">
      <property name="title">
@@ -1293,6 +1297,17 @@
    </property>
    <property name="text">
     <string>EWA RobidouxSharp</string>
+   </property>
+  </action>
+  <action name="actionSigmoidalUpscaling">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Sigmoidal upscaling</string>
+   </property>
+   <property name="statusTip">
+    <string>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</string>
    </property>
   </action>
   <action name="actionShaderCpuArea">

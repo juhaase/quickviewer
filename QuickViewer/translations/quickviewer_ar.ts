@@ -1707,6 +1707,16 @@
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1307"/>
+        <source>Sigmoidal upscaling</source>
+        <translation>تكبير بمنحنى سيغمويدي</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1310"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
+        <translation>استخدام منحنى سيغمويدي بنقطة وسط عند 50% عند التكبير باستخدام Lanczos 3 أو EWA LanczosSharp أو EWA RobidouxSharp.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
         <source>Box / Area</source>
         <translation>صندوق / مساحة</translation>

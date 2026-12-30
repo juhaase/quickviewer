@@ -1,6 +1,8 @@
 #include "gpu.h"
 #include "ewa.h"
 #include "reduction.h"
+#include "sigmoid.h"
+#include <bit>
 #include "resize/filter.h"
 #include "common/except.h"
 #include <algorithm>
@@ -15,6 +17,9 @@
 #include "vertical.h"
 #include "polar.h"
 #include "polarWide.h"
+#include "sigmoidVertical.h"
+#include "sigmoidHorizontal.h"
+#include "sigmoidPolar.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -131,6 +136,8 @@ class Scaler
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     ComPtr<ID3D11ComputeShader> vertical, horizontal, polar, polarWide;
+    ComPtr<ID3D11ComputeShader> sigmoidVertical, sigmoidHorizontal, sigmoidPolar;
+    Input curve;
     bool wide = false;
     Surfaces buffers;
     Input yTaps, xTaps;
@@ -138,6 +145,25 @@ class Scaler
     QSize extent;
     bool alpha = false;
     bool attempted = false;
+
+    bool prepareSigmoid(bool radial)
+    {
+        if (!curve) {
+            const auto &lut = sigmoidCurve();
+            std::vector<int> values;
+            values.reserve(lut.input.size() + lut.output.size());
+            for (float sample : lut.input)
+                values.push_back(std::bit_cast<int>(sample));
+            values.insert(values.end(), lut.output.begin(), lut.output.end());
+            if (!uploadWeights(device.Get(), curve, values))
+                return false;
+        }
+        const auto load = [&](auto &shader, const auto &bytes) {
+            return shader || SUCCEEDED(device->CreateComputeShader(bytes, sizeof(bytes), nullptr, &shader));
+        };
+        return radial ? load(sigmoidPolar, sigmoidPolarShader)
+                      : load(sigmoidVertical, sigmoidVerticalShader) && load(sigmoidHorizontal, sigmoidHorizontalShader);
+    }
 
     bool create()
     {
@@ -245,17 +271,23 @@ private:
 
 public:
     Stats metrics;
-    QImage run(const QImage &image, QSize target, FilterMode mode)
+    QImage run(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
     {
         if (!prepare(image, target, mode))
             return {};
+        if (sigmoid) {
+            if (!prepareSigmoid(isEwa(mode)))
+                return {};
+            context->CSSetShaderResources(3, 1, curve.GetAddressOf());
+        }
         if (isEwa(mode)) {
-            dispatch(wide ? polarWide.Get() : polar.Get(), xTaps.Get(), buffers.inputView.Get(),
+            const auto &shader = sigmoid ? sigmoidPolar : (wide ? polarWide : polar);
+            dispatch(shader.Get(), xTaps.Get(), buffers.inputView.Get(),
                      buffers.horizontal.Get(), 1, 1, target);
         } else {
-            dispatch(vertical.Get(), yTaps.Get(), buffers.inputView.Get(), buffers.vertical.Get(),
+            dispatch((sigmoid ? sigmoidVertical : vertical).Get(), yTaps.Get(), buffers.inputView.Get(), buffers.vertical.Get(),
                      1, 0, {image.width(), target.height()});
-            dispatch(horizontal.Get(), xTaps.Get(), buffers.intermediateView.Get(), buffers.horizontal.Get(),
+            dispatch((sigmoid ? sigmoidHorizontal : horizontal).Get(), xTaps.Get(), buffers.intermediateView.Get(), buffers.horizontal.Get(),
                      2, 1, target);
         }
         const D3D11_BOX area{0, 0, 0, UINT(target.width()), UINT(target.height()), 1};
@@ -275,6 +307,10 @@ public:
                 yTaps.Reset();
                 polar.Reset();
                 polarWide.Reset();
+                curve.Reset();
+                sigmoidVertical.Reset();
+                sigmoidHorizontal.Reset();
+                sigmoidPolar.Reset();
                 horizontal.Reset();
                 vertical.Reset();
             }
@@ -324,12 +360,13 @@ void prepareLater(const QImage &image, QSize target, FilterMode mode)
 }
 }
 
-QImage reduce(const QImage &image, QSize target, FilterMode mode)
+QImage reduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
 {
     const auto src = image.size();
+    sigmoid = sigmoid && usesSigmoid(mode, src, target);
     if (mode == ResizeArea || src.isEmpty() || target.isEmpty()
         || (isEwa(mode) && ewaFootprint(src, target) > EwaPlan::maxByteArea)
-        || (!isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
+        || (!sigmoid && !isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
         || src.width() > 16384 || src.height() > 16384 || target.width() > 16384 || target.height() > 16384
         || 64 * target.width() < src.width() || 64 * target.height() < src.height()
         || textureBytes(src, capacity(src, target), !isEwa(mode)) > 192 * 1024 * 1024)
@@ -344,7 +381,7 @@ QImage reduce(const QImage &image, QSize target, FilterMode mode)
         }
         candidate = image.cacheKey();
         requests = 0;
-        return scaler.run(image, target, mode);
+        return scaler.run(image, target, mode, sigmoid);
     } catch (const zimg::error::Exception &) {
         return {};
     } catch (const std::bad_alloc &) {

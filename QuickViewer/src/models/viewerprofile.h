@@ -3,6 +3,13 @@
 #include <QColor>
 #include "qv_init.h"
 
+// The only shader settings needed by raster workers.
+struct RasterFilter
+{
+    qvEnums::ShaderEffect effect = qvEnums::Bilinear;
+    bool sigmoid = true;
+};
+
 struct RecentPaths
 {
     int limit;
@@ -92,8 +99,7 @@ struct ViewerProfile
         }
     } decode;
 
-    struct Shader {
-        qvEnums::ShaderEffect effect = qvEnums::Bilinear;
+    struct Shader : RasterFilter {
         QString bicubicPath = QStringLiteral("shaders/bicubic.frag");
         QString lanczosPath = QStringLiteral("shaders/lanczos.frag");
     } shader;

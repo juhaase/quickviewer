@@ -1750,6 +1750,16 @@
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1307"/>
+        <source>Sigmoidal upscaling</source>
+        <translation>Ampliación sigmoidal</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1310"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
+        <translation>Usar una curva sigmoidal con punto medio al 50% al ampliar con Lanczos 3, EWA LanczosSharp o EWA RobidouxSharp.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
         <source>Box / Area</source>
         <translation>Caja / Área</translation>

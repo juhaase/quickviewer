@@ -607,7 +607,7 @@ void PageManager::prevOnlyOnePage()
 void PageManager::updateRendering()
 {
     if (m_fileVolume)
-        m_fileVolume->setRendering(m_profile.decode, m_profile.shader.effect);
+        m_fileVolume->setRendering(m_profile.decode, m_profile.shader);
 }
 
 void PageManager::reloadCurrentPage()

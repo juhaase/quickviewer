@@ -2011,6 +2011,16 @@
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1307"/>
+        <source>Sigmoidal upscaling</source>
+        <translation>Сигмоидальное увеличение</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1310"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
+        <translation>Использовать сигмоиду с серединой на уровне 50% при увеличении с помощью Lanczos 3, EWA LanczosSharp или EWA RobidouxSharp.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
         <source>Box / Area</source>
         <translation>Прямоугольник / Усреднение по площади</translation>

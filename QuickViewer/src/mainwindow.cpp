@@ -226,6 +226,11 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     ui->actionShaderBicubic->setVisible(false);
     ui->actionShaderLanczos->setVisible(false);
 #endif
+    ui->actionSigmoidalUpscaling->setChecked(m_profile.shader.sigmoid);
+    connect(ui->actionSigmoidalUpscaling, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.shader.sigmoid = enabled;
+        ui->graphicsView->readyForPaint();
+    });
     bindChoices(m_profile.shader.effect, {
         {ui->actionShaderNearestNeighbor, qvEnums::NearestNeighbor},
         {ui->actionShaderBilinear, qvEnums::Bilinear},

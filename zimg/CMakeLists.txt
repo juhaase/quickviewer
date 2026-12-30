@@ -10,7 +10,7 @@ if(WIN32 AND MSVC)
     if(QV_WITH_D3D11)
         find_program(QV_FXC NAMES fxc)
         if(QV_FXC)
-            foreach(pass vertical horizontal polar polarWide)
+            foreach(pass vertical horizontal polar polarWide sigmoidVertical sigmoidHorizontal sigmoidPolar)
                 set(header "${CMAKE_CURRENT_BINARY_DIR}/${pass}.h")
                 add_custom_command(OUTPUT "${header}"
                     COMMAND "${QV_FXC}" /nologo /T cs_5_0 /E ${pass} /O3 /WX /Fh "${header}"

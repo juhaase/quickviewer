@@ -39,6 +39,13 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
     }
 }
 
+FittedRaster::Key FittedRaster::keyFor(const QImage &source, QSize target, RasterFilter filter)
+{
+    // Keep an existing reduction or unrelated filter when the toggle changes.
+    const bool sigmoid = filter.sigmoid && QZimg::usesSigmoid(filterMode(filter.effect), source.size(), target);
+    return {source.cacheKey(), target, filter.effect, sigmoid};
+}
+
 // The cache and displayed page can share a fit, but never block on it.
 // Drop queued work once the last interested copy has gone away.
 struct FittedRaster::Work {
@@ -101,22 +108,22 @@ QImage FittedRaster::scale(const QImage &source, Key key)
         }
         return result;
     }
-    return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect));
+    return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect), key.sigmoid);
 }
 
-bool ImageContent::prefit(QSize viewport, qvEnums::ShaderEffect effect)
+bool ImageContent::prefit(QSize viewport, RasterFilter filter)
 {
     if (pixels.isNull() || viewport.isEmpty())
         return false;
     const auto target = originalSize.scaled(viewport, Qt::KeepAspectRatio).expandedTo({1, 1});
     // The speculative Qt path is only for opaque, unrotated reductions.
     // Keep originals for transparency, enlargement, movies and other fits.
-    if (effect == qvEnums::Bilinear
+    if (filter.effect == qvEnums::Bilinear
         && (pixels.format() != QImage::Format_RGB32 || !animation.isNull() || pixels.devicePixelRatio() != 1
             || target.width() >= pixels.width() || target.height() >= pixels.height()
             || qint64(target.width()) * target.height() > 4 * 1024 * 1024))
         return false;
-    if (pixels.size() == target || !fitted.prepare({pixels.cacheKey(), target, effect}) || fitted.pending())
+    if (pixels.size() == target || !fitted.prepare(FittedRaster::keyFor(pixels, target, filter)) || fitted.pending())
         return false;
     fitted.request(pixels, -1);
     return true;

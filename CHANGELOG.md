@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased
+
+- Add **Shader → Sigmoidal upscaling** to both Shader menus and the
+  shortcut editor. It defaults to on for enlargements with Lanczos 3,
+  EWA LanczosSharp and EWA RobidouxSharp. The default filter stays Bilinear.
+
 ## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
 - Add **Fit to real size** using image and screen resolution. Images without

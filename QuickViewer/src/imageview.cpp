@@ -173,7 +173,7 @@ void ImageView::readyForPaint()
         int index = 0;
         for (auto &page : m_pages) {
             const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().path),
-                                                     m_profile.shader.effect, m_retouchParams);
+                                                     m_profile.shader, m_retouchParams);
             QString label;
             if (m_profile.window.fullscreenSignage && m_isFullScreen && m_pageManager->size() && index < m_pageManager->currentPageCount()) {
                 label = m_pageManager->currentPagePath(index)

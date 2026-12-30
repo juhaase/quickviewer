@@ -305,6 +305,21 @@ void ViewerTest::scalingChoices()
     QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
     QVERIFY(!window->findChild<QAction *>("actionShaderCpuLanczos4"));
     const auto reset = qScopeGuard([&] { action("actionShaderBilinear")->trigger(); });
+    auto *toggle = window->shortcuts().keys.actions().value("actionSigmoidalUpscaling");
+    QVERIFY(toggle && toggle->isCheckable() && toggle->isChecked());
+    QCOMPARE(window->shortcuts().mouse.actions().value("actionSigmoidalUpscaling"), toggle);
+    for (const auto *menu : {"menuShader", "menu_Shader"}) {
+        auto *list = window->findChild<QMenu *>(menu);
+        QVERIFY(list && list->actions().contains(toggle));
+    }
+    action("actionShaderCpuLanczos3")->trigger();
+    toggle->trigger();
+    QVERIFY(!toggle->isChecked());
+    QVERIFY(action("actionShaderCpuLanczos3")->isChecked());
+    qApp->profile().write(settings);
+    QCOMPARE(settings.value("Shader/SigmoidalUpscaling"), QVariant(false));
+    QVERIFY(!ViewerProfile::read(settings, 1920).shader.sigmoid);
+    toggle->trigger();
     for (const auto *name : {"CpuMks2021", "CpuEwaLanczosSharp", "CpuEwaRobidouxSharp", "CpuArea"}) {
         const auto id = QStringLiteral("actionShader") + name;
         auto *choice = window->shortcuts().keys.actions().value(id);
@@ -316,7 +331,9 @@ void ViewerTest::scalingChoices()
         }
         choice->trigger();
         QVERIFY(choice->isChecked());
+        QVERIFY(toggle->isChecked());
         qApp->profile().write(settings);
+        QVERIFY(ViewerProfile::read(settings, 1920).shader.sigmoid);
         QCOMPARE(settings.value("Shader/Effect").toString(), QString::fromLatin1(name));
         QCOMPARE(ViewerProfile::read(settings, 1920).shader.effect, qApp->profile().shader.effect);
     }
