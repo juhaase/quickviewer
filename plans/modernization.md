@@ -494,6 +494,15 @@ Ask the user to pause background tasks before measurements.
   `c8007d5` keeps the vector code independent of x64-only extraction.
   Verified the combined Windows Release package and the CPU-only Debug
   fallback. Other operating systems remain untested. Phase 5 is next.
+- [x] Add [Sigmoidal upscaling](../docs/verification.md#sigmoidal-upscaling)
+  before Phase 5. `73ef63d` integrates the 50% curve into the CPU and
+  Direct3D filters in `zimg`. `0a455ed` connects both Shader menus,
+  shortcuts, profiles and background page fits in `QuickViewer/src`.
+  The combined Windows Release passed the functional checks in `qvtest`,
+  including RTX 4090 comparisons, and the isolated installer payload
+  checks. The existing 1.7.0 screenshot and filter checks were unchanged.
+  The new paths have no timing results yet. Native macOS and Linux
+  verification remains open.
 
 ## 5. Modernize the interface
 
