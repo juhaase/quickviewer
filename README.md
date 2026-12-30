@@ -57,7 +57,7 @@ reading progress and catalog. [Installation and recovery](docs/README.md#install
 Customize shortcuts under **Help → Keyboard shortcuts**. Press `F9` if the menu
 bar is hidden.
 
-Choose **Help → Language** to [change the interface language](docs/README.md#change-the-interface-language).
+Choose **Help → Language** to switch between [15 interface languages](docs/README.md#change-the-interface-language).
 
 ## Issue reports and development
 
