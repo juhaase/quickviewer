@@ -4,12 +4,13 @@
 
 This fork continues KATO Kanryu's QuickViewer. [Download the latest Windows x64 installer](https://github.com/juhaase/quickviewer/releases/latest) or see the [build instructions](HowToBuild.md).
 
-QuickViewer 1.7.0 adds two fit modes and four scaling filters. Small images
-kept at 1:1 now open centered in fullscreen. The Windows x64 installer
-includes HEIF and JPEG XL. The [release downloads](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
+QuickViewer 1.8.0 adds [Copy as path](#copy-as-path), a shortcut for
+comparing [scaling filters](#scaling-filters) and viewport rendering for
+large zooms. The Windows x64 installer includes HEIF and JPEG XL.
+The [release downloads](https://github.com/juhaase/quickviewer/releases/tag/v1.8.0)
 include the installer, matching source ZIP and SHA-256 checksums.
 
-### Upgrading to 1.7.0
+### Upgrading to 1.8.0
 
 Close QuickViewer and run the Windows x64 installer. Keep the detected
 installation scope and **Keep existing settings** to upgrade in place.
@@ -18,8 +19,8 @@ defaults to **Just for me**. **All users** requires administrator access.
 
 To start fresh, clear **Keep existing settings**. Setup saves a dated
 backup of the existing profile. See the
-[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.7.0/HowToBuild.md#restoring-a-profile-backup)
-and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0).
+[backup and recovery instructions](https://github.com/juhaase/quickviewer/blob/v1.8.0/HowToBuild.md#restoring-a-profile-backup)
+and [release notes](https://github.com/juhaase/quickviewer/releases/tag/v1.8.0).
 
 ### Fit modes
 
@@ -47,9 +48,8 @@ You can assign either command under **Help → Key Config**.
 
 ### Scaling filters
 
-Choose a filter in the menu bar or the right-click menu. In development
-builds the menu is called **Scaling**. In 1.7.0 it is called **Shader**.
-The selection applies to both zoom directions.
+Choose **Scaling** in the menu bar or the right-click menu. This menu
+was called **Shader** in 1.7.0. The selection applies to both zoom directions.
 
 | Filter | When to try it |
 | --- | --- |
