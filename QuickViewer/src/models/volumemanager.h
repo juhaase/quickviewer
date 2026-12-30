@@ -28,7 +28,7 @@ struct VolumeOptions
     explicit VolumeOptions(const ViewerProfile &profile)
         : imageLimit(profile.cache.images), recursive(profile.files.recursive),
           extractSolid(profile.files.extractSolid), order(profile.files.order),
-          decoder{profile.decode, profile.shader.effect} {}
+          decoder{profile.decode, profile.shader} {}
 };
 
 // Owns the ordered file listing, loader and read cache for one volume.
@@ -42,7 +42,7 @@ public:
     VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions options);
     ~VolumeManager();
     void enumerate();
-    void setRendering(const ViewerProfile::Decode &options, qvEnums::ShaderEffect effect);
+    void setRendering(const ViewerProfile::Decode &options, RasterFilter filter);
     IFileLoader* FileLoader() { return m_loader; }
 
     ImageContent readImage(const QString &name);

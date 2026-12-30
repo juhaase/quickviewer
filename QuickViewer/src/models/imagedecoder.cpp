@@ -206,7 +206,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         ic = ImageContent(std::move(src), path, baseSize, bytes.length(), std::move(info));
         ic.printDpi = printDpi;
         if (!viewport.isEmpty())
-            ic.prefit(viewport, effect);
+            ic.prefit(viewport, filter);
         return ic;
     }
 }

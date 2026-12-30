@@ -53,6 +53,16 @@ EWA uses a weighted ellipse of source pixels. On larger images you can
 navigate while the final image is rendering. Lanczos 4 selections become
 Lanczos 3 on load. The default stays Bilinear.
 
+In development builds, **Shader → Sigmoidal upscaling** is on by default.
+Try it with **EWA LanczosSharp** for small text and artwork on the same
+page. It changes how the filter blends colors near edges, which can soften
+bright or dark halos. Uncheck it to compare on the current page.
+
+The toggle uses a fixed 50% midpoint with Lanczos 3, EWA LanczosSharp
+and EWA RobidouxSharp. It leaves 1:1, reductions and other filters
+unchanged. QuickViewer remembers the setting separately from the filter.
+You can bind it under **Help → Key Config**.
+
 ### Original author's notice
 
 [This project has been discontinued due to my fatal illness.](https://github.com/kanryu/quickviewer/discussions/206) If you wish to continue this project, please create a new repository and form a new team.

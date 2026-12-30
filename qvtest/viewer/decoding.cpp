@@ -335,7 +335,7 @@ void ViewerTest::decoderSettingsInvalidatePixels()
     qApp->profile().decode.dontShrink = true;
     // Changing UI state cannot mutate the snapshot held by a job.
     QCOMPARE(volume.getIndexedImageContent(0).pixels.cacheKey(), reduced.pixels.cacheKey());
-    volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
+    volume.setRendering(qApp->profile().decode, qApp->profile().shader);
     QCOMPARE(volume.getIndexedImageContent(0).pixels.size(), source.size());
 }
 
@@ -383,7 +383,7 @@ void ViewerTest::svgOptions()
         choice->setCurrentText(method);
         options.reflectResults();
         QCOMPARE(qApp->profile().decode.svg, method);
-        volume.setRendering(qApp->profile().decode, qApp->profile().shader.effect);
+        volume.setRendering(qApp->profile().decode, qApp->profile().shader);
         const auto image = volume.readImage("selection.svg").pixels;
         QVERIFY(!image.isNull());
         QCOMPARE(image.pixelColor(image.width() / 8, image.height() / 2), QColor(Qt::red));

@@ -4,7 +4,7 @@
 #include <future>
 #include <memory>
 #include <utility>
-#include "qv_init.h"
+#include "viewerprofile.h"
 #include "qvmovie.h"
 #include "exif.h"
 
@@ -17,11 +17,13 @@ public:
         qint64 source;
         QSize target;
         qvEnums::ShaderEffect effect;
+        bool sigmoid = false;
         bool operator==(const Key &) const = default;
     };
 
     const QImage &pixels() const { return m_pixels; }
     Key key() const { return m_key; }
+    static Key keyFor(const QImage &source, QSize target, RasterFilter filter);
     bool prepare(Key key);
     void finish(Key key, QImage result);
     void resize(const QImage &source) { finish(m_key, scale(source, m_key)); }
@@ -60,7 +62,7 @@ struct ImageContent
     const easyexif::EXIFInfo &exif() const;
     bool wideImage() const { return originalSize.width() > originalSize.height(); }
     void startAnimation();
-    bool prefit(QSize viewport, qvEnums::ShaderEffect effect);
+    bool prefit(QSize viewport, RasterFilter filter);
 
 private:
     Metadata m_exif;

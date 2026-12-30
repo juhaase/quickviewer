@@ -377,11 +377,31 @@ production resamplers with independent calculations on small patterns.
   pixels. Check transparency without bleeding hidden colors into the result.
 
 The numerical checks allow one level in opaque channels and two in
-premultiplied channels. Direct3D output must match CPU output exactly for
-the same input and target. [Rendering checks](../qvtest/viewer/rendering.cpp)
+premultiplied channels. The original integer Direct3D filters must match
+CPU output exactly for the same input and target. [Rendering checks](../qvtest/viewer/rendering.cpp)
 exercise fresh pages, a reused upload and switching between one-pass
 and two-pass filters. A machine without suitable graphics hardware can
 still run the CPU checks.
+
+#### Sigmoidal upscaling
+
+With the toggle enabled, enlarge a gray step from 45 to 210 by 4×.
+Check both extremes against the double-precision preview, including
+the reversed edge and a constant near-black channel. Check tiny images,
+transparent edges and unchanged pixels for reductions, mixed-axis scaling,
+1:1 and other filters. A late background result must leave the current
+selection intact. Switch the curve off and back on without changing the
+filter or uploading the source again.
+
+The [shared curve](../zimg/sigmoid.h) converts sRGB to linear light and
+applies the inverse normalized logistic curve with slope 6.5 and midpoint
+0.5. Filter premultiplied colors and opacity, then unpremultiply before
+applying the forward curve and encoding sRGB. CPU workers use a small
+ring of source rows. The [compute shaders](../zimg/resize.hlsl) share
+converted EWA samples within each workgroup. Lanczos 3 keeps its two
+axes and stores signed half floats between them. Neither path adds a
+full-frame conversion pass. For these floating-point paths, compare
+premultiplied CPU and GPU channels within two byte levels.
 
 ### First paint and scaling
 

@@ -16,7 +16,7 @@ VolumeManager::VolumeManager(std::unique_ptr<IFileLoader> loader, VolumeOptions 
     loader.release(); // The volume and its reader move to the GUI thread together.
 }
 
-void VolumeManager::setRendering(const ViewerProfile::Decode &options, qvEnums::ShaderEffect effect)
+void VolumeManager::setRendering(const ViewerProfile::Decode &options, RasterFilter filter)
 {
     // Decoder changes affect source pixels. A filter change invalidates
     // only the fitted raster, checked when preparing the requested target.
@@ -24,7 +24,7 @@ void VolumeManager::setRendering(const ViewerProfile::Decode &options, qvEnums::
         m_imageCache.clear();
         m_decoder.options = options;
     }
-    m_decoder.effect = effect;
+    m_decoder.filter = filter;
 }
 
 VolumeManager::~VolumeManager()
@@ -231,7 +231,7 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
     if (index < 0 || index >= size())
         return;
 
-    const auto effect = m_decoder.effect;
+    const auto effect = m_decoder.filter.effect;
     if (effect >= qvEnums::UsingFixedShader && !(effect == qvEnums::Bilinear && directory()))
         viewport = {};
 
@@ -263,7 +263,7 @@ void VolumeManager::prefetch(int index, Prefetch mode, QSize viewport)
             m_imageCache.insert(name, loadImage(name, step ? viewport : QSize{}, priority));
         } else if (step && !viewport.isEmpty() && job.isFinished()) {
             auto image = job.result();
-            if (image.prefit(viewport, effect))
+            if (image.prefit(viewport, m_decoder.filter))
                 m_imageCache.insert(name, QtFuture::makeReadyValueFuture(std::move(image)));
         }
     }

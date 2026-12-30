@@ -1703,6 +1703,16 @@
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
+        <location filename="../src/mainwindow.ui" line="1307"/>
+        <source>Sigmoidal upscaling</source>
+        <translation>Sigmoidal upscaling</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1310"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
+        <translation>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
         <source>Box / Area</source>
         <translation>Box / Area</translation>

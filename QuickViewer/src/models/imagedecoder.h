@@ -16,7 +16,7 @@ struct ImageDecoder
     static constexpr int displayPriority = 2;
 
     ViewerProfile::Decode options;
-    qvEnums::ShaderEffect effect;
+    RasterFilter filter;
 
     DirectoryImage readFile(const QString &path, const QString &name) const;
     ImageContent decode(const QString &path, QByteArray bytes, QSize viewport = {}) const;

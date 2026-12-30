@@ -141,6 +141,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionShaderCpuBicubic, ui.actionShaderCpuSpline16, ui.actionShaderCpuSpline36,
         ui.actionShaderCpuLanczos3, ui.actionShaderCpuMks2021, ui.actionShaderCpuEwaLanczosSharp,
         ui.actionShaderCpuEwaRobidouxSharp, ui.actionShaderCpuArea, ui.actionShaderNearestNeighbor,
+        ui.actionSigmoidalUpscaling,
     });
     group(QVApplication::tr("Help", "Help Action Group"), {
         ui.actionOpenKeyConfig, ui.actionOpenMouseConfig, ui.actionOpenOptionsDialog,
