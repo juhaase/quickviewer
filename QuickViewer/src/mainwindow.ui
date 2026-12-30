@@ -250,7 +250,23 @@
       <string>&amp;History</string>
      </property>
     </widget>
+    <widget class="QMenu" name="menuCopyTo">
+     <property name="title">
+      <string>Copy to</string>
+     </property>
+     <addaction name="separator"/>
+     <addaction name="actionConfigureDestinations"/>
+    </widget>
+    <widget class="QMenu" name="menuMoveTo">
+     <property name="title">
+      <string>Move to</string>
+     </property>
+     <addaction name="separator"/>
+     <addaction name="actionConfigureDestinations"/>
+    </widget>
     <addaction name="actionOpenFolder"/>
+    <addaction name="menuCopyTo"/>
+    <addaction name="menuMoveTo"/>
     <addaction name="separator"/>
     <addaction name="menuHistory"/>
     <addaction name="actionClearHistory"/>
@@ -420,6 +436,8 @@
     <addaction name="menuFit_mode"/>
     <addaction name="menuEdit_the_image"/>
     <addaction name="actionCopyAsPath"/>
+    <addaction name="menuCopyTo"/>
+    <addaction name="menuMoveTo"/>
     <addaction name="separator"/>
     <addaction name="actionScrollWithCursorWhenZooming"/>
     <addaction name="separator"/>
@@ -906,6 +924,11 @@
    </property>
    <property name="text">
     <string>Hide scroll bars in windowed mode</string>
+   </property>
+  </action>
+  <action name="actionConfigureDestinations">
+   <property name="text">
+    <string>Configure destinations…</string>
    </property>
   </action>
   <action name="actionCopyAsPath">

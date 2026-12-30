@@ -1,5 +1,6 @@
 #include "tst_viewer.h"
 #include "folderwindow.h"
+#include "fileoperator.h"
 #include "renamedialog.h"
 #include <QSaveFile>
 #include <qt_windows.h>
@@ -192,7 +193,11 @@ void ViewerTest::openNewFileWithoutWaiting()
     window->loadVolume(added);
     QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(9), 1500);
     QCOMPARE(manager->currentPageName(), QString("new.png"));
-    QCOMPARE(manager->size(), 2);
+    // The preview can beat the index worker. Keep the display deadline
+    // independent and verify that indexing preserves the requested image.
+    QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 2, 1500);
+    QCOMPARE(manager->currentPageName(), QString("new.png"));
+    QCOMPARE(center(), pageColor(9));
 }
 
 void ViewerTest::partialAndRepeatedWrites()
@@ -383,6 +388,158 @@ void ViewerTest::copyDisplayedFile()
     QCOMPARE(clipboard->text(), last);
     action("actionCopyFile")->trigger();
     QCOMPARE(clipboard->text(), last);
+}
+
+void ViewerTest::fileDestinations()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *configure = action("actionConfigureDestinations");
+    auto *copyMenu = window->findChild<QMenu *>("menuCopyTo");
+    auto *moveMenu = window->findChild<QMenu *>("menuMoveTo");
+    QVERIFY(pages && copyMenu && moveMenu);
+    for (auto *id : {"menuFile", "menuContextMenu"}) {
+        auto *menu = window->findChild<QMenu *>(id);
+        QVERIFY(menu && menu->actions().contains(copyMenu->menuAction()) && menu->actions().contains(moveMenu->menuAction()));
+    }
+    QVERIFY(copyMenu->actions().contains(configure) && moveMenu->actions().contains(configure));
+
+    const QDir root(liveFolders.filePath(QTest::currentTestFunction()));
+    const QDir source(root.filePath("in"));
+    const QDir target(root.filePath("選別 & ready"));
+    QVERIFY(source.mkpath(".") && target.mkpath("."));
+    const auto first = source.filePath("a.photo.png");
+    const auto second = source.filePath("b.png");
+    QVERIFY(QFile::copy(page(1), first));
+    QVERIFY(QFile::copy(page(2), second));
+    QVERIFY(QFile::copy(page(3), target.filePath("a.photo.png")));
+    QVERIFY(pages->loadVolume(source.path()));
+    QTRY_COMPARE(center(), pageColor(1));
+
+    auto &folders = qApp->profile().files.destinations;
+    const auto oldFolders = folders;
+    auto &keys = window->shortcuts().keys;
+    const auto oldCopy = keys.getKey("actionCopyToFolder3");
+    const auto oldMove = keys.getKey("actionMoveToFolder3");
+    const auto restore = qScopeGuard([&] {
+        folders = oldFolders;
+        keys.updateKey("actionCopyToFolder3", oldCopy);
+        keys.updateKey("actionMoveToFolder3", oldMove);
+        window->resetShortcutKeys();
+    });
+    const auto edit = [&](const QString &path, bool accept) {
+        bool edited = false;
+        QObject context;
+        QTimer::singleShot(0, &context, [&] {
+            auto *dialog = window->findChild<QDialog *>("destinationDialog");
+            if (!dialog)
+                return;
+            auto *field = dialog->findChild<QLineEdit *>("destination3");
+            auto *buttons = dialog->findChild<QDialogButtonBox *>();
+            if (!field || !buttons) {
+                dialog->reject();
+                return;
+            }
+            field->setText(QDir::toNativeSeparators(path));
+            edited = true;
+            buttons->button(accept ? QDialogButtonBox::Ok : QDialogButtonBox::Cancel)->click();
+        });
+        configure->trigger();
+        return edited;
+    };
+    QVERIFY(edit(target.path(), true));
+    QVERIFY(edit(source.path(), false));
+    QCOMPARE(folders, QStringList({"", "", target.path()}));
+    QSettings settings(root.filePath("settings.ini"), QSettings::IniFormat);
+    qApp->profile().write(settings);
+    settings.sync();
+    QSettings reloaded(settings.fileName(), QSettings::IniFormat);
+    QCOMPARE(ViewerProfile::read(reloaded, 1920).files.destinations, folders);
+
+    auto *copy = action("actionCopyToFolder3");
+    auto *move = action("actionMoveToFolder3");
+    QVERIFY(copy->isEnabled() && move->isEnabled() && !copy->autoRepeat() && !move->autoRepeat());
+    QVERIFY(copy->text().contains("&&") && copy->iconText() != move->iconText());
+    QVERIFY(!action("actionMoveToFolder1")->isVisible());
+    QVERIFY(copy->shortcuts().isEmpty() && move->shortcuts().isEmpty());
+    keys.updateKey(copy->objectName(), QKeySequence("Ctrl+Alt+8"));
+    keys.updateKey(move->objectName(), QKeySequence("Ctrl+Alt+9"));
+    window->resetShortcutKeys();
+    QCOMPARE(window->shortcuts().actionFor(QKeySequence("Ctrl+Alt+8")), copy);
+    QCOMPARE(window->shortcuts().actionFor(QKeySequence("Ctrl+Alt+9")), move);
+
+    QStringList warnings;
+    QTimer errors;
+    connect(&errors, &QTimer::timeout, &errors, [&] {
+        if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            warnings.append(box->text());
+            box->accept();
+        }
+    });
+    errors.start(25);
+    QTest::keyClick(view, Qt::Key_8, Qt::ControlModifier | Qt::AltModifier);
+    QTRY_VERIFY(copy->isEnabled());
+    QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(", ")));
+    const auto bytes = FileLoaderDirectory::readFile(first);
+    QVERIFY(!bytes.isEmpty());
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("a.photo (2).png")), bytes);
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("a.photo.png")), FileLoaderDirectory::readFile(page(3)));
+    QCOMPARE(pages->currentPageName(), QString("a.photo.png"));
+    QTest::keyClick(view, Qt::Key_9, Qt::ControlModifier | Qt::AltModifier);
+    QTRY_VERIFY(move->isEnabled());
+    QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(", ")));
+    QTRY_COMPARE(pages->currentPageName(), QString("b.png"));
+    QTRY_COMPARE(center(), pageColor(2));
+    QVERIFY(!QFileInfo::exists(first) && QFileInfo::exists(second));
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("a.photo (3).png")), bytes);
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("a.photo (2).png")), bytes);
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("a.photo.png")), FileLoaderDirectory::readFile(page(3)));
+
+    QVERIFY(edit(source.path(), true));
+    move->trigger();
+    QTRY_COMPARE(warnings.size(), 1);
+    QVERIFY(QFileInfo::exists(second));
+
+    // The operation owns the selected path. An intervening open must not
+    // retarget the transfer or force the new folder back to its first image.
+    const QDir other(root.filePath("elsewhere"));
+    QVERIFY(other.mkpath("."));
+    QVERIFY(QFile::copy(page(4), other.filePath("a.png")));
+    QVERIFY(QFile::copy(page(5), other.filePath("b.png")));
+    QVERIFY(edit(target.path(), true));
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_9, Qt::ControlModifier | Qt::AltModifier, {}, true);
+    QCoreApplication::sendEvent(view, &held);
+    QVERIFY(move->isEnabled() && QFileInfo::exists(second));
+    move->trigger();
+    QVERIFY(!move->isEnabled());
+    QVERIFY(pages->loadVolume(other.filePath("b.png")));
+    QTRY_VERIFY(move->isEnabled());
+    QCOMPARE(warnings.size(), 1);
+    QTRY_COMPARE(center(), pageColor(5));
+    QVERIFY(QFileInfo::exists(other.filePath("b.png")) && !QFileInfo::exists(second));
+    QCOMPARE(FileLoaderDirectory::readFile(target.filePath("b.png")), FileLoaderDirectory::readFile(page(2)));
+    QVERIFY(pages->loadVolume(qEnvironmentVariable("QV_TEST_ZIP")));
+    QVERIFY(!move->isEnabled() && !copy->isEnabled());
+    QVERIFY(edit({}, true));
+    QVERIFY(folders.isEmpty() && !move->isVisible() && !copy->isVisible());
+}
+
+void ViewerTest::unavailableDestination()
+{
+    using namespace FileOperator;
+    const QDir root(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(root.mkpath("out"));
+    const auto path = root.filePath("original.png");
+    QVERIFY(QFile::copy(page(1), path));
+    Transfer request{Mode::Move, path, root.filePath("missing"), FileLoaderDirectory::version(QFileInfo(path))};
+    QCOMPARE(transfer(request).failure, Failure::InvalidFolder);
+    request.folder = root.path();
+    QCOMPARE(transfer(request).failure, Failure::SameFolder);
+    // Replacing the source while the job is queued must leave the new file untouched.
+    request.folder = root.filePath("out");
+    QVERIFY(writeBytes(path, "replacement"));
+    QCOMPARE(transfer(request).failure, Failure::Changed);
+    QCOMPARE(FileLoaderDirectory::readFile(path), QByteArray("replacement"));
+    QVERIFY(!QFileInfo::exists(root.filePath("out/original.png")));
 }
 
 void ViewerTest::lockedAndRenamedPage()

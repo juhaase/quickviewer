@@ -1,39 +1,32 @@
-#include <QtCore>
 #include "fileoperator.h"
 
-FileOperator::FileOperator(QString json, QObject *parent)
-    : QObject(parent)
-    , m_operateAs(OperateAs::AsFile)
-    , m_mode(OperateMode::CopyMode)
+FileOperator::Result FileOperator::transfer(const Transfer &request)
 {
-    if(json.isEmpty())
-        return;
-    QJsonDocument docc = QJsonDocument::fromVariant(json);
-    QJsonObject doc = docc.object();
-    QJsonValue as = doc["as"];
-    if(as.isString()) {
-        m_operateAs = as.toString() == "file" ? OperateAs::AsFile : OperateAs::AsVolume;
-    }
-    QJsonValue mode = doc["mode"];
-    if(mode.isString()) {
-        m_mode = mode.toString() == "copy" ? OperateMode::CopyMode
-               : mode.toString() == "move" ? OperateMode::MoveMode
-                                           : OperateMode::CommandMode;
-    }
-    QJsonValue command = doc["command"];
-    if(command.isString()) {
-        m_command = command.toString();
-    }
-}
+    const QFileInfo source(request.source);
+    const QDir folder(request.folder);
+    if (!source.isAbsolute() || !source.isFile() || source.isSymLink())
+        return {Failure::Changed, {}, {}};
+    if (request.folder.isEmpty() || !folder.isAbsolute() || !folder.exists())
+        return {Failure::InvalidFolder, {}, {}};
+    if (folder == source.absoluteDir())
+        return {Failure::SameFolder, {}, {}};
 
-QVariant FileOperator::toVariant()
-{
-    QJsonObject obj;
-    obj["as"] = m_operateAs == OperateAs::AsFile ? "file" : "volume";
-    obj["mode"] = m_mode == OperateMode::CopyMode ? "copy"
-                : m_mode== OperateMode::MoveMode ? "move"
-                                                 : "command";
-    obj["command"] = m_command;
-    QJsonDocument doc = QJsonDocument(obj);
-    return doc.toVariant();
+    // Both QFile operations refuse an existing destination, including when
+    // another process creates it between our name check and the operation.
+    // QFile::rename handles cross-volume moves and keeps the original on error.
+    auto target = folder.filePath(source.fileName());
+    const auto suffix = source.suffix().isEmpty() ? QString() : "." + source.suffix();
+    for (int copy = 2; ; ++copy) {
+        const QFileInfo existing(target);
+        if (!existing.exists() && !existing.isSymLink())
+            break;
+        target = folder.filePath(source.completeBaseName() + " (" + QString::number(copy) + ")" + suffix);
+    }
+    if (FileLoaderDirectory::currentVersion(request.source) != request.expected)
+        return {Failure::Changed, {}, {}};
+    QFile file(request.source);
+    const bool ok = request.mode == Mode::Copy ? file.copy(target) : file.rename(target);
+    if (!ok)
+        return {Failure::FileError, target, file.errorString()};
+    return {Failure::None, target, {}};
 }

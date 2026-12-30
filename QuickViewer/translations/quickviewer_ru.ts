@@ -1331,6 +1331,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>Копировать в</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Переместить в</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>Настроить папки…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>Папки назначения</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>Копировать в папку %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>Переместить в папку %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>Папка %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Обзор…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Назначьте сочетания клавиш в настройках клавиатуры. Существующие файлы сохраняются, а к повторяющимся именам добавляются номера.</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Введите абсолютный путь к папке или оставьте поле пустым.</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>Исходный файл изменился или больше недоступен.</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>Папка назначения недоступна.</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>Изображение уже находится в этой папке.</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Скопировано в %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>Перемещено в %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>Сетка миниатюр…</translation>
     </message>

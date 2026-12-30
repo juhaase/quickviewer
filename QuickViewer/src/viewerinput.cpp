@@ -56,8 +56,10 @@ void ViewerInput::keyPress(const QKeyEvent &event)
             return;
         }
     }
-    if (auto *action = m_shortcuts.actionFor(QKeySequence(key)))
-        action->trigger();
+    if (auto *action = m_shortcuts.actionFor(QKeySequence(key))) {
+        if (!event.isAutoRepeat() || action->autoRepeat())
+            action->trigger();
+    }
 }
 
 bool ViewerInput::mousePress(const QMouseEvent &event)

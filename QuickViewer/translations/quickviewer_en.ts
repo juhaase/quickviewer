@@ -1055,6 +1055,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>Copy to</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Move to</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>Configure destinations…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>Destination folders</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>Copy to folder %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>Move to folder %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>Folder %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Browse…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Enter an absolute folder path or leave the field empty.</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>The source file changed or is no longer available.</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>The destination folder is unavailable.</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>The image is already in this folder.</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Copied to %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>Moved to %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>Thumbnail grid…</translation>
     </message>

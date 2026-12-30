@@ -1055,6 +1055,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>复制到</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>移动到</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>设置目标文件夹…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>目标文件夹</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>复制到文件夹 %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>移动到文件夹 %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>文件夹 %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>在按键设置中分配快捷键。保留已有文件，重名文件会自动编号。</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>请输入文件夹的绝对路径或留空。</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>源文件已更改或不可用。</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>目标文件夹不可用。</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>图像已在此文件夹中。</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>已复制到 %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>已移动到 %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>缩略图网格…</translation>
     </message>

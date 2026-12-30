@@ -1055,6 +1055,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>コピー先</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>移動先</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>保存先の設定…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>保存先フォルダー</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>フォルダー %1 にコピー</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>フォルダー %1 に移動</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>フォルダー %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>参照…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>キー設定でショートカットを割り当てます。既存のファイルは保持し、同名のファイルには番号を付けます。</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>フォルダーの絶対パスを入力するか、空欄にしてください。</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>元のファイルが変更されたか、利用できなくなりました。</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>保存先のフォルダーを利用できません。</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>画像は既にこのフォルダーにあります。</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>%1 にコピーしました</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>%1 に移動しました</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>サムネイル一覧…</translation>
     </message>

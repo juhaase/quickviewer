@@ -1055,6 +1055,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>Αντιγραφή σε</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Μετακίνηση σε</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>Ρύθμιση προορισμών…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>Φάκελοι προορισμού</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>Αντιγραφή στον φάκελο %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>Μετακίνηση στον φάκελο %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>Φάκελος %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Αναζήτηση…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Ορίστε συντομεύσεις στις ρυθμίσεις πλήκτρων. Τα υπάρχοντα αρχεία διατηρούνται και τα διπλότυπα ονόματα αριθμούνται.</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Εισαγάγετε απόλυτη διαδρομή φακέλου ή αφήστε το πεδίο κενό.</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>Το αρχείο προέλευσης άλλαξε ή δεν είναι πλέον διαθέσιμο.</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>Ο φάκελος προορισμού δεν είναι διαθέσιμος.</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>Η εικόνα βρίσκεται ήδη σε αυτόν τον φάκελο.</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Αντιγράφηκε στο %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>Μετακινήθηκε στο %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>Πλέγμα μικρογραφιών…</translation>
     </message>

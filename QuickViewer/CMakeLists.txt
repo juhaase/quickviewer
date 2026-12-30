@@ -17,7 +17,7 @@ set(viewer_sources
     src/rendering/viewportraster.cpp
     src/models/pagethumbnails.cpp src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumelocation.cpp src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
-    src/widgets/flowlayout.cpp src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
+    src/widgets/destinationactions.cpp src/widgets/flowlayout.cpp src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}
     src/qactionmanager/keyconfigdialog.cpp src/qactionmanager/mouseconfigdialog.cpp
     src/qactionmanager/qactionmanager.cpp src/qactionmanager/qmousesequence.cpp

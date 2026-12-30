@@ -22,6 +22,7 @@
 #include "qinnerframe.h"
 #include "brightnesswindow.h"
 #include "thumbnailbrowser.h"
+#include "destinationactions.h"
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -85,6 +86,12 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     setAcceptDrops(true);
 
     m_shortcuts.bind(*ui);
+    if (!m_profile.files.destinations.isEmpty())
+        destinations();
+    connect(ui->actionConfigureDestinations, &QAction::triggered, this, [this] {
+        destinations().configure();
+        resetShortcutKeys();
+    });
     resetShortcutKeys();
 
     // Context menus(independent from menuBar)
@@ -994,6 +1001,8 @@ void MainWindow::onLanguageSelector_languageChanged(QString language)
 {
     m_profile.ui.language = language;
     ui->retranslateUi(this);
+    if (m_destinations)
+        m_destinations->updateLabels();
     ui->menuLoadBookmark->setTitle(QApplication::translate("MainWindow", "LoadBookmark", Q_NULLPTR));
 }
 
@@ -1238,8 +1247,17 @@ void MainWindow::onActionShowMenuBar_triggered(bool showMenuBar)
 
 }
 
+DestinationActions &MainWindow::destinations()
+{
+    if (!m_destinations)
+        m_destinations = std::make_unique<DestinationActions>(this, *ui, m_shortcuts, m_pageManager,
+                                                              m_profile.files.destinations);
+    return *m_destinations;
+}
+
 void MainWindow::onActionOpenKeyConfig_triggered()
 {
+    destinations(); // Include unconfigured slots in the shortcut editor.
     KeyConfigDialog dialog(m_shortcuts.keys, this);
     int result = dialog.exec();
     if(result == QDialog::Accepted) {
@@ -1250,6 +1268,7 @@ void MainWindow::onActionOpenKeyConfig_triggered()
 
 void MainWindow::onActionOpenMouseConfig_triggered()
 {
+    destinations();
     MouseConfigDialog dialog(m_shortcuts.mouse, this);
     int result = dialog.exec();
     if(result == QDialog::Accepted) {

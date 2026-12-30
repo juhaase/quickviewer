@@ -1,41 +1,25 @@
-#ifndef FILEOPERATOR_H
-#define FILEOPERATOR_H
+#pragma once
 
-#include <QObject>
+#include "fileloaderdirectory.h"
 
-/**
- * @brief The FileOperator class
- *
- * Provides operation for the currently displayed image or volume.
- * When Run () of this object is executed, pre-registered copy, move, command execution, etc. are executed.
- * These settings can be serialized to JSON and saved on ini file.
- */
-class FileOperator : public QObject
-{
-    Q_OBJECT
-    enum OperateAs
-    {
-        AsFile,
-        AsVolume,
-    };
-    enum OperateMode
-    {
-        CopyMode,
-        MoveMode,
-        CommandMode,
-    };
+namespace FileOperator {
+enum class Mode { Copy, Move };
+enum class Failure { None, Changed, InvalidFolder, SameFolder, FileError };
 
-public:
-    explicit FileOperator(QString json, QObject *parent = nullptr);
-    void Run();
-    QVariant toVariant();
-signals:
-
-public slots:
-private:
-    OperateAs m_operateAs;
-    OperateMode m_mode;
-    QString m_command;
+struct Transfer {
+    Mode mode;
+    QString source;
+    QString folder;
+    FileLoaderDirectory::Version expected;
 };
 
-#endif // FILEOPERATOR_H
+struct Result {
+    Failure failure;
+    QString destination;
+    QString error;
+};
+
+// Operates on a snapshot of the displayed file. Never consults the viewer
+// or changes the page when the user has since navigated elsewhere.
+Result transfer(const Transfer &request);
+}

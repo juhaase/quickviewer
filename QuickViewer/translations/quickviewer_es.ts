@@ -1055,6 +1055,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>Copiar a</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Mover a</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>Configurar destinos…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>Carpetas de destino</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>Copiar a la carpeta %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>Mover a la carpeta %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>Carpeta %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Examinar…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Asigne atajos en la configuración de teclas. Se conservan los archivos existentes y se numeran los nombres duplicados.</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Introduzca una ruta de carpeta absoluta o deje el campo vacío.</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>El archivo de origen ha cambiado o ya no está disponible.</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>La carpeta de destino no está disponible.</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>La imagen ya está en esta carpeta.</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Copiado a %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>Movido a %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>Cuadrícula de miniaturas…</translation>
     </message>

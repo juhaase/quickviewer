@@ -1380,6 +1380,66 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Copy to</source>
+        <translation>Copier vers</translation>
+    </message>
+    <message>
+        <source>Move to</source>
+        <translation>Déplacer vers</translation>
+    </message>
+    <message>
+        <source>Configure destinations…</source>
+        <translation>Configurer les destinations…</translation>
+    </message>
+    <message>
+        <source>Destination folders</source>
+        <translation>Dossiers de destination</translation>
+    </message>
+    <message>
+        <source>Copy to folder %1</source>
+        <translation>Copier vers le dossier %1</translation>
+    </message>
+    <message>
+        <source>Move to folder %1</source>
+        <translation>Déplacer vers le dossier %1</translation>
+    </message>
+    <message>
+        <source>Folder %1</source>
+        <translation>Dossier %1</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Attribuez les raccourcis dans la configuration des touches. Les fichiers existants sont conservés et les noms en double sont numérotés.</translation>
+    </message>
+    <message>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Saisissez un chemin de dossier absolu ou laissez le champ vide.</translation>
+    </message>
+    <message>
+        <source>The source file changed or is no longer available.</source>
+        <translation>Le fichier source a changé ou n’est plus disponible.</translation>
+    </message>
+    <message>
+        <source>The destination folder is unavailable.</source>
+        <translation>Le dossier de destination est indisponible.</translation>
+    </message>
+    <message>
+        <source>The image is already in this folder.</source>
+        <translation>L’image est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>Copied to %1</source>
+        <translation>Copié vers %1</translation>
+    </message>
+    <message>
+        <source>Moved to %1</source>
+        <translation>Déplacé vers %1</translation>
+    </message>
+    <message>
         <source>Thumbnail grid…</source>
         <translation>Grille de vignettes…</translation>
     </message>

@@ -95,6 +95,7 @@ void visitFields(auto &p, auto field)
     field("File/DontSavingHistory", p.files.disableHistory);
     field("File/ExtractSolidArchiveToTemporaryDir", p.files.extractSolid);
     field("File/LastOpenedFolderPath", p.files.lastFolder);
+    field("File/Destinations", p.files.destinations);
 
     field("Folder/HomeFolderPath", p.folder.home);
     field("Folder/FolderSortMode", p.folder.order);
