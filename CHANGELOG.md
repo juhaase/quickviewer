@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Add **Shader → Sigmoidal upscaling** to both Shader menus and the
-  shortcut editor. It defaults to on for enlargements with Lanczos 3,
-  EWA LanczosSharp and EWA RobidouxSharp. The default filter stays Bilinear.
+- Simplify both **Scaling** menus. **2D Lanczos3** uses EWA LanczosSharp
+  with a fixed 50% sigmoid midpoint for enlargement. The other filters
+  and the sigmoid toggle remain available through shortcut configuration.
+- Add **Background high-quality scaling**. Turn it off to wait for the
+  completed zoom before switching views. Quick previews remain the default.
 
 ## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
