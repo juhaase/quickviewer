@@ -255,17 +255,16 @@ function Invoke-ViewerTrial([string]$Name, [string]$Driver, [hashtable]$Environm
         "$root/QuickViewer/translations"
     }
     $translations = (New-Item -ItemType Directory "$profile/translations").FullName
-    foreach ($file in 'languages.ini','quickviewer_es.qm','quickviewer_en.qm','quickviewer_zh.qm','qt_es.qm') {
-        # windeployqt merges the Qt translations into qt_es.qm. The SDK's
-        # tiny qt_es.qm references separate modules. Use its widget catalog here.
-        $source = if ($file -eq 'qt_es.qm' -and $catalogs -eq "$root/QuickViewer/translations") {
-            "$qtBin/../translations/qtbase_es.qm"
-        } else {
-            "$catalogs/$file"
+    Copy-Item "$catalogs/languages.ini","$catalogs/*.qm" -Destination $translations
+    if ($catalogs -eq "$root/QuickViewer/translations") {
+        # SDK qt_*.qm files reference separate modules. Use the widget catalog directly.
+        foreach ($code in (& "$PSScriptRoot/qt-languages.ps1" $catalogs $qtRoot)) {
+            Copy-Item -LiteralPath "$qtRoot/translations/qtbase_$code.qm" -Destination "$translations/qt_$code.qm"
         }
-        Copy-Item -LiteralPath $source -Destination "$translations/$file"
-        if ($Name -in 'viewer-1', 'viewer-reference-1') {
-            Add-RunInput "fixtures/$Name/translations/$file" "$translations/$file"
+    }
+    if ($Name -in 'viewer-1', 'viewer-reference-1') {
+        foreach ($file in Get-ChildItem -LiteralPath $translations -File) {
+            Add-RunInput "fixtures/$Name/translations/$($file.Name)" $file.FullName
         }
     }
     # The Windows transport uses USERNAME to build its pipe name.
