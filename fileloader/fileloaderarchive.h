@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fileloader.h"
+#include <functional>
 
 class FileLoaderArchive final : public IFileLoader
 {
@@ -15,6 +16,9 @@ public:
     QStringList contents() override { return m_images; }
     QStringList subArchives() override { return m_books; }
     QByteArray getFile(QString name) override;
+    // A thumbnail can outlive the active volume. Capture a single entry,
+    // with no borrowed loader, open file or mutable archive cursor.
+    std::function<QByteArray()> detachedRead(const QString &name) const;
     quint64 getFileSize(QString name) override { return m_entries.value(name).size; }
     QDateTime getFileModified(QString name) override { return m_entries.value(name).modified; }
     InflateCacheMode getCacheMode() override { return m_cachePath.isEmpty() ? InflateNoCached : InflateCached; }
@@ -25,6 +29,9 @@ private:
         qint64 size = 0;
         QDateTime modified;
         qint64 offset = -1;
+
+        QByteArray read(const QString &name, const QString &path, const QStringList &parts,
+                        const QString &cachePath, bool solidRar) const;
     };
 
     bool scan(bool cacheSolid);

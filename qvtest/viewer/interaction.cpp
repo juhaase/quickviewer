@@ -142,6 +142,125 @@ void ViewerTest::followFolderSelection()
     QVERIFY(!action("actionShowFolder")->isChecked());
 }
 
+void ViewerTest::thumbnailBrowsing()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *slider = window->findChild<PageSlider *>("pageSlider");
+    auto *gridAction = action("actionThumbnailGrid");
+    auto *barAction = action("actionShowPageBar");
+    QVERIFY(pages && slider && gridAction && barAction);
+    const bool showBar = barAction->isChecked();
+    const auto direction = slider->layoutDirection();
+    const auto restore = qScopeGuard([&] {
+        if (auto *dialog = window->findChild<QDialog *>("thumbnailDialog"))
+            dialog->reject();
+        slider->setLayoutDirection(direction);
+        if (barAction->isChecked() != showBar)
+            barAction->trigger();
+        action("actionShuffleFolder")->setChecked(false);
+    });
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    QImage tile(300, 150, QImage::Format_RGB32);
+    for (int i = 0; i < 96; ++i) {
+        tile.fill(i == 95 ? Qt::blue : Qt::red);
+        QVERIFY(tile.save(folder.filePath(QStringLiteral("%1.png").arg(i, 2, 10, QChar('0')))));
+    }
+    if (!showBar)
+        barAction->trigger();
+    QVERIFY(pages->loadVolume(folder.path()));
+    QVERIFY(gridAction->isEnabled());
+    QTRY_COMPARE(slider->maximum(), 96);
+    QVERIFY(slider->isVisible());
+    QVERIFY(!window->findChild<QListView *>("thumbnailGrid"));
+    QVERIFY(!window->findChild<QFrame *>("thumbnailPreview"));
+
+    const auto hover = [&](int x) {
+        const QPoint point(x, slider->height() / 2);
+        QMouseEvent move(QEvent::MouseMove, point, slider->mapToGlobal(point),
+                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(slider, &move);
+    };
+    slider->setLayoutDirection(Qt::LeftToRight);
+    hover(slider->width() - 1);
+    hover(1);
+    QTRY_VERIFY(window->findChild<QLabel *>("thumbnailPicture"));
+    auto *preview = window->findChild<QFrame *>("thumbnailPreview");
+    auto *image = window->findChild<QLabel *>("thumbnailPicture");
+    QVERIFY(preview && preview->isVisible());
+    QTRY_VERIFY(!image->pixmap().isNull());
+    QCOMPARE(image->pixmap().toImage().pixelColor(12, 12), QColor(Qt::red));
+    QCOMPARE(pages->currentPage(), 0);
+    slider->setLayoutDirection(Qt::RightToLeft);
+    hover(1);
+    QTRY_COMPARE(image->pixmap().toImage().pixelColor(12, 12), QColor(Qt::blue));
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(slider, &leave);
+    QVERIFY(!preview->isVisible());
+
+    gridAction->trigger();
+    auto *grid = window->findChild<QListView *>("thumbnailGrid");
+    QVERIFY(grid && grid->isVisible());
+    auto *model = grid->model();
+    QCOMPARE(model->rowCount(), 96);
+    QCOMPARE(grid->currentIndex().row(), 0);
+    const auto pixels = [model](int i) { return model->index(i, 0).data(Qt::DecorationRole).value<QPixmap>(); };
+    QCOMPARE(pixels(95).size(), QSize(256, 128)); // Already decoded by the hover.
+    QTRY_VERIFY(!pixels(1).isNull());
+    QVERIFY(!model->index(85, 0).data(Qt::DecorationRole).isValid());
+    QTest::keyClick(grid, Qt::Key_Right);
+    QCOMPARE(grid->currentIndex().row(), 1);
+    QTest::keyClick(grid, Qt::Key_Return);
+    QTRY_VERIFY(!grid->isVisible());
+    QTRY_COMPARE(pages->currentPage(), 1);
+    gridAction->trigger();
+    QCOMPARE(grid->currentIndex().row(), 1);
+    grid->scrollToBottom();
+    QTRY_VERIFY(!pixels(94).isNull());
+    QTest::mouseClick(grid->viewport(), Qt::LeftButton, Qt::NoModifier, grid->visualRect(model->index(95, 0)).center());
+    QTRY_COMPARE(pages->currentPage(), 95);
+    QCOMPARE(pages->currentPageName(), QString("95.png"));
+
+    action("actionShuffleFolder")->setChecked(true);
+    gridAction->trigger();
+    QCOMPARE(grid->currentIndex().data().toString(), QString("95.png"));
+    QCOMPARE(grid->currentIndex().row(), 0);
+    QTRY_VERIFY(!pixels(0).isNull());
+    QCOMPARE(pixels(0).toImage().pixelColor(10, 10), QColor(Qt::blue));
+    QVERIFY(tile.save(folder.filePath("new.png")));
+    QTRY_COMPARE(model->rowCount(), 97);
+    // Appended while shuffled, so it remains at the tail until the next sort.
+    QVERIFY(writeBytes(folder.filePath("broken.png"), "invalid image"));
+    QTRY_COMPARE(model->rowCount(), 98);
+    grid->scrollToBottom();
+    const auto invalid = model->index(97, 0);
+    QTRY_VERIFY(invalid.data(Qt::DecorationRole).isValid());
+    QVERIFY(pixels(97).isNull());
+    QTest::keyClick(grid, Qt::Key_Escape);
+    QVERIFY(!grid->isVisible());
+    QCOMPARE(pages->currentPageName(), QString("95.png"));
+}
+
+void ViewerTest::archiveThumbnails()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const auto dir = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
+    for (const auto &book : {QStringLiteral("pages.cbz"), QStringLiteral("pages.7z")}) {
+        QVERIFY(pages->loadVolume(dir.filePath(book)));
+        action("actionThumbnailGrid")->trigger();
+        auto *grid = window->findChild<QListView *>("thumbnailGrid");
+        QVERIFY(grid && grid->isVisible());
+        const auto close = qScopeGuard([&] { if (grid->isVisible()) grid->window()->close(); });
+        auto *model = grid->model();
+        QCOMPARE(model->rowCount(), 12);
+        const auto index = model->index(1, 0);
+        QTRY_VERIFY(!index.data(Qt::DecorationRole).value<QPixmap>().isNull());
+        QTest::keyClick(grid, Qt::Key_Escape);
+        QCOMPARE(pages->currentPage(), 0);
+    }
+}
+
 void ViewerTest::viewActions()
 {
     const QImage upright = view->viewport()->grab().toImage();

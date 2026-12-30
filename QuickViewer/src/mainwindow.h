@@ -17,6 +17,7 @@ class FolderWindow;
 class CatalogWindow;
 class QVApplication;
 class BrightnessWindow;
+class ThumbnailBrowser;
 
 class MainWindow : public QMainWindow
 {
@@ -163,6 +164,7 @@ public slots:
     void onScrollModeChanged(bool scrolled);
 
 private:
+    ThumbnailBrowser &thumbnails();
     void makeHistoryMenu();
     void makeBookmarkMenu();
     void updateCaptions();
@@ -188,6 +190,7 @@ protected:
     QString m_pageCaption;
 
     PageManager m_pageManager;
+    std::unique_ptr<ThumbnailBrowser> m_thumbnails;
     ThumbnailManager m_catalog;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;

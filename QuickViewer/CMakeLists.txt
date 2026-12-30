@@ -15,9 +15,9 @@ set(viewer_sources
     src/models/pagemanager.cpp src/models/qvapplication.cpp src/models/qvimagemetadata.cpp src/models/qvmovie.cpp
     src/rendering/pagecontent.cpp src/rendering/pagelayout.cpp src/rendering/shadermanager.cpp
     src/rendering/viewportraster.cpp
-    src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
+    src/models/pagethumbnails.cpp src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumelocation.cpp src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
-    src/widgets/flowlayout.cpp src/widgets/pageslider.cpp
+    src/widgets/flowlayout.cpp src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}
     src/qactionmanager/keyconfigdialog.cpp src/qactionmanager/mouseconfigdialog.cpp
     src/qactionmanager/qactionmanager.cpp src/qactionmanager/qmousesequence.cpp

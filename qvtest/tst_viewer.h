@@ -155,6 +155,8 @@ private slots:
     void browsingOptions();
     void shuffleFolder();
     void followFolderSelection();
+    void thumbnailBrowsing();
+    void archiveThumbnails();
     void startupBeforeLayout();
     void staleFolderOpensImageFirst();
     void fileReplacedDuringOpen();

@@ -1331,6 +1331,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>Сетка миниатюр…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>Перемешать изображения в папке</translation>
     </message>

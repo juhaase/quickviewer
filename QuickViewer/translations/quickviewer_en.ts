@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>Thumbnail grid…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>Shuffle folder</translation>
     </message>

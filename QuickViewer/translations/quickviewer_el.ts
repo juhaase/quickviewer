@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>Πλέγμα μικρογραφιών…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>Τυχαία σειρά φακέλου</translation>
     </message>

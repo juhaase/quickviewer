@@ -21,6 +21,7 @@
 #include "fileloader.h"
 #include "qinnerframe.h"
 #include "brightnesswindow.h"
+#include "thumbnailbrowser.h"
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -317,12 +318,25 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
             // The requested image has been painted but the count and
             // position are unknown until the folder worker finishes.
             ui->pageLabel->clear();
+            ui->actionThumbnailGrid->setEnabled(false);
             ui->pageSlider->setEnabled(false);
             setPageCaption(m_pageManager.currentPageName());
             setWindowTitle(m_pageCaption + " - " + QCoreApplication::applicationName());
         }
     });
     connect(&m_pageManager, &PageManager::volumeChanged, this, &MainWindow::onPageManager_volumeChanged);
+    ui->actionThumbnailGrid->setEnabled(false);
+    connect(ui->actionThumbnailGrid, &QAction::triggered, this, [this] {
+        thumbnails().showGrid(ui->actionThumbnailGrid->text());
+    });
+    connect(ui->pageSlider, &PageSlider::previewRequested, this, [this](int row, QPoint anchor) {
+        if (m_pageManager.size())
+            thumbnails().preview(row, anchor);
+    });
+    connect(ui->pageSlider, &PageSlider::previewHidden, this, [this] {
+        if (m_thumbnails)
+            m_thumbnails->dismissPreview();
+    });
     connect(ui->graphicsView, SIGNAL(scrollModeChanged(bool)), this, SLOT(onScrollModeChanged(bool)));
     connect(ui->graphicsView, SIGNAL(zoomingChanged()), this, SLOT(onPageManager_pageChanged()));
     connect(ui->graphicsView, &ImageView::fittingChanged, ui->actionFitting, &QAction::setChecked);
@@ -921,8 +935,16 @@ void MainWindow::onPageManager_pageChanged()
     }
 }
 
+ThumbnailBrowser &MainWindow::thumbnails()
+{
+    if (!m_thumbnails)
+        m_thumbnails = std::make_unique<ThumbnailBrowser>(m_pageManager, this);
+    return *m_thumbnails;
+}
+
 void MainWindow::onPageManager_volumeChanged(QString path)
 {
+    ui->actionThumbnailGrid->setEnabled(m_pageManager.size() > 0);
     if(path.isEmpty()) {
         if (m_exifDialog)
             onExifDialog_closed();

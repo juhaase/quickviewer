@@ -73,6 +73,7 @@ public:
 
     QString volumePath() const { return m_fileVolume ? m_fileVolume->volumePath() : QString(); }
     QString realVolumePath() const { return m_fileVolume ? m_fileVolume->realVolumePath() : QString(); }
+    const VolumeManager *currentVolume() const { return m_fileVolume; }
     bool isArchive() const { return m_fileVolume && m_fileVolume->isArchive(); }
     bool isFolder() const { return m_fileVolume && !m_fileVolume->isArchive(); }
     int size() const { return m_fileVolume ? m_fileVolume->size() : 0; }
@@ -86,6 +87,7 @@ signals:
     // A direct image can be visited before its folder is ready for navigation.
     void volumeVisited(QString path);
     void volumeChanged(QString path);
+    void listingChanged();
 
 public slots:
     void onSlideShowStarted();
