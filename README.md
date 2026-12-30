@@ -1,6 +1,6 @@
 <img align="right" src="docs/quickviewer.png" width="84" height="84" alt="">
 
-# QuickViewer for Windows
+# QuickViewer
 
 I forked QuickViewer from [kanryu/quickviewer](https://github.com/kanryu/quickviewer).
 Thank you, **KATO Kanryu**, for creating QuickViewer and sharing the source,
@@ -8,7 +8,7 @@ and thanks to everyone who helped build the original viewer.
 
 [README before 1.3](docs/history/README-pre-1.3.md) · [旧版の日本語ガイド](README_jp.md)
 
-**[Download for Windows x64](https://github.com/juhaase/quickviewer/releases/latest)** · [Viewer guide](docs/README.md) · [Changelog](CHANGELOG.md)
+**[Latest release](https://github.com/juhaase/quickviewer/releases/latest)** · [Viewer guide](docs/README.md) · [Changelog](CHANGELOG.md)
 
 Open an image and use the mouse wheel to browse its folder. QuickViewer
 shows the image you picked first, then prepares nearby images so you can
@@ -31,10 +31,13 @@ scroll forward or back without waiting for the whole folder to load.
 
 ## Install or upgrade
 
-Download `QuickViewer-…-windows-x64-setup.exe` from the
-[latest release](https://github.com/juhaase/quickviewer/releases/latest).
-It includes HEIF, AVIF and JPEG XL support alongside JPEG, PNG, GIF, WebP,
-TIFF and other formats. This fork publishes Windows x64 builds only.
+I’ve tested this fork on Windows x64. The project includes
+[build instructions for Linux and macOS](HowToBuild.md#other-platforms),
+but I haven’t tested those builds yet.
+
+The [latest release](https://github.com/juhaase/quickviewer/releases/latest)
+includes the source code and a Windows x64 installer with support for
+HEIF, AVIF, JPEG XL, JPEG, PNG, GIF, WebP, TIFF and other formats.
 
 Close QuickViewer before upgrading. Keep the detected installation scope
 and select **Keep existing settings** to preserve your preferences,
@@ -57,17 +60,23 @@ bar is hidden.
 
 I work on this fork alone and build it for my own use. You can
 [report an issue](https://github.com/juhaase/quickviewer/issues/new).
-Please include the QuickViewer version, your Windows version and steps
-to reproduce the problem. I can’t promise a reply, a fix or a new feature.
+Please include your QuickViewer and operating system versions, along with
+steps to reproduce the problem. I can’t promise a reply, a fix or a new feature.
 Pull requests are limited to collaborators.
 
 The [pinned upstream review](https://github.com/juhaase/quickviewer/issues/1)
 tracks fixes, open requests and platform-specific reports from the original project.
 
+## Made with AI
+
+I use OpenAI Codex to help write, test and document changes in this fork.
+AI-generated code and documentation can contain mistakes.
+
 ## Build and license
 
-QuickViewer uses C++, Qt 6 and CMake. Follow the [build guide](HowToBuild.md)
-for the Windows toolchain and [verification steps](docs/verification.md).
+QuickViewer uses C++, Qt 6 and CMake. See the [build guide](HowToBuild.md)
+for dependencies and build commands, and the [verification guide](docs/verification.md)
+for the tests I run.
 To build a published version, use the matching `QuickViewer-…-source.zip`
 from its release. GitHub’s automatic archives omit the pinned dependencies.
 
