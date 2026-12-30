@@ -1055,6 +1055,62 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Shuffle folder</source>
+        <translation>ترتيب صور المجلد عشوائيًا</translation>
+    </message>
+    <message>
+        <source>Zoom on image change</source>
+        <translation>التكبير عند تغيير الصورة</translation>
+    </message>
+    <message>
+        <source>Keep current zoom</source>
+        <translation>الاحتفاظ بالتكبير الحالي</translation>
+    </message>
+    <message>
+        <source>Return to selected fit mode</source>
+        <translation>العودة إلى وضع الملاءمة المحدد</translation>
+    </message>
+    <message>
+        <source>Return to 100%</source>
+        <translation>العودة إلى 100%</translation>
+    </message>
+    <message>
+        <source>Loop through folder</source>
+        <translation>تكرار عرض صور المجلد</translation>
+    </message>
+    <message>
+        <source>Hide folder pane in full screen</source>
+        <translation>إخفاء لوحة المجلدات في وضع ملء الشاشة</translation>
+    </message>
+    <message>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>إخفاء أشرطة التمرير في وضع النافذة</translation>
+    </message>
+    <message>
+        <source>Show individual pixels without blending.</source>
+        <translation>إظهار وحدات البكسل دون مزج.</translation>
+    </message>
+    <message>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>تكرار البكسلات عند التكبير بأعداد صحيحة وحساب متوسطها عند التصغير.</translation>
+    </message>
+    <message>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>سلس وسريع مع حواف أكثر نعومة قليلاً.</translation>
+    </message>
+    <message>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>موازنة نعومة الحواف والتفاصيل الدقيقة.</translation>
+    </message>
+    <message>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>الحفاظ على التفاصيل الدقيقة مع احتمال ظهور هالات عند الحواف عالية التباين.</translation>
+    </message>
+    <message>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>ترشيح في جميع الاتجاهات مع تخفيف التباين عند الحواف الحادة أثناء التكبير.</translation>
+    </message>
+    <message>
         <location filename="../src/mainwindow.ui" line="252"/>
         <source>&amp;File</source>
         <translation>&amp;ملف</translation>

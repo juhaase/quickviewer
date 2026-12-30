@@ -16,6 +16,132 @@
 
 using namespace ViewerFixtures;
 
+void ViewerTest::browsingOptions()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto oldShader = profile.shader;
+    auto *loop = action("actionLoopFolder");
+    auto *bars = action("actionHideWindowScrollBars");
+    auto *keep = action("actionKeepZoom");
+    QVERIFY(pages && keep->isChecked() && !loop->isChecked() && !bars->isChecked());
+    const auto restore = qScopeGuard([&] {
+        keep->trigger();
+        loop->setChecked(false);
+        bars->setChecked(false);
+        profile.view = oldView;
+        profile.shader = oldShader;
+        action("actionFitting")->setChecked(oldView.fitting);
+        view->readyForPaint();
+    });
+    profile.view.dual = false;
+    profile.view.scrollWithCursor = false;
+    profile.view.fitting = true;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.shader.effect = qvEnums::NearestNeighbor;
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    QImage large(2200, 1700, QImage::Format_RGB32);
+    large.fill(Qt::blue);
+    QVERIFY(large.save(folder.filePath("one.png")));
+    QVERIFY(large.save(folder.filePath("two.png")));
+    QVERIFY(pages->loadVolume(folder.path()));
+    QCOMPARE(pages->size(), 2);
+    view->on_prevPage_triggered();
+    QCOMPARE(pages->currentPage(), 0);
+    view->on_scaleUp_triggered();
+    const auto manual = view->pages().front().scale();
+    view->on_nextPage_triggered();
+    QCOMPARE(view->pages().front().scale(), manual);
+    loop->trigger();
+    action("actionRestoreFit")->trigger();
+    view->on_nextPage_triggered();
+    QCOMPARE(pages->currentPage(), 0);
+    QVERIFY(profile.view.fitting && action("actionFitting")->isChecked());
+    view->on_scaleUp_triggered();
+    pages->reloadCurrentPage();
+    QVERIFY(!profile.view.fitting);
+    action("actionActualPixels")->trigger();
+    view->on_prevPage_triggered();
+    QCOMPARE(pages->currentPage(), 1);
+    QCOMPARE(view->pages().front().scale(), 1.0);
+    QVERIFY(!action("actionFitting")->isChecked());
+    QTRY_VERIFY(view->horizontalScrollBar()->isVisible());
+    bars->trigger();
+    QTRY_VERIFY(!view->horizontalScrollBar()->isVisible() && !view->verticalScrollBar()->isVisible());
+    QVERIFY(view->horizontalScrollBar()->maximum() > 0);
+    view->horizontalScrollBar()->setValue(50);
+    QCOMPARE(view->horizontalScrollBar()->value(), 50);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    profile.write(settings);
+    const auto saved = ViewerProfile::read(settings, 1920);
+    QVERIFY(saved.window.hideWindowScrollBars && saved.view.loopFolder);
+    QCOMPARE(saved.view.zoomOnChange, qvEnums::ActualPixels);
+    pages->nextOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 0);
+    pages->prevOnlyOnePage();
+    QCOMPARE(pages->currentPage(), 1);
+    loop->trigger();
+    view->on_nextPage_triggered();
+    QCOMPARE(pages->currentPage(), 1);
+}
+
+void ViewerTest::followFolderSelection()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("."));
+    for (int i = 1; i <= 3; ++i)
+        QVERIFY(QFile::copy(page(i), folder.filePath(QString::number(i) + ".png")));
+    QVERIFY(pages->loadVolume(folder.path()));
+    window->createFolderWindow(true, folder.path());
+    auto *hide = action("actionHideFolderFullscreen");
+    auto *full = action("actionFullscreen");
+    const auto restore = qScopeGuard([&] {
+        if (window->isFullScreen())
+            full->trigger();
+        hide->setChecked(false);
+        window->closeAllDockedWindow();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    });
+    auto *pane = window->findChild<FolderWindow *>();
+    QVERIFY(pane && pane->isVisible());
+    auto *tree = pane->findChild<QTreeView *>("folderView");
+    QVERIFY(tree);
+    QSignalSpy opened(pane, &FolderWindow::openVolume);
+    QCOMPARE(tree->currentIndex().data().toString(), QString("1.png"));
+    QVERIFY(pages->nextPage());
+    QTRY_COMPARE(tree->currentIndex().data().toString(), QString("2.png"));
+    QVERIFY(tree->selectionModel()->isSelected(tree->currentIndex()));
+    const auto width = pane->width();
+    hide->trigger();
+    full->trigger();
+    QTRY_VERIFY(!pane->isVisible() && !action("actionShowFolder")->isChecked());
+    QVERIFY(pages->nextPage());
+    full->trigger();
+    QTRY_VERIFY(pane->isVisible() && action("actionShowFolder")->isChecked());
+    QTRY_COMPARE(pane->width(), width);
+    QTRY_COMPARE(tree->currentIndex().data().toString(), QString("3.png"));
+    QCOMPARE(opened.count(), 0);
+    const QDir other(liveFolders.filePath("followDirectOpen"));
+    QVERIFY(other.mkpath("."));
+    const auto direct = other.filePath("another.png");
+    QVERIFY(QFile::copy(page(4), direct));
+    window->loadVolume(direct);
+    QTRY_COMPARE(tree->currentIndex().data().toString(), QString("another.png"));
+    QCOMPARE(opened.count(), 0);
+    full->trigger();
+    action("actionShowFolder")->trigger();
+    QVERIFY(pane->isVisible());
+    action("actionShowFolder")->trigger();
+    full->trigger();
+    QVERIFY(!action("actionShowFolder")->isChecked());
+}
+
 void ViewerTest::viewActions()
 {
     const QImage upright = view->viewport()->grab().toImage();

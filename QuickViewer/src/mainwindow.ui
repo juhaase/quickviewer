@@ -291,6 +291,8 @@
     <addaction name="separator"/>
     <addaction name="actionFullscreen"/>
     <addaction name="actionShowFullscreenSignage"/>
+    <addaction name="actionHideFolderFullscreen"/>
+    <addaction name="actionHideWindowScrollBars"/>
     <addaction name="separator"/>
     <addaction name="actionShowPanelSeparateWindow"/>
     <addaction name="actionStayOnTop"/>
@@ -344,6 +346,8 @@
     <addaction name="actionNextVolume"/>
     <addaction name="actionPrevVolume"/>
     <addaction name="separator"/>
+    <addaction name="actionLoopFolder"/>
+    <addaction name="actionShuffleFolder"/>
     <addaction name="actionSlideShow"/>
     <addaction name="separator"/>
     <addaction name="actionNextPageOrVolume"/>
@@ -458,6 +462,14 @@
     <property name="title">
      <string>&amp;Image</string>
     </property>
+    <widget class="QMenu" name="menuZoomOnChange">
+     <property name="title">
+      <string>Zoom on image change</string>
+     </property>
+     <addaction name="actionKeepZoom"/>
+     <addaction name="actionRestoreFit"/>
+     <addaction name="actionActualPixels"/>
+    </widget>
     <widget class="QMenu" name="menuFitMode">
      <property name="title">
       <string>Fit mode</string>
@@ -477,6 +489,7 @@
     <addaction name="separator"/>
     <addaction name="actionFitting"/>
     <addaction name="menuFitMode"/>
+    <addaction name="menuZoomOnChange"/>
     <addaction name="actionDontEnlargeSmallImagesOnFitting"/>
     <addaction name="separator"/>
     <addaction name="actionDualView"/>
@@ -766,6 +779,9 @@
    <property name="text">
     <string>&amp;Bilinear</string>
    </property>
+   <property name="toolTip">
+    <string>Smooth and fast, with slightly softer edges.</string>
+   </property>
   </action>
   <action name="actionShaderBicubic">
    <property name="checkable">
@@ -789,6 +805,9 @@
    </property>
    <property name="text">
     <string>&amp;Nearest Neighbor</string>
+   </property>
+   <property name="toolTip">
+    <string>Show individual pixels without blending.</string>
    </property>
   </action>
   <action name="actionMaximizeOrNormal">
@@ -825,6 +844,62 @@
   <action name="actionCopyFile">
    <property name="text">
     <string extracomment="Menu to copy currently displayed image file on Explorer">Copy File to clipboard</string>
+   </property>
+  </action>
+  <action name="actionKeepZoom">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Keep current zoom</string>
+   </property>
+  </action>
+  <action name="actionRestoreFit">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Return to selected fit mode</string>
+   </property>
+  </action>
+  <action name="actionActualPixels">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Return to 100%</string>
+   </property>
+  </action>
+  <action name="actionShuffleFolder">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Shuffle folder</string>
+   </property>
+  </action>
+  <action name="actionLoopFolder">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Loop through folder</string>
+   </property>
+  </action>
+  <action name="actionHideFolderFullscreen">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Hide folder pane in full screen</string>
+   </property>
+  </action>
+  <action name="actionHideWindowScrollBars">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Hide scroll bars in windowed mode</string>
    </property>
   </action>
   <action name="actionCopyAsPath">
@@ -1015,6 +1090,9 @@
    </property>
    <property name="text">
     <string>Bicubic</string>
+   </property>
+   <property name="toolTip">
+    <string>Balance smooth edges and fine detail.</string>
    </property>
   </action>
   <action name="actionShowSubfolders">
@@ -1270,6 +1348,9 @@
    <property name="text">
     <string>Lanczos3</string>
    </property>
+   <property name="toolTip">
+    <string>Keep fine detail with a sharp filter. High-contrast edges may show halos.</string>
+   </property>
   </action>
   <action name="actionShaderCpuMks2021">
    <property name="checkable">
@@ -1285,6 +1366,9 @@
    </property>
    <property name="text">
     <string>2D Lanczos3</string>
+   </property>
+   <property name="toolTip">
+    <string>Filter in all directions with gentler contrast at sharp edges when enlarging.</string>
    </property>
    <property name="statusTip">
     <string>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</string>
@@ -1326,6 +1410,9 @@
    </property>
    <property name="text">
     <string>Box / Area</string>
+   </property>
+   <property name="toolTip">
+    <string>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</string>
    </property>
   </action>
   <action name="actionToggleArea">

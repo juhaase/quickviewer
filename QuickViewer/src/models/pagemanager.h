@@ -54,6 +54,7 @@ public:
     void bookProgress();
     void pagePainted();
     void sort(qvEnums::ImageSortBy sortBy);
+    void updateFolderShuffle();
 
     bool openingImage() const { return m_read || m_latestOpen; }
     int currentPageCount() const { return m_pages.size(); }
@@ -78,7 +79,7 @@ public:
 
 signals:
     void pagesCleared();
-    void pageAdded(const ImageContent &page);
+    void pageAdded(const ImageContent &page, qvEnums::ZoomOnChange zoom);
     void readyForPaint();
     void firstImageReady();
     void pageChanged();
@@ -111,7 +112,8 @@ private:
     bool m_finishQueued = false;
     QTimer m_folderDetails;
     bool m_folderDetailsDue = false;
-    void appendPage(ImageContent page);
+    void appendPage(ImageContent page, qvEnums::ZoomOnChange zoom);
+    void wrapFolder(Direction direction);
     void leaveVolume();
     void resetVolume();
     void announceVolume(bool alreadyVisited = false);
@@ -137,6 +139,7 @@ private:
     int m_currentPage = 0;
     Direction m_direction = Forward;
     bool m_openingSingle = false;
+    bool m_randomSlideshow = false;
     QVector<ImageContent> m_pages;
     QString m_previewRoot; // Only while the displayed file has no index.
     OwnedFutureCache<VolumeManager> m_volumes;

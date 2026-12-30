@@ -51,6 +51,7 @@ std::unique_ptr<VolumeManager> VolumeManagerBuilder::buildForAssoc(
     auto volume = build(false);
     if (stop.stop_requested() || !volume || volume->isArchive())
         return {};
+    volume->setRandomOrder(m_options.shuffleFolder, member);
     const auto index = volume->indexOf(member);
     if (index < 0)
         return {};

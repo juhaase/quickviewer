@@ -63,7 +63,15 @@ void ImageView::setPageManager(PageManager *manager)
         viewport()->repaint();
     });
     connect(manager, &PageManager::volumeChanged, this, [this] { m_pageRotations.clear(); });
-    connect(manager, &PageManager::pageAdded, this, [this](const ImageContent &image) { addImage(image); });
+    connect(manager, &PageManager::pageAdded, this, [this](const ImageContent &image, qvEnums::ZoomOnChange zoom) {
+        if (zoom != qvEnums::KeepZoom) {
+            const bool fit = zoom == qvEnums::RestoreFit;
+            m_zoom = 1.0;
+            if (std::exchange(m_profile.view.fitting, fit) != fit)
+                emit fittingChanged(fit);
+        }
+        addImage(image);
+    });
     connect(this, &ImageView::slideShowStarted, manager, &PageManager::onSlideShowStarted);
     connect(this, &ImageView::slideShowStopped, manager, &PageManager::onSlideShowStopped);
 }
@@ -260,7 +268,7 @@ void ImageView::readyForPaint()
 
 bool ImageView::hideScrollBars() const
 {
-    return m_isFullScreen && m_profile.window.hideScrollBarInFullscreen;
+    return m_isFullScreen ? m_profile.window.hideScrollBarInFullscreen : m_profile.window.hideWindowScrollBars;
 }
 
 void ImageView::setSceneRectMode(const PageLayout &layout, const QRect &sceneRect, bool printSizeUnavailable)

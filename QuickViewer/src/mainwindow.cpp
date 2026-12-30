@@ -111,11 +111,38 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         {ui->actionSortByModifiedTime, qvEnums::SortByModifiedTime},
         {ui->actionSortByModifiedTimeDescending, qvEnums::SortByModifiedTimeDescending},
     }, [this](qvEnums::ImageSortBy order) {
+        ui->actionShuffleFolder->setChecked(false);
         if (m_profile.files.order != order) {
             m_profile.files.order = order;
             m_pageManager.sort(order);
         }
     });
+    bindChoices(m_profile.view.zoomOnChange, {
+        {ui->actionKeepZoom, qvEnums::KeepZoom},
+        {ui->actionRestoreFit, qvEnums::RestoreFit},
+        {ui->actionActualPixels, qvEnums::ActualPixels},
+    }, [this](qvEnums::ZoomOnChange mode) { m_profile.view.zoomOnChange = mode; });
+    ui->actionShuffleFolder->setChecked(m_profile.view.shuffleFolder);
+    connect(ui->actionShuffleFolder, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.view.shuffleFolder = enabled;
+        m_pageManager.updateFolderShuffle();
+    });
+    ui->actionLoopFolder->setChecked(m_profile.view.loopFolder);
+    connect(ui->actionLoopFolder, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.view.loopFolder = enabled;
+    });
+    ui->actionHideWindowScrollBars->setChecked(m_profile.window.hideWindowScrollBars);
+    connect(ui->actionHideWindowScrollBars, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.window.hideWindowScrollBars = enabled;
+        ui->graphicsView->readyForPaint();
+    });
+    ui->actionHideFolderFullscreen->setChecked(m_profile.window.hideFolderFullscreen);
+    connect(ui->actionHideFolderFullscreen, &QAction::toggled, this, [this](bool enabled) {
+        m_profile.window.hideFolderFullscreen = enabled;
+        updateFolderVisibility(isFullScreen());
+    });
+    ui->menuShader->setToolTipsVisible(true);
+    ui->menu_Shader->setToolTipsVisible(true);
     bindChoices(m_profile.view.fitMode, {
         {ui->actionFitToWindow, qvEnums::FitToRect},
         {ui->actionFitToWidth, qvEnums::FitToWidth},
@@ -459,7 +486,10 @@ void MainWindow::showStartupPanel()
 {
     switch(m_profile.window.startupPanel) {
     case qvEnums::NoViewStartup: break;
-    case qvEnums::FolderStartup: createFolderWindow(!m_profile.window.separatePanels); break;
+    case qvEnums::FolderStartup:
+        createFolderWindow(!m_profile.window.separatePanels);
+        updateFolderVisibility(isFullScreen());
+        break;
     case qvEnums::CatalogStartup: createCatalogWindow(!m_profile.window.separatePanels); break;
     case qvEnums::RetouchStartup: createBrightnessWindow(!m_profile.window.separatePanels); break;
     }
@@ -601,8 +631,29 @@ void MainWindow::closeAllDockedWindow()
 ////////////////////////////
 //// FolderWindow
 ////////////////////////////
+void MainWindow::followDisplayedImage()
+{
+    if (m_folderWindow && m_folderWindow->isVisible() && m_pageManager.isFolder())
+        m_folderWindow->selectFile(m_pageManager.currentPagePath());
+}
+
+void MainWindow::updateFolderVisibility(bool fullscreen)
+{
+    if (!m_folderWindow)
+        return;
+    const bool show = !fullscreen || !m_profile.window.hideFolderFullscreen;
+    m_folderWindow->setVisible(show);
+    ui->actionShowFolder->setChecked(show);
+    if (show)
+        followDisplayedImage();
+}
+
 void MainWindow::onActionShowFolder_triggered()
 {
+    if (m_folderWindow && m_folderWindow->isHidden()) {
+        updateFolderVisibility(false);
+        return;
+    }
     if(m_folderWindow) {
         onFolderWindow_closed();
         return;
@@ -613,7 +664,7 @@ void MainWindow::onActionShowFolder_triggered()
 void MainWindow::onFolderWindow_closed()
 {
     if (m_folderWindow)
-        disconnect(&m_pageManager, &PageManager::volumeChanged, m_folderWindow, &FolderWindow::onPageManager_volumeChanged);
+        disconnect(&m_pageManager, nullptr, m_folderWindow, nullptr);
     retirePanel(std::exchange(m_folderWindow, nullptr), ui->actionShowFolder, qvEnums::FolderStartup);
 }
 
@@ -637,10 +688,13 @@ void MainWindow::createFolderWindow(bool docked, QString path)
     if (docked)
         closeAllDockedWindow();
     m_folderWindow = new FolderWindow(this);
-    m_folderWindow->setFolderPath(oldpath, false);
+    if (!m_pageManager.openingImage() || !path.isEmpty())
+        m_folderWindow->setFolderPath(oldpath, false);
     connect(m_folderWindow, &FolderWindow::closed, this, &MainWindow::onFolderWindow_closed);
     connect(m_folderWindow, &FolderWindow::openVolume, this, &MainWindow::onFolderWindow_openVolume);
     connect(&m_pageManager, &PageManager::volumeChanged, m_folderWindow, &FolderWindow::onPageManager_volumeChanged);
+    // PageManager coalesces this notification after presentation.
+    connect(&m_pageManager, &PageManager::pageChanged, m_folderWindow, [this] { followDisplayedImage(); });
     placePanel(m_folderWindow, docked, m_profile.folder.saveWidth ? m_profile.folder.width : 200);
     if (docked)
         m_folderWindow->setAsInnerWidget();
@@ -648,13 +702,15 @@ void MainWindow::createFolderWindow(bool docked, QString path)
         m_folderWindow->setAsToplevelWindow();
     m_profile.window.startupPanel = qvEnums::FolderStartup;
     ui->actionShowFolder->setChecked(true);
+    followDisplayedImage();
 }
 
 bool MainWindow::changeFolderPath(QString path)
 {
     if(!m_folderWindow)
         return false;
-    m_folderWindow->setFolderPath(path, false);
+    if (m_folderWindow->currentPath() != QDir::fromNativeSeparators(path))
+        m_folderWindow->setFolderPath(path, false);
     return true;
 }
 
@@ -776,6 +832,7 @@ void MainWindow::onActionFullscreen_triggered()
         emit changingFullscreen(false);
         ui->graphicsView->setWillFullscreen(false);
         ui->graphicsView->skipRisizeEvent(true);
+        updateFolderVisibility(false);
         if(m_profile.window.showMenuBar)
             menuBar()->show();
         if(m_profile.window.showToolBar)
@@ -800,6 +857,7 @@ void MainWindow::onActionFullscreen_triggered()
         ui->graphicsView->setWillFullscreen(true);
         ui->graphicsView->skipRisizeEvent(true);
         m_viewerWindowStateMaximized = isMaximized();
+        updateFolderVisibility(true);
         if(m_profile.window.hideMouseCursorInFullscreen)
             ui->graphicsView->setCursor(Qt::BlankCursor);
 
@@ -871,6 +929,10 @@ void MainWindow::onPageManager_volumeChanged(QString path)
         on_pageNolongerNeeded_triggered();
         return;
     }
+    // A direct open already has a visible image when its index arrives.
+    // Avoid scanning the home directory or the pane before that first paint.
+    if (m_folderWindow && m_pageManager.isFolder() && m_pageManager.currentPageCount())
+        changeFolderPath(path);
     ui->pageSlider->setEnabled(true);
     if(!isFullScreen() && m_profile.window.showPageBar)
         ui->pageFrame->show();

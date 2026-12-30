@@ -81,6 +81,18 @@ void FolderItemModel::setVolumes(QList<QvFolderItem> volumes)
 {
     beginResetModel();
     m_volumes = std::move(volumes);
+    m_rows.clear();
     endResetModel();
+}
+
+QModelIndex FolderItemModel::indexForName(const QString &name)
+{
+    // Build the lookup once per listing, only if a visible pane follows a file.
+    if (m_rows.isEmpty()) {
+        m_rows.reserve(m_volumes.size());
+        for (int row = 0; row < m_volumes.size(); ++row)
+            m_rows.insert(m_volumes.at(row).name, row);
+    }
+    return index(m_rows.value(name, -1), 0);
 }
 

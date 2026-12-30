@@ -389,6 +389,11 @@ void ViewerTest::scalingChoices()
         auto *list = window->findChild<QMenu *>(menu);
         QVERIFY(list);
         QCOMPARE(list->title().remove('&'), QString("Scaling"));
+        QVERIFY(list->toolTipsVisible());
+        for (auto *item : list->actions()) {
+            if (item->isVisible() && item->objectName().startsWith("actionShader"))
+                QVERIFY2(item->toolTip().size() > item->text().size(), qPrintable(item->text()));
+        }
         QStringList labels;
         for (auto *item : list->actions())
             if (item->isVisible() && !item->isSeparator())
