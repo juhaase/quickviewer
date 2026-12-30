@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>比较文件夹</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>按文件名顺序配对图像（2 排在 10 前面）。文件名可以不同。</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>左侧文件夹</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>右侧文件夹</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>像素尺寸相同时显示差异图</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>直接显示（1×，截断极值）</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>减半（½×）</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>按最大差异归一化</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>对数（突出细微变化）</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>差异比例</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>右图减去左图。未变化的像素显示为 50% 灰色。</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>正在读取文件夹…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>两个文件夹中均无支持的图像。</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>请选择两个可读取的现有文件夹，并使用绝对路径。</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>无图像</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>差异</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>比较文件夹…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>无图像</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>差异</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>尺寸不同</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>正在加载比较图像…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2445,6 +2539,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>无图像</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>无法读取图像</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>

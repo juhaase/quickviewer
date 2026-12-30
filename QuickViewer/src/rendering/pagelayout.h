@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qv_init.h"
+#include <optional>
 
 // All coordinates and scales refer to original image pixels, independent
 // of decoder-side downsampling and the graphics backend.
@@ -30,6 +31,18 @@ struct PageLayout
     QPointF focus{0.5, 0.5};
     bool cursorFocus = false;
 
+    struct Comparison {
+        QSize left;
+        QSize right;
+        QSizeF referenceDpi;
+        int gap;
+        bool difference;
+    };
+    std::optional<Comparison> comparison;
+
     Placement place(QSize page, int index, int rotation, Part part, QSizeF imageDpi = {}) const;
     static qreal zoomStep(qreal scale, bool increase);
+
+private:
+    Placement placePanel(int index, int rotation) const;
 };

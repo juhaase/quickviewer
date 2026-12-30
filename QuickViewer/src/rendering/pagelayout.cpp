@@ -27,8 +27,53 @@ static QSize printSize(QSize page, QSizeF imageDpi, QSizeF screenPpi, qreal maxE
     return {};
 }
 
+PageLayout::Placement PageLayout::placePanel(int index, int rotation) const
+{
+    const auto &row = *comparison;
+    const bool sideways = rotation % 180;
+    const auto left = sideways ? row.left.transposed() : row.left;
+    const auto right = sideways ? row.right.transposed() : row.right;
+    const int count = row.difference ? 3 : 2;
+    const int gap = qMin(row.gap, qMax(0, (viewport.width() - count) / (count - 1)));
+    const int gaps = gap * (count - 1);
+    const qreal width = qreal(left.width()) * (count - 1) + right.width();
+    const int height = qMax(left.height(), right.height());
+    const qreal widthFit = qMax(1, viewport.width() - gaps) / width;
+    const qreal heightFit = qreal(qMax(1, viewport.height())) / height;
+    bool unavailable = false;
+    qreal scale = zoom;
+    if (fit == qvEnums::FitToRealSize) {
+        // Use the first available image as the physical reference. Two
+        // different DPI tags must never misalign equally sized rasters.
+        const auto dpi = sideways ? row.referenceDpi.transposed() : row.referenceDpi;
+        unavailable = dpi.isEmpty() || screenPpi.isEmpty();
+        scale = unavailable ? 1.0 : screenPpi.width() / dpi.width();
+    } else if (fit != qvEnums::NoFitting) {
+        scale = fit == qvEnums::FitToWidth ? widthFit
+              : fit == qvEnums::FitToHeight ? heightFit : qMin(widthFit, heightFit);
+        if (preventEnlargement)
+            scale = qMin(scale, 1.0);
+    }
+    scale = qMin(scale * loupe, (std::numeric_limits<int>::max() / 4.0) / qMax(width, qreal(height)));
+    const auto scaled = [scale](QSize size) {
+        return QSize(qMax(1, qFloor(size.width() * scale)), qMax(1, qFloor(size.height() * scale)));
+    };
+    const auto a = scaled(left);
+    const auto b = scaled(right);
+    const auto size = index == 1 ? b : a;
+    const int total = a.width() * (count - 1) + b.width() + gaps;
+    const int start = qMax(0, (viewport.width() - total) / 2);
+    const int x = start + (index > 0 ? a.width() + gap : 0) + (index > 1 ? b.width() + gap : 0);
+    const int rowHeight = std::max({viewport.height(), a.height(), b.height()});
+    const int y = (rowHeight - size.height()) / 2;
+    const QRect rect(QPoint(x, y), size);
+    return {rect, rect, scale, index == 0 ? Left : index == count - 1 ? Right : Center, Whole, unavailable};
+}
+
 PageLayout::Placement PageLayout::place(QSize page, int index, int rotation, Part part, QSizeF imageDpi) const
 {
+    if (comparison)
+        return placePanel(index, rotation);
     const auto align = !dual ? Center : (index == 0) == rightToLeft ? Right : Left;
     const int width = dual ? viewport.width() / 2 : viewport.width();
     const QPoint origin(align == Right ? width : 0, 0);

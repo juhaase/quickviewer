@@ -23,6 +23,7 @@
 #include "brightnesswindow.h"
 #include "thumbnailbrowser.h"
 #include "destinationactions.h"
+#include "comparisondialog.h"
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -86,6 +87,8 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
     setAcceptDrops(true);
 
     m_shortcuts.bind(*ui);
+    connect(ui->actionCompareFolders, &QAction::triggered, this, &MainWindow::compareFolders);
+    connect(&m_pageManager, &PageManager::comparisonChanged, this, &MainWindow::setComparisonMode);
     if (!m_profile.files.destinations.isEmpty())
         destinations();
     connect(ui->actionConfigureDestinations, &QAction::triggered, this, [this] {
@@ -338,7 +341,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         thumbnails().showGrid(ui->actionThumbnailGrid->text());
     });
     connect(ui->pageSlider, &PageSlider::previewRequested, this, [this](int row, QPoint anchor) {
-        if (m_pageManager.size())
+        if (m_pageManager.currentVolume() && m_pageManager.size())
             thumbnails().preview(row, anchor);
     });
     connect(ui->pageSlider, &PageSlider::previewHidden, this, [this] {
@@ -381,7 +384,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    if(m_profile.files.reopenLast && m_pageManager.currentPageCount() > 0) {
+    if(m_profile.files.reopenLast && !m_pageManager.comparing() && m_pageManager.currentPageCount() > 0) {
         QString path = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
         m_profile.files.lastPath = path;
     }
@@ -952,8 +955,8 @@ ThumbnailBrowser &MainWindow::thumbnails()
 
 void MainWindow::onPageManager_volumeChanged(QString path)
 {
-    ui->actionThumbnailGrid->setEnabled(m_pageManager.size() > 0);
-    if(path.isEmpty()) {
+    ui->actionThumbnailGrid->setEnabled(!m_pageManager.comparing() && m_pageManager.size() > 0);
+    if(path.isEmpty() && !m_pageManager.comparing()) {
         if (m_exifDialog)
             onExifDialog_closed();
         on_pageNolongerNeeded_triggered();
@@ -1097,6 +1100,10 @@ void MainWindow::updateCaptions()
     const auto &pages = ui->graphicsView->pages();
     if (pages.empty())
         return;
+    if (m_pageManager.comparing()) {
+        updateComparisonCaption();
+        return;
+    }
 
     const auto &options = m_profile.window;
     const bool fullPath = options.statusFormat.contains(u"%Q")
@@ -1126,6 +1133,71 @@ void MainWindow::updateCaptions()
     setWindowTitle(title + " - " + QCoreApplication::applicationName());
 }
 
+void MainWindow::updateComparisonCaption()
+{
+    const auto &panels = ui->graphicsView->pages();
+    const auto numbers = QStringLiteral("(%1/%2)").arg(m_pageManager.currentPage() + 1).arg(m_pageManager.size());
+    ui->pageLabel->setText(numbers);
+    const auto describe = [this](const ImageContent &page) {
+        if (page.path.isEmpty())
+            return tr("No image");
+        const auto name = QFileInfo(page.path).fileName();
+        return page.pixels.isNull() ? name : QStringLiteral("%1 (%2×%3)").arg(
+            name, QString::number(page.originalSize.width()), QString::number(page.originalSize.height()));
+    };
+    const auto left = describe(panels[0].image());
+    const auto right = describe(panels[1].image());
+    auto caption = QStringLiteral("%1%  ·  %2   |   %3").arg(qRound(100 * panels.front().scale())).arg(left, right);
+    if (panels.size() == 3)
+        caption += QStringLiteral("   |   ") + tr("Difference");
+    else if (m_profile.comparison.difference && panels[0].image().originalSize != panels[1].image().originalSize)
+        caption += QStringLiteral("   |   ") + tr("Different sizes");
+    setPageCaption(caption);
+    setWindowTitle(numbers + ' ' + left + "   |   " + right + " - " + QCoreApplication::applicationName());
+}
+
+void MainWindow::compareFolders()
+{
+    const auto current = m_pageManager.isFolder() ? m_pageManager.realVolumePath() : QString();
+    ComparisonDialog dialog(m_profile.comparison, current, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    auto listing = dialog.listing();
+    if (ui->graphicsView->isSlideShow())
+        ui->graphicsView->toggleSlideShow();
+    if (m_profile.files.reopenLast && !m_pageManager.comparing() && m_pageManager.currentPageCount())
+        m_profile.files.lastPath = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
+    m_profile.comparison = listing.options;
+    m_pageManager.compareFolders(std::move(listing));
+}
+
+void MainWindow::setComparisonMode(bool active)
+{
+    // Neither input is the implicit target for a file operation. Book
+    // layout and ordering preferences stay intact for the next normal open.
+    for (auto *action : {ui->actionDualView, ui->actionRightSideBook, ui->actionFirstImageAsOneView,
+                         ui->actionWideImageAsOneView, ui->actionSeparatePagesWhenWideImage,
+                         ui->actionShuffleFolder, ui->actionShowSubfolders, ui->actionNextVolume,
+                         ui->actionPrevVolume, ui->actionSaveBookmark, ui->actionRenameImageFile,
+                         ui->actionRecyclePage, ui->actionDeletePage, ui->actionMailAttachment,
+                         ui->actionOpenFiler, ui->actionCopyPage, ui->actionCopyFile, ui->actionCopyAsPath,
+                         ui->actionShowRetouchWindow})
+        action->setEnabled(!active);
+    ui->menu_Sort_by->setEnabled(!active);
+    for (auto *action : ui->menu_Sort_by->actions())
+        action->setEnabled(!active);
+    if (active) {
+        if (m_thumbnails)
+            m_thumbnails->dismissPreview();
+        const QSignalBlocker updating(ui->pageSlider);
+        ui->pageSlider->setMaximum(m_pageManager.size());
+        ui->pageSlider->setValue(m_pageManager.navigation().first + 1);
+        ui->pageLabel->clear();
+        setPageCaption(tr("Loading comparison…"));
+        setWindowTitle(m_pageCaption + " - " + QCoreApplication::applicationName());
+    }
+}
+
 void MainWindow::onCatalogWindow_openVolume(QString path)
 {
     loadVolume(path);
@@ -1134,6 +1206,8 @@ void MainWindow::onCatalogWindow_openVolume(QString path)
 
 void MainWindow::loadVolumeWithAssoc(QString path)
 {
+    if (auto *dialog = qobject_cast<ComparisonDialog *>(QApplication::activeModalWidget()))
+        dialog->reject();
     loadVolume(path);
     setWindowTop(!m_profile.window.raiseOnOpen);
 }

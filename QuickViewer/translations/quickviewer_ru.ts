@@ -1329,7 +1329,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>Сравнение папок</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Пары формируются в порядке имён файлов (2 перед 10). Имена могут различаться.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Обзор…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>Папка слева</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>Папка справа</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Показывать разницу при совпадении размеров в пикселях</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Прямой (1×, с отсечением крайних значений)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>Половинный (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>Нормализация по наибольшему изменению</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Логарифмический (подчёркивает малые изменения)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>Масштаб разницы</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Из правого изображения вычитается левое. Неизменившиеся пиксели серые (50 %).</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>Чтение папок…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>В обеих папках нет поддерживаемых изображений.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Укажите абсолютные пути к двум существующим папкам, доступным для чтения.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>Нет изображения</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Разница</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>Сравнить папки…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>Нет изображения</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>Разница</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>Разные размеры</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>Загрузка сравнения…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2845,6 +2939,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>Нет изображения</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>Не удалось прочитать изображение</translation>
+    </message>
     <message>
         <source>NOT IMAGE FILE</source>
         <translation type="vanished">НЕТ ФАЙЛА ИЗОБРАЖЕНИЯ</translation>

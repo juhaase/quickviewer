@@ -115,10 +115,11 @@ void ImageView::addImage(ImageContent image, bool append)
         return;
     m_ptLeftTop.reset();
     m_centerHeightFit = true;
-    const auto part = !m_profile.view.splitWide || !image.wideImage() ? PageLayout::Whole
+    const auto part = !m_profile.view.splitWide || m_pageManager->comparing() || !image.wideImage() ? PageLayout::Whole
                     : m_pageBacking ? PageLayout::SecondHalf : PageLayout::FirstHalf;
-    auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part)
-                        : m_pages.emplace_front(*scene(), std::move(image), part);
+    const bool placeholder = image.pixels.isNull() && m_pageManager->comparing();
+    auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part, placeholder)
+                        : m_pages.emplace_front(*scene(), std::move(image), part, placeholder);
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
 }
@@ -154,13 +155,19 @@ void ImageView::updateFilename(int index, PageLayout::Alignment side)
         colors.setColor(QPalette::WindowText, Qt::green);
         label->setPalette(colors);
     }
-    const auto text = m_pageManager->currentPagePath(index)
-        + QStringLiteral(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + index).arg(m_pageManager->size());
+    const bool comparing = m_pageManager->comparing();
+    auto text = m_pageManager->currentPagePath(index);
+    if (comparing && text.isEmpty())
+        text = index == 2 ? tr("Difference") : tr("No image");
+    text += QStringLiteral(" (%1/%2)").arg(m_pageManager->currentPage() + 1 + (comparing ? 0 : index))
+                                     .arg(m_pageManager->size());
     const auto area = viewport()->geometry();
-    const int width = side == PageLayout::Center ? area.width() : area.width() / 2;
+    const int width = comparing ? area.width() / m_pageManager->currentPageCount()
+                                : side == PageLayout::Center ? area.width() : area.width() / 2;
     label->setText(label->fontMetrics().elidedText(text, Qt::ElideLeft, qMax(0, width - 2 * label->margin())));
     const auto size = label->sizeHint().boundedTo({width, area.height()});
-    const int x = side == PageLayout::Right ? area.right() + 1 - size.width() : area.left();
+    const int x = side == PageLayout::Right ? area.right() + 1 - size.width()
+        : comparing && side == PageLayout::Center ? area.left() + (area.width() - size.width()) / 2 : area.left();
     label->setGeometry(QRect(QPoint(x, area.top()), size));
     label->show();
 }
@@ -174,6 +181,13 @@ static QPointF scrollFraction(const QWidget &view)
     return {fraction(position.x(), view.width()), fraction(position.y(), view.height())};
 }
 
+const QString &ImageView::rotationKey(const PageContent &page) const
+{
+    if (m_pageManager->comparing() && m_pages.size() >= 2)
+        return m_pages.front().image().path.isEmpty() ? m_pages[1].image().path : m_pages.front().image().path;
+    return page.image().path;
+}
+
 PageLayout ImageView::pageLayout() const
 {
     const auto &view = m_profile.view;
@@ -183,6 +197,14 @@ PageLayout ImageView::pageLayout() const
         m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
         view.rightToLeft, view.splitWide, view.dontEnlargeSmall
     };
+    if (m_pageManager->comparing() && m_pages.size() >= 2) {
+        layout.dual = layout.splitWide = false;
+        const auto &left = m_pages.front().image();
+        const auto &right = m_pages[1].image();
+        layout.comparison = PageLayout::Comparison{left.originalSize, right.originalSize,
+            left.pixels.isNull() ? right.printDpi : left.printDpi, qRound(12 * m_lastScreenPixelRatio),
+            m_pages.size() == 3};
+    }
     if (!view.fitting && !layout.dual && m_zoom > 1 && m_profile.shader.effect < qvEnums::UsingFixedShader) {
         if (view.scrollWithCursor) {
             layout.focus = scrollFraction(*this);
@@ -214,7 +236,7 @@ PageLayout ImageView::pageLayout() const
     QRect bounds;
     int index = 0;
     for (const auto &page : m_pages) {
-        const auto rotation = m_pageRotations.value(page.image().path);
+        const auto rotation = m_pageRotations.value(rotationKey(page));
         bounds |= page.placement(reduced, index++, rotation).visible;
     }
     return bounds.width() > layout.viewport.width() ? reduced : layout;
@@ -229,14 +251,15 @@ void ImageView::readyForPaint()
 #endif
     if (!m_pages.empty()) {
         const auto layout = pageLayout();
+        const auto adjustments = layout.comparison ? ImageRetouch{} : m_retouchParams;
         if (!m_profile.shader.backgroundScaling && layout.fit == qvEnums::NoFitting && layout.loupe == 1) {
             // Queue both sides before changing either page or the scroll bars.
             // resizeFinished retries the latest zoom without blocking input.
             bool ready = true;
             int index = 0;
             for (auto &page : m_pages) {
-                if (!page.prepareZoom(layout, index++, m_pageRotations.value(page.image().path),
-                                      m_profile.shader, m_retouchParams))
+                if (!page.prepareZoom(layout, index++, m_pageRotations.value(rotationKey(page)),
+                                      m_profile.shader, adjustments))
                     ready = false;
             }
             if (!ready)
@@ -246,8 +269,8 @@ void ImageView::readyForPaint()
         QRect sceneRect;
         int index = 0;
         for (auto &page : m_pages) {
-            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(page.image().path),
-                                                     m_profile.shader, m_retouchParams);
+            const auto position = page.setPageLayout(layout, index, m_pageRotations.value(rotationKey(page)),
+                                                     m_profile.shader, adjustments);
             if (m_isFullScreen || m_filenames[index])
                 updateFilename(index, position.align);
             m_effectManager.prepare(page.pixmapItem(), page.image(), position.visible.size());
@@ -544,7 +567,7 @@ void ImageView::on_rotatePage_triggered()
 {
     if (m_pages.empty())
         return;
-    m_pageRotations[m_pages.front().image().path] += 90;
+    m_pageRotations[rotationKey(m_pages.front())] += 90;
     readyForPaint();
 }
 
@@ -558,9 +581,8 @@ void ImageView::on_showSubfolders_triggered(bool enable)
 
 void ImageView::on_slideShowChanging_triggered()
 {
-    int page = m_pageManager->currentPage();
-    m_pageManager->nextPage();
-    if(page == m_pageManager->currentPage())
+    // A comparison can still be decoding after the turn was accepted.
+    if (!m_pageManager->nextPage())
         m_pageManager->firstPage();
 }
 

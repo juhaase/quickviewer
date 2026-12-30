@@ -97,6 +97,11 @@ void visitFields(auto &p, auto field)
     field("File/LastOpenedFolderPath", p.files.lastFolder);
     field("File/Destinations", p.files.destinations);
 
+    field("Comparison/LeftFolder", p.comparison.left);
+    field("Comparison/RightFolder", p.comparison.right);
+    field("Comparison/ShowDifference", p.comparison.difference);
+    field("Comparison/DifferenceScale", p.comparison.scale);
+
     field("Folder/HomeFolderPath", p.folder.home);
     field("Folder/FolderSortMode", p.folder.order);
     field("Folder/OpenVolumeWithProgress", p.files.resumeReading);
@@ -179,7 +184,8 @@ void ViewerProfile::write(QSettings &settings) const
 
     visitFields(*this, [&]<typename T>(const QString &key, const T &value) {
         if constexpr (std::is_enum_v<T>)
-            settings.setValue(key, QString::fromLatin1(QMetaEnum::fromType<T>().valueToKey(value)));
+            settings.setValue(key, QString::fromLatin1(QMetaEnum::fromType<T>().valueToKey(
+                static_cast<std::underlying_type_t<T>>(value))));
         else if constexpr (std::is_same_v<T, QColor>)
             settings.setValue(key, QString::number(value.rgb(), 16));
         else

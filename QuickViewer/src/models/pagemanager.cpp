@@ -43,6 +43,10 @@ void PageManager::leaveVolume()
         m_fileVolume->rememberPage(m_currentPage);
     clearPages();
     m_fileVolume = nullptr;
+    if (m_comparison) {
+        m_comparison.reset();
+        emit comparisonChanged(false);
+    }
     emit listingChanged();
     m_currentPage = 0;
     m_direction = Forward;
@@ -140,6 +144,31 @@ bool PageManager::loadVolume(const QString &path, bool allowSpread)
     return true;
 }
 
+void PageManager::compareFolders(FolderComparison::Listing listing)
+{
+    if (!listing.size())
+        return;
+    // Reopening the dialog to change the difference scale keeps the selected pair.
+    const bool same = m_comparison && m_comparison->options().left == listing.options.left
+        && m_comparison->options().right == listing.options.right;
+    const int first = same ? std::min(m_comparison->requested(), listing.size() - 1) : 0;
+    resetVolume();
+    m_comparison = std::make_unique<FolderComparison>(std::move(listing), VolumeOptions(m_profile).decoder);
+    connect(m_comparison.get(), &FolderComparison::ready, this,
+            [this, same](int index, const FolderComparison::Panels &panels) {
+        const bool preserve = same && m_pages.isEmpty();
+        clearPages();
+        m_currentPage = index;
+        for (const auto &panel : panels)
+            appendPage(panel, !preserve && m_pages.isEmpty() ? m_profile.view.zoomOnChange : qvEnums::KeepZoom);
+        emit readyForPaint();
+        emit pageChanged();
+    });
+    selectPage(first);
+    emit comparisonChanged(true);
+    emit volumeChanged({});
+}
+
 std::optional<PageManager::ImageOpen> PageManager::prepareStartupImage(const QString &path) const
 {
     // Decode the original immediately. A missing viewport defers only
@@ -178,6 +207,8 @@ void PageManager::watchImageOpen(ImageOpen image)
 {
     cancelImageOpen();
     stopWatching();
+    if (m_comparison)
+        leaveVolume();
     m_read = new QFutureWatcher<DirectoryImage>(this);
     connect(m_read, &QFutureWatcherBase::finished, this,
             [this, location = std::move(image.location), options = std::move(image.options)] {
@@ -253,7 +284,7 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
 void PageManager::onSlideShowStarted()
 {
     m_randomSlideshow = m_profile.slideshow.random;
-    if (size() && m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder))) {
+    if (m_fileVolume && size() && m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder))) {
         emit listingChanged();
         firstPage();
     }
@@ -313,7 +344,7 @@ void PageManager::turnPage(Direction direction, bool crossVolumes)
     const bool moved = direction == Forward ? nextPage() : prevPage();
     if (moved)
         return;
-    if (crossVolumes) {
+    if (crossVolumes && !m_comparison) {
         moveVolume(direction);
         if (direction == Forward)
             firstPage();
@@ -326,7 +357,7 @@ void PageManager::turnPage(Direction direction, bool crossVolumes)
 
 void PageManager::wrapFolder(Direction direction)
 {
-    if (!m_profile.view.loopFolder || !isFolder() || size() <= currentPageCount())
+    if (!m_profile.view.loopFolder || (!isFolder() && !m_comparison) || size() <= navigation().shown)
         return;
     if (direction == Forward)
         firstPage();
@@ -546,6 +577,9 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
 
 PageNavigation PageManager::navigation() const
 {
+    if (m_comparison)
+        return {.first = m_comparison->requested(), .shown = 1, .total = size(),
+                .dual = false, .coverAlone = false, .wideAlone = false};
     return {.first = m_currentPage, .shown = currentPageCount(), .total = size(),
             .dual = m_profile.view.dual, .coverAlone = m_profile.view.coverAlone,
             .wideAlone = m_profile.view.wideAlone};
@@ -605,6 +639,10 @@ bool PageManager::selectPage(int index, Prefetch mode)
         return true;
     if (index < 0 || index >= size())
         return false;
+    if (m_comparison) {
+        m_comparison->select(index);
+        return true;
+    }
     m_turn.reset();
     m_direction = index < m_currentPage ? Backward : Forward;
     m_currentPage = index;
@@ -661,7 +699,7 @@ void PageManager::reloadCurrentPage()
 void PageManager::rebuildSpread(bool opening, std::optional<Prefetch> turn)
 {
     QV_TRACE(Spread);
-    if (!size())
+    if (!m_fileVolume || !size())
         return;
     bool retry = false;
     auto readPage = [&](int offset) {

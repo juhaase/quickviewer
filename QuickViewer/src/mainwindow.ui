@@ -265,6 +265,7 @@
      <addaction name="actionConfigureDestinations"/>
     </widget>
     <addaction name="actionOpenFolder"/>
+    <addaction name="actionCompareFolders"/>
     <addaction name="menuCopyTo"/>
     <addaction name="menuMoveTo"/>
     <addaction name="separator"/>
@@ -633,6 +634,11 @@
    </property>
    <property name="text">
     <string extracomment="Books written in vertical writing such as Japanese and Chinese read from right, so read from right page to left page">Bound on the &amp;right side</string>
+   </property>
+  </action>
+  <action name="actionCompareFolders">
+   <property name="text">
+    <string>Compare folders…</string>
    </property>
   </action>
   <action name="actionOpenFolder">

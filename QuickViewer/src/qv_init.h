@@ -33,6 +33,9 @@ public:
     enum ZoomOnChange { KeepZoom, RestoreFit, ActualPixels };
     Q_ENUM(ZoomOnChange)
 
+    enum class DifferenceScale { Direct, Half, Normalized, Logarithmic };
+    Q_ENUM(DifferenceScale)
+
     enum ShaderEffect {
         UnPrepared,
         CpuBicubic,

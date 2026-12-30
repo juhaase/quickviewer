@@ -142,7 +142,7 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
             return ImageContent(std::move(image), path, size, bytes.length());
         }
 
-        if (reader.supportsAnimation()) {
+        if (!firstFrameOnly && reader.supportsAnimation()) {
             ImageContent ic(path, bytes.length());
             ic.printDpi = PrintResolution::fromImage(bytes, {});
             ic.animation = QvMovie(bytes, format);

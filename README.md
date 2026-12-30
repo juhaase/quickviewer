@@ -46,6 +46,37 @@ as plain text. For an archive page, the path includes the member name.
 To paste the file itself, use **Edit the image → Copy File to clipboard**.
 You can assign either command under **Help → Key Config**.
 
+### Compare folders
+
+Choose **File → Compare folders…** and select a left and a right folder.
+QuickViewer pairs the first image in each folder, then the second, and so
+on. It uses natural filename order (`card2` before `card10`) independently
+on each side and ignores subfolders. A missing file in the middle shifts
+all later pairs. The shorter list ends with placeholders.
+
+Use the usual page controls to move one pair at a time. Both images share
+the same zoom and pan. **Show a difference panel** adds a third image
+when the pixel dimensions match. QuickViewer subtracts the left image
+from the right before scaling. Unchanged pixels are 50% gray (RGB 128).
+Lighter channels increased and darker channels decreased.
+
+| Difference scale | When to use it |
+| --- | --- |
+| Direct | Inspect small changes at their original strength. Large differences can clip. |
+| Half strength | Compare large changes without clipping the extremes. |
+| Normalized | Stretch the largest absolute channel change in the pair to the full range in both directions. |
+| Logarithmic | Bring out subtle changes even when a few pixels differ greatly. |
+
+The last two scales use one peak across all three color channels for each
+pair. For a consistent scale across a whole folder, choose Direct or Half
+strength. Transparent pixels are compared over neutral gray. Animated
+images use the first frame.
+
+Reopen **Compare folders…** to change the scale or refresh the lists.
+Keeping the same folders preserves your position. Open another image or
+close QuickViewer to end the comparison. The dialog remembers both
+folders and your difference settings.
+
 ### Scaling filters
 
 Choose **Scaling** in the menu bar or the right-click menu. This menu

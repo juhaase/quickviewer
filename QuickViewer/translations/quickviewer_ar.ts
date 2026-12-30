@@ -1053,7 +1053,101 @@
     </message>
 </context>
 <context>
+    <name>ComparisonDialog</name>
+    <message>
+        <source>Compare folders</source>
+        <translation>مقارنة المجلدات</translation>
+    </message>
+    <message>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>تُقرن الصور حسب ترتيب أسماء الملفات (2 قبل 10). يمكن أن تختلف الأسماء.</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>استعراض…</translation>
+    </message>
+    <message>
+        <source>Left folder</source>
+        <translation>المجلد الأيسر</translation>
+    </message>
+    <message>
+        <source>Right folder</source>
+        <translation>المجلد الأيمن</translation>
+    </message>
+    <message>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>عرض الفروق عند تطابق الأبعاد بالبكسل</translation>
+    </message>
+    <message>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>مباشر (1×، مع قص القيم القصوى)</translation>
+    </message>
+    <message>
+        <source>Half strength (½×)</source>
+        <translation>نصف الشدة (½×)</translation>
+    </message>
+    <message>
+        <source>Normalized to the strongest change</source>
+        <translation>تطبيع حسب أكبر فرق</translation>
+    </message>
+    <message>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>لوغاريتمي (لإبراز التغييرات الصغيرة)</translation>
+    </message>
+    <message>
+        <source>Difference scale</source>
+        <translation>مقياس الفروق</translation>
+    </message>
+    <message>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>تُطرح الصورة اليسرى من اليمنى. تظهر البكسلات المتطابقة بالرمادي بنسبة 50٪.</translation>
+    </message>
+    <message>
+        <source>Reading folders…</source>
+        <translation>جارٍ قراءة المجلدات…</translation>
+    </message>
+    <message>
+        <source>Neither folder contains supported images.</source>
+        <translation>لا يحتوي أي من المجلدين على صور مدعومة.</translation>
+    </message>
+    <message>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>اختر مجلدين موجودين وقابلين للقراءة باستخدام المسارين المطلقين.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <source>No image</source>
+        <translation>لا توجد صورة</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>الفرق</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
+    <message>
+        <source>Compare folders…</source>
+        <translation>مقارنة المجلدات…</translation>
+    </message>
+    <message>
+        <source>No image</source>
+        <translation>لا توجد صورة</translation>
+    </message>
+    <message>
+        <source>Difference</source>
+        <translation>الفرق</translation>
+    </message>
+    <message>
+        <source>Different sizes</source>
+        <translation>الأبعاد مختلفة</translation>
+    </message>
+    <message>
+        <source>Loading comparison…</source>
+        <translation>جارٍ تحميل المقارنة…</translation>
+    </message>
     <message>
         <source>EWA Mitchell</source>
         <translation>EWA Mitchell</translation>
@@ -2445,6 +2539,14 @@
 </context>
 <context>
     <name>PageContent</name>
+    <message>
+        <source>No image</source>
+        <translation>لا توجد صورة</translation>
+    </message>
+    <message>
+        <source>Cannot read image</source>
+        <translation>تعذرت قراءة الصورة</translation>
+    </message>
     <message>
         <location filename="../src/models/pagecontent.cpp" line="54"/>
         <source>NOT IMAGE FILE</source>
