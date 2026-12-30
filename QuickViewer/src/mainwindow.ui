@@ -1394,7 +1394,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>2D Lanczos3</string>
+    <string>EWA LanczosSharp</string>
    </property>
    <property name="toolTip">
     <string>Filter in all directions with gentler contrast at sharp edges when enlarging.</string>
