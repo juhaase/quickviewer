@@ -399,7 +399,7 @@ void ViewerTest::scalingChoices()
             if (item->isVisible() && !item->isSeparator())
                 labels.append(item->text().remove('&'));
         QCOMPARE(labels, QStringList({"Nearest Neighbor", "Box / Area", "Bilinear", "Bicubic",
-                                      "Lanczos3", "2D Lanczos3", "Background high-quality scaling"}));
+                                      "Lanczos3", "EWA LanczosSharp", "Background high-quality scaling"}));
         QVERIFY(list->actions().contains(background));
         QVERIFY(!list->actions().contains(toggle));
     }

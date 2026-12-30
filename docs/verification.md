@@ -395,7 +395,7 @@ Check both extremes against the double-precision preview, including
 the reversed edge and a constant near-black channel. Check tiny images,
 transparent edges and unchanged pixels for reductions, mixed-axis scaling,
 1:1 and other filters. A late background result must leave the current
-selection intact. The viewer always applies the curve for 2D Lanczos3
+selection intact. The viewer always applies the curve for EWA LanczosSharp
 enlargements, including profiles that disabled it. Check the optional
 curve with ordinary Lanczos3. At the kernel level, switching the curve
 off and back on must reuse the uploaded source.

@@ -1816,8 +1816,8 @@
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1281"/>
-        <source>2D Lanczos3</source>
-        <translation>Lanczos3 ثنائي الأبعاد</translation>
+        <source>EWA LanczosSharp</source>
+        <translation>EWA LanczosSharp</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1284"/>

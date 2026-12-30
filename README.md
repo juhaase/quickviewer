@@ -58,7 +58,7 @@ was called **Shader** in 1.7.0. The selection applies to both zoom directions.
 | Bilinear | Fast, smooth browsing. This is the default. |
 | Bicubic | Smoother gradients and a little more detail than Bilinear. |
 | Lanczos3 | Fine detail using separate horizontal and vertical filters. |
-| 2D Lanczos3 | Text and artwork on the same page. This is EWA LanczosSharp, which weights a two-dimensional ellipse of pixels. |
+| EWA LanczosSharp | Text and artwork on the same page. It weights pixels within an ellipse around each output sample. |
 
 To compare your filter with **Box / Area**, assign **Toggle Box / Area**
 under **Help → Key Config → Scaling**. It has no default shortcut.
@@ -77,7 +77,7 @@ can take longer because the viewer fills the new area before drawing it.
 Smaller enlargements keep the full raster. Nearest Neighbor and Bilinear
 continue to use the graphics view directly.
 
-**2D Lanczos3** always uses a 50% sigmoid midpoint when enlarging. This
+**EWA LanczosSharp** always uses a 50% sigmoid midpoint when enlarging. This
 changes how colors blend near edges. It leaves 1:1 and reductions unchanged.
 The **Sigmoidal upscaling** shortcut still controls Lanczos3 and EWA
 RobidouxSharp. Under **Help → Key Config** you can also assign shortcuts
