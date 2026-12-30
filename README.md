@@ -37,6 +37,14 @@ Both start without a shortcut.
   **Image → Don't enlarge small images on Fitting**. This option has no
   effect on physical print size.
 
+### Copy as path
+
+Right-click the image and choose **Copy as path** or press
+**Ctrl+Shift+C**. QuickViewer copies the full path in double quotes
+as plain text. For an archive page, the path includes the member name.
+To paste the file itself, use **Edit the image → Copy File to clipboard**.
+You can assign either command under **Help → Key Config**.
+
 ### Scaling filters
 
 Choose a filter in the menu bar or the right-click menu. In development
@@ -51,6 +59,11 @@ The selection applies to both zoom directions.
 | Bicubic | Smoother gradients and a little more detail than Bilinear. |
 | Lanczos3 | Fine detail using separate horizontal and vertical filters. |
 | 2D Lanczos3 | Text and artwork on the same page. This is EWA LanczosSharp, which weights a two-dimensional ellipse of pixels. |
+
+To compare your filter with **Box / Area**, assign **Toggle Box / Area**
+under **Help → Key Config → Scaling**. It has no default shortcut.
+Press it again to return to the previous filter, even after restarting.
+If there is no previous selection, QuickViewer returns to Bilinear.
 
 **Background high-quality scaling** is on by default. When you zoom,
 QuickViewer shows a quick preview while it finishes filtering. Turn it

@@ -110,6 +110,7 @@ void visitFields(auto &p, auto field)
     field("Catalog/CatalogViewWidth", p.catalog.width);
 
     field("Shader/Effect", p.shader.effect);
+    field("Shader/BeforeArea", p.shader.beforeArea);
     field("Shader/SigmoidalUpscaling", p.shader.sigmoid);
     field("Shader/BackgroundScaling", p.shader.backgroundScaling);
     field("Shader/BicubicShaderPath", p.shader.bicubicPath);

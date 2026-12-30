@@ -414,6 +414,7 @@
     <addaction name="menu_Shader"/>
     <addaction name="menuFit_mode"/>
     <addaction name="menuEdit_the_image"/>
+    <addaction name="actionCopyAsPath"/>
     <addaction name="separator"/>
     <addaction name="actionScrollWithCursorWhenZooming"/>
     <addaction name="separator"/>
@@ -824,6 +825,11 @@
   <action name="actionCopyFile">
    <property name="text">
     <string extracomment="Menu to copy currently displayed image file on Explorer">Copy File to clipboard</string>
+   </property>
+  </action>
+  <action name="actionCopyAsPath">
+   <property name="text">
+    <string>Copy as path</string>
    </property>
   </action>
   <action name="actionRotate">
@@ -1322,6 +1328,11 @@
     <string>Box / Area</string>
    </property>
   </action>
+  <action name="actionToggleArea">
+   <property name="text">
+    <string>Toggle Box / Area</string>
+   </property>
+  </action>
   <action name="actionNextPageOrVolume">
    <property name="text">
     <string extracomment="Switch to next image, or to next volume if the page is first button">Next page or volume</string>
@@ -1448,6 +1459,7 @@
     <slot>on_fastForwardPage_triggered()</slot>
     <slot>on_fastBackwardPage_triggered()</slot>
     <slot>on_copyFile_triggered()</slot>
+    <slot>on_copyAsPath_triggered()</slot>
     <slot>on_rotatePage_triggered()</slot>
     <slot>on_showSubfolders_triggered(bool)</slot>
     <slot>on_dontEnlargeSmallImagesOnFitting(bool)</slot>
@@ -2045,6 +2057,12 @@
      <y>294</y>
     </hint>
    </hints>
+  </connection>
+  <connection>
+   <sender>actionCopyAsPath</sender>
+   <signal>triggered()</signal>
+   <receiver>graphicsView</receiver>
+   <slot>on_copyAsPath_triggered()</slot>
   </connection>
   <connection>
    <sender>actionCopyFile</sender>

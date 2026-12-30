@@ -1746,7 +1746,17 @@
         <translation>EWA LanczosSharp での拡大時は、シグモイド曲線の中点を 50% に固定します。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>パスのコピー</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>ボックス / 面積平均に切り替え・元に戻す</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>バックグラウンドで高品質に拡大縮小</translation>
     </message>

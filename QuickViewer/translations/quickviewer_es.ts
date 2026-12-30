@@ -1746,7 +1746,17 @@
         <translation>EWA LanczosSharp con punto medio sigmoidal fijo al 50% al ampliar.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>Copiar como ruta de acceso</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>Alternar Caja / Área</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>Escalado de alta calidad en segundo plano</translation>
     </message>

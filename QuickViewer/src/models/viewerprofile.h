@@ -100,6 +100,7 @@ struct ViewerProfile
     } decode;
 
     struct Shader : RasterFilter {
+        qvEnums::ShaderEffect beforeArea = qvEnums::Bilinear;
         bool backgroundScaling = true;
         QString bicubicPath = QStringLiteral("shaders/bicubic.frag");
         QString lanczosPath = QStringLiteral("shaders/lanczos.frag");

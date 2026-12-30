@@ -1746,7 +1746,17 @@
         <translation>使用 EWA LanczosSharp 放大时，S 形曲线的中点固定为 50%。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>复制为路径</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>切换方框 / 面积平均</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>后台高质量缩放</translation>
     </message>

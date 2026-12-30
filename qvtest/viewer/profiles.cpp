@@ -298,6 +298,80 @@ void ViewerTest::retiredLanczosProfile()
     QCOMPARE(reloaded.mouse.keyMaps().value("actionShaderCpuLanczos3").toString(), QString("Ctrl+::WheelUp"));
 }
 
+void ViewerTest::copyPathShortcuts()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    QKeySequence copy("Ctrl+Shift+C");
+    settings.setValue("KeyConfig/actionCopyFile", copy.toString());
+    settings.setValue("MouseConfig/actionCopyFile", "Alt+::WheelDown");
+    settings.sync();
+    ViewerShortcuts migrated(settings.fileName());
+    QCOMPARE(migrated.keys.getNameByKey(copy), QString("actionCopyAsPath"));
+    QVERIFY(migrated.keys.getKey("actionCopyFile").isEmpty());
+    QCOMPARE(migrated.mouse.getKey("actionCopyFile").toString(), QString("Alt+::WheelDown"));
+    migrated.save();
+    ViewerShortcuts reopened(settings.fileName());
+    QCOMPARE(reopened.keys.getNameByKey(copy), QString("actionCopyAsPath"));
+    QVERIFY(reopened.keys.getKey("actionCopyFile").isEmpty());
+
+    settings.remove("KeyConfig/actionCopyAsPath");
+    settings.setValue("KeyConfig/actionCopyFile", "Ctrl+Alt+C");
+    settings.setValue("KeyConfig/actionRotate", copy.toString());
+    settings.sync();
+    ViewerShortcuts custom(settings.fileName());
+    QCOMPARE(custom.keys.getKey("actionCopyFile"), QKeySequence("Ctrl+Alt+C"));
+    QCOMPARE(custom.keys.getNameByKey(copy), QString("actionRotate"));
+    QVERIFY(custom.keys.getKey("actionCopyAsPath").isEmpty());
+    settings.remove("KeyConfig/actionRotate");
+    settings.setValue("KeyConfig/actionCopyAsPath", "");
+    settings.setValue("KeyConfig/actionCopyFile", copy.toString());
+    settings.sync();
+    ViewerShortcuts rebound(settings.fileName());
+    QCOMPARE(rebound.keys.getNameByKey(copy), QString("actionCopyFile"));
+    QVERIFY(rebound.keys.getKey("actionCopyAsPath").isEmpty());
+}
+
+void ViewerTest::toggleArea()
+{
+    auto &bindings = window->shortcuts();
+    auto *toggle = action("actionToggleArea");
+    QCOMPARE(bindings.keys.actions().value("actionToggleArea"), toggle);
+    QCOMPARE(bindings.mouse.actions().value("actionToggleArea"), toggle);
+    QVERIFY(toggle->shortcuts().isEmpty());
+    QCOMPARE(bindings.mouse.getKey("actionToggleArea").count(), 0);
+    bindings.keys.updateKey("actionToggleArea", QKeySequence("Ctrl+Shift+F8"));
+    auto restore = qScopeGuard([&] { bindings.keys.updateKey("actionToggleArea", {}); });
+    auto *area = action("actionShaderCpuArea");
+    for (const auto *name : {"actionShaderCpuEwaLanczosSharp", "actionShaderBilinear",
+                             "actionShaderCpuSpline36", "actionShaderNearestNeighbor"}) {
+        auto *choice = action(name);
+        choice->trigger();
+        const auto previous = qApp->profile().shader.effect;
+        QTest::keyClick(view, Qt::Key_F8, Qt::ControlModifier | Qt::ShiftModifier);
+        QVERIFY(area->isChecked());
+        QCOMPARE(qApp->profile().shader.effect, qvEnums::CpuArea);
+        QCOMPARE(qApp->profile().shader.beforeArea, previous);
+        area->trigger();
+        toggle->trigger();
+        QVERIFY(choice->isChecked());
+        QCOMPARE(qApp->profile().shader.effect, previous);
+    }
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    area->trigger();
+    qApp->profile().write(settings);
+    const auto saved = ViewerProfile::read(settings, 1920);
+    QCOMPARE(saved.shader.effect, qvEnums::CpuArea);
+    QCOMPARE(saved.shader.beforeArea, qvEnums::NearestNeighbor);
+    action("actionShaderCpuBicubic")->trigger();
+    toggle->trigger();
+    toggle->trigger();
+    QVERIFY(action("actionShaderCpuBicubic")->isChecked());
+}
+
 void ViewerTest::scalingChoices()
 {
     QTemporaryDir directory;

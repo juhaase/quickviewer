@@ -2063,7 +2063,17 @@
         <translation>EWA LanczosSharp avec une courbe sigmoïde toujours centrée à 50 % lors des agrandissements.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1300"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>Copy as path</source>
+        <translation>Copier en tant que chemin d’accès</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1333"/>
+        <source>Toggle Box / Area</source>
+        <translation>Basculer vers Boîte / Aire et revenir</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1306"/>
         <source>Background high-quality scaling</source>
         <translation>Mise à l’échelle de haute qualité en arrière-plan</translation>
     </message>

@@ -35,7 +35,8 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
     keys.addDefaultKey("actionRecyclePage", QKeySequence("Del"));
     keys.addDefaultKey("actionDeletePage", QKeySequence("Shift+Del"));
     keys.addDefaultKey("actionCopyPage", QKeySequence("Ctrl+C"));
-    keys.addDefaultKey("actionCopyFile", QKeySequence("Ctrl+Shift+C"));
+    QKeySequence copyPath("Ctrl+Shift+C");
+    keys.addDefaultKey("actionCopyAsPath", copyPath);
     keys.addDefaultKey("actionLoadBookmark", QKeySequence("Q"));
     keys.addDefaultKey("actionSaveBookmark", QKeySequence("W"));
     keys.addDefaultKey("actionMaximizeOrNormal", QKeySequence("Return, Num+Enter"));
@@ -48,6 +49,7 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
     mouse.addDefaultKey("actionFullscreen", QMouseSequence("+::MiddleButton"));
 
     QSettings profile(m_profilePath, QSettings::IniFormat);
+    const bool oldProfile = !profile.contains("KeyConfig/actionCopyAsPath");
     auto read = [&](const QString &group, auto &actions) {
         using Sequence = typename std::decay_t<decltype(actions.keyMaps())>::mapped_type;
         profile.beginGroup(group);
@@ -58,12 +60,21 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
         for (const auto &name : names) {
             if (name == (migrate ? currentLanczos : retiredLanczos))
                 continue;
+            // Older profiles saved the Copy File default as an explicit binding.
+            if (oldProfile && group == "KeyConfig" && name == "actionCopyFile"
+                    && QKeySequence(profile.value(name).toString()) == copyPath) {
+                actions.updateKey(name, {}, true);
+                continue;
+            }
             actions.updateKey(name == retiredLanczos ? currentLanczos : name,
                               Sequence(profile.value(name).toString()), true);
         }
         profile.endGroup();
     };
     read("KeyConfig", keys);
+    // A user-defined shortcut on another action takes precedence.
+    if (oldProfile && keys.getNameByKey(copyPath) != "actionCopyAsPath")
+        keys.updateKey("actionCopyAsPath", {}, true);
     read("MouseConfig", mouse);
 }
 
@@ -130,13 +141,13 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     });
     group(QVApplication::tr("ContextMenu", "ContextMenu Action Group"), {
         ui.actionContextMenu, ui.actionOpenFiler, ui.actionOpenExif, ui.actionCopyPage,
-        ui.actionCopyFile, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
+        ui.actionCopyFile, ui.actionCopyAsPath, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
         ui.actionRenameImageFile,
     });
     group(QVApplication::tr("Scaling", "Scaling Action Group"), {
         ui.actionShaderNearestNeighbor, ui.actionShaderCpuArea, ui.actionShaderBilinear,
         ui.actionShaderCpuBicubic, ui.actionShaderCpuLanczos3, ui.actionShaderCpuEwaLanczosSharp,
-        ui.actionBackgroundScaling,
+        ui.actionBackgroundScaling, ui.actionToggleArea,
 #ifndef QV_WITHOUT_OPENGL
         ui.actionShaderBicubic, ui.actionShaderLanczos,
 #endif
