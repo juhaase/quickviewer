@@ -38,10 +38,14 @@ double jinc(double x)
     return sum;
 }
 
-double robidouxSharp(double r)
+// Use the same two-pixel cubic on elliptical distance, with the
+// Mitchell-Netravali or RobidouxSharp parameters baked into the table.
+template<FilterMode mode>
+double radialCubic(double r)
 {
-    constexpr auto b = 6 / (13 + 7 * std::numbers::sqrt2);
-    constexpr auto c = 7 / (2 + 12 * std::numbers::sqrt2);
+    static_assert(mode == ResizeEwaMitchell || mode == ResizeEwaRobidouxSharp);
+    constexpr double b = mode == ResizeEwaMitchell ? 1.0 / 3 : 6 / (13 + 7 * std::numbers::sqrt2);
+    constexpr double c = mode == ResizeEwaMitchell ? 1.0 / 3 : 7 / (2 + 12 * std::numbers::sqrt2);
     if (r < 1)
         return ((12 - 9*b - 6*c)*r*r*r + (-18 + 12*b + 6*c)*r*r + 6 - 2*b) / 6;
     return ((-b - 6*c)*r*r*r + (6*b + 30*c)*r*r + (-12*b - 48*c)*r + 8*b + 24*c) / 6;
@@ -57,7 +61,7 @@ const auto &radialTable()
             if constexpr (mode == ResizeEwaLanczosSharp)
                 table[i] = jinc(thirdZero * r) * jinc(firstZero * r);
             else
-                table[i] = robidouxSharp(2 * r);
+                table[i] = radialCubic<mode>(2 * r);
         }
         return table;
     }();
@@ -93,8 +97,10 @@ EwaPlan::EwaPlan(QSize src, QSize dst, FilterMode filter, bool hasAlpha, QRect w
     const double area = ewaFootprint(src, dst);
     wide = area > (alpha ? 16 : maxByteArea);
     const double scale = alpha && !wide ? 8192 / area : 16384;
-    const auto &table = filter == ResizeEwaLanczosSharp
-            ? radialTable<ResizeEwaLanczosSharp>() : radialTable<ResizeEwaRobidouxSharp>();
+    Q_ASSERT(isEwa(filter));
+    const auto &table = filter == ResizeEwaLanczosSharp ? radialTable<ResizeEwaLanczosSharp>()
+                      : filter == ResizeEwaMitchell ? radialTable<ResizeEwaMitchell>()
+                      : radialTable<ResizeEwaRobidouxSharp>();
     weights.resize(steps + 1);
     for (int i = 0; i <= steps; ++i)
         weights[i] = qRound(table[i] * scale);

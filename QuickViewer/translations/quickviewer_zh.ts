@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>EWA Mitchell</source>
+        <translation>EWA Mitchell</translation>
+    </message>
+    <message>
         <source>Copy to</source>
         <translation>复制到</translation>
     </message>
@@ -1895,8 +1899,8 @@
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1314"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
-        <translation>使用 Lanczos3 或 EWA RobidouxSharp 放大时，采用中点为 50% 的 S 形曲线。</translation>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</source>
+        <translation>使用 Lanczos3、EWA Mitchell 或 EWA RobidouxSharp 放大时，采用中点为 50% 的 S 形曲线。</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>

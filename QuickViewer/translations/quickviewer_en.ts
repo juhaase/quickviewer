@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>EWA Mitchell</source>
+        <translation>EWA Mitchell</translation>
+    </message>
+    <message>
         <source>Copy to</source>
         <translation>Copy to</translation>
     </message>
@@ -1848,8 +1852,8 @@
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1314"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
-        <translation>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</translation>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</source>
+        <translation>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>

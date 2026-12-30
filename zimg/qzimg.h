@@ -12,11 +12,12 @@ enum FilterMode {
     ResizeEwaLanczosSharp,
     ResizeEwaRobidouxSharp,
     ResizeArea,
+    ResizeEwaMitchell,
 };
 
 constexpr bool isEwa(FilterMode mode)
 {
-    return mode == ResizeEwaLanczosSharp || mode == ResizeEwaRobidouxSharp;
+    return mode == ResizeEwaLanczosSharp || mode == ResizeEwaRobidouxSharp || mode == ResizeEwaMitchell;
 }
 
 constexpr bool usesSigmoid(FilterMode mode, QSize src, QSize dst)

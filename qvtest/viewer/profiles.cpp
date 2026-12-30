@@ -344,7 +344,7 @@ void ViewerTest::toggleArea()
     bindings.keys.updateKey("actionToggleArea", QKeySequence("Ctrl+Shift+F8"));
     auto restore = qScopeGuard([&] { bindings.keys.updateKey("actionToggleArea", {}); });
     auto *area = action("actionShaderCpuArea");
-    for (const auto *name : {"actionShaderCpuEwaLanczosSharp", "actionShaderBilinear",
+    for (const auto *name : {"actionShaderCpuEwaLanczosSharp", "actionShaderCpuEwaMitchell", "actionShaderBilinear",
                              "actionShaderCpuSpline36", "actionShaderNearestNeighbor"}) {
         auto *choice = action(name);
         choice->trigger();
@@ -416,7 +416,21 @@ void ViewerTest::scalingChoices()
     QCOMPARE(settings.value("Shader/SigmoidalUpscaling"), QVariant(false));
     QVERIFY(!ViewerProfile::read(settings, 1920).shader.sigmoid);
     toggle->trigger();
-    for (const auto *name : {"CpuSpline16", "CpuSpline36", "CpuMks2021", "CpuEwaLanczosSharp", "CpuEwaRobidouxSharp", "CpuArea"}) {
+    auto &keys = window->shortcuts().keys;
+    auto *mitchell = action("actionShaderCpuEwaMitchell");
+    QCOMPARE(mitchell->text(), QString("EWA Mitchell"));
+    QVERIFY(mitchell->shortcuts().isEmpty() && keys.getKey(mitchell->objectName()).isEmpty());
+    keys.updateKey(mitchell->objectName(), QKeySequence("Ctrl+Shift+F6"));
+    window->resetShortcutKeys();
+    const auto unbind = qScopeGuard([&] {
+        keys.updateKey(mitchell->objectName(), {});
+        window->resetShortcutKeys();
+    });
+    QTest::keyClick(view, Qt::Key_F6, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(qApp->profile().shader.effect, qvEnums::CpuEwaMitchell);
+    QVERIFY(mitchell->isChecked());
+    for (const auto *name : {"CpuSpline16", "CpuSpline36", "CpuMks2021", "CpuEwaLanczosSharp",
+                             "CpuEwaRobidouxSharp", "CpuEwaMitchell", "CpuArea"}) {
         const auto id = QStringLiteral("actionShader") + name;
         auto *choice = window->shortcuts().keys.actions().value(id);
         QVERIFY2(choice, name);

@@ -235,7 +235,7 @@ void ViewerTest::profileScaling()
         std::swap(sources.front(), sources.back());
     std::array effects{qvEnums::CpuBicubic, qvEnums::CpuSpline16, qvEnums::CpuSpline36,
                        qvEnums::CpuLanczos3, qvEnums::CpuMks2021, qvEnums::CpuEwaLanczosSharp,
-                       qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuArea};
+                       qvEnums::CpuEwaRobidouxSharp, qvEnums::CpuArea, qvEnums::CpuEwaMitchell};
     std::rotate(effects.begin(), effects.begin() + (trial > 1 ? (trial - 2) % effects.size() : 0), effects.end());
     const auto measure = [&](const QImage &source, const QString &direction) {
         for (const auto effect : effects) {

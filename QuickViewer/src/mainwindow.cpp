@@ -286,6 +286,7 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
         {ui->actionShaderCpuMks2021, qvEnums::CpuMks2021},
         {ui->actionShaderCpuEwaLanczosSharp, qvEnums::CpuEwaLanczosSharp},
         {ui->actionShaderCpuEwaRobidouxSharp, qvEnums::CpuEwaRobidouxSharp},
+        {ui->actionShaderCpuEwaMitchell, qvEnums::CpuEwaMitchell},
         {ui->actionShaderCpuArea, qvEnums::CpuArea},
     };
     bindChoices(m_profile.shader.effect, filters, [this](qvEnums::ShaderEffect effect) {

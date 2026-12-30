@@ -34,9 +34,15 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
     case qvEnums::CpuMks2021: return QZimg::ResizeMks2021;
     case qvEnums::CpuEwaLanczosSharp: return QZimg::ResizeEwaLanczosSharp;
     case qvEnums::CpuEwaRobidouxSharp: return QZimg::ResizeEwaRobidouxSharp;
+    case qvEnums::CpuEwaMitchell: return QZimg::ResizeEwaMitchell;
     case qvEnums::CpuArea: return QZimg::ResizeArea;
     default: return QZimg::ResizeBicubic;
     }
+}
+
+bool FittedRaster::Key::isEwa() const
+{
+    return QZimg::isEwa(filterMode(effect));
 }
 
 FittedRaster::Key FittedRaster::keyFor(const QImage &source, QSize target, RasterFilter filter, QRect window)
