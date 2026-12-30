@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [v1.9.0](https://github.com/juhaase/quickviewer/releases/tag/v1.9.0)
+
+- Press `1`, `2`, `3` or `4` to zoom immediately to 100%, 200%, 300% or
+  400%. The same commands are available under **Image → Fit method** and
+  in the image context menu.
+- Use `8` for real print size, `9` to fit the width and `0` to fit the window.
+  Existing custom shortcuts take priority. The numeric keypad keeps its
+  navigation shortcuts.
+- Clarify **Return to 100% on image change** in the shortcut editor.
+  This setting applies when you switch images. Press `1` for the current image.
+- Add Dutch, German, Italian, Korean, Polish, Brazilian Portuguese and
+  European Portuguese under **Help → Language**, bringing the total to 15.
+  Complete the existing translations and use US English for **English**.
+- Refresh open panels and shortcut groups when the language changes.
+  Preserve the selected theme when saving settings in another language.
+
 ## [v1.8.1](https://github.com/juhaase/quickviewer/releases/tag/v1.8.1)
 
 - Add **File → Compare folders…** with synchronized zoom and pan. Images
