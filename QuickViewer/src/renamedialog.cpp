@@ -42,6 +42,6 @@ void RenameDialog::renameAndAccept()
         accept();
         return;
     }
-    ui->labelErrorMessage->setText(tr("Rename failed. Same filename might be already existed?", "Error message to display when file name change fails"));
+    ui->labelErrorMessage->setText(tr("Could not rename the file. A file with that name may already exist.", "Error message to display when file name change fails"));
     ui->labelErrorMessage->setVisible(true);
 }

@@ -108,6 +108,10 @@ private slots:
     void missingTheme();
     void versionHelp();
     void languageMenu();
+    void installedLanguages_data();
+    void installedLanguages();
+    void translatedTheme();
+    void translatedPanels();
     void readingProgress();
     void idleSingleInstance();
     void isolatedProgress();

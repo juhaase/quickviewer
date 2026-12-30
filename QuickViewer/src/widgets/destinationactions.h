@@ -21,6 +21,7 @@ public:
                        PageManager &pages, QStringList &folders);
     ~DestinationActions() override;
     void configure();
+    void bindShortcuts(ViewerShortcuts &shortcuts) const;
     void updateLabels();
 
 private:

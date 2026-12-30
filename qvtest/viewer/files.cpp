@@ -464,6 +464,14 @@ void ViewerTest::fileDestinations()
     keys.updateKey(copy->objectName(), QKeySequence("Ctrl+Alt+8"));
     keys.updateKey(move->objectName(), QKeySequence("Ctrl+Alt+9"));
     window->resetShortcutKeys();
+    {
+        const auto initial = qApp->profile().ui.language;
+        const auto restoreLanguage = qScopeGuard([&] { qApp->languageSelector()->resetTranslator(initial); });
+        qApp->languageSelector()->resetTranslator("German");
+        QCOMPARE(keys.nameByGroups().key(copy->objectName()), QString("Zielordner"));
+        QCOMPARE(window->shortcuts().mouse.nameByGroups().key(move->objectName()), QString("Zielordner"));
+        QCOMPARE(keys.nameByGroups().size(), keys.actions().size());
+    }
     QCOMPARE(window->shortcuts().actionFor(QKeySequence("Ctrl+Alt+8")), copy);
     QCOMPARE(window->shortcuts().actionFor(QKeySequence("Ctrl+Alt+9")), move);
 

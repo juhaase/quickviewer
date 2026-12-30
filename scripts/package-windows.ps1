@@ -59,14 +59,18 @@ $greek = Get-DistributionInput 'qtbase_el.ts'
 & "$qt/bin/lrelease.exe" $greek -qm "$stage/translations/qt_el.qm"
 $rc = $LASTEXITCODE
 if ($rc) { throw "Greek Qt translation failed ($rc)" }
-foreach ($ts in Get-ChildItem "$translations/quickviewer_*.ts") {
-    & "$qt/bin/lrelease.exe" $ts.FullName -qm "$stage/translations/$($ts.BaseName).qm"
+foreach ($ts in Get-ChildItem "$translations/*.ts") {
+    & "$qt/bin/lcheck.exe" --check-finished $ts.FullName
+    $rc = $LASTEXITCODE
+    if ($rc) { throw "Invalid translation ($rc): $($ts.Name)" }
+    & "$qt/bin/lrelease.exe" -fail-on-unfinished $ts.FullName -qm "$stage/translations/$($ts.BaseName).qm"
     $rc = $LASTEXITCODE
     if ($rc) { throw "Translation failed ($rc): $($ts.Name)" }
 }
 
+$qtLanguages = (& "$PSScriptRoot/qt-languages.ps1" $translations $qt) -join ','
 & windeployqt.exe --release --no-compiler-runtime --no-opengl-sw --include-plugins qdirect2d `
-    --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql --translations ar,es,fr,ja,ru,zh_CN "$stage/QuickViewer.exe"
+    --exclude-plugins qsqlibase,qsqlmimer,qsqloci,qsqlodbc,qsqlpsql --translations $qtLanguages "$stage/QuickViewer.exe"
 $rc = $LASTEXITCODE
 if ($rc) { throw "windeployqt failed ($rc)" }
 

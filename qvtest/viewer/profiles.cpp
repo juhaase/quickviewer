@@ -1,6 +1,9 @@
 #include "tst_viewer.h"
+#include "brightnesswindow.h"
+#include "catalog/catalogwindow.h"
 #include "fileassocdialog.h"
 #include "folderwindow.h"
+#include "optionsdialog.h"
 #include <QProcess>
 
 using namespace ViewerFixtures;
@@ -83,6 +86,14 @@ void ViewerTest::versionHelp()
              QUrl("https://raw.githubusercontent.com/juhaase/quickviewer/master/CHANGELOG.md"));
 }
 
+static QAction *languageChoice(QMenu *menu, const QString &name)
+{
+    for (auto *item : menu->actions())
+        if (item->text() == name)
+            return item;
+    return nullptr;
+}
+
 void ViewerTest::languageMenu()
 {
     auto *languages = window->findChild<QMenu *>("menuChange_Language");
@@ -91,16 +102,9 @@ void ViewerTest::languageMenu()
     QVERIFY(languages && files && next);
     const auto shortcuts = next->shortcuts();
     const auto original = qApp->profile().ui.language;
-    const auto choice = [languages](const QString &name) -> QAction * {
-        for (auto *item : languages->actions()) {
-            if (item->text() == name)
-                return item;
-        }
-        return nullptr;
-    };
-    auto *initial = choice(original);
-    auto *english = choice("English");
-    auto *spanish = choice("Spanish");
+    auto *initial = languageChoice(languages, original);
+    auto *english = languageChoice(languages, "English");
+    auto *spanish = languageChoice(languages, "Spanish");
     QVERIFY2(initial && english && spanish, qPrintable(qApp->getTranslationPath()));
     auto restore = qScopeGuard([&] { initial->trigger(); });
     english->trigger();
@@ -122,6 +126,110 @@ void ViewerTest::languageMenu()
     QCOMPARE(restored.button(QDialogButtonBox::Cancel)->text().remove('&'), QString("Cancel"));
     QVERIFY(english->isChecked() && !spanish->isChecked());
     QCOMPARE(next->shortcuts(), shortcuts);
+}
+
+void ViewerTest::installedLanguages_data()
+{
+    QTest::addColumn<QString>("caption");
+    QTest::addColumn<QString>("catalog");
+    for (const auto &info : std::as_const(qApp->languageSelector()->Languages())) {
+        if (!info.OpenTextEditor)
+            QTest::newRow(qPrintable(info.Caption)) << info.Caption
+                << (info.Qm.isEmpty() ? QString("quickviewer_en.qm") : info.Qm);
+    }
+}
+
+void ViewerTest::installedLanguages()
+{
+    QFETCH(QString, caption);
+    QFETCH(QString, catalog);
+    auto *menu = window->findChild<QMenu *>("menuChange_Language");
+    auto *files = window->findChild<QMenu *>("menuFile");
+    auto *compare = action("actionCompareFolders");
+    QVERIFY(menu && files && compare);
+    auto *initial = languageChoice(menu, qApp->profile().ui.language);
+    auto *item = languageChoice(menu, caption);
+    QVERIFY(initial && item);
+    const auto restore = qScopeGuard([&] { initial->trigger(); });
+    QTranslator expected;
+    QVERIFY2(expected.load(catalog, qApp->getTranslationPath()), qPrintable(catalog));
+    item->trigger();
+    QVERIFY(item->isChecked());
+    QCOMPARE(qApp->profile().ui.language, caption);
+    QCOMPARE(files->title(), expected.translate("MainWindow", "&File"));
+    if (caption == "Portuguese (Brazil)")
+        QCOMPARE(files->title().remove('&'), QString("Arquivo"));
+    if (caption == "Portuguese (Portugal)")
+        QCOMPARE(files->title().remove('&'), QString("Ficheiro"));
+    QCOMPARE(compare->text(), expected.translate("MainWindow", "Compare folders…"));
+    QVERIFY(!compare->text().isEmpty());
+    const auto &groups = window->shortcuts().keys.nameByGroups();
+    QCOMPARE(groups.key("actionShaderCpuArea"), expected.translate("QVApplication", "Scaling", "Scaling Action Group"));
+    QCOMPARE(groups, window->shortcuts().mouse.nameByGroups());
+    if (caption != "English") {
+        QVERIFY(compare->text() != "Compare folders…");
+        QDialogButtonBox buttons(QDialogButtonBox::Cancel);
+        QVERIFY(buttons.button(QDialogButtonBox::Cancel)->text().remove('&') != "Cancel");
+    }
+}
+
+void ViewerTest::translatedTheme()
+{
+    auto *selector = qApp->languageSelector();
+    const auto original = qApp->profile();
+    const auto restore = qScopeGuard([&] {
+        qApp->profile() = original;
+        qApp->setUiTheme(original.ui.theme);
+        selector->resetTranslator(original.ui.language);
+    });
+    selector->resetTranslator("German");
+    qApp->setUiTheme("Dark");
+    OptionsDialog options(window);
+    auto *themes = options.findChild<QComboBox *>("comboBoxThemeSelector");
+    QVERIFY(themes);
+    QCOMPARE(themes->currentText(), QString("Dunkel"));
+    options.reflectResults();
+    QCOMPARE(qApp->profile().ui.theme, QString("Dark"));
+    themes->setCurrentIndex(0);
+    options.reflectResults();
+    QCOMPARE(qApp->profile().ui.theme, QString("Default"));
+}
+
+void ViewerTest::translatedPanels()
+{
+    auto *selector = qApp->languageSelector();
+    const auto original = qApp->profile().ui.language;
+    const auto restore = qScopeGuard([&] {
+        window->closeAllDockedWindow();
+        selector->resetTranslator(original);
+    });
+    selector->resetTranslator("English");
+    QTemporaryDir empty;
+    QVERIFY(empty.isValid());
+    FolderWindow folder(nullptr);
+    folder.setFolderPath(empty.path(), false);
+    auto *tree = folder.findChild<QTreeView *>("folderView");
+    auto *path = folder.findChild<QLabel *>("pathLabel");
+    QVERIFY(tree && path);
+    const auto folderPath = path->text();
+    QVERIFY(!folderPath.isEmpty());
+    BrightnessWindow brightness(nullptr);
+    window->createCatalogWindow(true);
+    auto *catalog = window->findChild<CatalogWindow *>();
+    QVERIFY(catalog);
+    auto *search = catalog->findChild<QComboBox *>("searchCombo");
+    QVERIFY(search && search->lineEdit());
+    const auto hint = search->lineEdit()->placeholderText();
+    selector->resetTranslator("German");
+    QTRY_COMPARE(folder.windowTitle(), QString("Ordnerliste"));
+    QCOMPARE(path->text(), folderPath);
+    QCOMPARE(tree->model()->index(0, 0).data().toString(), QString("Keine Ordner oder Archive gefunden"));
+    QCOMPARE(brightness.windowTitle(), QString("Helligkeit anpassen"));
+    QVERIFY(!search->lineEdit()->placeholderText().isEmpty());
+    QVERIFY(search->lineEdit()->placeholderText() != hint);
+    selector->resetTranslator("English");
+    QTRY_COMPARE(search->lineEdit()->placeholderText(), hint);
+    QCOMPARE(path->text(), folderPath);
 }
 
 void ViewerTest::readingProgress()

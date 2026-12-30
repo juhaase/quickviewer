@@ -35,6 +35,7 @@ signals:
     void closed();
 
 protected:
+    void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
@@ -47,6 +48,7 @@ private:
     void initTagButtons();
     void refreshCatalog();
     void updateCount();
+    void updateSearchHint();
     void manageCatalogs(QDropEvent *drop = nullptr);
 
     Ui::CatalogWindow *ui;

@@ -88,7 +88,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 
 
     ui->comboBoxHowToLoadSVG->setCurrentText(m_profile.decode.svg);
-    ui->comboBoxThemeSelector->setCurrentText(m_profile.ui.theme);
+    // Theme resource names stay the same when the displayed labels change.
+    auto *themes = ui->comboBoxThemeSelector;
+    themes->setItemData(0, "Default");
+    themes->setItemData(1, "Dark");
+    themes->setCurrentIndex(themes->findData(m_profile.ui.theme));
 }
 
 OptionsDialog::~OptionsDialog() = default;
@@ -136,7 +140,7 @@ void OptionsDialog::reflectResults()
         m_profile.window.statusFormat = ui->lineEditStatusBarUserStyle->text();
 
     m_profile.decode.setSvg(ui->comboBoxHowToLoadSVG->currentText());
-    qApp->setUiTheme(ui->comboBoxThemeSelector->currentText());
+    qApp->setUiTheme(ui->comboBoxThemeSelector->currentData().toString());
 }
 
 void OptionsDialog::resetColorButton(QPushButton* btn, QColor color)

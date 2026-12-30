@@ -16,6 +16,13 @@ BrightnessWindow::~BrightnessWindow()
     delete ui;
 }
 
+void BrightnessWindow::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::LanguageChange)
+        ui->retranslateUi(this);
+}
+
 void BrightnessWindow::closeEvent(QCloseEvent *event)
 {
     QWidget::closeEvent(event);

@@ -37,7 +37,11 @@ QVariant FolderItemModel::data(const QModelIndex &index, int role) const
     switch(role) {
     case Qt::DisplayRole:
         switch(column) {
-        case 0: return fi.name;
+        case 0:
+            if (fi.type == QvFolderItem::NoItems)
+                return QCoreApplication::translate("FolderWindow", "No folders or archives found",
+                                                   "Display when there is no display item in Folder Window");
+            return fi.name;
         case 1: return fi.updated_at;
         }
     case Qt::DecorationRole:

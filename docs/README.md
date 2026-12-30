@@ -2,7 +2,7 @@
 
 [Latest release](https://github.com/juhaase/quickviewer/releases/latest) · [Project overview](../README.md) · [Release history](../CHANGELOG.md)
 
-[Install](#install-or-upgrade) · [Browse](#browse-images) · [Compare folders](#compare-folders) · [Organize files](#organize-files) · [Fit modes](#fit-modes) · [Scaling filters](#scaling-filters)
+[Install](#install-or-upgrade) · [Language](#change-the-interface-language) · [Browse](#browse-images) · [Compare folders](#compare-folders) · [Organize files](#organize-files) · [Fit modes](#fit-modes) · [Scaling filters](#scaling-filters)
 
 ## Install or upgrade
 
@@ -18,6 +18,15 @@ Close QuickViewer before upgrading. Keep the detected installation scope
 and **Keep existing settings**. Choosing the other scope installs a separate
 copy. To start fresh, clear **Keep existing settings**. Setup saves a dated
 backup of the existing profile. See [restoring a profile backup](../HowToBuild.md#restoring-a-profile-backup).
+
+## Change the interface language
+
+Choose **Help → Language**. The menus update immediately and QuickViewer
+remembers your choice. **English** uses US spelling. Portuguese has separate
+options for **Brazil** and **Portugal**.
+
+The other languages are Arabic, Chinese (Simplified), Dutch, French, German,
+Greek, Italian, Japanese, Korean, Polish, Russian and Spanish.
 
 ## Browse images
 
@@ -73,7 +82,7 @@ folders and your difference settings.
 
 Use **File → Copy to** or **File → Move to** and select **Configure destinations…**.
 Choose up to eight folders. Both menus are also available when you right-click
-the image. In **Help → Key Config**, you can assign a separate copy shortcut
+the image. In **Help → Keyboard shortcuts**, you can assign a separate copy shortcut
 and move shortcut for each folder.
 
 These commands operate on image files on disk. If the destination already
@@ -85,12 +94,12 @@ filename and leaves the existing file intact.
 Right-click the image and choose **Copy as path** or press
 **Ctrl+Shift+C**. QuickViewer copies the full path in double quotes
 as plain text. For an archive page, the path includes the member name.
-To paste the file itself, use **Edit the image → Copy File to clipboard**.
-You can assign either command under **Help → Key Config**.
+To paste the file itself, use **Edit image → Copy file to clipboard**.
+You can assign either command under **Help → Keyboard shortcuts**.
 
 ## Fit modes
 
-Open **Image → Fit mode**. Assign either command under **Help → Key Config**.
+Open **Image → Fit method**. Assign either command under **Help → Keyboard shortcuts**.
 Both start without a shortcut.
 
 - **Fit to real size** uses the image’s print resolution and the physical
@@ -119,7 +128,7 @@ was called **Shader** in 1.7.0. The selection applies to both zoom directions.
 | EWA LanczosSharp | Text and artwork on the same page. It weights pixels within an ellipse around each output sample. |
 
 To compare your filter with **Box / Area**, assign **Toggle Box / Area**
-under **Help → Key Config → Scaling**. It has no default shortcut.
+under **Help → Keyboard shortcuts → Scaling**. It has no default shortcut.
 Press it again to return to the previous filter, even after restarting.
 If there is no previous selection, QuickViewer returns to Bilinear.
 
@@ -138,7 +147,7 @@ continue to use the graphics view directly.
 **EWA LanczosSharp** always uses a 50% sigmoid midpoint when enlarging. This
 changes how colors blend near edges. It leaves 1:1 and reductions unchanged.
 The **Sigmoidal upscaling** shortcut controls Lanczos3, EWA Mitchell
-and EWA RobidouxSharp. Under **Help → Key Config → Scaling** you can
+and EWA RobidouxSharp. Under **Help → Keyboard shortcuts → Scaling** you can
 assign shortcuts to Spline16, Spline36, Magic Kernel Sharp 2021,
 EWA Mitchell and EWA RobidouxSharp.
 Existing filter selections and bindings still work. Old Lanczos 4

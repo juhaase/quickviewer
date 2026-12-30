@@ -204,6 +204,16 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
 
     // Languages
     qApp->languageSelector()->initializeMenu(ui->menuChange_Language);
+    // The selector creates this option dynamically, outside retranslateUi().
+    const auto textPreference = [] {
+        return QLanguageSelector::tr("Always use text translation",
+                                     "Menu text that uses textual translation rather than regular qm format");
+    };
+    for (auto *item : ui->menuChange_Language->actions()) {
+        if (item->text() == textPreference())
+            connect(qApp->languageSelector(), &QLanguageSelector::languageChanged, item,
+                    [item, textPreference] { item->setText(textPreference()); });
+    }
     connect(qApp->languageSelector(), SIGNAL(languageChanged(QString)), this, SLOT(onLanguageSelector_languageChanged(QString)));
     connect(qApp->languageSelector(), SIGNAL(openTextEditorForLanguage(LanguageInfo)), this, SLOT(onLanguageSelector_openTextEditorForLanguage(LanguageInfo)));
 
@@ -482,7 +492,7 @@ void MainWindow::loadVolume(const QString &path, bool allowSpread)
         return;
 
     createFolderWindow(true, path);
-    setPageCaption(tr("Image file not found. Can't be opened", "Text to display in the status bar when failed to open the specified Volume"));
+    setPageCaption(tr("Image file not found.", "Text to display in the status bar when failed to open the specified Volume"));
 }
 
 
@@ -998,16 +1008,16 @@ void MainWindow::on_pageNolongerNeeded_triggered()
 void MainWindow::onActionAppVersion_triggered()
 {
     QMessageBox msgBox(this);
-    msgBox.setWindowTitle(QString("about %1").arg(QApplication::applicationName()));
+    msgBox.setWindowTitle(tr("About %1").arg(QApplication::applicationName()));
     msgBox.setIcon(QMessageBox::Information);
     msgBox.setTextFormat(Qt::RichText);
-//    msgBox.setText(QApplication::applicationVersion());
-    QString message = QString("<h1>%1 %2</h1><p>%3&lt;<a href=\"mailto:k.kanryu@gmail.com\">k.kanryu@gmail.com&gt;</a> All rights reserved.</p>"
-                              "<p>Project Webpage: <a href=\"https://kanryu.github.io/quickviewer/\">https://kanryu.github.io/quickviewer/</a></p>"
-                              "<p>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</p>")
-            .arg(QApplication::applicationName())
-            .arg(QApplication::applicationVersion())
-            .arg(APP_COPYRIGHT);
+    const auto notice = tr("This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; "
+                           "without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. "
+                           "See the GNU General Public License for more details.");
+    const auto message = QStringLiteral("<h1>%1 %2</h1><p>%3&lt;<a href=\"mailto:k.kanryu@gmail.com\">k.kanryu@gmail.com</a>&gt; %4</p>"
+                                        "<p><a href=\"https://kanryu.github.io/quickviewer/\">%5</a></p><p>%6</p>")
+        .arg(QApplication::applicationName(), QApplication::applicationVersion(), APP_COPYRIGHT,
+             tr("All rights reserved.").toHtmlEscaped(), tr("Project website").toHtmlEscaped(), notice.toHtmlEscaped());
     msgBox.setText(message);
     msgBox.exec();
 }
@@ -1016,8 +1026,11 @@ void MainWindow::onLanguageSelector_languageChanged(QString language)
 {
     m_profile.ui.language = language;
     ui->retranslateUi(this);
-    if (m_destinations)
+    m_shortcuts.bind(*ui);
+    if (m_destinations) {
+        m_destinations->bindShortcuts(m_shortcuts);
         m_destinations->updateLabels();
+    }
     ui->menuLoadBookmark->setTitle(QApplication::translate("MainWindow", "LoadBookmark", Q_NULLPTR));
 }
 
@@ -1026,13 +1039,11 @@ void MainWindow::onLanguageSelector_openTextEditorForLanguage(LanguageInfo info)
     qDebug() << "openTextEditorForLanguage:" << info.TextFile;
     QMessageBox msgBox(qApp->activeWindow());
     msgBox.setIcon(QMessageBox::Information);
-    msgBox.setTextFormat(Qt::RichText);
+    msgBox.setTextFormat(Qt::PlainText);
     QDir translationDir(qApp->getTranslationPath());
-    QString message = QString("<p>You can translate QuickViewer with a text editor!</p>"
-                              "<p>1. Open the file <b>\"%1\"</b><br />2. Save the file<br />3. Select 'UserLanguage' again.</p>")
-            .arg(translationDir.filePath(info.TextFile));
-
-    msgBox.setText(message);
+    //: %1 is the translation file path. %2 is the language menu item.
+    msgBox.setText(tr("To use a custom translation, edit %1 in a text editor, save the file, and select %2 again.")
+                   .arg(QDir::toNativeSeparators(translationDir.filePath(info.TextFile)), info.Caption));
     msgBox.exec();
 }
 
@@ -1050,7 +1061,7 @@ void MainWindow::onActionRegistAssocs_triggered()
 void MainWindow::onActionRegistAssocsUAC_triggered()
 {
     QProcess::startDetached(qApp->getApplicationFilePath("AssociateFilesWithQuickViewer.exe"),
-                            QStringList(),
+                            QStringList{m_profile.ui.language},
                             QDir::toNativeSeparators(qApp->applicationDirPath()));
 }
 
@@ -1280,7 +1291,7 @@ void MainWindow::onActionOpenfolder_triggered()
              "*." + IFileLoader::archiveExtensions().join(" *."));
     QString folder = QFileDialog::getOpenFileName(
                 this,
-                tr("Please select the image or archive", "Title of the dialog displayed when opening a file with OpenFileFolder"),
+                tr("Select an image or archive", "Title of the dialog displayed when opening a file with OpenFileFolder"),
                 m_profile.files.lastFolder,
                 filter);
 //    QFileDialog dialog = QFileDialog(this, tr("Open a image folder"));
@@ -1522,7 +1533,7 @@ void MainWindow::removeCurrentPage(bool recycle)
     if (recycle ? file.moveToTrash() : file.remove()) {
         m_pageManager.reloadVolumeAfterRemoveImage();
     } else {
-        const auto title = recycle ? tr("Could not move image to Recycle Bin") : tr("Could not delete image");
+        const auto title = recycle ? tr("Could not move the image to the Recycle Bin") : tr("Could not delete the image");
         QMessageBox::warning(this, title, path + "\n" + file.errorString());
     }
 }

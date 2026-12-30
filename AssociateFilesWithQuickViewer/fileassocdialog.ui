@@ -136,7 +136,7 @@
       <item row="8" column="1">
        <widget class="QCheckBox" name="checkBoxRawNicon">
         <property name="text">
-         <string>Nicon Raw Format (*.nef)</string>
+         <string>Nikon RAW image (*.nef)</string>
         </property>
        </widget>
       </item>
@@ -150,7 +150,7 @@
       <item row="9" column="1">
        <widget class="QCheckBox" name="checkBoxRawDng">
         <property name="toolTip">
-         <string>for Ricoh, Casio, Pentax, Nokia, Leica, etc..</string>
+         <string>For Ricoh, Casio, Pentax, Nokia, Leica, and other cameras</string>
         </property>
         <property name="text">
          <string>Adobe Digital Negative Format (*.dng)</string>

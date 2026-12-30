@@ -4,6 +4,11 @@
 <context>
     <name>BrightnessWindow</name>
     <message>
+        <location filename="../src/brightnesswindow.ui" line="14"/>
+        <source>Brightness Window</source>
+        <translation>亮度设置</translation>
+    </message>
+    <message>
         <location filename="../src/brightnesswindow.ui" line="22"/>
         <source>Brightness</source>
         <extracomment>label text which describes about changing brightness of the image</extracomment>
@@ -24,21 +29,21 @@
     <message>
         <location filename="../src/brightnesswindow.ui" line="179"/>
         <source>Change all images of the volume</source>
-        <translation>更改目录内全部图片</translation>
+        <translation>应用于此文件夹或压缩包中的所有图片</translation>
     </message>
     <message>
         <location filename="../src/brightnesswindow.ui" line="186"/>
         <source>Reset</source>
         <translation>复位</translation>
     </message>
-    <message>
-        <location filename="../src/brightnesswindow.ui" line="14"/>
-        <source>Brightness Window</source>
-        <translation>窗口亮度</translation>
-    </message>
 </context>
 <context>
     <name>CatalogWindow</name>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="17"/>
+        <source>CatalogDisplay</source>
+        <translation>显示目录</translation>
+    </message>
     <message>
         <location filename="../src/catalog/catalogwindow.ui" line="50"/>
         <source>&amp;View</source>
@@ -48,32 +53,6 @@
         <location filename="../src/catalog/catalogwindow.ui" line="59"/>
         <source>&amp;File</source>
         <translation>文件(&amp;F)</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="296"/>
-        <source>Prev</source>
-        <translation>前一个</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="305"/>
-        <source>Next</source>
-        <translation>下一个</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="373"/>
-        <source>&amp;CloseWindow</source>
-        <translation>关闭窗口(&amp;C)</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="389"/>
-        <source>Remove (Options) from book title when searching</source>
-        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
-        <translation>检索图书时，标题中移除（选项）</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="17"/>
-        <source>CatalogDisplay</source>
-        <translation>显示目录</translation>
     </message>
     <message>
         <location filename="../src/catalog/catalogwindow.ui" line="82"/>
@@ -87,56 +66,143 @@
         <translation>目录管理</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="317"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="275"/>
+        <source>Prev</source>
+        <translation>前一个</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="284"/>
+        <source>Next</source>
+        <translation>下一个</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="296"/>
         <source>List</source>
         <translation>列表</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="329"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="308"/>
         <source>DisplaySide-By-Side</source>
-        <translation>网格显示</translation>
+        <translation>并排显示</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="341"/>
-        <location filename="../src/catalog/catalogwindow.ui" line="344"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="320"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="323"/>
         <source>IconOnly</source>
         <translation>仅图标</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="353"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="332"/>
         <source>Switch display format</source>
         <translation>选择显示格式</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="362"/>
-        <location filename="../src/catalog/catalogwindow.ui" line="365"/>
-        <location filename="../src/catalog/catalogwindow.ui" line="368"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="341"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="344"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="347"/>
         <source>CatalogManagement</source>
         <translation>目录管理</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="381"/>
-        <source>Remove (Options) from book title</source>
-        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
-        <translation>从标题中移除(选项)</translation>
+        <location filename="../src/catalog/catalogwindow.ui" line="352"/>
+        <source>&amp;CloseWindow</source>
+        <translation>关闭窗口(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.cpp" line="50"/>
+        <location filename="../src/catalog/catalogwindow.cpp" line="69"/>
         <source>Field the search term and press enter key to search by the title.</source>
         <comment>Gray text that prompts a keyword search of Volume</comment>
-        <translation>搜素框，将关键字输入此栏.</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.cpp" line="66"/>
-        <source>Drop picture folder here and create a catalog.</source>
-        <comment>Status bar text briefly explaining how to use CatalogWindow</comment>
-        <translation>拖放图像文件,创建目录。</translation>
+        <translation>输入关键词并按回车键，按标题搜索。</translation>
     </message>
     <message>
         <location filename="../src/catalog/catalogwindow.cpp" line="177"/>
+        <source>Drop picture folder here and create a catalog.</source>
+        <comment>Status bar text briefly explaining how to use CatalogWindow</comment>
+        <translation>将图片文件夹拖放到此处以创建目录。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.cpp" line="180"/>
         <source>(%1/%2) volume display.</source>
         <comment>Text of the status bar showing [the number of hits]/[total number] of Volume</comment>
-        <translation>(%1/%2)画册 正在显示。</translation>
+        <translation>正在显示 %1 本画册，共 %2 本。</translation>
+    </message>
+</context>
+<context>
+    <name>ComparisonDialog</name>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="11"/>
+        <source>Compare folders</source>
+        <translation>比较文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="18"/>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>按文件名顺序配对图像（2 排在 10 前面）。文件名可以不同。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="32"/>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="46"/>
+        <source>Left folder</source>
+        <translation>左侧文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="47"/>
+        <source>Right folder</source>
+        <translation>右侧文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="48"/>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>像素尺寸相同时显示差异图</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="56"/>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>直接显示（1×，截断极值）</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="57"/>
+        <source>Half strength (½×)</source>
+        <translation>减半（½×）</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="58"/>
+        <source>Normalized to the strongest change</source>
+        <translation>按最大差异归一化</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="59"/>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>对数（突出细微变化）</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="61"/>
+        <source>Difference scale</source>
+        <translation>差异比例</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="65"/>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>右图减去左图。未变化的像素显示为 50% 灰色。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="98"/>
+        <source>Reading folders…</source>
+        <translation>正在读取文件夹…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="111"/>
+        <source>Neither folder contains supported images.</source>
+        <translation>两个文件夹中均无支持的图像。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="112"/>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>请选择两个可读取的现有文件夹，并使用绝对路径。</translation>
     </message>
 </context>
 <context>
@@ -158,15 +224,15 @@
     </message>
     <message>
         <location filename="../src/catalog/createdb.ui" line="111"/>
-        <source>Each catalog can be created including Subfolders and/or Archives</source>
+        <source>Catalogs can include subfolders and archives.</source>
         <extracomment>A message indicating that one catalog can register multiple subfolders at once</extracomment>
-        <translation>目录可以包含子文件夹&quot;/&quot; 或压缩包</translation>
+        <translation>每个目录都可以包含子文件夹和压缩包。</translation>
     </message>
     <message>
-        <location filename="../src/catalog/databasesettingdialog.cpp" line="85"/>
-        <source>Please select a folder containing Images or Archives</source>
+        <location filename="../src/catalog/databasesettingdialog.cpp" line="84"/>
+        <source>Select a folder containing images or archives</source>
         <comment>Caption of FolderSelectDialog urging selection of folders containing Images and Archives</comment>
-        <translation>请选择一个包含图片的文件夹或压缩包</translation>
+        <translation>请选择包含图片或压缩包的文件夹</translation>
     </message>
 </context>
 <context>
@@ -174,308 +240,7 @@
     <message>
         <location filename="../src/exifdialog.ui" line="14"/>
         <source>Exif Information</source>
-        <translation>参数信息</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="153"/>
-        <source>ImageDescription</source>
-        <translation>图像说明</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="133"/>
-        <source>Make</source>
-        <translation>相机厂商</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="134"/>
-        <source>Model</source>
-        <translation>设备型号</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="144"/>
-        <source>FNumber</source>
-        <translation>光圈值</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="151"/>
-        <source>Flash</source>
-        <translation>闪光灯</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="131"/>
-        <source>ImageWidth</source>
-        <translation>图像宽度</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="132"/>
-        <source>ImageHeight</source>
-        <translation>图像高度</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="137"/>
-        <source>BitsPerSample</source>
-        <translation>位深度</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="138"/>
-        <source>Software</source>
-        <translation>软件版本</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="139"/>
-        <source>DateTime</source>
-        <translation>修改时间</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="140"/>
-        <source>DateTimeOriginal</source>
-        <translation>拍摄时间</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="141"/>
-        <source>DateTimeDigitized</source>
-        <translation>数字化时间</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="142"/>
-        <source>SubSecTimeOriginal</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="143"/>
-        <source>ExposureTime</source>
-        <translation>曝光时间</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="145"/>
-        <source>ISOSpeedRatings</source>
-        <translation>ISO感光度</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="146"/>
-        <source>ShutterSpeedValue</source>
-        <translation>快门速度</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="147"/>
-        <source>ExposureBiasValue</source>
-        <translation>曝光补偿</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="148"/>
-        <source>SubjectDistance</source>
-        <translation>主体距离</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="149"/>
-        <source>FocalLength</source>
-        <translation>焦距</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="150"/>
-        <source>FocalLengthIn35mm</source>
-        <translation>35mm焦距</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="152"/>
-        <source>MeteringMode</source>
-        <translation>测量模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="154"/>
-        <source>Copyright</source>
-        <translation>版权</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="46"/>
-        <source>Flash did not fire</source>
-        <comment>JPEG EXIF Flash setting value (0x0)</comment>
-        <translation>无闪光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="52"/>
-        <source>Flash fired</source>
-        <comment>JPEG EXIF Flash setting value (0x1)</comment>
-        <translation>有闪光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="53"/>
-        <source>Strobe return light not detected</source>
-        <comment>JPEG EXIF Flash setting value (0x5)</comment>
-        <translation>未检测到频闪反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="54"/>
-        <source>Strobe return light detected</source>
-        <comment>JPEG EXIF Flash setting value (0x7)</comment>
-        <translation>检测到频闪反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="55"/>
-        <source>Flash fired, compulsory flash mode</source>
-        <comment>JPEG EXIF Flash setting value (0x9)</comment>
-        <translation>闪光，完全闪光模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="56"/>
-        <source>Flash fired, compulsory flash mode, return light not detected</source>
-        <comment>JPEG EXIF Flash setting value (0xD)</comment>
-        <translation>闪光，完全闪光模式，未检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="57"/>
-        <source>Flash fired, compulsory flash mode, return light detected</source>
-        <comment>JPEG EXIF Flash setting value (0xF)</comment>
-        <translation>闪光，完全闪光模式，检测到返回光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="58"/>
-        <source>Flash did not fire, compulsory flash mode</source>
-        <comment>JPEG EXIF Flash setting value (0x10)</comment>
-        <translation>未闪光，完全闪光模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="59"/>
-        <source>Flash did not fire, auto mode</source>
-        <comment>JPEG EXIF Flash setting value (0x18)</comment>
-        <translation>未闪光，自动模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="60"/>
-        <source>Flash fired, auto mode</source>
-        <comment>JPEG EXIF Flash setting value (0x19)</comment>
-        <translation>闪光，自动模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="61"/>
-        <source>Flash fired, auto mode, return light not detected</source>
-        <comment>JPEG EXIF Flash setting value (0x1D)</comment>
-        <translation>闪光，自动模式，反射光未检测</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="62"/>
-        <source>Flash fired, auto mode, return light detected</source>
-        <comment>JPEG EXIF Flash setting value (0x1F)</comment>
-        <translation>闪光，自动模式，检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="63"/>
-        <source>No flash function</source>
-        <comment>JPEG EXIF Flash setting value (0x20)</comment>
-        <translation>设备无闪光功能</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="64"/>
-        <source>Flash fired, red-eye reduction mode</source>
-        <comment>JPEG EXIF Flash setting value (0x41)</comment>
-        <translation>闪光，防红眼模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="65"/>
-        <source>Flash fired, red-eye reduction mode, return light not detected</source>
-        <comment>JPEG EXIF Flash setting value (0x45)</comment>
-        <translation>闪光，防红眼模式，未检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="66"/>
-        <source>Flash fired, red-eye reduction mode, return light detected</source>
-        <comment>JPEG EXIF Flash setting value (0x47)</comment>
-        <translation>闪光，防红眼模式，检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="67"/>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode</source>
-        <comment>JPEG EXIF Flash setting value (0x49)</comment>
-        <translation>闪光，完全闪光模式，防红眼模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="68"/>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected</source>
-        <comment>JPEG EXIF Flash setting value (0x4D)</comment>
-        <translation>闪光，完全闪光模式，防红眼模式，未检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="69"/>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light detected</source>
-        <comment>JPEG EXIF Flash setting value (0x4F)</comment>
-        <translation>闪光，完全闪光模式，防红眼模式，检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="70"/>
-        <source>Flash fired, auto mode, red-eye reduction mode</source>
-        <comment>JPEG EXIF Flash setting value (0x59)</comment>
-        <translation>闪光，自动模式，防红眼模式</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="71"/>
-        <source>Flash fired, auto mode, return light not detected, red-eye reduction mode</source>
-        <comment>JPEG EXIF Flash setting value (0x5D)</comment>
-        <translation>闪光，自动模式，防红眼模式，未检测到反射光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="72"/>
-        <source>Flash fired, auto mode, return light detected, red-eye reduction mode</source>
-        <comment>JPEG EXIF Flash setting value (0x5F)</comment>
-        <translation>闪光，自动模式，防红眼模式，检测到返回光</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="105"/>
-        <source>Horizontal (normal)</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(0 or 1)</comment>
-        <translation>水平(标准)</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="109"/>
-        <source>Mirror horizontal</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(2)</comment>
-        <translation>水平镜像</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="110"/>
-        <source>Rotate 180</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(3)</comment>
-        <translation>旋转180°</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="111"/>
-        <source>Mirror vertical</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(4)</comment>
-        <translation>数值镜像</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="112"/>
-        <source>Mirror horizontal and rotate 270 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(5)</comment>
-        <translation>水平镜像,按顺时针方向旋转270°</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="113"/>
-        <source>Rotate 90 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(6)</comment>
-        <translation>按顺时针方向旋转90°</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="114"/>
-        <source>Mirror horizontal and rotate 90 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(7)</comment>
-        <translation>水平镜像,按顺时针方向旋转90°</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="115"/>
-        <source>Rotate 270 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(8)</comment>
-        <translation>按顺时针方向旋转270°</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="125"/>
-        <source>Exif is not included.</source>
-        <comment>Text to display if EXIF is not included in JPEG</comment>
-        <translation>无Exif信息。</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="135"/>
-        <source>Orientation of camera</source>
-        <translation>镜头方向</translation>
+        <translation>Exif 信息</translation>
     </message>
     <message>
         <location filename="../src/exifdialog.ui" line="38"/>
@@ -484,141 +249,323 @@
         <translation>复制到剪贴板</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="129"/>
+        <location filename="../src/exifdialog.cpp" line="47"/>
+        <source>Flash did not fire</source>
+        <comment>JPEG EXIF Flash setting value (0x0)</comment>
+        <translation>无闪光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="53"/>
+        <source>Flash fired</source>
+        <comment>JPEG EXIF Flash setting value (0x1)</comment>
+        <translation>有闪光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="54"/>
+        <source>Strobe return light not detected</source>
+        <comment>JPEG EXIF Flash setting value (0x5)</comment>
+        <translation>未检测到频闪反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="55"/>
+        <source>Strobe return light detected</source>
+        <comment>JPEG EXIF Flash setting value (0x7)</comment>
+        <translation>检测到频闪反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="56"/>
+        <source>Flash fired, compulsory flash mode</source>
+        <comment>JPEG EXIF Flash setting value (0x9)</comment>
+        <translation>已闪光，强制闪光模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="57"/>
+        <source>Flash fired, compulsory flash mode, return light not detected</source>
+        <comment>JPEG EXIF Flash setting value (0xD)</comment>
+        <translation>已闪光，强制闪光模式，未检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="58"/>
+        <source>Flash fired, compulsory flash mode, return light detected</source>
+        <comment>JPEG EXIF Flash setting value (0xF)</comment>
+        <translation>已闪光，强制闪光模式，检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="59"/>
+        <source>Flash did not fire, compulsory flash mode</source>
+        <comment>JPEG EXIF Flash setting value (0x10)</comment>
+        <translation>未闪光，强制闪光模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="60"/>
+        <source>Flash did not fire, auto mode</source>
+        <comment>JPEG EXIF Flash setting value (0x18)</comment>
+        <translation>未闪光，自动模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="61"/>
+        <source>Flash fired, auto mode</source>
+        <comment>JPEG EXIF Flash setting value (0x19)</comment>
+        <translation>闪光，自动模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="62"/>
+        <source>Flash fired, auto mode, return light not detected</source>
+        <comment>JPEG EXIF Flash setting value (0x1D)</comment>
+        <translation>闪光，自动模式，反射光未检测</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="63"/>
+        <source>Flash fired, auto mode, return light detected</source>
+        <comment>JPEG EXIF Flash setting value (0x1F)</comment>
+        <translation>闪光，自动模式，检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="64"/>
+        <source>No flash function</source>
+        <comment>JPEG EXIF Flash setting value (0x20)</comment>
+        <translation>设备无闪光功能</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="65"/>
+        <source>Flash fired, red-eye reduction mode</source>
+        <comment>JPEG EXIF Flash setting value (0x41)</comment>
+        <translation>闪光，防红眼模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="66"/>
+        <source>Flash fired, red-eye reduction mode, return light not detected</source>
+        <comment>JPEG EXIF Flash setting value (0x45)</comment>
+        <translation>闪光，防红眼模式，未检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="67"/>
+        <source>Flash fired, red-eye reduction mode, return light detected</source>
+        <comment>JPEG EXIF Flash setting value (0x47)</comment>
+        <translation>闪光，防红眼模式，检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="68"/>
+        <source>Flash fired, compulsory flash mode, red-eye reduction mode</source>
+        <comment>JPEG EXIF Flash setting value (0x49)</comment>
+        <translation>已闪光，强制闪光模式，防红眼模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="69"/>
+        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected</source>
+        <comment>JPEG EXIF Flash setting value (0x4D)</comment>
+        <translation>已闪光，强制闪光模式，防红眼模式，未检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="70"/>
+        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light detected</source>
+        <comment>JPEG EXIF Flash setting value (0x4F)</comment>
+        <translation>已闪光，强制闪光模式，防红眼模式，检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="71"/>
+        <source>Flash fired, auto mode, red-eye reduction mode</source>
+        <comment>JPEG EXIF Flash setting value (0x59)</comment>
+        <translation>闪光，自动模式，防红眼模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="72"/>
+        <source>Flash fired, auto mode, return light not detected, red-eye reduction mode</source>
+        <comment>JPEG EXIF Flash setting value (0x5D)</comment>
+        <translation>闪光，自动模式，防红眼模式，未检测到反射光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="73"/>
+        <source>Flash fired, auto mode, return light detected, red-eye reduction mode</source>
+        <comment>JPEG EXIF Flash setting value (0x5F)</comment>
+        <translation>闪光，自动模式，防红眼模式，检测到返回光</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="106"/>
+        <source>Horizontal (normal)</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(0 or 1)</comment>
+        <translation>水平(标准)</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="110"/>
+        <source>Mirror horizontal</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(2)</comment>
+        <translation>水平镜像</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="111"/>
+        <source>Rotate 180</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(3)</comment>
+        <translation>旋转180°</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="112"/>
+        <source>Mirror vertical</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(4)</comment>
+        <translation>垂直镜像</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="113"/>
+        <source>Mirror horizontal and rotate 270 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(5)</comment>
+        <translation>水平镜像,按顺时针方向旋转270°</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="114"/>
+        <source>Rotate 90 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(6)</comment>
+        <translation>按顺时针方向旋转90°</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="115"/>
+        <source>Mirror horizontal and rotate 90 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(7)</comment>
+        <translation>水平镜像,按顺时针方向旋转90°</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="116"/>
+        <source>Rotate 270 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(8)</comment>
+        <translation>按顺时针方向旋转270°</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="128"/>
+        <source>Exif is not included.</source>
+        <comment>Text to display if EXIF is not included in JPEG</comment>
+        <translation>无Exif信息。</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="132"/>
         <source>Filename</source>
         <translation>文件名</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="130"/>
+        <location filename="../src/exifdialog.cpp" line="133"/>
         <source>Pixels</source>
         <translation>像素</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="134"/>
+        <source>ImageWidth</source>
+        <translation>图像宽度</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="135"/>
+        <source>ImageHeight</source>
+        <translation>图像高度</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="136"/>
+        <source>Make</source>
+        <translation>相机厂商</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="137"/>
+        <source>Model</source>
+        <translation>设备型号</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="138"/>
+        <source>Orientation of camera</source>
+        <translation>相机方向</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="140"/>
+        <source>BitsPerSample</source>
+        <translation>每个采样的位数</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="141"/>
+        <source>Software</source>
+        <translation>软件版本</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="142"/>
+        <source>DateTime</source>
+        <translation>修改时间</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="143"/>
+        <source>DateTimeOriginal</source>
+        <translation>拍摄时间</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="144"/>
+        <source>DateTimeDigitized</source>
+        <translation>数字化时间</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="145"/>
+        <source>SubSecTimeOriginal</source>
+        <translation>拍摄时间（秒的小数部分）</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="146"/>
+        <source>ExposureTime</source>
+        <translation>曝光时间</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="147"/>
+        <source>FNumber</source>
+        <translation>光圈值</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="148"/>
+        <source>ISOSpeedRatings</source>
+        <translation>ISO感光度</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="149"/>
+        <source>ShutterSpeedValue</source>
+        <translation>快门速度</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="150"/>
+        <source>ExposureBiasValue</source>
+        <translation>曝光补偿</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="151"/>
+        <source>SubjectDistance</source>
+        <translation>主体距离</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="152"/>
+        <source>FocalLength</source>
+        <translation>焦距</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="153"/>
+        <source>FocalLengthIn35mm</source>
+        <translation>35 毫米等效焦距</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="154"/>
+        <source>Flash</source>
+        <translation>闪光灯</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="155"/>
+        <source>MeteringMode</source>
+        <translation>测光模式</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="156"/>
+        <source>ImageDescription</source>
+        <translation>图像说明</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="157"/>
+        <source>Copyright</source>
+        <translation>版权</translation>
     </message>
 </context>
 <context>
     <name>FileAssocDialog</name>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="90"/>
-        <source>Truevision Graphics Adapter Format (*.tga)</source>
-        <translation>Truevision 显卡图像格式(*.tga)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="111"/>
-        <source>Nicon Raw Format (*.nef)</source>
-        <translation>Nicon Raw格式(*.nef)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="104"/>
-        <source>Canon Raw Format (*.crw, *.cr2)</source>
-        <translation>Canon Raw 格式(*.crw, *.cr2)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="118"/>
-        <source>Sony Raw Format (*.arw)</source>
-        <translation>Sony Raw 格式(*.arw)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="125"/>
-        <source>for Ricoh, Casio, Pentax, Nokia, Leica, etc..</source>
-        <translation>Ricoh, Casio, Pentax, Nokia, Leica等..</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="128"/>
-        <source>Adobe Digital Negative Format (*.dng)</source>
-        <translation>Adobe 数字负片(*.dng)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="55"/>
-        <source>Bitmap Format (*.bmp)</source>
-        <translation>位图格式(*.bmp)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="48"/>
-        <source>Animated PNG Format (*.apng)</source>
-        <translation>PNG动画格式(*.apng)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="76"/>
-        <source>Windows Icon Format (*.ico)</source>
-        <translation>图标格式(*.ico)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="62"/>
-        <source>DirectDraw Surface Format (*.dds)</source>
-        <translation>NVIDIA DirectDraw Surface 格式(*.dds)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="56"/>
-        <source>Truevision Graphics Adapter Format Image</source>
-        <comment>description of File format on Explorer(.tga)</comment>
-        <translation>Truevision 显卡图像格式</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="80"/>
-        <source>Canon Raw Format</source>
-        <comment>description of File format on Explorer(.cr2)</comment>
-        <translation>Canon Raw 格式</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="83"/>
-        <source>Adobe Digital Negative Format</source>
-        <comment>description of File format on Explorer(.dng)</comment>
-        <translation>Adobe 数字负片格式</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="86"/>
-        <source>Nicon Raw Format</source>
-        <comment>description of File format on Explorer(.nef)</comment>
-        <translation>Nicon Raw格式</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="89"/>
-        <source>Sony Raw Format</source>
-        <comment>description of File format on Explorer(.arw)</comment>
-        <translation>Sony Raw 格式</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="180"/>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="216"/>
-        <source>&amp;View with QuickViewer</source>
-        <comment>Menu displayed when right clicking on file in Explorer</comment>
-        <translation>使用QuickViewer浏览(&amp;V)</translation>
-    </message>
-    <message>
         <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="14"/>
         <source>Associate files with QuickViewer</source>
         <translation>使用QuickViewer关联文件</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="200"/>
-        <source>AllValid</source>
-        <extracomment>Button to turn all check boxes on</extracomment>
-        <translation>全选</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="193"/>
-        <source>AllInvalid</source>
-        <extracomment>Button to turn off all check box</extracomment>
-        <translation>全不选</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="69"/>
-        <source>WebP Image (*.webp)</source>
-        <translation>WebP图片(*.webp)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="41"/>
-        <source>PNG File (*.png)</source>
-        <translation>PNG格式(*.png)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="83"/>
-        <source>TIFF Image (*.tif, *.tiff)</source>
-        <translation>TIFF图片(*.tif,*.tiff)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="34"/>
-        <source>GIF Image (*.gif)</source>
-        <translation>GIF图片(*.gif)</translation>
     </message>
     <message>
         <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="27"/>
@@ -626,75 +573,238 @@
         <translation>JPEG图片(*.jpg, *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="50"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="34"/>
+        <source>GIF Image (*.gif)</source>
+        <translation>GIF图片(*.gif)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="41"/>
+        <source>PNG File (*.png)</source>
+        <translation>PNG格式(*.png)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="48"/>
+        <source>Animated PNG Format (*.apng)</source>
+        <translation>PNG动画格式(*.apng)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="55"/>
+        <source>Bitmap Format (*.bmp)</source>
+        <translation>位图格式(*.bmp)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="62"/>
+        <source>DirectDraw Surface Format (*.dds)</source>
+        <translation>NVIDIA DirectDraw Surface 格式(*.dds)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="69"/>
+        <source>WebP Image (*.webp)</source>
+        <translation>WebP图片(*.webp)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="76"/>
+        <source>Windows Icon Format (*.ico)</source>
+        <translation>Windows 图标格式 (*.ico)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="83"/>
+        <source>TIFF Image (*.tif, *.tiff)</source>
+        <translation>TIFF 图片 (*.tif, *.tiff)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="90"/>
+        <source>Truevision Graphics Adapter Format (*.tga)</source>
+        <translation>Truevision 显卡图像格式(*.tga)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="97"/>
+        <source>JPEG XL Image (*.jxl)</source>
+        <translation>JPEG XL 图片 (*.jxl)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="104"/>
+        <source>AVIF Image (*.avif)</source>
+        <translation>AVIF 图片 (*.avif)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="111"/>
+        <source>HEIC Image (*.heic)</source>
+        <translation>HEIC 图片 (*.heic)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="118"/>
+        <source>HEIF Image (*.heif)</source>
+        <translation>HEIF 图片 (*.heif)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="132"/>
+        <source>Canon Raw Format (*.crw, *.cr2)</source>
+        <translation>Canon Raw 格式(*.crw, *.cr2)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="139"/>
+        <source>Nikon RAW image (*.nef)</source>
+        <translation>Nikon Raw 格式 (*.nef)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="146"/>
+        <source>Sony Raw Format (*.arw)</source>
+        <translation>Sony Raw 格式(*.arw)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="153"/>
+        <source>For Ricoh, Casio, Pentax, Nokia, Leica, and other cameras</source>
+        <translation>适用于理光、卡西欧、宾得、诺基亚、徕卡等品牌的相机</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="156"/>
+        <source>Adobe Digital Negative Format (*.dng)</source>
+        <translation>Adobe 数字负片(*.dng)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="209"/>
+        <source>If you press the OK button you will write a registry. Cancel if unnecessary.</source>
+        <translation>点击“确定”将文件关联保存到 Windows 注册表，或点击“取消”保留当前设置。</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="221"/>
+        <source>AllInvalid</source>
+        <extracomment>Button to turn off all check box</extracomment>
+        <translation>全不选</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="228"/>
+        <source>AllValid</source>
+        <extracomment>Button to turn all check boxes on</extracomment>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="36"/>
         <source>JPEG Image</source>
         <comment>description of File format on Explorer(.jpeg)</comment>
         <translation>JPEG图片</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="53"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="44"/>
+        <source>JPEG XL Image</source>
+        <translation>JPEG XL 图片</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="45"/>
+        <source>AVIF Image</source>
+        <translation>AVIF 图片</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="46"/>
+        <source>HEIC Image</source>
+        <translation>HEIC 图片</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="47"/>
+        <source>HEIF Image</source>
+        <translation>HEIF 图片</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="50"/>
         <source>PNG File</source>
         <comment>description of File format on Explorer(.png)</comment>
         <translation>PNG格式</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="59"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="53"/>
+        <source>Truevision Graphics Adapter Format Image</source>
+        <comment>description of File format on Explorer(.tga)</comment>
+        <translation>Truevision 显卡图像格式</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="56"/>
         <source>Animated PNG File</source>
         <comment>description of File format on Explorer(.apng)</comment>
         <translation>PNG动画格式</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="62"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="59"/>
         <source>Bitmap File</source>
         <comment>description of File format on Explorer(.bmp)</comment>
         <translation>位图</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="65"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="62"/>
         <source>DirectDraw Surface Image</source>
         <comment>description of File format on Explorer(.dds)</comment>
-        <translation>DirectDraw Surface Image</translation>
+        <translation>DirectDraw Surface 图片</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="68"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="65"/>
         <source>GIF Image</source>
         <comment>description of File format on Explorer(.gif)</comment>
         <translation>GIF图像</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="71"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="68"/>
         <source>Windows Icon File</source>
         <comment>description of File format on Explorer(.ico)</comment>
         <translation>Windows图标格式</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="74"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="71"/>
         <source>Tiff Image</source>
         <comment>description of File format on Explorer(.tiff)</comment>
         <translation>Tiff格式</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="77"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="74"/>
         <source>WebP Image</source>
         <comment>description of File format on Explorer(.webp)</comment>
         <translation>WebP格式</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="181"/>
-        <source>If you press the OK button you will write a registry. Cancel if unnecessary.</source>
-        <translation>按确定键提交设置，按返回键取消操作。</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="77"/>
+        <source>Canon Raw Format</source>
+        <comment>description of File format on Explorer(.cr2)</comment>
+        <translation>Canon Raw 格式</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="80"/>
+        <source>Adobe Digital Negative Format</source>
+        <comment>description of File format on Explorer(.dng)</comment>
+        <translation>Adobe 数字负片格式</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="83"/>
+        <source>Nikon RAW image</source>
+        <comment>description of File format on Explorer(.nef)</comment>
+        <translation>Nikon Raw 格式</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="86"/>
+        <source>Sony Raw Format</source>
+        <comment>description of File format on Explorer(.arw)</comment>
+        <translation>Sony Raw 格式</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="144"/>
+        <source>Could not save file associations.</source>
+        <translation>无法保存文件关联。</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="160"/>
+        <source>&amp;View with QuickViewer</source>
+        <comment>Menu displayed when right clicking on file in Explorer</comment>
+        <translation>使用QuickViewer浏览(&amp;V)</translation>
     </message>
 </context>
 <context>
     <name>FolderItemModel</name>
     <message>
-        <location filename="../src/folderview/folderitemmodel.cpp" line="17"/>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="16"/>
         <source>Name</source>
         <comment>Title of the column in the folder list when displaying as an independent Window in Folder Window</comment>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/folderview/folderitemmodel.cpp" line="18"/>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="17"/>
         <source>UpDate</source>
         <comment>Title of the column in the folder list when displaying as an independent Window in Folder Window</comment>
         <translation>更新时间</translation>
@@ -702,6 +812,22 @@
 </context>
 <context>
     <name>FolderWindow</name>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="32"/>
+        <source>FolderList</source>
+        <translation>文件夹列表</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="79"/>
+        <source>CurrentFolder</source>
+        <extracomment>Label indicating that the current folder PATH is being displayed</extracomment>
+        <translation>当前文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="137"/>
+        <source>Move to Home Folder</source>
+        <translation>前往主文件夹</translation>
+    </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="140"/>
         <source>Move to Home</source>
@@ -725,10 +851,29 @@
         <translation>下一个</translation>
     </message>
     <message>
+        <location filename="../src/folderview/folderwindow.ui" line="215"/>
+        <location filename="../src/folderview/folderwindow.ui" line="218"/>
+        <source>TopFolder</source>
+        <extracomment>Button for moving from the currently displayed folder to the next higher folder</extracomment>
+        <translation>上一级文件夹</translation>
+    </message>
+    <message>
         <location filename="../src/folderview/folderwindow.ui" line="241"/>
         <location filename="../src/folderview/folderwindow.ui" line="362"/>
         <source>Reload</source>
         <translation>刷新</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="244"/>
+        <source>UpDate</source>
+        <extracomment>Button for updating the currently displayed folder information</extracomment>
+        <translation>更新时间</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="280"/>
+        <source>Change the sorting method</source>
+        <extracomment>Tooltip for pulldown to change folder sorting method</extracomment>
+        <translation>切换排序方法</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="283"/>
@@ -753,41 +898,6 @@
         <translation>其他</translation>
     </message>
     <message>
-        <location filename="../src/folderview/folderwindow.ui" line="32"/>
-        <source>FolderList</source>
-        <translation>文件夹列表</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="79"/>
-        <source>CurrentFolder</source>
-        <extracomment>Label indicating that the current folder PATH is being displayed</extracomment>
-        <translation>当前文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="137"/>
-        <source>Move to Home Folder</source>
-        <translation>前往主文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="215"/>
-        <location filename="../src/folderview/folderwindow.ui" line="218"/>
-        <source>TopFolder</source>
-        <extracomment>Button for moving from the currently displayed folder to the next higher folder</extracomment>
-        <translation>顶层文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="244"/>
-        <source>UpDate</source>
-        <extracomment>Button for updating the currently displayed folder information</extracomment>
-        <translation>更新时间</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="280"/>
-        <source>Change the sorting method</source>
-        <extracomment>Tooltip for pulldown to change folder sorting method</extracomment>
-        <translation>切换排序方法</translation>
-    </message>
-    <message>
         <location filename="../src/folderview/folderwindow.ui" line="387"/>
         <source>Sort by Name</source>
         <translation>按名称排序</translation>
@@ -803,8 +913,8 @@
         <translation>设置为主文件夹</translation>
     </message>
     <message>
-        <location filename="../src/folderview/folderwindow.cpp" line="209"/>
-        <source>Not found any Folders or Archives</source>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="42"/>
+        <source>No folders or archives found</source>
         <comment>Display when there is no display item in Folder Window</comment>
         <translation>找不到文件夹或压缩包</translation>
     </message>
@@ -812,93 +922,109 @@
 <context>
     <name>ImageString</name>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="41"/>
+        <location filename="../src/models/imagestring.cpp" line="14"/>
         <source>Volume name (only folder/archive name), e.g. &apos;Sample Book&apos;)</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>画册名称(文件夹/压缩包), 例如：&apos;示例图书&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="42"/>
+        <location filename="../src/models/imagestring.cpp" line="15"/>
         <source>Volume full path, e.g. &apos;C:/Users/qv/Desktop/Sample Book&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>画册绝对路径，例如&quot;C:/Users/qv/Desktop/示例图书&quot;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="43"/>
+        <location filename="../src/models/imagestring.cpp" line="16"/>
         <source>Image file name (only file name), e.g. &apos;page01.jpg&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片名称(文件名),例如&quot;page01.jpg&quot;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="44"/>
+        <location filename="../src/models/imagestring.cpp" line="17"/>
         <source>Image file path in volume, e.g. &apos;subpath/page01.jpg&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片相对路径，例如&quot;相册/page01.jpg&quot;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="45"/>
+        <location filename="../src/models/imagestring.cpp" line="18"/>
+        <source>Image file full path in volume, e.g. &apos;C:/Users/qv/Desktop/Sample Book/subpath/page01.jpg&apos;</source>
+        <comment>Format tag of text displayed in title bar and status bar</comment>
+        <translation>画册内图片文件的完整路径，例如“C:/Users/qv/Desktop/示例图书/相册/page01.jpg”</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="19"/>
         <source>Image size, e.g. &apos;1920x1080&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片尺寸。例如&apos;1920x1080&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="46"/>
+        <location filename="../src/models/imagestring.cpp" line="20"/>
         <source>Display magnification of image, e.g. &apos;25%&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片显示比例，例如&quot;25%&quot;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="47"/>
+        <location filename="../src/models/imagestring.cpp" line="21"/>
         <source>Image file size with usefull, e.g. &apos;63.23 KB&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片占用空间，例如&apos;63.23KB&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="48"/>
+        <location filename="../src/models/imagestring.cpp" line="22"/>
         <source>Image file size as correct number of bytes, e.g. &apos;1,154,340 Bytes&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>图片占用精确空间，例如：&apos;1,154,340 Bytes&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="49"/>
+        <location filename="../src/models/imagestring.cpp" line="23"/>
         <source>Image bitmap size with useful, e.g. &apos;1.59 MB&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>图片有效空间，例如：&apos;1.59MB&apos;</translation>
+        <translation>位图大小，例如“1.59 MB”</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="50"/>
+        <location filename="../src/models/imagestring.cpp" line="24"/>
         <source>Current page number of the volume e.g. &apos;33/100&apos; or &apos;33-34/100&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>当前位置，例如“33/100”或“33-34/100”</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="51"/>
+        <location filename="../src/models/imagestring.cpp" line="25"/>
         <source>Second image format separator(when 2 page spread viewing is valid)</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>下一个图片分隔符格式(双页视图)</translation>
+        <translation>双页显示时第二张图片的格式分隔符</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="104"/>
-        <location filename="../src/models/imagestring.cpp" line="117"/>
+        <location filename="../src/models/imagestring.cpp" line="39"/>
         <source>%1 Bytes</source>
-        <translation>%1 Bytes</translation>
+        <translation>%1 字节</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="106"/>
-        <location filename="../src/models/imagestring.cpp" line="119"/>
+        <location filename="../src/models/imagestring.cpp" line="41"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="108"/>
-        <location filename="../src/models/imagestring.cpp" line="121"/>
+        <location filename="../src/models/imagestring.cpp" line="42"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="112"/>
+        <location filename="../src/models/imagestring.cpp" line="72"/>
         <source>%L1 Bytes</source>
-        <translation>%L1 Bytes</translation>
+        <translation>%L1 字节</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <location filename="../src/imageview.cpp" line="161"/>
+        <source>Difference</source>
+        <translation>差异</translation>
+    </message>
+    <message>
+        <location filename="../src/imageview.cpp" line="161"/>
+        <source>No image</source>
+        <translation>无图像</translation>
     </message>
 </context>
 <context>
@@ -907,30 +1033,35 @@
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="14"/>
         <source>KeyConfig</source>
         <extracomment>Title of the dialog to customize the shortcut keys</extracomment>
-        <translation>设定键入方式</translation>
+        <translation>快捷键设置</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="71"/>
         <source>Shortcut</source>
         <extracomment>Title of the frame in which the shortcut changing function is arranged</extracomment>
-        <translation>快捷</translation>
+        <translation>快捷键</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="98"/>
         <source>Key Sequence:</source>
         <extracomment>Title of LineEdit label to which shortcut key is input</extracomment>
-        <translation>键入:</translation>
+        <translation>按键序列：</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="120"/>
         <source>Enter key sequence as text</source>
         <extracomment>Enter shortcut keys Gray text to display before inputting LineEdit</extracomment>
-        <translation>用文本形式输入在这输入栏或按保存键</translation>
+        <translation>以文本形式输入快捷键</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="136"/>
         <source>Record</source>
-        <translation>保存</translation>
+        <translation>录制</translation>
+    </message>
+    <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="146"/>
+        <source>Add Sequence</source>
+        <translation>添加按键序列</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="153"/>
@@ -938,40 +1069,9 @@
         <translation>复位</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="266"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="303"/>
-        <source>Invalid key sequence.</source>
-        <comment>Message when rejecting input contents of inappropriate shortcut key</comment>
-        <translation>无效的键入。</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="270"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="288"/>
-        <source>Key sequence has potential conflicts.</source>
-        <comment>Text to be displayed when the entered shortcut key conflicts with another shortcut key</comment>
-        <translation>冲突其他快捷键。</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="189"/>
-        <source>Description</source>
-        <comment>Title of the column that displays the meaning of the action to be registered with the shortcut key</comment>
-        <translation>说明</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="190"/>
-        <source>CurrentShortcut</source>
-        <comment>Title of the column of the content of the shortcut key registered for Action</comment>
-        <translation>快捷</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="146"/>
-        <source>Add Sequence</source>
-        <translation>添加到序列</translation>
-    </message>
-    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="216"/>
         <source>Option Keys</source>
-        <translation>设置快捷键</translation>
+        <translation>修饰键</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="222"/>
@@ -1051,1041 +1151,1057 @@
         <comment>Group of the Action to be registered with the shortcut key</comment>
         <translation>组</translation>
     </message>
-</context>
-<context>
-    <name>ComparisonDialog</name>
     <message>
-        <source>Compare folders</source>
-        <translation>比较文件夹</translation>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="189"/>
+        <source>Description</source>
+        <comment>Title of the column that displays the meaning of the action to be registered with the shortcut key</comment>
+        <translation>说明</translation>
     </message>
     <message>
-        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
-        <translation>按文件名顺序配对图像（2 排在 10 前面）。文件名可以不同。</translation>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="190"/>
+        <source>CurrentShortcut</source>
+        <comment>Title of the column of the content of the shortcut key registered for Action</comment>
+        <translation>当前快捷键</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="266"/>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="303"/>
+        <source>Invalid key sequence.</source>
+        <comment>Message when rejecting input contents of inappropriate shortcut key</comment>
+        <translation>按键序列无效。</translation>
     </message>
     <message>
-        <source>Left folder</source>
-        <translation>左侧文件夹</translation>
-    </message>
-    <message>
-        <source>Right folder</source>
-        <translation>右侧文件夹</translation>
-    </message>
-    <message>
-        <source>Show a difference panel when pixel dimensions match</source>
-        <translation>像素尺寸相同时显示差异图</translation>
-    </message>
-    <message>
-        <source>Direct (1×, clips extremes)</source>
-        <translation>直接显示（1×，截断极值）</translation>
-    </message>
-    <message>
-        <source>Half strength (½×)</source>
-        <translation>减半（½×）</translation>
-    </message>
-    <message>
-        <source>Normalized to the strongest change</source>
-        <translation>按最大差异归一化</translation>
-    </message>
-    <message>
-        <source>Logarithmic (emphasize small changes)</source>
-        <translation>对数（突出细微变化）</translation>
-    </message>
-    <message>
-        <source>Difference scale</source>
-        <translation>差异比例</translation>
-    </message>
-    <message>
-        <source>Right minus left. Unchanged pixels are 50% gray.</source>
-        <translation>右图减去左图。未变化的像素显示为 50% 灰色。</translation>
-    </message>
-    <message>
-        <source>Reading folders…</source>
-        <translation>正在读取文件夹…</translation>
-    </message>
-    <message>
-        <source>Neither folder contains supported images.</source>
-        <translation>两个文件夹中均无支持的图像。</translation>
-    </message>
-    <message>
-        <source>Choose two existing, readable folders with absolute paths.</source>
-        <translation>请选择两个可读取的现有文件夹，并使用绝对路径。</translation>
-    </message>
-</context>
-<context>
-    <name>ImageView</name>
-    <message>
-        <source>No image</source>
-        <translation>无图像</translation>
-    </message>
-    <message>
-        <source>Difference</source>
-        <translation>差异</translation>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="270"/>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="288"/>
+        <source>Key sequence has potential conflicts.</source>
+        <comment>Text to be displayed when the entered shortcut key conflicts with another shortcut key</comment>
+        <translation>按键序列可能与其他快捷键冲突。</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
-    <message>
-        <source>Compare folders…</source>
-        <translation>比较文件夹…</translation>
-    </message>
-    <message>
-        <source>No image</source>
-        <translation>无图像</translation>
-    </message>
-    <message>
-        <source>Difference</source>
-        <translation>差异</translation>
-    </message>
-    <message>
-        <source>Different sizes</source>
-        <translation>尺寸不同</translation>
-    </message>
-    <message>
-        <source>Loading comparison…</source>
-        <translation>正在加载比较图像…</translation>
-    </message>
-    <message>
-        <source>EWA Mitchell</source>
-        <translation>EWA Mitchell</translation>
-    </message>
-    <message>
-        <source>Copy to</source>
-        <translation>复制到</translation>
-    </message>
-    <message>
-        <source>Move to</source>
-        <translation>移动到</translation>
-    </message>
-    <message>
-        <source>Configure destinations…</source>
-        <translation>设置目标文件夹…</translation>
-    </message>
-    <message>
-        <source>Destination folders</source>
-        <translation>目标文件夹</translation>
-    </message>
-    <message>
-        <source>Copy to folder %1</source>
-        <translation>复制到文件夹 %1</translation>
-    </message>
-    <message>
-        <source>Move to folder %1</source>
-        <translation>移动到文件夹 %1</translation>
-    </message>
-    <message>
-        <source>Folder %1</source>
-        <translation>文件夹 %1</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
-    </message>
-    <message>
-        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
-        <translation>在按键设置中分配快捷键。保留已有文件，重名文件会自动编号。</translation>
-    </message>
-    <message>
-        <source>Enter an absolute folder path or leave the field empty.</source>
-        <translation>请输入文件夹的绝对路径或留空。</translation>
-    </message>
-    <message>
-        <source>The source file changed or is no longer available.</source>
-        <translation>源文件已更改或不可用。</translation>
-    </message>
-    <message>
-        <source>The destination folder is unavailable.</source>
-        <translation>目标文件夹不可用。</translation>
-    </message>
-    <message>
-        <source>The image is already in this folder.</source>
-        <translation>图像已在此文件夹中。</translation>
-    </message>
-    <message>
-        <source>Copied to %1</source>
-        <translation>已复制到 %1</translation>
-    </message>
-    <message>
-        <source>Moved to %1</source>
-        <translation>已移动到 %1</translation>
-    </message>
-    <message>
-        <source>Thumbnail grid…</source>
-        <translation>缩略图网格…</translation>
-    </message>
-    <message>
-        <source>Shuffle folder</source>
-        <translation>随机排列文件夹内的图像</translation>
-    </message>
-    <message>
-        <source>Zoom on image change</source>
-        <translation>切换图像时的缩放</translation>
-    </message>
-    <message>
-        <source>Keep current zoom</source>
-        <translation>保持当前缩放比例</translation>
-    </message>
-    <message>
-        <source>Return to selected fit mode</source>
-        <translation>恢复所选适应模式</translation>
-    </message>
-    <message>
-        <source>Return to 100%</source>
-        <translation>恢复为 100%</translation>
-    </message>
-    <message>
-        <source>Loop through folder</source>
-        <translation>循环浏览文件夹</translation>
-    </message>
-    <message>
-        <source>Hide folder pane in full screen</source>
-        <translation>全屏时隐藏文件夹面板</translation>
-    </message>
-    <message>
-        <source>Hide scroll bars in windowed mode</source>
-        <translation>窗口模式下隐藏滚动条</translation>
-    </message>
-    <message>
-        <source>Show individual pixels without blending.</source>
-        <translation>逐个显示像素，不混合。</translation>
-    </message>
-    <message>
-        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
-        <translation>整数倍放大时复制像素，缩小时按覆盖面积取平均值。</translation>
-    </message>
-    <message>
-        <source>Smooth and fast, with slightly softer edges.</source>
-        <translation>快速平滑，边缘稍柔和。</translation>
-    </message>
-    <message>
-        <source>Balance smooth edges and fine detail.</source>
-        <translation>兼顾平滑边缘与精细细节。</translation>
-    </message>
-    <message>
-        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
-        <translation>保留清晰细节，高对比度边缘可能出现光晕。</translation>
-    </message>
-    <message>
-        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
-        <translation>全方向滤波，放大时柔化锐利边缘的对比度。</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="252"/>
-        <source>&amp;File</source>
-        <translation>文件(&amp;F)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="270"/>
-        <source>&amp;View</source>
-        <translation>视图(&amp;V)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="306"/>
-        <source>&amp;Help</source>
-        <translation>帮助(&amp;H)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="497"/>
-        <source>E&amp;xit</source>
-        <extracomment>End application</extracomment>
-        <translation>关闭(&amp;x)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="551"/>
-        <source>&amp;Fitting</source>
-        <extracomment>Automatically resize the image according to the size of the window</extracomment>
-        <translation>适合尺寸(&amp;F)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="61"/>
-        <source>&amp;Fullscreen</source>
-        <translation>全屏(&amp;F)</translation>
-    </message>
     <message>
         <location filename="../src/mainwindow.ui" line="17"/>
         <source>QuickViewer</source>
         <translation>QuickViewer</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="605"/>
-        <source>&amp;Open Image Folder</source>
-        <extracomment>A menu for displaying a dialog for selecting an image to be displayed</extracomment>
-        <translation>打开图像文件夹(&amp;O)</translation>
+        <location filename="../src/mainwindow.ui" line="246"/>
+        <source>&amp;File</source>
+        <translation>文件(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="256"/>
+        <location filename="../src/mainwindow.ui" line="250"/>
         <source>&amp;History</source>
         <translation>最近访问(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="592"/>
-        <source>&amp;Auto load last used</source>
-        <extracomment>Opening the image automatically when opening the application the last time it was started</extracomment>
-        <translation>启动时恢复之前状态(&amp;A)</translation>
+        <location filename="../src/mainwindow.ui" line="255"/>
+        <source>Copy to</source>
+        <translation>复制到</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="622"/>
-        <source>&amp;LastPage</source>
-        <extracomment>Switch to the last image of Volume currently displayed button</extracomment>
-        <translation>最后页(&amp;L)</translation>
+        <location filename="../src/mainwindow.ui" line="262"/>
+        <source>Move to</source>
+        <translation>移动到</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="631"/>
-        <source>&amp;FirstPage</source>
-        <extracomment>Switch to the first image of the currently displayed Volume button</extracomment>
-        <translation>第一页(&amp;F)</translation>
+        <location filename="../src/mainwindow.ui" line="281"/>
+        <source>&amp;View</source>
+        <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="667"/>
-        <source>Exif &amp;Information</source>
-        <extracomment>Button to display JPEG EXIF information (if any)</extracomment>
-        <translation>参数信息(&amp;I)</translation>
+        <location filename="../src/mainwindow.ui" line="285"/>
+        <location filename="../src/mainwindow.ui" line="1510"/>
+        <source>&amp;Sort by</source>
+        <translation>排序方式(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1082"/>
-        <source>&amp;Key Config</source>
-        <extracomment>Menu that displays a dialog for changing keyboard shortcuts</extracomment>
-        <translation>快捷键设置(&amp;K)</translation>
+        <location filename="../src/mainwindow.ui" line="320"/>
+        <source>&amp;Help</source>
+        <translation>帮助(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="584"/>
-        <source>&amp;About QuickViewer</source>
-        <extracomment>A menu for displaying a message box for displaying application information</extracomment>
-        <translation>关于QuickViewer(&amp;A)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="681"/>
-        <source>N&amp;extVolume</source>
-        <extracomment>Switch to the next Volume in the same folder as the currently displayed Volume button</extracomment>
-        <translation>下个画册(&amp;e)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="327"/>
+        <location filename="../src/mainwindow.ui" line="341"/>
         <source>&amp;Navigation</source>
         <translation>导航(&amp;N)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="705"/>
-        <source>ExitApplicationOrFullscreen</source>
-        <extracomment>Function that cancels it while full screen is displayed and terminates the application otherwise</extracomment>
-        <translation>退出</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="734"/>
-        <source>&amp;Clear History</source>
-        <extracomment>Menu for clearing the history of opening images</extracomment>
-        <translation>清空历史(&amp;C)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="746"/>
-        <source>Stay On &amp;Top</source>
-        <extracomment>When on it keeps the window always on top</extracomment>
-        <translation>置顶(&amp;T)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="965"/>
-        <source>Sh&amp;ow/Hide MainMenuBar</source>
-        <translation>显示/隐藏主菜单栏(&amp;o)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="354"/>
-        <location filename="../src/mainwindow.ui" line="375"/>
-        <source>&amp;Scaling</source>
-        <translation>缩放(&amp;S)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="793"/>
-        <source>&amp;Maximize or Normal</source>
-        <extracomment>Function to switch windows to maximize or normal display</extracomment>
-        <translation>最大化或恢复窗口(&amp;M)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="810"/>
-        <source>FastForward</source>
-        <extracomment>Switch to 10 images in Volume button</extracomment>
-        <translation>快进</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="819"/>
-        <source>FastBackward</source>
-        <extracomment>Switch to the previous 10 images in Volume button</extracomment>
-        <translation>快退</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="833"/>
-        <source>&amp;Rotate</source>
-        <extracomment>Button to rotate the currently displayed image 90 degrees clockwise</extracomment>
-        <translation>旋转(&amp;R)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="331"/>
-        <location filename="../src/mainwindow.ui" line="872"/>
-        <location filename="../src/mainwindow.cpp" line="1085"/>
+        <location filename="../src/mainwindow.ui" line="345"/>
+        <location filename="../src/mainwindow.ui" line="990"/>
+        <location filename="../src/mainwindow.cpp" line="1034"/>
         <source>LoadBookmark</source>
         <extracomment>Button to restore saved image page from registered bookmark</extracomment>
         <translation>读取书签</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="863"/>
-        <source>ManageBookmarks</source>
-        <translation>管理书签</translation>
+        <location filename="../src/mainwindow.ui" line="376"/>
+        <location filename="../src/mainwindow.ui" line="397"/>
+        <source>&amp;Scaling</source>
+        <translation>缩放(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="877"/>
-        <source>clearBookmarks</source>
-        <extracomment>Button to delete all saved bookmarks</extracomment>
-        <translation>清空书签</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1783"/>
-        <source>Bookmark Saved.</source>
-        <translation>书签已保存。</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="375"/>
-        <location filename="../src/mainwindow.ui" line="1100"/>
+        <location filename="../src/mainwindow.ui" line="393"/>
+        <location filename="../src/mainwindow.ui" line="1224"/>
         <source>ContextMenu</source>
         <translation>右键菜单</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="772"/>
-        <source>Bi&amp;cubic interpolation (slow)</source>
-        <extracomment>Menu for resizing image by bicubic interpolation by GPU</extracomment>
-        <translation>三次内插法处理(&amp;c 慢)</translation>
+        <location filename="../src/mainwindow.ui" line="414"/>
+        <source>Edit the image</source>
+        <translation>编辑图片</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="780"/>
-        <source>&amp;Lanczos interpolation (very slow)</source>
-        <extracomment>Menu for resizing image by Lanczos interpolation by GPU</extracomment>
-        <translation>兰克泽斯插法处理(&amp;L 非常慢)</translation>
+        <location filename="../src/mainwindow.ui" line="426"/>
+        <location filename="../src/mainwindow.ui" line="495"/>
+        <source>Fit mode</source>
+        <translation>适配模式</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="428"/>
+        <location filename="../src/mainwindow.ui" line="453"/>
         <source>&amp;Catalog</source>
         <translation>目录(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="524"/>
+        <location filename="../src/mainwindow.ui" line="469"/>
+        <source>F&amp;older</source>
+        <translation>文件夹(&amp;o)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="483"/>
+        <source>&amp;Image</source>
+        <translation>图像(&amp;I)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="487"/>
+        <source>Zoom on image change</source>
+        <translation>切换图像时的缩放</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="533"/>
+        <source>E&amp;xit</source>
+        <extracomment>End application</extracomment>
+        <translation>退出(&amp;X)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="542"/>
+        <source>&amp;NextImage</source>
+        <extracomment>Switch to the next image button</extracomment>
+        <translation>下一页(&amp;N)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="551"/>
+        <source>&amp;PrevImage</source>
+        <extracomment>Switch to previous image button</extracomment>
+        <translation>上一页(&amp;P)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="560"/>
         <source>Zoom&amp;In</source>
         <extracomment>Button for enlarging the currently displayed image</extracomment>
         <translation>放大(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="527"/>
+        <location filename="../src/mainwindow.ui" line="563"/>
         <source>ZoomIn</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="536"/>
+        <location filename="../src/mainwindow.ui" line="572"/>
         <source>Zoom&amp;Out</source>
         <extracomment>Reduce the image currently displayed button</extracomment>
         <translation>缩小(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="539"/>
+        <location filename="../src/mainwindow.ui" line="575"/>
         <source>ZoomOut</source>
         <translation>缩小</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="905"/>
-        <source>Remove (Options) from Book Title</source>
-        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
-        <translation>从标题中移除(选项)</translation>
+        <location filename="../src/mainwindow.ui" line="587"/>
+        <source>&amp;Fitting</source>
+        <extracomment>Automatically resize the image according to the size of the window</extracomment>
+        <translation>适合尺寸(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="913"/>
-        <source>Remove (Options) from book title when searching</source>
-        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
-        <translation>检索时，从标题中移除(选项)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="925"/>
-        <location filename="../src/mainwindow.ui" line="928"/>
-        <source>CatalogViewIcon</source>
-        <extracomment>For Volume in the catalog, a mode to list up icons and titles vertically</extracomment>
-        <translation>目录图标</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="949"/>
-        <location filename="../src/mainwindow.ui" line="952"/>
-        <source>CatalogViewList</source>
-        <extracomment>Mode to list volumes in the catalog with icons and titles arranged side by side</extracomment>
-        <translation>目录列表</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="960"/>
-        <source>ShowTagBar</source>
-        <extracomment>Squeeze the Volume of the catalog Function to erase the bar displaying the tag button</extracomment>
-        <translation>显示TagBar</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="824"/>
-        <source>Copy File to clipboard</source>
-        <extracomment>Menu to copy currently displayed image file on Explorer</extracomment>
-        <translation>复制文件导剪切板</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="766"/>
-        <source>&amp;Bilinear</source>
-        <translation>双线性(&amp;B)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="444"/>
-        <source>F&amp;older</source>
-        <translation>文件夹(&amp;o)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1052"/>
-        <source>Don&apos;t enlarge small images on Fitting</source>
-        <extracomment>Ability to display an image smaller than the window as it is when fit is displayed</extracomment>
-        <translation>适合模式不扩大低分辨率图片</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1073"/>
-        <source>Show texts on Fullscreen</source>
-        <extracomment>Signage that displays the file name of the image at full screen display</extracomment>
-        <translation>全屏显示文字</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="506"/>
-        <source>&amp;NextImage</source>
-        <extracomment>Switch to the next image button</extracomment>
-        <translation>下个图像(&amp;N)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="515"/>
-        <source>&amp;PrevImage</source>
-        <extracomment>Switch to previous image button</extracomment>
-        <translation>上个图像(&amp;P)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="563"/>
+        <location filename="../src/mainwindow.ui" line="599"/>
         <source>2page &amp;Spread</source>
         <extracomment>Arranging two images side by side like when opening a book</extracomment>
-        <translation>双页显示(&amp;S)</translation>
+        <translation>双页显示(&amp;D)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="600"/>
-        <source>Bound on the &amp;right side</source>
-        <extracomment>Books written in vertical writing such as Japanese and Chinese read from right, so read from right page to left page</extracomment>
-        <translation>右侧显示(&amp;r)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="655"/>
-        <source>Open in &amp;Explorer</source>
-        <extracomment>Menu that displays Explorer with the currently displayed image file selected</extracomment>
-        <translation>在文件管理器中查看(&amp;E)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="700"/>
-        <source>Prev o&amp;ne page only</source>
-        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
-        <translation>上一页(&amp;n)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="721"/>
-        <source>Always open &amp;first images even withas only one page</source>
-        <extracomment>In the case of a digital book, since the first image is a cover page, only one image is displayed</extracomment>
-        <translation>封面只显示一张(双页显示)(&amp;f)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="790"/>
-        <source>&amp;Nearest Neighbor</source>
-        <translation>最近邻(&amp;N)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="801"/>
-        <source>&amp;Restore window display at next startup</source>
-        <extracomment>When restarting the next time, restore the position size of the window at the time of the last termination</extracomment>
-        <translation>恢复上次状态(&amp;R)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="854"/>
-        <source>AddBookmark</source>
-        <extracomment>Button to add the currently displayed volume and page to bookmark</extracomment>
-        <translation>加入书签</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="940"/>
-        <source>IconViewOnly</source>
-        <extracomment>Mode to list Volume in the catalog with only the icons side by side</extracomment>
-        <translation>仅图标</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="970"/>
-        <source>Activate your e-mail software with an attachment</source>
-        <extracomment>Menu to attach the currently displayed image to the mail software and start up</extracomment>
-        <translation>用email作为附件发送</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="978"/>
-        <source>Larger &amp;grid to display long title</source>
-        <extracomment>Functions to be used when the Volume title in the catalog is long</extracomment>
-        <translation>扩大网格适应长标题(网格显示)(&amp;G)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1011"/>
-        <source>Bicubic</source>
-        <translation>双三次</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1018"/>
-        <source>Open with Subfolders Image</source>
-        <extracomment>When enumerating images, subfolders are also included in the range</extracomment>
-        <translation>打开子文件夹图像</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1026"/>
-        <source>Previously opened page in Preview</source>
-        <extracomment>A setting menu that allows you to advance the page to the point you read when you reopen Volume that you read a part way up again</extracomment>
-        <translation>之前浏览的页面</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1034"/>
-        <source>Show how far you read</source>
-        <extracomment>Ability to display read information read in the middle in FolderWindow</extracomment>
-        <translation>显示已读位置</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1044"/>
-        <source>Rename</source>
-        <extracomment>A menu for changing the file name of the currently displayed image</extracomment>
-        <translation>重命名</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="179"/>
-        <source>Any folder or archive is not loaded.</source>
-        <comment>The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated</comment>
-        <translation>没能加载文件夹或压缩包。</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="496"/>
-        <source>Image file not found. Can&apos;t be opened</source>
-        <comment>Text to display in the status bar when failed to open the specified Volume</comment>
-        <translation>找不到图像文件，无法打开</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1061"/>
-        <source>Image file was not found. Can&apos;t be opened.</source>
-        <comment>Text to display in the status bar when failed to open the specified Volume</comment>
-        <translation>找不到图像文件，无法打开。</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1385"/>
-        <source>Please select the image or archive</source>
-        <comment>Title of the dialog displayed when opening a file with OpenFileFolder</comment>
-        <translation>选择图片</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="575"/>
+        <location filename="../src/mainwindow.ui" line="611"/>
         <source>Fullscreen</source>
         <extracomment>Button to switch the window display to full screen</extracomment>
         <translation>全屏</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="613"/>
-        <source>&amp;Always display one landscape image even in 2 page display</source>
-        <extracomment>Automatically switch because it may spread 2 pages are combined into one image in the digital book</extracomment>
-        <translation>宽屏图像只显示一张(&amp;A)</translation>
+        <location filename="../src/mainwindow.ui" line="620"/>
+        <source>&amp;About QuickViewer</source>
+        <extracomment>A menu for displaying a message box for displaying application information</extracomment>
+        <translation>关于QuickViewer(&amp;A)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="642"/>
+        <location filename="../src/mainwindow.ui" line="628"/>
+        <source>&amp;Auto load last used</source>
+        <extracomment>Opening the image automatically when opening the application the last time it was started</extracomment>
+        <translation>启动时恢复之前状态(&amp;A)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="636"/>
+        <source>Bound on the &amp;right side</source>
+        <extracomment>Books written in vertical writing such as Japanese and Chinese read from right, so read from right page to left page</extracomment>
+        <translation>右侧装订(&amp;G)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="641"/>
+        <source>Compare folders…</source>
+        <translation>比较文件夹…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="646"/>
+        <source>&amp;Open Image Folder</source>
+        <extracomment>A menu for displaying a dialog for selecting an image to be displayed</extracomment>
+        <translation>打开图像文件夹(&amp;O)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="654"/>
+        <source>&amp;Always display one landscape image even in 2 page display</source>
+        <extracomment>Automatically switch because it may spread 2 pages are combined into one image in the digital book</extracomment>
+        <translation>即使在双页模式下也始终单独显示横向图片(&amp;W)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="663"/>
+        <source>&amp;LastPage</source>
+        <extracomment>Switch to the last image of Volume currently displayed button</extracomment>
+        <translation>最后页(&amp;L)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="672"/>
+        <source>&amp;FirstPage</source>
+        <extracomment>Switch to the first image of the currently displayed Volume button</extracomment>
+        <translation>第一页(&amp;F)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="683"/>
         <source>Show Status&amp;Bar</source>
         <translation>显示状态栏(&amp;B)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="650"/>
+        <location filename="../src/mainwindow.ui" line="691"/>
         <source>Show &amp;PageBar</source>
         <translation>显示页面栏(&amp;P)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="672"/>
-        <source>Check &amp;version in browser</source>
-        <extracomment>A menu to start up the browser to check whether the currently used QuickViewer is the latest version on the project web page</extracomment>
-        <translation>确认最新版本(&amp;v)</translation>
+        <location filename="../src/mainwindow.ui" line="696"/>
+        <source>Open in &amp;Explorer</source>
+        <extracomment>Menu that displays Explorer with the currently displayed image file selected</extracomment>
+        <translation>在文件管理器中查看(&amp;E)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="690"/>
+        <location filename="../src/mainwindow.ui" line="708"/>
+        <source>Exif &amp;Information</source>
+        <extracomment>Button to display JPEG EXIF information (if any)</extracomment>
+        <translation>Exif 信息(&amp;I)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="713"/>
+        <source>Check &amp;version in browser</source>
+        <extracomment>A menu to start up the browser to check whether the currently used QuickViewer is the latest version on the project web page</extracomment>
+        <translation>在浏览器中检查版本(&amp;V)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="722"/>
+        <source>N&amp;extVolume</source>
+        <extracomment>Switch to the next Volume in the same folder as the currently displayed Volume button</extracomment>
+        <translation>下个画册(&amp;e)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="731"/>
         <source>P&amp;rev Volume</source>
         <extracomment>Switch to the previous Volume in the same folder as Volume currently being displayed Button</extracomment>
         <translation>上个画册(&amp;r)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="695"/>
+        <location filename="../src/mainwindow.ui" line="736"/>
         <source>Next &amp;one page only</source>
         <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
-        <translation>下一页(&amp;o)</translation>
+        <translation>仅前进一页(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="713"/>
+        <location filename="../src/mainwindow.ui" line="741"/>
+        <source>Prev o&amp;ne page only</source>
+        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
+        <translation>仅后退一页(&amp;B)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="746"/>
+        <source>ExitApplicationOrFullscreen</source>
+        <extracomment>Function that cancels it while full screen is displayed and terminates the application otherwise</extracomment>
+        <translation>退出应用或全屏模式</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="754"/>
         <source>Show &amp;ToolBar</source>
         <translation>显示工具栏(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="729"/>
+        <location filename="../src/mainwindow.ui" line="762"/>
+        <source>Always open &amp;first images even withas only one page</source>
+        <extracomment>In the case of a digital book, since the first image is a cover page, only one image is displayed</extracomment>
+        <translation>封面只显示一张(双页显示)(&amp;K)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="770"/>
         <source>Show &amp;MenuBar</source>
         <translation>显示菜单栏(&amp;M)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="751"/>
-        <source>&amp;Copy image to clipboard</source>
-        <extracomment>A menu for copying the bitmap of the currently displayed image to the clipboard</extracomment>
-        <translation>将图像拷在剪贴板上(&amp;C)</translation>
+        <location filename="../src/mainwindow.ui" line="775"/>
+        <source>&amp;Clear History</source>
+        <extracomment>Menu for clearing the history of opening images</extracomment>
+        <translation>清空历史(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="756"/>
+        <location filename="../src/mainwindow.ui" line="787"/>
+        <source>Stay On &amp;Top</source>
+        <extracomment>When on it keeps the window always on top</extracomment>
+        <translation>置顶(&amp;Y)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="792"/>
+        <source>&amp;Copy image to clipboard</source>
+        <extracomment>A menu for copying the bitmap of the currently displayed image to the clipboard</extracomment>
+        <translation>将图片复制到剪贴板(&amp;C)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="797"/>
         <source>Move image to &amp;Recycle Bin</source>
         <extracomment>Menu that puts the currently displayed image in Recycle Bin</extracomment>
         <translation>将图片移到回收站(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="845"/>
+        <location filename="../src/mainwindow.ui" line="805"/>
+        <source>&amp;Bilinear</source>
+        <translation>双线性(&amp;B)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="808"/>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>快速平滑，边缘稍柔和。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="816"/>
+        <source>Bi&amp;cubic interpolation (slow)</source>
+        <extracomment>Menu for resizing image by bicubic interpolation by GPU</extracomment>
+        <translation>双三次插值（慢）(&amp;C)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="824"/>
+        <source>&amp;Lanczos interpolation (very slow)</source>
+        <extracomment>Menu for resizing image by Lanczos interpolation by GPU</extracomment>
+        <translation>Lanczos 插值（非常慢）(&amp;L)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="832"/>
+        <source>&amp;Nearest Neighbor</source>
+        <translation>最近邻(&amp;N)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="835"/>
+        <source>Show individual pixels without blending.</source>
+        <translation>逐个显示像素，不混合。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="840"/>
+        <source>&amp;Maximize or Normal</source>
+        <extracomment>Function to switch windows to maximize or normal display</extracomment>
+        <translation>最大化或恢复窗口(&amp;M)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="848"/>
+        <source>&amp;Restore window display at next startup</source>
+        <extracomment>When restarting the next time, restore the position size of the window at the time of the last termination</extracomment>
+        <translation>恢复上次状态(&amp;R)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="857"/>
+        <source>FastForward</source>
+        <extracomment>Switch to 10 images in Volume button</extracomment>
+        <translation>快进</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="866"/>
+        <source>FastBackward</source>
+        <extracomment>Switch to the previous 10 images in Volume button</extracomment>
+        <translation>快退</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="871"/>
+        <source>Copy File to clipboard</source>
+        <extracomment>Menu to copy currently displayed image file on Explorer</extracomment>
+        <translation>将文件复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="879"/>
+        <source>Keep current zoom</source>
+        <translation>保持当前缩放比例</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="887"/>
+        <source>Return to selected fit mode</source>
+        <translation>恢复所选适应模式</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="895"/>
+        <source>Return to 100%</source>
+        <translation>恢复为 100%</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="903"/>
+        <source>Shuffle folder</source>
+        <translation>随机排列文件夹内的图像</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="911"/>
+        <source>Loop through folder</source>
+        <translation>循环浏览文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="919"/>
+        <source>Hide folder pane in full screen</source>
+        <translation>全屏时隐藏文件夹面板</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="924"/>
+        <source>Thumbnail grid…</source>
+        <translation>缩略图网格…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="932"/>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>窗口模式下隐藏滚动条</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="937"/>
+        <source>Configure destinations…</source>
+        <translation>设置目标文件夹…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="942"/>
+        <source>Copy as path</source>
+        <translation>复制为路径</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="951"/>
+        <source>&amp;Rotate</source>
+        <extracomment>Button to rotate the currently displayed image 90 degrees clockwise</extracomment>
+        <translation>旋转(&amp;R)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="963"/>
         <source>&amp;Slideshow</source>
         <extracomment>Button to start displaying slideshow</extracomment>
         <translation>幻灯片(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="882"/>
+        <location filename="../src/mainwindow.ui" line="972"/>
+        <source>AddBookmark</source>
+        <extracomment>Button to add the currently displayed volume and page to bookmark</extracomment>
+        <translation>加入书签</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="981"/>
+        <source>ManageBookmarks</source>
+        <translation>管理书签</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="995"/>
+        <source>clearBookmarks</source>
+        <extracomment>Button to delete all saved bookmarks</extracomment>
+        <translation>清空书签</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1000"/>
         <source>Display Home&amp;page in browser</source>
         <extracomment>Button to display the web page of the project in the browser</extracomment>
         <translation>浏览项目主页(&amp;P)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="894"/>
+        <location filename="../src/mainwindow.ui" line="1012"/>
         <source>Show &amp;Catalog</source>
         <extracomment>Button to display Catalog Window. Switch between internal display, independent display, and erase</extracomment>
         <translation>显示目录(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="897"/>
+        <location filename="../src/mainwindow.ui" line="1015"/>
         <source>Show Catalog</source>
         <translation>显示目录</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="990"/>
+        <location filename="../src/mainwindow.ui" line="1023"/>
+        <source>Remove (Options) from Book Title</source>
+        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
+        <translation>隐藏目录标题中括号内的内容</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1031"/>
+        <source>Remove (Options) from book title when searching</source>
+        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
+        <translation>按标题搜索时忽略括号内的内容</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1043"/>
+        <location filename="../src/mainwindow.ui" line="1046"/>
+        <source>CatalogViewIcon</source>
+        <extracomment>For Volume in the catalog, a mode to list up icons and titles vertically</extracomment>
+        <translation>目录图标</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1058"/>
+        <source>IconViewOnly</source>
+        <extracomment>Mode to list Volume in the catalog with only the icons side by side</extracomment>
+        <translation>仅图标</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1070"/>
+        <location filename="../src/mainwindow.ui" line="1073"/>
+        <source>CatalogViewList</source>
+        <extracomment>Mode to list volumes in the catalog with icons and titles arranged side by side</extracomment>
+        <translation>目录列表</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1081"/>
+        <source>ShowTagBar</source>
+        <extracomment>Squeeze the Volume of the catalog Function to erase the bar displaying the tag button</extracomment>
+        <translation>显示标签栏</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1086"/>
+        <source>Sh&amp;ow/Hide MainMenuBar</source>
+        <translation>显示/隐藏主菜单栏(&amp;o)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1091"/>
+        <source>Activate your e-mail software with an attachment</source>
+        <extracomment>Menu to attach the currently displayed image to the mail software and start up</extracomment>
+        <translation>打开邮件程序并将图片作为附件</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1099"/>
+        <source>Larger &amp;grid to display long title</source>
+        <extracomment>Functions to be used when the Volume title in the catalog is long</extracomment>
+        <translation>扩大网格适应长标题(网格显示)(&amp;G)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1111"/>
         <source>Show &amp;Folder</source>
         <extracomment>Button to display FolderWindow. Switch between internal display, independent display, and erase</extracomment>
         <translation>显示文件夹(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="998"/>
+        <location filename="../src/mainwindow.ui" line="1119"/>
         <source>CPU Bicubic after GPU Bilinear (standard)</source>
         <extracomment>Preview by bilinear with GPU, then replace with bicubic resized image by CPU</extracomment>
-        <translation>用GPU双线性插值后，用CPU双三次插值(标准）</translation>
+        <translation>先使用 GPU 双线性插值，再使用 CPU 双三次插值（标准）</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1039"/>
+        <location filename="../src/mainwindow.ui" line="1127"/>
+        <source>Bicubic</source>
+        <translation>双三次</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1130"/>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>兼顾平滑边缘与精细细节。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1142"/>
+        <source>Open with Subfolders Image</source>
+        <extracomment>When enumerating images, subfolders are also included in the range</extracomment>
+        <translation>包含子文件夹中的图片</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1150"/>
+        <source>Previously opened page in Preview</source>
+        <extracomment>A setting menu that allows you to advance the page to the point you read when you reopen Volume that you read a part way up again</extracomment>
+        <translation>预览上次阅读的页面</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1158"/>
+        <source>Show how far you read</source>
+        <extracomment>Ability to display read information read in the middle in FolderWindow</extracomment>
+        <translation>显示已读位置</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1163"/>
         <source>&amp;Settings</source>
         <extracomment>Menu for displaying a dialog for changing the adjunct setting of the application</extracomment>
         <translation>设置(&amp;S)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1065"/>
+        <location filename="../src/mainwindow.ui" line="1168"/>
+        <source>Rename</source>
+        <extracomment>A menu for changing the file name of the currently displayed image</extracomment>
+        <translation>重命名</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1176"/>
+        <source>Don&apos;t enlarge small images on Fitting</source>
+        <extracomment>Ability to display an image smaller than the window as it is when fit is displayed</extracomment>
+        <translation>适合模式不扩大低分辨率图片</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1189"/>
         <source>Fullscreen on startup</source>
         <extracomment>Ability to always launch applications in full screen</extracomment>
         <translation>启动时全屏</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1090"/>
+        <location filename="../src/mainwindow.ui" line="1197"/>
+        <source>Show texts on Fullscreen</source>
+        <extracomment>Signage that displays the file name of the image at full screen display</extracomment>
+        <translation>全屏显示文字</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1206"/>
+        <source>&amp;Key Config</source>
+        <extracomment>Menu that displays a dialog for changing keyboard shortcuts</extracomment>
+        <translation>快捷键设置(&amp;K)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1214"/>
         <source>Confirm moving image to &amp;Recycle Bin</source>
         <extracomment>A function to display a confirmation screen when moving the currently displayed image to Recycle Bin</extracomment>
         <translation>确认移动图片到回收站(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1095"/>
+        <location filename="../src/mainwindow.ui" line="1219"/>
         <source>Image Associations (requires Admin)</source>
         <extracomment>Ability to associate QuickViewer and image files on Explorer (Host Global)</extracomment>
         <translation>关联文件(管理员)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1105"/>
+        <location filename="../src/mainwindow.ui" line="1229"/>
         <source>&amp;Mouse Config</source>
         <translation>鼠标设置(&amp;M)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1110"/>
+        <location filename="../src/mainwindow.ui" line="1234"/>
         <source>Delete the image</source>
         <translation>删除图片</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1605"/>
-        <source>Are you sure you want to move the image to Recycle Bin?</source>
-        <comment>Confirm putting displayed file in Recycle Box Message Box body</comment>
-        <translation>确认移动图片到回收站？</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1600"/>
-        <location filename="../src/mainwindow.cpp" line="1636"/>
-        <source>Confirmation</source>
-        <comment>Confirm deleting image file on MessageBox title</comment>
-        <translation>确认</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1641"/>
-        <source>Are you sure you want to delete this image?</source>
-        <comment>Confirm deleting image file on Message Box body</comment>
-        <translation>确认删除该图片？</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1115"/>
+        <location filename="../src/mainwindow.ui" line="1239"/>
         <source>Image Associations (only you)</source>
         <extracomment>Ability to associate QuickViewer and image files on Explorer (Host Global)</extracomment>
         <translation>关联文件(用户)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1123"/>
+        <location filename="../src/mainwindow.ui" line="1247"/>
         <source>Don&apos;t update history</source>
         <extracomment>Flag for prohibiting update of history</extracomment>
         <translation>禁用更新历史</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1135"/>
+        <location filename="../src/mainwindow.ui" line="1259"/>
         <source>Undock into separate window</source>
         <extracomment>Flag separating the catalog and folder windows into independent windows</extracomment>
         <translation>侧边栏独立窗口</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="458"/>
-        <source>&amp;Image</source>
-        <translation>图像(&amp;I)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1143"/>
+        <location filename="../src/mainwindow.ui" line="1267"/>
         <source>Large menubar and toolbar</source>
-        <translation>大号图标</translation>
+        <translation>放大菜单栏和工具栏</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1148"/>
+        <location filename="../src/mainwindow.ui" line="1272"/>
         <source>Turn over the page on the left</source>
         <translation>向左翻页</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1153"/>
+        <location filename="../src/mainwindow.ui" line="1277"/>
         <source>Turn over the page on the right</source>
         <translation>向右翻页</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1161"/>
+        <location filename="../src/mainwindow.ui" line="1285"/>
         <source>Divide wide image into 2 pages</source>
         <extracomment>Flag to display images on the left and right sides with a portrait display</extracomment>
         <translation>将宽屏图像分为两页</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1173"/>
+        <location filename="../src/mainwindow.ui" line="1297"/>
         <source>Loupe Tool</source>
         <translation>放大镜</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1181"/>
+        <location filename="../src/mainwindow.ui" line="1305"/>
         <source>Scroll with mouse cursor on zooming</source>
         <extracomment>Flag to scroll the image with moving the mouse pointer instead of displaying the scroll bar</extracomment>
         <translation>缩放时跟随鼠标指针滚动</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1193"/>
+        <location filename="../src/mainwindow.ui" line="1317"/>
         <source>Fit to width</source>
         <translation>自适应宽度</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1202"/>
+        <location filename="../src/mainwindow.ui" line="1325"/>
         <source>Fit to height</source>
         <translation>自适应高度</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1210"/>
+        <location filename="../src/mainwindow.ui" line="1333"/>
         <source>Fit to real size</source>
         <translation>按实际尺寸显示</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1213"/>
+        <location filename="../src/mainwindow.ui" line="1336"/>
         <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
         <translation>在此屏幕上按打印尺寸显示。若分辨率未知，则按 1:1 显示。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="997"/>
-        <source>Print size unavailable — showing 1:1</source>
-        <translation>打印尺寸未知，按 1:1 显示</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="394"/>
-        <source>Edit the image</source>
-        <translation>编辑图片</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="406"/>
-        <location filename="../src/mainwindow.ui" line="462"/>
-        <source>Fit mode</source>
-        <translation>适配模式</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1205"/>
+        <location filename="../src/mainwindow.ui" line="1348"/>
         <source>Fit to window</source>
         <translation>自适应窗口</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1217"/>
+        <location filename="../src/mainwindow.ui" line="1360"/>
         <source>Change Brightness, Contrast or Gamma value</source>
         <extracomment>a menu test which show window changes brightness of the image</extracomment>
         <translation>调整亮度、对比度或伽马值</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1255"/>
+        <location filename="../src/mainwindow.ui" line="1368"/>
         <source>Spline16</source>
         <translation>Spline16</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1263"/>
+        <location filename="../src/mainwindow.ui" line="1376"/>
         <source>Spline36</source>
         <translation>Spline36</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1265"/>
+        <location filename="../src/mainwindow.ui" line="1384"/>
         <source>Lanczos3</source>
         <translation>Lanczos3</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1279"/>
+        <location filename="../src/mainwindow.ui" line="1387"/>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>保留清晰细节，高对比度边缘可能出现光晕。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1395"/>
         <source>Magic Kernel Sharp 2021</source>
         <translation>Magic Kernel Sharp 2021</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1281"/>
+        <location filename="../src/mainwindow.ui" line="1403"/>
         <source>EWA LanczosSharp</source>
         <translation>EWA LanczosSharp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1284"/>
+        <location filename="../src/mainwindow.ui" line="1406"/>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>全方向滤波，放大时柔化锐利边缘的对比度。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1409"/>
         <source>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</source>
         <translation>使用 EWA LanczosSharp 放大时，S 形曲线的中点固定为 50%。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="832"/>
-        <source>Copy as path</source>
-        <translation>复制为路径</translation>
+        <location filename="../src/mainwindow.ui" line="1417"/>
+        <source>EWA Mitchell</source>
+        <translation>EWA Mitchell</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1333"/>
-        <source>Toggle Box / Area</source>
-        <translation>切换方框 / 面积平均</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1306"/>
-        <source>Background high-quality scaling</source>
-        <translation>后台高质量缩放</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1303"/>
-        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
-        <translation>缩放时快速显示预览。关闭后，保留当前画面，直到缩放完成。</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1295"/>
+        <location filename="../src/mainwindow.ui" line="1425"/>
         <source>EWA RobidouxSharp</source>
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1307"/>
+        <location filename="../src/mainwindow.ui" line="1433"/>
+        <source>Background high-quality scaling</source>
+        <translation>后台高质量缩放</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1436"/>
+        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
+        <translation>缩放时快速显示预览。关闭后，保留当前画面，直到缩放完成。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1444"/>
         <source>Sigmoidal upscaling</source>
         <translation>使用 S 形曲线放大</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1314"/>
+        <location filename="../src/mainwindow.ui" line="1447"/>
         <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</source>
         <translation>使用 Lanczos3、EWA Mitchell 或 EWA RobidouxSharp 放大时，采用中点为 50% 的 S 形曲线。</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1303"/>
+        <location filename="../src/mainwindow.ui" line="1455"/>
         <source>Box / Area</source>
         <translation>方框 / 面积平均</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1254"/>
+        <location filename="../src/mainwindow.ui" line="1458"/>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>整数倍放大时复制像素，缩小时按覆盖面积取平均值。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1463"/>
+        <source>Toggle Box / Area</source>
+        <translation>切换方框 / 面积平均</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1468"/>
         <source>Next page or volume</source>
         <extracomment>Switch to next image, or to next volume if the page is first button</extracomment>
-        <translation>下一页/卷</translation>
+        <translation>下一页或下一本画册</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1259"/>
+        <location filename="../src/mainwindow.ui" line="1473"/>
         <source>Prev page or volume</source>
         <extracomment>Switch to previous image, or to previous volume if the page is last button</extracomment>
-        <translation>上一页/卷</translation>
+        <translation>上一页或上一本画册</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1267"/>
+        <location filename="../src/mainwindow.ui" line="1481"/>
         <source>Save the Catalog view width</source>
         <extracomment>Flag to restore the width of Catalog view</extracomment>
         <translation>保存目录视图宽度</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1275"/>
+        <location filename="../src/mainwindow.ui" line="1489"/>
         <source>Save the Folder display width</source>
         <extracomment>Flag to restore the width of Folder view</extracomment>
         <translation>保存文件夹显示宽度</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1283"/>
+        <location filename="../src/mainwindow.ui" line="1497"/>
         <source>Save how far you read</source>
         <extracomment>Flag to save progress.ini</extracomment>
         <translation>保存阅读进度</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1291"/>
+        <location filename="../src/mainwindow.ui" line="1505"/>
         <source>Hide the mouse cursor on fullscreen</source>
         <translation>全屏时隐藏鼠标光标</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1382"/>
+        <location filename="../src/mainwindow.ui" line="1518"/>
+        <source>Filename</source>
+        <translation>文件名</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1526"/>
+        <source>Filename(descending)</source>
+        <translation>文件名（降序）</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1534"/>
+        <source>File size</source>
+        <translation>文件大小</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1542"/>
+        <source>File size(descending)</source>
+        <translation>文件大小（降序）</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1550"/>
+        <source>Modified Time</source>
+        <translation>修改时间</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1558"/>
+        <source>Modified Time(descending)</source>
+        <translation>修改时间（降序）</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="174"/>
+        <source>&amp;Fullscreen</source>
+        <translation>全屏(&amp;F)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="269"/>
+        <source>Any folder or archive is not loaded.</source>
+        <comment>The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated</comment>
+        <translation>没能加载文件夹或压缩包。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="495"/>
+        <source>Image file not found.</source>
+        <comment>Text to display in the status bar when failed to open the specified Volume</comment>
+        <translation>找不到图像文件，无法打开。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1005"/>
+        <source>Image file was not found. Can&apos;t be opened.</source>
+        <comment>Text to display in the status bar when failed to open the specified Volume</comment>
+        <translation>找不到图像文件，无法打开。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1011"/>
+        <source>About %1</source>
+        <translation>关于 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1014"/>
+        <source>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</source>
+        <translation>本程序的发布是希望它能对您有所帮助，但不提供任何担保，甚至不包括对适销性或特定用途适用性的默示担保。详情请参阅 GNU 通用公共许可证。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1020"/>
+        <source>All rights reserved.</source>
+        <translation>保留所有权利。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1020"/>
+        <source>Project website</source>
+        <translation>项目网站</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1045"/>
+        <source>To use a custom translation, edit %1 in a text editor, save the file, and select %2 again.</source>
+        <extracomment>%1 is the translation file path. %2 is the language menu item.</extracomment>
+        <translation>如需使用自定义翻译，请用文本编辑器修改 %1，保存文件后重新选择 %2。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1152"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>打印尺寸未知，按 1:1 显示</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1165"/>
+        <source>No image</source>
+        <translation>无图像</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1174"/>
+        <source>Difference</source>
+        <translation>差异</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1176"/>
+        <source>Different sizes</source>
+        <translation>尺寸不同</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1218"/>
+        <source>Loading comparison…</source>
+        <translation>正在加载比较图像…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1288"/>
         <source>All Files (*.*);;Images (%1);;Archives (%2)</source>
         <comment>The two placeholders contain image and archive filename patterns</comment>
         <translation>所有文件 (*.*);;图像 (%1);;压缩文件 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="274"/>
-        <location filename="../src/mainwindow.ui" line="1296"/>
-        <source>&amp;Sort by</source>
-        <translation>排序方式(&amp;S)</translation>
+        <location filename="../src/mainwindow.cpp" line="1294"/>
+        <source>Select an image or archive</source>
+        <comment>Title of the dialog displayed when opening a file with OpenFileFolder</comment>
+        <translation>请选择图片或压缩包</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1304"/>
-        <source>Filename</source>
-        <translation>文件名</translation>
+        <location filename="../src/mainwindow.cpp" line="1520"/>
+        <source>Confirmation</source>
+        <comment>Confirm deleting image file on MessageBox title</comment>
+        <translation>确认</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1312"/>
-        <source>Filename(descending)</source>
-        <translation>文件名（降序）</translation>
+        <location filename="../src/mainwindow.cpp" line="1522"/>
+        <source>Are you sure you want to move the image to Recycle Bin?</source>
+        <comment>Confirm putting displayed file in Recycle Box Message Box body</comment>
+        <translation>确认移动图片到回收站？</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1320"/>
-        <source>File size</source>
-        <translation>文件大小</translation>
+        <location filename="../src/mainwindow.cpp" line="1523"/>
+        <source>Are you sure you want to delete this image?</source>
+        <comment>Confirm deleting image file on Message Box body</comment>
+        <translation>确认删除该图片？</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1328"/>
-        <source>File size(descending)</source>
-        <translation>文件大小（降序）</translation>
+        <location filename="../src/mainwindow.cpp" line="1536"/>
+        <source>Could not move the image to the Recycle Bin</source>
+        <translation>无法将图片移至回收站</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1336"/>
-        <source>Modified Time</source>
-        <translation>修改时间</translation>
+        <location filename="../src/mainwindow.cpp" line="1536"/>
+        <source>Could not delete the image</source>
+        <translation>无法删除图片</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1344"/>
-        <source>Modified Time(descending)</source>
-        <translation>修改时间（降序）</translation>
+        <location filename="../src/mainwindow.cpp" line="1576"/>
+        <source>Bookmark Saved.</source>
+        <translation>书签已保存。</translation>
     </message>
-</context>
-<context>
-    <name>MainWindowForWindows</name>
     <message>
-        <location filename="../src/mainwindowforwindows.cpp" line="18"/>
-        <source>Sh&amp;ow/Hide MainMenuBar</source>
-        <comment>An additional menu displayed when right-clicking the title bar, which is used when undoing the main menu when it is hidden</comment>
-        <translation>显示/隐藏主菜单(&amp;o)</translation>
+        <location filename="../src/widgets/destinationactions.cpp" line="42"/>
+        <location filename="../src/widgets/destinationactions.cpp" line="82"/>
+        <location filename="../src/widgets/destinationactions.cpp" line="184"/>
+        <source>Destination folders</source>
+        <translation>目标文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="60"/>
+        <source>Copy to folder %1</source>
+        <translation>复制到文件夹 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="60"/>
+        <source>Move to folder %1</source>
+        <translation>移动到文件夹 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="84"/>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>在按键设置中分配快捷键。保留已有文件，重名文件会自动编号。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="92"/>
+        <source>Folder %1</source>
+        <translation>文件夹 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="94"/>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="115"/>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>请输入文件夹的绝对路径或留空。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="163"/>
+        <source>The source file changed or is no longer available.</source>
+        <translation>源文件已更改或不可用。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="166"/>
+        <source>The destination folder is unavailable.</source>
+        <translation>目标文件夹不可用。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="169"/>
+        <source>The image is already in this folder.</source>
+        <translation>图像已在此文件夹中。</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="175"/>
+        <source>Copied to %1</source>
+        <translation>已复制到 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="175"/>
+        <source>Moved to %1</source>
+        <translation>已移动到 %1</translation>
     </message>
 </context>
 <context>
@@ -2094,6 +2210,12 @@
         <location filename="../src/catalog/cataloglist.ui" line="17"/>
         <source>ManageCatalogs</source>
         <translation>目录管理</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/cataloglist.ui" line="40"/>
+        <source>Selected Catalog</source>
+        <extracomment>Name of the frame in which buttons for operating one catalog are arranged</extracomment>
+        <translation>已选目录</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="46"/>
@@ -2120,6 +2242,12 @@
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
+        <location filename="../src/catalog/cataloglist.ui" line="86"/>
+        <source>All Catalogs</source>
+        <extracomment>Name of the frame in which buttons for operating all catalogs are arranged</extracomment>
+        <translation>全部目录</translation>
+    </message>
+    <message>
         <location filename="../src/catalog/cataloglist.ui" line="101"/>
         <source>DeleteAll</source>
         <translation>删除全部</translation>
@@ -2131,98 +2259,94 @@
         <translation>更新全部</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="20"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="22"/>
         <source>Name</source>
         <comment>Title of the column in the list part of the folder registered as Catalog</comment>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="22"/>
-        <source>Path</source>
-        <comment>Title of the column in the list part of the folder registered as Catalog</comment>
-        <translation>路径</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="69"/>
-        <source>Start Work</source>
-        <comment>Button to start catalog creation for specified folder</comment>
-        <translation>开始处理</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="87"/>
-        <source>Cancel Work</source>
-        <comment>Button to cancel the catalog being generated</comment>
-        <translation>取消处理</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="226"/>
-        <source>Successed!</source>
-        <comment>Title of message box when catalog generation finished successfully</comment>
-        <translation>成功！</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="258"/>
-        <source>Cancelled!</source>
-        <comment>Title of message box when catalog generation was canceled</comment>
-        <translation>取消！</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/cataloglist.ui" line="40"/>
-        <source>Selected Catalog</source>
-        <extracomment>Name of the frame in which buttons for operating one catalog are arranged</extracomment>
-        <translation>已选目录</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/cataloglist.ui" line="86"/>
-        <source>All Catalogs</source>
-        <extracomment>Name of the frame in which buttons for operating all catalogs are arranged</extracomment>
-        <translation>全部目录</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="21"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="23"/>
         <source>CreationTime</source>
         <comment>Title of the column in the list part of the folder registered as Catalog</comment>
         <translation>创建时间</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="111"/>
-        <source>approach to</source>
-        <comment>Representation of time indicating that the catalog is not currently created and will be generated from now</comment>
-        <translation>即将开始</translation>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="24"/>
+        <source>Path</source>
+        <comment>Title of the column in the list part of the folder registered as Catalog</comment>
+        <translation>路径</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="174"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="72"/>
+        <source>Start Work</source>
+        <comment>Button to start catalog creation for specified folder</comment>
+        <translation>开始处理</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="90"/>
+        <source>Cancel Work</source>
+        <comment>Button to cancel the catalog being generated</comment>
+        <translation>取消处理</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="114"/>
+        <source>approach to</source>
+        <comment>Representation of time indicating that the catalog is not currently created and will be generated from now</comment>
+        <translation>尚未创建</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="179"/>
         <source>Edit Catalog</source>
         <comment>Button for editing contents of already created catalog</comment>
         <translation>编辑目录</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="227"/>
-        <source>Creating Catalog is Completed</source>
-        <comment>Body of message box when catalog generation finished successfully</comment>
-        <translation>创建目录完成</translation>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="222"/>
+        <source>Canceled</source>
+        <comment>Title of message box when catalog generation was canceled</comment>
+        <translation>已取消</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="259"/>
-        <source>Creationing Catalog is Cancelled</source>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="223"/>
+        <source>Catalog creation canceled.</source>
         <comment>Body of message box when catalog generation is canceled</comment>
-        <translation>取消了创建目录</translation>
+        <translation>已取消创建目录。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="225"/>
+        <source>Could not create all catalogs. Check the folders and database, then retry.</source>
+        <translation>未能创建所有目录。请检查文件夹和数据库，然后重试。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="227"/>
+        <source>Success</source>
+        <comment>Title of message box when catalog generation finished successfully</comment>
+        <translation>成功</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="228"/>
+        <source>Catalog creation complete.</source>
+        <comment>Body of message box when catalog generation finished successfully</comment>
+        <translation>目录已创建。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="289"/>
+        <source>Could not rename the catalog.</source>
+        <translation>无法重命名目录。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="305"/>
+        <source>Could not delete the catalog.</source>
+        <translation>无法删除目录。</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="329"/>
+        <source>Could not delete the catalogs.</source>
+        <translation>无法删除这些目录。</translation>
     </message>
 </context>
 <context>
     <name>MouseConfigDialog</name>
-    <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="52"/>
-        <source>Description</source>
-        <comment>Title of the column that displays the meaning of the action to be registered with the mouse sequence</comment>
-        <translation>说明</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="23"/>
-        <source>Command</source>
-        <comment>caption of Command key</comment>
-        <translation>命令</translation>
-    </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="15"/>
         <source>Mouse Config</source>
@@ -2239,13 +2363,31 @@
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="17"/>
         <source>Select the combination of the checks below, press the &apos;Add Sequence&apos; button</source>
         <comment>Placeholder text urging the mouse input setting procedure</comment>
-        <translation>选择以下复选框的组合，点击“添加序列”按钮</translation>
+        <translation>勾选下方所需的组合，然后点击“添加按键序列”</translation>
+    </message>
+    <message>
+        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="23"/>
+        <source>Command</source>
+        <comment>caption of Command key</comment>
+        <translation>命令</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="24"/>
         <source>Option</source>
         <comment>caption of Option key</comment>
-        <translation>设置</translation>
+        <translation>选项</translation>
+    </message>
+    <message>
+        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="51"/>
+        <source>Group</source>
+        <comment>Group of the Action to be registered with the shortcut key</comment>
+        <translation>组</translation>
+    </message>
+    <message>
+        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="52"/>
+        <source>Description</source>
+        <comment>Title of the column that displays the meaning of the action to be registered with the mouse sequence</comment>
+        <translation>说明</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="53"/>
@@ -2260,12 +2402,6 @@
         <comment>Text to be displayed when the entered mouse sequence conflicts with another mouse sequence</comment>
         <translation>鼠标序列可能存在冲突。</translation>
     </message>
-    <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="51"/>
-        <source>Group</source>
-        <comment>Group of the Action to be registered with the shortcut key</comment>
-        <translation>组</translation>
-    </message>
 </context>
 <context>
     <name>OptionsDialog</name>
@@ -2275,61 +2411,15 @@
         <translation>选项</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="114"/>
-        <source>Number of volumes managed simultaneously (Restart is required)</source>
-        <extracomment>Maximum number of volumes that an application simultaneously manages on memory</extracomment>
-        <translation>同步管理画册数量(需重启)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="137"/>
-        <source>SlideShow Delay (millisecond)</source>
-        <extracomment>Wait time when images are automatically switched in slide show</extracomment>
-        <translation>幻灯片延时(毫秒)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="343"/>
-        <source>Use checkered pattern</source>
-        <extracomment>Function to make the background of the application a pattern of chessboard</extracomment>
-        <translation>使用棋盘背景</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="111"/>
-        <location filename="../src/optionsdialog.ui" line="121"/>
-        <source>Increasing the number, the behavior of &quot;NextVolume&quot; / &quot;PrevVolume&quot; improves but, increases memory consumption. 1 is appropriate for 32 bit version.</source>
-        <translation>增加数值能改善&quot;下一个画册&quot;/&quot;上一个画册&quot;的操作。但增加内存消耗，32位版本建议设置为“1”。</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="134"/>
-        <location filename="../src/optionsdialog.ui" line="144"/>
-        <source>Increasing the value increases the display time of per image</source>
-        <translation>增加数值，加长图像显示时间</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="296"/>
-        <source>BackgroundPattern</source>
-        <extracomment>Title of frame to change background color or pattern</extracomment>
-        <translation>背景图案</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="317"/>
-        <source>BackgroundColor1</source>
-        <translation>背景颜色1</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="350"/>
-        <source>BackgroundColor2</source>
-        <translation>背景颜色2</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="222"/>
-        <source>Prohibit multiple running (Restart is required)</source>
-        <translation>禁止运行多个程序(需重启)</translation>
+        <location filename="../src/optionsdialog.ui" line="40"/>
+        <source>General</source>
+        <translation>一般</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="82"/>
         <location filename="../src/optionsdialog.ui" line="92"/>
         <source>Increasing the number, the behavior of &quot;NextImage&quot; / &quot;PrevImage&quot; improves but, increases memory consumption. 6 is appropriate for 32 bit version.</source>
-        <translation>增加数值能改善&quot;下一个画册&quot;/&quot;上一个画册&quot;的操作。但增加内存消耗，32位版本建议设置为“6”.</translation>
+        <translation>增大此值可以加快切换到上一张或下一张图片的速度，但会增加内存占用。32 位版本建议设为 6。</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="85"/>
@@ -2338,109 +2428,40 @@
         <translation>同步管理图像数量(需重启)</translation>
     </message>
     <message>
+        <location filename="../src/optionsdialog.ui" line="111"/>
+        <location filename="../src/optionsdialog.ui" line="121"/>
+        <source>Increasing the number, the behavior of &quot;NextVolume&quot; / &quot;PrevVolume&quot; improves but, increases memory consumption. 1 is appropriate for 32 bit version.</source>
+        <translation>增加数值能改善&quot;下一个画册&quot;/&quot;上一个画册&quot;的操作。但增加内存消耗，32位版本建议设置为“1”。</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="114"/>
+        <source>Number of volumes managed simultaneously (Restart is required)</source>
+        <extracomment>Maximum number of volumes that an application simultaneously manages on memory</extracomment>
+        <translation>同步管理画册数量(需重启)</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="134"/>
+        <location filename="../src/optionsdialog.ui" line="144"/>
+        <source>Increase the delay to show each image longer.</source>
+        <translation>增加数值，加长图像显示时间。</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="137"/>
+        <source>SlideShow Delay (millisecond)</source>
+        <extracomment>Wait time when images are automatically switched in slide show</extracomment>
+        <translation>幻灯片延时(毫秒)</translation>
+    </message>
+    <message>
         <location filename="../src/optionsdialog.ui" line="163"/>
         <location filename="../src/optionsdialog.ui" line="173"/>
         <source>Increasing the value will degrade performance. Approximately twice the value of your display is appropriate.</source>
-        <translation>增加数值会降低效果，大约你显示器的两倍合适。</translation>
+        <translation>增大此值会降低性能。建议设为显示器分辨率的两倍左右。</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="166"/>
         <source>Maximum size to hold the image (pixel)</source>
         <extracomment>Keeping a huge image as it is will degrade performance, so if it is larger than this value it automatically shrinks</extracomment>
-        <translation>最大化尺寸来容纳图像(像素)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="236"/>
-        <source>In a high-resolution environment, it may not work properly unless it is Direct2D. Normally it may be off</source>
-        <translation>在高分辨率环境下，除了它是Direct2D，否则可能不会恰当运行。通常关闭</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="239"/>
-        <source>Rendering with Direct2D (Restart is required)</source>
-        <extracomment>Normally it is drawing with Windows GDI, but switching to drawing by Direct2D. QPA is loaded at startup.</extracomment>
-        <translation>使用Direct2D渲染(需重启)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="202"/>
-        <source>Speed up JPEG loading in exchange for quality of display.</source>
-        <translation>在交互和高质量显示时加快JPEG的加载速度。</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="205"/>
-        <source>Use fast DCT for loading JPEG</source>
-        <extracomment>Option to use TJFLAG_FASTDCT on libjpeg-turbo</extracomment>
-        <translation>加载JPEG 时使用&quot;Fast DCT&quot;算法</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="444"/>
-        <source>Hide page bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>永久隐藏页面栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="487"/>
-        <source>Hide scroll bars in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>全屏时隐藏滚动条</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="40"/>
-        <source>General</source>
-        <translation>一般</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="195"/>
-        <source>Keeps even large images at their original size</source>
-        <translation>即使是大尺寸图片也保持原始尺寸</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="514"/>
-        <source>Caption Format</source>
-        <translation>格式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="541"/>
-        <source>Window Title Format</source>
-        <translation>窗口标题格式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="547"/>
-        <location filename="../src/optionsdialog.ui" line="1454"/>
-        <source>Normal style</source>
-        <translation>普通样式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="976"/>
-        <location filename="../src/optionsdialog.ui" line="1883"/>
-        <source>IrfanView style</source>
-        <translation>IrfanView 样式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1405"/>
-        <location filename="../src/optionsdialog.ui" line="2312"/>
-        <source>User Defined Style</source>
-        <translation>用户自定义格式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1422"/>
-        <location filename="../src/optionsdialog.ui" line="2329"/>
-        <source>Display Sample:</source>
-        <translation>样例:</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1448"/>
-        <source>StatusBar Caption Format</source>
-        <translation>状态栏提示格式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="2349"/>
-        <source>Format Usage</source>
-        <translation>格式用法</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="212"/>
-        <source>It takes time to develop all contents, but switching of images becomes faster.</source>
-        <translation>花费时间分析内容来加快图像切换速度。</translation>
+        <translation>内存中保留的图片最大尺寸（像素）</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="192"/>
@@ -2448,10 +2469,36 @@
         <translation>(性能下降)禁用加载时图片的自动缩小功能。</translation>
     </message>
     <message>
+        <location filename="../src/optionsdialog.ui" line="195"/>
+        <source>Keeps even large images at their original size</source>
+        <translation>即使是大尺寸图片也保持原始尺寸</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="202"/>
+        <source>Speed up JPEG loading in exchange for quality of display.</source>
+        <translation>以降低显示质量为代价加快 JPEG 图片的加载速度。</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="205"/>
+        <source>Use fast DCT for loading JPEG</source>
+        <extracomment>Option to use TJFLAG_FASTDCT on libjpeg-turbo</extracomment>
+        <translation>加载 JPEG 图片时使用快速 DCT</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="212"/>
+        <source>It takes time to develop all contents, but switching of images becomes faster.</source>
+        <translation>解压全部内容需要一些时间，但可以加快图片切换速度。</translation>
+    </message>
+    <message>
         <location filename="../src/optionsdialog.ui" line="215"/>
         <source>Extract solid archives to temporary directory</source>
         <extracomment>Flag to expand contents of solid compressed archive to temporary directory</extracomment>
-        <translation>提取压缩包内容到临时目录</translation>
+        <translation>将固实压缩包解压到临时目录</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="222"/>
+        <source>Prohibit multiple running (Restart is required)</source>
+        <translation>只允许运行一个程序实例（需重启）</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="229"/>
@@ -2460,60 +2507,21 @@
         <translation>当打开关联图片时激活窗口</translation>
     </message>
     <message>
+        <location filename="../src/optionsdialog.ui" line="236"/>
+        <source>Enable Direct2D if images display incorrectly on a high-resolution screen.</source>
+        <translation>在高分辨率屏幕上，可能需要启用 Direct2D 才能正常显示。通常可以关闭此选项。</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="239"/>
+        <source>Rendering with Direct2D (Restart is required)</source>
+        <extracomment>Normally it is drawing with Windows GDI, but switching to drawing by Direct2D. QPA is loaded at startup.</extracomment>
+        <translation>使用Direct2D渲染(需重启)</translation>
+    </message>
+    <message>
         <location filename="../src/optionsdialog.ui" line="246"/>
         <source>Activate the window when an image dropped on</source>
         <comment>Check box to activate the window when an image dropped on</comment>
         <translation>当图片拖入时激活窗口</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="409"/>
-        <source>Tool bars</source>
-        <translation>工具栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="424"/>
-        <source>Hide permanently</source>
-        <translation>永久隐藏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="430"/>
-        <source>Hide menu bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>永久隐藏菜单栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="437"/>
-        <source>Hide tool bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>永久隐藏工具栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="460"/>
-        <source>Hide in full screen</source>
-        <translation>隐藏全屏模式</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="466"/>
-        <source>Hide menu bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>全屏模式下隐藏菜单栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="473"/>
-        <source>Hide tool bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>全屏模式下隐藏工具栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="480"/>
-        <source>Hide page bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>全屏模式下隐藏页面栏</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="2365"/>
-        <source>Show the usage</source>
-        <translation>显示指导教程</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="253"/>
@@ -2523,32 +2531,167 @@
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="260"/>
+        <source>How to load SVG</source>
+        <translation>SVG 加载方式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="292"/>
         <source>QuickViewer theme</source>
         <translation>QuickViewer 主题</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="274"/>
+        <location filename="../src/optionsdialog.ui" line="306"/>
         <source>Default</source>
-        <translation>Default</translation>
+        <translation>默认</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="279"/>
+        <location filename="../src/optionsdialog.ui" line="311"/>
         <source>Dark</source>
-        <translation>Dark</translation>
+        <translation>深色</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="328"/>
+        <source>BackgroundPattern</source>
+        <extracomment>Title of frame to change background color or pattern</extracomment>
+        <translation>背景图案</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="349"/>
+        <source>BackgroundColor1</source>
+        <translation>背景颜色1</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="375"/>
+        <source>Use checkered pattern</source>
+        <extracomment>Function to make the background of the application a pattern of chessboard</extracomment>
+        <translation>使用棋盘背景</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="382"/>
+        <source>BackgroundColor2</source>
+        <translation>背景颜色2</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="441"/>
+        <source>Tool bars</source>
+        <translation>工具栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="456"/>
+        <source>Hide permanently</source>
+        <translation>永久隐藏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="462"/>
+        <source>Hide menu bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>永久隐藏菜单栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="469"/>
+        <source>Hide tool bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>永久隐藏工具栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="476"/>
+        <source>Hide page bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>永久隐藏页面栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="492"/>
+        <source>Hide in full screen</source>
+        <translation>全屏时隐藏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="498"/>
+        <source>Hide menu bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>全屏模式下隐藏菜单栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="505"/>
+        <source>Hide tool bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>全屏模式下隐藏工具栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="512"/>
+        <source>Hide page bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>全屏模式下隐藏页面栏</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="519"/>
+        <source>Hide scroll bars in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>全屏时隐藏滚动条</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="546"/>
+        <source>Caption Format</source>
+        <translation>标题格式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="573"/>
+        <source>Window Title Format</source>
+        <translation>窗口标题格式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="579"/>
+        <location filename="../src/optionsdialog.ui" line="1486"/>
+        <source>Normal style</source>
+        <translation>普通样式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1008"/>
+        <location filename="../src/optionsdialog.ui" line="1915"/>
+        <source>IrfanView style</source>
+        <translation>IrfanView 样式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1437"/>
+        <location filename="../src/optionsdialog.ui" line="2344"/>
+        <source>User Defined Style</source>
+        <translation>用户自定义格式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1454"/>
+        <location filename="../src/optionsdialog.ui" line="2361"/>
+        <source>Display Sample:</source>
+        <translation>样例:</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1480"/>
+        <source>StatusBar Caption Format</source>
+        <translation>状态栏提示格式</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="2381"/>
+        <source>Format Usage</source>
+        <translation>格式用法</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="2397"/>
+        <source>Show the usage</source>
+        <translation>显示指导教程</translation>
     </message>
 </context>
 <context>
     <name>PageContent</name>
     <message>
+        <location filename="../src/rendering/pagecontent.cpp" line="75"/>
         <source>No image</source>
         <translation>无图像</translation>
     </message>
     <message>
+        <location filename="../src/rendering/pagecontent.cpp" line="75"/>
         <source>Cannot read image</source>
         <translation>无法读取图像</translation>
     </message>
     <message>
-        <location filename="../src/models/pagecontent.cpp" line="54"/>
+        <location filename="../src/rendering/pagecontent.cpp" line="78"/>
         <source>NOT IMAGE FILE</source>
         <comment>Error messages to be displayed on screen when image loading fails</comment>
         <translation>不是图像文件</translation>
@@ -2557,79 +2700,80 @@
 <context>
     <name>QLanguageSelector</name>
     <message>
+        <location filename="../src/mainwindow.cpp" line="209"/>
         <location filename="../src/qlanguageselector/qlanguageselector.cpp" line="148"/>
         <source>Always use text translation</source>
         <comment>Menu text that uses textual translation rather than regular qm format</comment>
-        <translation>始终使用文本翻译</translation>
+        <translation>始终使用文本格式的翻译</translation>
     </message>
 </context>
 <context>
     <name>QVApplication</name>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="186"/>
+        <location filename="../src/viewershortcuts.cpp" line="105"/>
         <source>File</source>
         <comment>File Action Group</comment>
         <translation>文件</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="194"/>
+        <location filename="../src/viewershortcuts.cpp" line="109"/>
         <source>Bookmark</source>
         <comment>Bookmark Action Group</comment>
         <translation>书签</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="218"/>
-        <source>Folder</source>
-        <comment>Folder Action Group</comment>
-        <translation>文件夹</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="223"/>
-        <source>Catalog</source>
-        <comment>Catalog Action Group</comment>
-        <translation>目录</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="249"/>
-        <source>View</source>
-        <comment>View Action Group</comment>
-        <translation>视图</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="271"/>
-        <source>ContextMenu</source>
-        <comment>ContextMenu Action Group</comment>
-        <translation>右键菜单</translation>
-    </message>
-    <message>
-        <location filename="../src/viewershortcuts.cpp" line="136"/>
-        <source>Scaling</source>
-        <comment>Scaling Action Group</comment>
-        <translation>缩放</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="301"/>
-        <source>Help</source>
-        <comment>Help Action Group</comment>
-        <translation>帮助</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="230"/>
-        <source>Image</source>
-        <comment>Image Action Group</comment>
-        <translation>图像</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="200"/>
+        <location filename="../src/viewershortcuts.cpp" line="112"/>
         <source>Navigation</source>
         <comment>Navigation Action Group</comment>
         <translation>导航</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="241"/>
+        <location filename="../src/viewershortcuts.cpp" line="119"/>
+        <source>Folder</source>
+        <comment>Folder Action Group</comment>
+        <translation>文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="122"/>
+        <source>Catalog</source>
+        <comment>Catalog Action Group</comment>
+        <translation>目录</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="126"/>
+        <source>Image</source>
+        <comment>Image Action Group</comment>
+        <translation>图像</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="133"/>
         <source>Dual View</source>
         <comment>Dual View Action Group</comment>
         <translation>双页查看</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="137"/>
+        <source>View</source>
+        <comment>View Action Group</comment>
+        <translation>视图</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="148"/>
+        <source>ContextMenu</source>
+        <comment>ContextMenu Action Group</comment>
+        <translation>右键菜单</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="153"/>
+        <source>Scaling</source>
+        <comment>Scaling Action Group</comment>
+        <translation>缩放</translation>
+    </message>
+    <message>
+        <location filename="../src/viewershortcuts.cpp" line="163"/>
+        <source>Help</source>
+        <comment>Help Action Group</comment>
+        <translation>帮助</translation>
     </message>
 </context>
 <context>
@@ -2646,37 +2790,37 @@
         <translation>编辑文件名</translation>
     </message>
     <message>
-        <location filename="../src/renamedialog.cpp" line="26"/>
+        <location filename="../src/renamedialog.cpp" line="31"/>
         <source>Filename is required.</source>
         <comment>An error message to be displayed when the file name is set to the empty character in the file name change dialog</comment>
         <translation>必须输入文件名。</translation>
     </message>
     <message>
-        <location filename="../src/renamedialog.cpp" line="40"/>
-        <source>Rename failed. Same filename might be already existed?</source>
+        <location filename="../src/renamedialog.cpp" line="45"/>
+        <source>Could not rename the file. A file with that name may already exist.</source>
         <comment>Error message to display when file name change fails</comment>
-        <translation>重命名失败，是否存在相同名称的文件？</translation>
+        <translation>无法重命名文件。可能已存在同名文件。</translation>
     </message>
 </context>
 <context>
     <name>ShortcutButton</name>
     <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="69"/>
+        <source>Click and enter a new shortcut key.</source>
+        <comment>Gray text to be displayed on LineEdit to input the shortcut key</comment>
+        <translation>点击用键盘输入新快捷键。</translation>
+    </message>
+    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="71"/>
         <source>Stop Recording</source>
         <comment>Button for canceling shortcut key input</comment>
-        <translation>停止保存</translation>
+        <translation>停止录制</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="72"/>
         <source>Record</source>
         <comment>Button for starting entering the shortcut key</comment>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="69"/>
-        <source>Click and enter a new shortcut key.</source>
-        <comment>Gray text to be displayed on LineEdit to input the shortcut key</comment>
-        <translation>点击用键盘输入新快捷键。</translation>
+        <translation>录制</translation>
     </message>
 </context>
 </TS>

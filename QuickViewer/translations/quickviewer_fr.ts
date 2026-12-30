@@ -4,6 +4,11 @@
 <context>
     <name>BrightnessWindow</name>
     <message>
+        <location filename="../src/brightnesswindow.ui" line="14"/>
+        <source>Brightness Window</source>
+        <translation>Réglage de la luminosité</translation>
+    </message>
+    <message>
         <location filename="../src/brightnesswindow.ui" line="22"/>
         <source>Brightness</source>
         <extracomment>label text which describes about changing brightness of the image</extracomment>
@@ -19,30 +24,30 @@
         <location filename="../src/brightnesswindow.ui" line="128"/>
         <source>Gamma Value</source>
         <extracomment>label text which describes about changing gamma value of the image</extracomment>
-        <translation>Valeur Gamma</translation>
+        <translation>Valeur gamma</translation>
     </message>
     <message>
         <location filename="../src/brightnesswindow.ui" line="179"/>
         <source>Change all images of the volume</source>
-        <translation>Changer toutes les images du volume</translation>
+        <translation>Appliquer à toutes les images du dossier ou de l’archive</translation>
     </message>
     <message>
         <location filename="../src/brightnesswindow.ui" line="186"/>
         <source>Reset</source>
-        <translation>Reinitialiser</translation>
-    </message>
-    <message>
-        <location filename="../src/brightnesswindow.ui" line="14"/>
-        <source>Brightness Window</source>
-        <translation>Luminosité de fénêtre</translation>
+        <translation>Réinitialiser</translation>
     </message>
 </context>
 <context>
     <name>CatalogWindow</name>
     <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="17"/>
+        <source>CatalogDisplay</source>
+        <translation>Catalogue</translation>
+    </message>
+    <message>
         <location filename="../src/catalog/catalogwindow.ui" line="50"/>
         <source>&amp;View</source>
-        <translation>&amp;Vue</translation>
+        <translation>&amp;Affichage</translation>
     </message>
     <message>
         <location filename="../src/catalog/catalogwindow.ui" line="59"/>
@@ -50,93 +55,154 @@
         <translation>&amp;Fichier</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="296"/>
-        <source>Prev</source>
-        <translation>Precédent</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="305"/>
-        <source>Next</source>
-        <translation>Suivant</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="373"/>
-        <source>&amp;CloseWindow</source>
-        <translation>&amp;ferme la fenêtre</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="389"/>
-        <source>Remove (Options) from book title when searching</source>
-        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
-        <translation>Supprimer (Options) du titre du livre lors de la recherche</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="17"/>
-        <source>CatalogDisplay</source>
-        <translation>Affichage Catalogue</translation>
-    </message>
-    <message>
         <location filename="../src/catalog/catalogwindow.ui" line="82"/>
         <location filename="../src/catalog/catalogwindow.ui" line="88"/>
         <source>switch display format</source>
-        <translation>change format d&apos;affichage</translation>
+        <translation>Changer le mode d’affichage</translation>
     </message>
     <message>
         <location filename="../src/catalog/catalogwindow.ui" line="118"/>
         <source>catalog management</source>
-        <translation>Gestion catalogue</translation>
+        <translation>Gérer les catalogues</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="317"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="275"/>
+        <source>Prev</source>
+        <translation>Précédent</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="284"/>
+        <source>Next</source>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="296"/>
         <source>List</source>
         <translation>Liste</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="329"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="308"/>
         <source>DisplaySide-By-Side</source>
-        <translation>Afficher cote à cote</translation>
+        <translation>Afficher côte à côte</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="320"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="323"/>
+        <source>IconOnly</source>
+        <translation>Icônes uniquement</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/catalogwindow.ui" line="332"/>
+        <source>Switch display format</source>
+        <translation>Changer le mode d’affichage</translation>
     </message>
     <message>
         <location filename="../src/catalog/catalogwindow.ui" line="341"/>
         <location filename="../src/catalog/catalogwindow.ui" line="344"/>
-        <source>IconOnly</source>
-        <translation>Icone seulement</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="353"/>
-        <source>Switch display format</source>
-        <translation>Change format d&apos;affichage</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="362"/>
-        <location filename="../src/catalog/catalogwindow.ui" line="365"/>
-        <location filename="../src/catalog/catalogwindow.ui" line="368"/>
+        <location filename="../src/catalog/catalogwindow.ui" line="347"/>
         <source>CatalogManagement</source>
-        <translation>Gestion Catalogue</translation>
+        <translation>Gérer les catalogues</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.ui" line="381"/>
-        <source>Remove (Options) from book title</source>
-        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
-        <translation>Supprimer (Options) du titre du livre</translation>
+        <location filename="../src/catalog/catalogwindow.ui" line="352"/>
+        <source>&amp;CloseWindow</source>
+        <translation>&amp;Fermer la fenêtre</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.cpp" line="50"/>
+        <location filename="../src/catalog/catalogwindow.cpp" line="69"/>
         <source>Field the search term and press enter key to search by the title.</source>
         <comment>Gray text that prompts a keyword search of Volume</comment>
         <translation>Entrez le terme à rechercher et appuyez sur la touche Entrée pour effectuer une recherche par titre.</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.cpp" line="66"/>
+        <location filename="../src/catalog/catalogwindow.cpp" line="177"/>
         <source>Drop picture folder here and create a catalog.</source>
         <comment>Status bar text briefly explaining how to use CatalogWindow</comment>
         <translation>Déposez le dossier d&apos;images ici et créez un catalogue.</translation>
     </message>
     <message>
-        <location filename="../src/catalog/catalogwindow.cpp" line="177"/>
+        <location filename="../src/catalog/catalogwindow.cpp" line="180"/>
         <source>(%1/%2) volume display.</source>
         <comment>Text of the status bar showing [the number of hits]/[total number] of Volume</comment>
-        <translation>(%1/%2) affichage volume.</translation>
+        <translation>%1 volumes affichés sur %2.</translation>
+    </message>
+</context>
+<context>
+    <name>ComparisonDialog</name>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="11"/>
+        <source>Compare folders</source>
+        <translation>Comparer des dossiers</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="18"/>
+        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
+        <translation>Les images sont associées par ordre de nom (2 avant 10). Les noms peuvent différer.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="32"/>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="46"/>
+        <source>Left folder</source>
+        <translation>Dossier de gauche</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="47"/>
+        <source>Right folder</source>
+        <translation>Dossier de droite</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="48"/>
+        <source>Show a difference panel when pixel dimensions match</source>
+        <translation>Afficher les différences si les dimensions en pixels sont identiques</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="56"/>
+        <source>Direct (1×, clips extremes)</source>
+        <translation>Directe (1×, écrête les extrêmes)</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="57"/>
+        <source>Half strength (½×)</source>
+        <translation>Demi-intensité (½×)</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="58"/>
+        <source>Normalized to the strongest change</source>
+        <translation>Normalisée sur le plus grand écart</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="59"/>
+        <source>Logarithmic (emphasize small changes)</source>
+        <translation>Logarithmique (accentue les petits écarts)</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="61"/>
+        <source>Difference scale</source>
+        <translation>Échelle des différences</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="65"/>
+        <source>Right minus left. Unchanged pixels are 50% gray.</source>
+        <translation>Droite moins gauche. Les pixels inchangés sont en gris à 50 %.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="98"/>
+        <source>Reading folders…</source>
+        <translation>Lecture des dossiers…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="111"/>
+        <source>Neither folder contains supported images.</source>
+        <translation>Aucun des deux dossiers ne contient d’image prise en charge.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/comparisondialog.cpp" line="112"/>
+        <source>Choose two existing, readable folders with absolute paths.</source>
+        <translation>Choisissez deux dossiers existants et lisibles en indiquant leurs chemins absolus.</translation>
     </message>
 </context>
 <context>
@@ -144,7 +210,7 @@
     <message>
         <location filename="../src/catalog/createdb.ui" line="29"/>
         <source>Create new Catalog</source>
-        <translation>Créer nouveau Catalogue</translation>
+        <translation>Créer un catalogue</translation>
     </message>
     <message>
         <location filename="../src/catalog/createdb.ui" line="50"/>
@@ -154,19 +220,19 @@
     <message>
         <location filename="../src/catalog/createdb.ui" line="73"/>
         <source>&amp;SelectFolder</source>
-        <translation>&amp;Sélectionner dossier</translation>
+        <translation>&amp;Sélectionner un dossier</translation>
     </message>
     <message>
         <location filename="../src/catalog/createdb.ui" line="111"/>
-        <source>Each catalog can be created including Subfolders and/or Archives</source>
+        <source>Catalogs can include subfolders and archives.</source>
         <extracomment>A message indicating that one catalog can register multiple subfolders at once</extracomment>
-        <translation>Chaque catalogue peut être créé avec des sous-dossiers et / ou des archives.</translation>
+        <translation>Chaque catalogue peut inclure des sous-dossiers et des archives.</translation>
     </message>
     <message>
-        <location filename="../src/catalog/databasesettingdialog.cpp" line="85"/>
-        <source>Please select a folder containing Images or Archives</source>
+        <location filename="../src/catalog/databasesettingdialog.cpp" line="84"/>
+        <source>Select a folder containing images or archives</source>
         <comment>Caption of FolderSelectDialog urging selection of folders containing Images and Archives</comment>
-        <translation>Veuillez sélectionner un dossier contenant des images ou des archives.</translation>
+        <translation>Veuillez sélectionner un dossier contenant des images ou des archives</translation>
     </message>
 </context>
 <context>
@@ -177,596 +243,329 @@
         <translation>Informations Exif</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="153"/>
-        <source>ImageDescription</source>
-        <translation>Description d&apos;Image</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="133"/>
-        <source>Make</source>
-        <translation>Faire</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="134"/>
-        <source>Model</source>
-        <translation>Modèle</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="144"/>
-        <source>FNumber</source>
-        <translation>FNombre</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="151"/>
-        <source>Flash</source>
-        <translation>Flash</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="131"/>
-        <source>ImageWidth</source>
-        <translation>Largeur image</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="132"/>
-        <source>ImageHeight</source>
-        <translation>Hauteur image</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="137"/>
-        <source>BitsPerSample</source>
-        <translation>BitsParEchantillon</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="138"/>
-        <source>Software</source>
-        <translation>Logiciel</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="139"/>
-        <source>DateTime</source>
-        <translation>DateHeure</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="140"/>
-        <source>DateTimeOriginal</source>
-        <translation>DateHeureOriginal</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="141"/>
-        <source>DateTimeDigitized</source>
-        <translation>DateHeureNumérisé</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="142"/>
-        <source>SubSecTimeOriginal</source>
-        <translation>SubSecTimeOriginal</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="154"/>
-        <source>Copyright</source>
-        <translation>Copyright</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="143"/>
-        <source>ExposureTime</source>
-        <translation>Temps Exposition</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="145"/>
-        <source>ISOSpeedRatings</source>
-        <translation>RatioVitesse ISOS</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="146"/>
-        <source>ShutterSpeedValue</source>
-        <translation>ValeurVitesseObturation</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="147"/>
-        <source>ExposureBiasValue</source>
-        <translation>Valeur biais exposition</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="148"/>
-        <source>SubjectDistance</source>
-        <translation>DistanceduSujet</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="149"/>
-        <source>FocalLength</source>
-        <translation>Distance focale</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="150"/>
-        <source>FocalLengthIn35mm</source>
-        <translation>Longueur focale en 35mm</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="152"/>
-        <source>MeteringMode</source>
-        <translation>ModeMesure</translation>
-    </message>
-    <message>
-        <source>Flash did not fire</source>
-        <extracomment>JPEG EXIF Flash setting value (0x0)</extracomment>
-        <translation type="vanished">Flash non exécuté</translation>
-    </message>
-    <message>
-        <source>Flash fired</source>
-        <extracomment>JPEG EXIF Flash setting value (0x1)</extracomment>
-        <translation type="vanished">Flash exécuté</translation>
-    </message>
-    <message>
-        <source>Strobe return light not detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x5)</extracomment>
-        <translation type="vanished">Lumière de retour du stroboscope non détectée</translation>
-    </message>
-    <message>
-        <source>Strobe return light detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x7)</extracomment>
-        <translation type="vanished">Lumière de retour du stroboscope detectée</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x9)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode, return light not detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0xD)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire, lumière de retour non détectée</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode, return light detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0xF)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire, lumière de retour détectée</translation>
-    </message>
-    <message>
-        <source>Flash did not fire, compulsory flash mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x10)</extracomment>
-        <translation type="vanished">Flash non déclenché, mode de flash obligatoire</translation>
-    </message>
-    <message>
-        <source>Flash did not fire, auto mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x18)</extracomment>
-        <translation type="vanished">Flash non déclenché, mode automatique</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x19)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode, return light not detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x1D)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique, lumière de retour non détectée</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode, return light detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x1F)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique, lumière de retour détectée</translation>
-    </message>
-    <message>
-        <source>No flash function</source>
-        <extracomment>JPEG EXIF Flash setting value (0x20)</extracomment>
-        <translation type="vanished">Pas de fonction flash</translation>
-    </message>
-    <message>
-        <source>Flash fired, red-eye reduction mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x41)</extracomment>
-        <translation type="vanished">Flash déclenché, mode réduction yeux rouges</translation>
-    </message>
-    <message>
-        <source>Flash fired, red-eye reduction mode, return light not detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x45)</extracomment>
-        <translation type="vanished">Flash déclenché, mode de réduction des yeux rouges, retour de lumière non détecté</translation>
-    </message>
-    <message>
-        <source>Flash fired, red-eye reduction mode, return light detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x47)</extracomment>
-        <translation type="vanished">Flash déclenché, mode réduction des yeux rouges, retour de lumière détecté</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x49)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x4D)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges, retour de lumière non détecté</translation>
-    </message>
-    <message>
-        <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light detected</source>
-        <extracomment>JPEG EXIF Flash setting value (0x4F)</extracomment>
-        <translation type="vanished">Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges, retour de lumière détecté</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode, red-eye reduction mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x59)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique, mode de réduction des yeux rouges</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode, return light not detected, red-eye reduction mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x5D)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique, lumière de retour non détectée, mode de réduction des yeux rouges</translation>
-    </message>
-    <message>
-        <source>Flash fired, auto mode, return light detected, red-eye reduction mode</source>
-        <extracomment>JPEG EXIF Flash setting value (0x5F)</extracomment>
-        <translation type="vanished">Flash déclenché, mode automatique, lumière de retour détectée, mode de réduction des yeux rouges</translation>
-    </message>
-    <message>
-        <source>Horizontal (normal)</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(0 or 1)</extracomment>
-        <translation type="vanished">Horizontal (normal)</translation>
-    </message>
-    <message>
-        <source>Mirror horizontal</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(2)</extracomment>
-        <translation type="vanished">Miroir horizontal</translation>
-    </message>
-    <message>
-        <source>Rotate 180</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(3)</extracomment>
-        <translation type="vanished">Pivote de 180</translation>
-    </message>
-    <message>
-        <source>Mirror vertical</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(4)</extracomment>
-        <translation type="vanished">Miroir vertical</translation>
-    </message>
-    <message>
-        <source>Mirror horizontal and rotate 270 CW</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(5)</extracomment>
-        <translation type="vanished">Miroir horizontal et pivoter 270 CW</translation>
-    </message>
-    <message>
-        <source>Rotate 90 CW</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(6)</extracomment>
-        <translation type="vanished">Rotation 90 CW</translation>
-    </message>
-    <message>
-        <source>Mirror horizontal and rotate 90 CW</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(7)</extracomment>
-        <translation type="vanished">Miroir horizontal et rotation 90 CW</translation>
-    </message>
-    <message>
-        <source>Rotate 270 CW</source>
-        <extracomment>JPEG EXIF Orientation of the main body of the camera(8)</extracomment>
-        <translation type="vanished">Rotation 270 CW</translation>
-    </message>
-    <message>
-        <source>Exif is not included.</source>
-        <extracomment>Text to display if EXIF is not included in JPEG</extracomment>
-        <translation type="vanished">Exif n&apos;est pas inclus.</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="135"/>
-        <source>Orientation of camera</source>
-        <translation>Orientation de l&apos;appareil</translation>
-    </message>
-    <message>
         <location filename="../src/exifdialog.ui" line="38"/>
         <source>Copy to clipboard</source>
         <extracomment>Text of button to copy meta information to clipboard</extracomment>
         <translation>Copier dans le presse-papier</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="129"/>
-        <source>Filename</source>
-        <translation>Nom-fichier</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="130"/>
-        <source>Pixels</source>
-        <translation>Pixels</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="46"/>
+        <location filename="../src/exifdialog.cpp" line="47"/>
         <source>Flash did not fire</source>
         <comment>JPEG EXIF Flash setting value (0x0)</comment>
-        <translation>Flash non exécuté</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="52"/>
-        <source>Flash fired</source>
-        <comment>JPEG EXIF Flash setting value (0x1)</comment>
-        <translation>Flash exécuté</translation>
+        <translation>Flash non déclenché</translation>
     </message>
     <message>
         <location filename="../src/exifdialog.cpp" line="53"/>
+        <source>Flash fired</source>
+        <comment>JPEG EXIF Flash setting value (0x1)</comment>
+        <translation>Flash déclenché</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="54"/>
         <source>Strobe return light not detected</source>
         <comment>JPEG EXIF Flash setting value (0x5)</comment>
         <translation>Lumière de retour du stroboscope non détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="54"/>
+        <location filename="../src/exifdialog.cpp" line="55"/>
         <source>Strobe return light detected</source>
         <comment>JPEG EXIF Flash setting value (0x7)</comment>
-        <translation>Lumière de retour du stroboscope detectée</translation>
+        <translation>Lumière de retour du stroboscope détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="55"/>
+        <location filename="../src/exifdialog.cpp" line="56"/>
         <source>Flash fired, compulsory flash mode</source>
         <comment>JPEG EXIF Flash setting value (0x9)</comment>
         <translation>Flash déclenché, mode flash obligatoire</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="56"/>
+        <location filename="../src/exifdialog.cpp" line="57"/>
         <source>Flash fired, compulsory flash mode, return light not detected</source>
         <comment>JPEG EXIF Flash setting value (0xD)</comment>
         <translation>Flash déclenché, mode flash obligatoire, lumière de retour non détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="57"/>
+        <location filename="../src/exifdialog.cpp" line="58"/>
         <source>Flash fired, compulsory flash mode, return light detected</source>
         <comment>JPEG EXIF Flash setting value (0xF)</comment>
         <translation>Flash déclenché, mode flash obligatoire, lumière de retour détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="58"/>
+        <location filename="../src/exifdialog.cpp" line="59"/>
         <source>Flash did not fire, compulsory flash mode</source>
         <comment>JPEG EXIF Flash setting value (0x10)</comment>
         <translation>Flash non déclenché, mode de flash obligatoire</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="59"/>
+        <location filename="../src/exifdialog.cpp" line="60"/>
         <source>Flash did not fire, auto mode</source>
         <comment>JPEG EXIF Flash setting value (0x18)</comment>
         <translation>Flash non déclenché, mode automatique</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="60"/>
+        <location filename="../src/exifdialog.cpp" line="61"/>
         <source>Flash fired, auto mode</source>
         <comment>JPEG EXIF Flash setting value (0x19)</comment>
         <translation>Flash déclenché, mode automatique</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="61"/>
+        <location filename="../src/exifdialog.cpp" line="62"/>
         <source>Flash fired, auto mode, return light not detected</source>
         <comment>JPEG EXIF Flash setting value (0x1D)</comment>
         <translation>Flash déclenché, mode automatique, lumière de retour non détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="62"/>
+        <location filename="../src/exifdialog.cpp" line="63"/>
         <source>Flash fired, auto mode, return light detected</source>
         <comment>JPEG EXIF Flash setting value (0x1F)</comment>
         <translation>Flash déclenché, mode automatique, lumière de retour détectée</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="63"/>
+        <location filename="../src/exifdialog.cpp" line="64"/>
         <source>No flash function</source>
         <comment>JPEG EXIF Flash setting value (0x20)</comment>
         <translation>Pas de fonction flash</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="64"/>
+        <location filename="../src/exifdialog.cpp" line="65"/>
         <source>Flash fired, red-eye reduction mode</source>
         <comment>JPEG EXIF Flash setting value (0x41)</comment>
-        <translation>Flash déclenché, mode réduction yeux rouges</translation>
+        <translation>Flash déclenché, mode de réduction des yeux rouges</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="65"/>
+        <location filename="../src/exifdialog.cpp" line="66"/>
         <source>Flash fired, red-eye reduction mode, return light not detected</source>
         <comment>JPEG EXIF Flash setting value (0x45)</comment>
         <translation>Flash déclenché, mode de réduction des yeux rouges, retour de lumière non détecté</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="66"/>
+        <location filename="../src/exifdialog.cpp" line="67"/>
         <source>Flash fired, red-eye reduction mode, return light detected</source>
         <comment>JPEG EXIF Flash setting value (0x47)</comment>
         <translation>Flash déclenché, mode réduction des yeux rouges, retour de lumière détecté</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="67"/>
+        <location filename="../src/exifdialog.cpp" line="68"/>
         <source>Flash fired, compulsory flash mode, red-eye reduction mode</source>
         <comment>JPEG EXIF Flash setting value (0x49)</comment>
         <translation>Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="68"/>
+        <location filename="../src/exifdialog.cpp" line="69"/>
         <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light not detected</source>
         <comment>JPEG EXIF Flash setting value (0x4D)</comment>
         <translation>Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges, retour de lumière non détecté</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="69"/>
+        <location filename="../src/exifdialog.cpp" line="70"/>
         <source>Flash fired, compulsory flash mode, red-eye reduction mode, return light detected</source>
         <comment>JPEG EXIF Flash setting value (0x4F)</comment>
         <translation>Flash déclenché, mode flash obligatoire, mode atténuation des yeux rouges, retour de lumière détecté</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="70"/>
+        <location filename="../src/exifdialog.cpp" line="71"/>
         <source>Flash fired, auto mode, red-eye reduction mode</source>
         <comment>JPEG EXIF Flash setting value (0x59)</comment>
         <translation>Flash déclenché, mode automatique, mode de réduction des yeux rouges</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="71"/>
+        <location filename="../src/exifdialog.cpp" line="72"/>
         <source>Flash fired, auto mode, return light not detected, red-eye reduction mode</source>
         <comment>JPEG EXIF Flash setting value (0x5D)</comment>
         <translation>Flash déclenché, mode automatique, lumière de retour non détectée, mode de réduction des yeux rouges</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="72"/>
+        <location filename="../src/exifdialog.cpp" line="73"/>
         <source>Flash fired, auto mode, return light detected, red-eye reduction mode</source>
         <comment>JPEG EXIF Flash setting value (0x5F)</comment>
         <translation>Flash déclenché, mode automatique, lumière de retour détectée, mode de réduction des yeux rouges</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="105"/>
+        <location filename="../src/exifdialog.cpp" line="106"/>
         <source>Horizontal (normal)</source>
         <comment>JPEG EXIF Orientation of the main body of the camera(0 or 1)</comment>
         <translation>Horizontal (normal)</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="109"/>
+        <location filename="../src/exifdialog.cpp" line="110"/>
         <source>Mirror horizontal</source>
         <comment>JPEG EXIF Orientation of the main body of the camera(2)</comment>
         <translation>Miroir horizontal</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="110"/>
+        <location filename="../src/exifdialog.cpp" line="111"/>
         <source>Rotate 180</source>
         <comment>JPEG EXIF Orientation of the main body of the camera(3)</comment>
-        <translation>Pivote de 180</translation>
+        <translation>Rotation de 180°</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="111"/>
+        <location filename="../src/exifdialog.cpp" line="112"/>
         <source>Mirror vertical</source>
         <comment>JPEG EXIF Orientation of the main body of the camera(4)</comment>
         <translation>Miroir vertical</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="112"/>
+        <location filename="../src/exifdialog.cpp" line="113"/>
         <source>Mirror horizontal and rotate 270 CW</source>
         <comment>JPEG EXIF Orientation of the main body of the camera(5)</comment>
-        <translation>Miroir horizontal et pivoter 270 CW</translation>
-    </message>
-    <message>
-        <location filename="../src/exifdialog.cpp" line="113"/>
-        <source>Rotate 90 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(6)</comment>
-        <translation>Rotation 90 CW</translation>
+        <translation>Miroir horizontal et rotation de 270° vers la droite</translation>
     </message>
     <message>
         <location filename="../src/exifdialog.cpp" line="114"/>
-        <source>Mirror horizontal and rotate 90 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(7)</comment>
-        <translation>Miroir horizontal et rotation 90 CW</translation>
+        <source>Rotate 90 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(6)</comment>
+        <translation>Rotation de 90° vers la droite</translation>
     </message>
     <message>
         <location filename="../src/exifdialog.cpp" line="115"/>
-        <source>Rotate 270 CW</source>
-        <comment>JPEG EXIF Orientation of the main body of the camera(8)</comment>
-        <translation>Rotation 270 CW</translation>
+        <source>Mirror horizontal and rotate 90 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(7)</comment>
+        <translation>Miroir horizontal et rotation de 90° vers la droite</translation>
     </message>
     <message>
-        <location filename="../src/exifdialog.cpp" line="125"/>
+        <location filename="../src/exifdialog.cpp" line="116"/>
+        <source>Rotate 270 CW</source>
+        <comment>JPEG EXIF Orientation of the main body of the camera(8)</comment>
+        <translation>Rotation de 270° vers la droite</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="128"/>
         <source>Exif is not included.</source>
         <comment>Text to display if EXIF is not included in JPEG</comment>
-        <translation>Exif n&apos;est pas inclus.</translation>
+        <translation>L’image ne contient pas de données Exif.</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="132"/>
+        <source>Filename</source>
+        <translation>Nom de fichier</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="133"/>
+        <source>Pixels</source>
+        <translation>Pixels</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="134"/>
+        <source>ImageWidth</source>
+        <translation>Largeur de l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="135"/>
+        <source>ImageHeight</source>
+        <translation>Hauteur de l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="136"/>
+        <source>Make</source>
+        <translation>Fabricant</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="137"/>
+        <source>Model</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="138"/>
+        <source>Orientation of camera</source>
+        <translation>Orientation de l&apos;appareil</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="140"/>
+        <source>BitsPerSample</source>
+        <translation>Bits par échantillon</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="141"/>
+        <source>Software</source>
+        <translation>Logiciel</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="142"/>
+        <source>DateTime</source>
+        <translation>Date et heure</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="143"/>
+        <source>DateTimeOriginal</source>
+        <translation>Date et heure d’origine</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="144"/>
+        <source>DateTimeDigitized</source>
+        <translation>Date et heure de numérisation</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="145"/>
+        <source>SubSecTimeOriginal</source>
+        <translation>Fractions de seconde de la prise de vue</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="146"/>
+        <source>ExposureTime</source>
+        <translation>Temps d’exposition</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="147"/>
+        <source>FNumber</source>
+        <translation>Nombre d’ouverture</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="148"/>
+        <source>ISOSpeedRatings</source>
+        <translation>Sensibilité ISO</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="149"/>
+        <source>ShutterSpeedValue</source>
+        <translation>Vitesse d’obturation</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="150"/>
+        <source>ExposureBiasValue</source>
+        <translation>Correction d’exposition</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="151"/>
+        <source>SubjectDistance</source>
+        <translation>Distance du sujet</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="152"/>
+        <source>FocalLength</source>
+        <translation>Distance focale</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="153"/>
+        <source>FocalLengthIn35mm</source>
+        <translation>Distance focale équivalente en 35 mm</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="154"/>
+        <source>Flash</source>
+        <translation>Flash</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="155"/>
+        <source>MeteringMode</source>
+        <translation>Mode de mesure</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="156"/>
+        <source>ImageDescription</source>
+        <translation>Description de l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/exifdialog.cpp" line="157"/>
+        <source>Copyright</source>
+        <translation>Droits d’auteur</translation>
     </message>
 </context>
 <context>
     <name>FileAssocDialog</name>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="90"/>
-        <source>Truevision Graphics Adapter Format (*.tga)</source>
-        <translation>Format de l&apos;adaptateur graphique Truevision (*.tga)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="111"/>
-        <source>Nicon Raw Format (*.nef)</source>
-        <translation>Format brut Nicon (*.nef)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="104"/>
-        <source>Canon Raw Format (*.crw, *.cr2)</source>
-        <translation>Format brut Canon (*.crw, *.cr2)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="118"/>
-        <source>Sony Raw Format (*.arw)</source>
-        <translation>Format Sony Raw (*.arw)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="125"/>
-        <source>for Ricoh, Casio, Pentax, Nokia, Leica, etc..</source>
-        <translation>pour Ricoh, Casio, Pentax, Nokia, Leica, etc.</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="128"/>
-        <source>Adobe Digital Negative Format (*.dng)</source>
-        <translation>Format négatif numérique Adobe (*.dng)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="55"/>
-        <source>Bitmap Format (*.bmp)</source>
-        <translation>Format bitmap (*.bmp)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="48"/>
-        <source>Animated PNG Format (*.apng)</source>
-        <translation>Format PNG animé (*.apng)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="76"/>
-        <source>Windows Icon Format (*.ico)</source>
-        <translation>Format des icônes Windows (*.ico)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="62"/>
-        <source>DirectDraw Surface Format (*.dds)</source>
-        <translation>Format de surface DirectDraw (*.dds)</translation>
-    </message>
-    <message>
-        <source>Truevision Graphics Adapter Format Image</source>
-        <extracomment>description of File format on Explorer(.tga)</extracomment>
-        <translation type="vanished">Image du format de l&apos;adaptateur graphique Truevision</translation>
-    </message>
-    <message>
-        <source>Canon Raw Format</source>
-        <extracomment>description of File format on Explorer(.cr2)</extracomment>
-        <translation type="vanished">Format brut Canon</translation>
-    </message>
-    <message>
-        <source>Adobe Digital Negative Format</source>
-        <extracomment>description of File format on Explorer(.dng)</extracomment>
-        <translation type="vanished">Format négatif numérique Adobe</translation>
-    </message>
-    <message>
-        <source>Nicon Raw Format</source>
-        <extracomment>description of File format on Explorer(.nef)</extracomment>
-        <translation type="vanished">Format brut Nicon</translation>
-    </message>
-    <message>
-        <source>Sony Raw Format</source>
-        <extracomment>description of File format on Explorer(.arw)</extracomment>
-        <translation type="vanished">Format Sony Raw</translation>
-    </message>
-    <message>
-        <source>&amp;View with QuickViewer</source>
-        <extracomment>Menu displayed when right clicking on file in Explorer</extracomment>
-        <translation type="vanished">&amp;Voir avec QuickViewer</translation>
-    </message>
-    <message>
         <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="14"/>
         <source>Associate files with QuickViewer</source>
-        <translation>Associer fichiers à QuickViewer</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="200"/>
-        <source>AllValid</source>
-        <extracomment>Button to turn all check boxes on</extracomment>
-        <translation>ToutNonValide</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="193"/>
-        <source>AllInvalid</source>
-        <extracomment>Button to turn off all check box</extracomment>
-        <translation>ToutNonInvalid</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="69"/>
-        <source>WebP Image (*.webp)</source>
-        <translation>Image WebP (*.webp)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="41"/>
-        <source>PNG File (*.png)</source>
-        <translation>Fichier PNG (*.png)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="83"/>
-        <source>TIFF Image (*.tif, *.tiff)</source>
-        <translation>Image TIFF (*.tif, *.tiff)</translation>
-    </message>
-    <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="34"/>
-        <source>GIF Image (*.gif)</source>
-        <translation>Image GIF (*.gif)</translation>
+        <translation>Associer des fichiers à QuickViewer</translation>
     </message>
     <message>
         <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="27"/>
@@ -774,142 +573,223 @@
         <translation>Image JPEG (*.jpg, *.jpeg)</translation>
     </message>
     <message>
-        <source>JPEG Image</source>
-        <extracomment>description of File format on Explorer(.jpeg)</extracomment>
-        <translation type="vanished">Image JPEG</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="34"/>
+        <source>GIF Image (*.gif)</source>
+        <translation>Image GIF (*.gif)</translation>
     </message>
     <message>
-        <source>PNG File</source>
-        <extracomment>description of File format on Explorer(.png)</extracomment>
-        <translation type="vanished">Fichier PNG</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="41"/>
+        <source>PNG File (*.png)</source>
+        <translation>Fichier PNG (*.png)</translation>
     </message>
     <message>
-        <source>Animated PNG File</source>
-        <extracomment>description of File format on Explorer(.apng)</extracomment>
-        <translation type="vanished">Fichier PNG animé</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="48"/>
+        <source>Animated PNG Format (*.apng)</source>
+        <translation>Format PNG animé (*.apng)</translation>
     </message>
     <message>
-        <source>Bitmap File</source>
-        <extracomment>description of File format on Explorer(.bmp)</extracomment>
-        <translation type="vanished">Fichier Bitmap</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="55"/>
+        <source>Bitmap Format (*.bmp)</source>
+        <translation>Format bitmap (*.bmp)</translation>
     </message>
     <message>
-        <source>DirectDraw Surface Image</source>
-        <extracomment>description of File format on Explorer(.dds)</extracomment>
-        <translation type="vanished">Surface d&apos;image DirectDraw</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="62"/>
+        <source>DirectDraw Surface Format (*.dds)</source>
+        <translation>Format de surface DirectDraw (*.dds)</translation>
     </message>
     <message>
-        <source>GIF Image</source>
-        <extracomment>description of File format on Explorer(.gif)</extracomment>
-        <translation type="vanished">Image GIF</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="69"/>
+        <source>WebP Image (*.webp)</source>
+        <translation>Image WebP (*.webp)</translation>
     </message>
     <message>
-        <source>Windows Icon File</source>
-        <extracomment>description of File format on Explorer(.ico)</extracomment>
-        <translation type="vanished">Fichier d&apos;icône Windows</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="76"/>
+        <source>Windows Icon Format (*.ico)</source>
+        <translation>Format des icônes Windows (*.ico)</translation>
     </message>
     <message>
-        <source>Tiff Image</source>
-        <extracomment>description of File format on Explorer(.tiff)</extracomment>
-        <translation type="vanished">Image Tiff</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="83"/>
+        <source>TIFF Image (*.tif, *.tiff)</source>
+        <translation>Image TIFF (*.tif, *.tiff)</translation>
     </message>
     <message>
-        <source>WebP Image</source>
-        <extracomment>description of File format on Explorer(.webp)</extracomment>
-        <translation type="vanished">Image WebP</translation>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="90"/>
+        <source>Truevision Graphics Adapter Format (*.tga)</source>
+        <translation>Format de l&apos;adaptateur graphique Truevision (*.tga)</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="181"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="97"/>
+        <source>JPEG XL Image (*.jxl)</source>
+        <translation>Image JPEG XL (*.jxl)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="104"/>
+        <source>AVIF Image (*.avif)</source>
+        <translation>Image AVIF (*.avif)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="111"/>
+        <source>HEIC Image (*.heic)</source>
+        <translation>Image HEIC (*.heic)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="118"/>
+        <source>HEIF Image (*.heif)</source>
+        <translation>Image HEIF (*.heif)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="132"/>
+        <source>Canon Raw Format (*.crw, *.cr2)</source>
+        <translation>Format brut Canon (*.crw, *.cr2)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="139"/>
+        <source>Nikon RAW image (*.nef)</source>
+        <translation>Format RAW Nikon (*.nef)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="146"/>
+        <source>Sony Raw Format (*.arw)</source>
+        <translation>Format Sony Raw (*.arw)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="153"/>
+        <source>For Ricoh, Casio, Pentax, Nokia, Leica, and other cameras</source>
+        <translation>Pour les appareils Ricoh, Casio, Pentax, Nokia, Leica et d’autres marques</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="156"/>
+        <source>Adobe Digital Negative Format (*.dng)</source>
+        <translation>Format négatif numérique Adobe (*.dng)</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="209"/>
         <source>If you press the OK button you will write a registry. Cancel if unnecessary.</source>
-        <translation>Si vous appuyez sur le bouton OK, vous écrirez dans le registre. Annuler si inutile.</translation>
+        <translation>Cliquez sur OK pour enregistrer les associations de fichiers dans le registre Windows ou sur Annuler pour conserver les paramètres actuels.</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="50"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="221"/>
+        <source>AllInvalid</source>
+        <extracomment>Button to turn off all check box</extracomment>
+        <translation>Tout désélectionner</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.ui" line="228"/>
+        <source>AllValid</source>
+        <extracomment>Button to turn all check boxes on</extracomment>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="36"/>
         <source>JPEG Image</source>
         <comment>description of File format on Explorer(.jpeg)</comment>
         <translation>Image JPEG</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="53"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="44"/>
+        <source>JPEG XL Image</source>
+        <translation>Image JPEG XL</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="45"/>
+        <source>AVIF Image</source>
+        <translation>Image AVIF</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="46"/>
+        <source>HEIC Image</source>
+        <translation>Image HEIC</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="47"/>
+        <source>HEIF Image</source>
+        <translation>Image HEIF</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="50"/>
         <source>PNG File</source>
         <comment>description of File format on Explorer(.png)</comment>
         <translation>Fichier PNG</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="56"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="53"/>
         <source>Truevision Graphics Adapter Format Image</source>
         <comment>description of File format on Explorer(.tga)</comment>
         <translation>Image du format de l&apos;adaptateur graphique Truevision</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="59"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="56"/>
         <source>Animated PNG File</source>
         <comment>description of File format on Explorer(.apng)</comment>
         <translation>Fichier PNG animé</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="62"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="59"/>
         <source>Bitmap File</source>
         <comment>description of File format on Explorer(.bmp)</comment>
         <translation>Fichier Bitmap</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="65"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="62"/>
         <source>DirectDraw Surface Image</source>
         <comment>description of File format on Explorer(.dds)</comment>
-        <translation>Surface d&apos;image DirectDraw</translation>
+        <translation>Image DirectDraw Surface</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="68"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="65"/>
         <source>GIF Image</source>
         <comment>description of File format on Explorer(.gif)</comment>
         <translation>Image GIF</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="71"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="68"/>
         <source>Windows Icon File</source>
         <comment>description of File format on Explorer(.ico)</comment>
         <translation>Fichier d&apos;icône Windows</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="74"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="71"/>
         <source>Tiff Image</source>
         <comment>description of File format on Explorer(.tiff)</comment>
         <translation>Image Tiff</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="77"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="74"/>
         <source>WebP Image</source>
         <comment>description of File format on Explorer(.webp)</comment>
         <translation>Image WebP</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="80"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="77"/>
         <source>Canon Raw Format</source>
         <comment>description of File format on Explorer(.cr2)</comment>
         <translation>Format brut Canon</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="83"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="80"/>
         <source>Adobe Digital Negative Format</source>
         <comment>description of File format on Explorer(.dng)</comment>
         <translation>Format négatif numérique Adobe</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="86"/>
-        <source>Nicon Raw Format</source>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="83"/>
+        <source>Nikon RAW image</source>
         <comment>description of File format on Explorer(.nef)</comment>
-        <translation>Format brut Nicon</translation>
+        <translation>Format RAW Nikon</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="89"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="86"/>
         <source>Sony Raw Format</source>
         <comment>description of File format on Explorer(.arw)</comment>
         <translation>Format Sony Raw</translation>
     </message>
     <message>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="180"/>
-        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="216"/>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="144"/>
+        <source>Could not save file associations.</source>
+        <translation>Impossible d’enregistrer les associations de fichiers.</translation>
+    </message>
+    <message>
+        <location filename="../../AssociateFilesWithQuickViewer/fileassocdialog.cpp" line="160"/>
         <source>&amp;View with QuickViewer</source>
         <comment>Menu displayed when right clicking on file in Explorer</comment>
         <translation>&amp;Voir avec QuickViewer</translation>
@@ -918,35 +798,41 @@
 <context>
     <name>FolderItemModel</name>
     <message>
-        <source>Name</source>
-        <extracomment>Title of the column in the folder list when displaying as an independent Window in Folder Window</extracomment>
-        <translation type="vanished">Nom</translation>
-    </message>
-    <message>
-        <source>UpDate</source>
-        <extracomment>Title of the column in the folder list when displaying as an independent Window in Folder Window</extracomment>
-        <translation type="vanished">mettre à jour</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderitemmodel.cpp" line="17"/>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="16"/>
         <source>Name</source>
         <comment>Title of the column in the folder list when displaying as an independent Window in Folder Window</comment>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../src/folderview/folderitemmodel.cpp" line="18"/>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="17"/>
         <source>UpDate</source>
         <comment>Title of the column in the folder list when displaying as an independent Window in Folder Window</comment>
-        <translation></translation>
+        <translation>Date de modification</translation>
     </message>
 </context>
 <context>
     <name>FolderWindow</name>
     <message>
+        <location filename="../src/folderview/folderwindow.ui" line="32"/>
+        <source>FolderList</source>
+        <translation>Liste des dossiers</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="79"/>
+        <source>CurrentFolder</source>
+        <extracomment>Label indicating that the current folder PATH is being displayed</extracomment>
+        <translation>Dossier courant</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="137"/>
+        <source>Move to Home Folder</source>
+        <translation>Aller au dossier personnel</translation>
+    </message>
+    <message>
         <location filename="../src/folderview/folderwindow.ui" line="140"/>
         <source>Move to Home</source>
         <extracomment>Button for returning to QuickViewer&apos;s home folder</extracomment>
-        <translation>Aller vers home</translation>
+        <translation>Aller au dossier personnel</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="163"/>
@@ -962,13 +848,32 @@
         <location filename="../src/folderview/folderwindow.ui" line="335"/>
         <source>Next</source>
         <extracomment>Button for returning to the folder after the current displayed folder</extracomment>
-        <translation>suivant</translation>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="215"/>
+        <location filename="../src/folderview/folderwindow.ui" line="218"/>
+        <source>TopFolder</source>
+        <extracomment>Button for moving from the currently displayed folder to the next higher folder</extracomment>
+        <translation>Dossier parent</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="241"/>
         <location filename="../src/folderview/folderwindow.ui" line="362"/>
         <source>Reload</source>
         <translation>Recharger</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="244"/>
+        <source>UpDate</source>
+        <extracomment>Button for updating the currently displayed folder information</extracomment>
+        <translation>Date de modification</translation>
+    </message>
+    <message>
+        <location filename="../src/folderview/folderwindow.ui" line="280"/>
+        <source>Change the sorting method</source>
+        <extracomment>Tooltip for pulldown to change folder sorting method</extracomment>
+        <translation>Changer la méthode de tri</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="283"/>
@@ -980,52 +885,17 @@
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="344"/>
         <source>Home</source>
-        <translation>Home</translation>
+        <translation>Dossier personnel</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="353"/>
         <source>ToParent</source>
-        <translation>VersParent</translation>
+        <translation>Remonter au dossier parent</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="379"/>
         <source>Others</source>
         <translation>Autres</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="32"/>
-        <source>FolderList</source>
-        <translation>Liste dossiers</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="79"/>
-        <source>CurrentFolder</source>
-        <extracomment>Label indicating that the current folder PATH is being displayed</extracomment>
-        <translation>Dossier courant</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="137"/>
-        <source>Move to Home Folder</source>
-        <translation>Déplacer vers dossiers personnel</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="215"/>
-        <location filename="../src/folderview/folderwindow.ui" line="218"/>
-        <source>TopFolder</source>
-        <extracomment>Button for moving from the currently displayed folder to the next higher folder</extracomment>
-        <translation>DossierSupérieur</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="244"/>
-        <source>UpDate</source>
-        <extracomment>Button for updating the currently displayed folder information</extracomment>
-        <translation>Mise à jour</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.ui" line="280"/>
-        <source>Change the sorting method</source>
-        <extracomment>Tooltip for pulldown to change folder sorting method</extracomment>
-        <translation>Changer la méthode de tri</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="387"/>
@@ -1035,21 +905,16 @@
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="395"/>
         <source>Sorted by UpDate</source>
-        <translation>Trié par UpDate</translation>
+        <translation>Trier par date de modification</translation>
     </message>
     <message>
         <location filename="../src/folderview/folderwindow.ui" line="400"/>
         <source>Set this folder to Home folder</source>
-        <translation>Définissez ce dossier comme dossier d&apos;accueil</translation>
+        <translation>Définir ce dossier comme dossier personnel</translation>
     </message>
     <message>
-        <source>Not found any Folders or Archives</source>
-        <extracomment>Display when there is no display item in Folder Window</extracomment>
-        <translation type="vanished">Aucun dossier ou archive trouvé</translation>
-    </message>
-    <message>
-        <location filename="../src/folderview/folderwindow.cpp" line="209"/>
-        <source>Not found any Folders or Archives</source>
+        <location filename="../src/folderview/folderitemmodel.cpp" line="42"/>
+        <source>No folders or archives found</source>
         <comment>Display when there is no display item in Folder Window</comment>
         <translation>Aucun dossier ou archive trouvé</translation>
     </message>
@@ -1057,167 +922,118 @@
 <context>
     <name>ImageString</name>
     <message>
-        <source>Volume name (only folder/archive name), e.g. &apos;Sample Book&apos;)</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Nom du volume (uniquement le nom du dossier/d’archive), i.e. &apos;Sample Book&apos;)</translation>
-    </message>
-    <message>
-        <source>Volume full path, e.g. &apos;C:/Users/qv/Desktop/Sample Book&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Chemin complet du volume, par ex. &apos;C:/Users/qv/Desktop/Sample Book&apos;</translation>
-    </message>
-    <message>
-        <source>Image file name (only file name), e.g. &apos;page01.jpg&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Nom du fichier image (uniquement le nom du fichier), i.e. &apos;page01.jpg&apos;</translation>
-    </message>
-    <message>
-        <source>Image file path in volume, e.g. &apos;subpath/page01.jpg&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Chemin du fichier image en volume, i.e. &apos;subpath/page01.jpg&apos;</translation>
-    </message>
-    <message>
-        <source>Image size, e.g. &apos;1920x1080&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Taille de l&apos;image, par exemple &apos;1920x1080&apos;</translation>
-    </message>
-    <message>
-        <source>Display magnification of image, e.g. &apos;25%&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Agrandissement de l&apos;affichage de l&apos;image, i.e. &apos;25% &apos;</translation>
-    </message>
-    <message>
-        <source>Image file size with usefull, e.g. &apos;63.23 KB&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Taille du fichier image utile, par ex. &apos;63 .23 KB &apos;</translation>
-    </message>
-    <message>
-        <source>Image file size as correct number of bytes, e.g. &apos;1,154,340 Bytes&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Taille du fichier image en nombre correct d&apos;octets, par exemple. &quot;1 154 340 octets&quot;</translation>
-    </message>
-    <message>
-        <source>Image bitmap size with useful, e.g. &apos;1.59 MB&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Taille de l&apos;image bitmap avec utile, i.e. &apos;1,59 MB&apos;</translation>
-    </message>
-    <message>
-        <source>Current page number of the volume e.g. &apos;33/100&apos; or &apos;33-34/100&apos;</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Numéro de la page en cours du volume, i.e. &apos;33/100 &apos;ou &apos;33 -34/100&apos;</translation>
-    </message>
-    <message>
-        <source>Second image format separator(when 2 page spread viewing is valid)</source>
-        <extracomment>Format tag of text displayed in title bar and status bar</extracomment>
-        <translation type="vanished">Deuxième séparateur de format d&apos;image quand l&apos;affichage sur 2 pages est valide)</translation>
-    </message>
-    <message>
-        <location filename="../src/models/imagestring.cpp" line="104"/>
-        <location filename="../src/models/imagestring.cpp" line="117"/>
-        <source>%1 Bytes</source>
-        <translation>%1 Bytes</translation>
-    </message>
-    <message>
-        <location filename="../src/models/imagestring.cpp" line="106"/>
-        <location filename="../src/models/imagestring.cpp" line="119"/>
-        <source>%1 KB</source>
-        <translation>%1 KB</translation>
-    </message>
-    <message>
-        <location filename="../src/models/imagestring.cpp" line="108"/>
-        <location filename="../src/models/imagestring.cpp" line="121"/>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <location filename="../src/models/imagestring.cpp" line="112"/>
-        <source>%L1 Bytes</source>
-        <translation>%L1 Bytes</translation>
-    </message>
-    <message>
-        <location filename="../src/models/imagestring.cpp" line="41"/>
+        <location filename="../src/models/imagestring.cpp" line="14"/>
         <source>Volume name (only folder/archive name), e.g. &apos;Sample Book&apos;)</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Nom du volume (uniquement le nom du dossier/d’archive), i.e. &apos;Sample Book&apos;)</translation>
+        <translation>Nom du volume (nom du dossier ou de l’archive uniquement), par ex. « Sample Book »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="42"/>
+        <location filename="../src/models/imagestring.cpp" line="15"/>
         <source>Volume full path, e.g. &apos;C:/Users/qv/Desktop/Sample Book&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>Chemin complet du volume, par ex. &apos;C:/Users/qv/Desktop/Sample Book&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="43"/>
+        <location filename="../src/models/imagestring.cpp" line="16"/>
         <source>Image file name (only file name), e.g. &apos;page01.jpg&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Nom du fichier image (uniquement le nom du fichier), i.e. &apos;page01.jpg&apos;</translation>
+        <translation>Nom du fichier image (sans le chemin), par ex. « page01.jpg »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="44"/>
+        <location filename="../src/models/imagestring.cpp" line="17"/>
         <source>Image file path in volume, e.g. &apos;subpath/page01.jpg&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Chemin du fichier image en volume, i.e. &apos;subpath/page01.jpg&apos;</translation>
+        <translation>Chemin relatif de l’image dans le dossier ou l’archive, par ex. « subpath/page01.jpg »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="45"/>
+        <location filename="../src/models/imagestring.cpp" line="18"/>
+        <source>Image file full path in volume, e.g. &apos;C:/Users/qv/Desktop/Sample Book/subpath/page01.jpg&apos;</source>
+        <comment>Format tag of text displayed in title bar and status bar</comment>
+        <translation>Chemin complet de l’image dans le volume, par ex. « C:/Users/qv/Desktop/Sample Book/subpath/page01.jpg »</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="19"/>
         <source>Image size, e.g. &apos;1920x1080&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
         <translation>Taille de l&apos;image, par exemple &apos;1920x1080&apos;</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="46"/>
+        <location filename="../src/models/imagestring.cpp" line="20"/>
         <source>Display magnification of image, e.g. &apos;25%&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Agrandissement de l&apos;affichage de l&apos;image, i.e. &apos;25% &apos;</translation>
+        <translation>Niveau de zoom de l’image, par ex. « 25 % »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="47"/>
+        <location filename="../src/models/imagestring.cpp" line="21"/>
         <source>Image file size with usefull, e.g. &apos;63.23 KB&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Taille du fichier image utile, par ex. &apos;63 .23 KB &apos;</translation>
+        <translation>Taille du fichier image en unités lisibles, par ex. « 63,23 Ko »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="48"/>
+        <location filename="../src/models/imagestring.cpp" line="22"/>
         <source>Image file size as correct number of bytes, e.g. &apos;1,154,340 Bytes&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Taille du fichier image en nombre correct d&apos;octets, par exemple. &quot;1 154 340 octets&quot;</translation>
+        <translation>Taille exacte du fichier image en octets, par ex. « 1 154 340 octets »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="49"/>
+        <location filename="../src/models/imagestring.cpp" line="23"/>
         <source>Image bitmap size with useful, e.g. &apos;1.59 MB&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Taille de l&apos;image bitmap avec utile, i.e. &apos;1,59 MB&apos;</translation>
+        <translation>Taille de l’image bitmap en unités lisibles, par ex. « 1,59 Mo »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="50"/>
+        <location filename="../src/models/imagestring.cpp" line="24"/>
         <source>Current page number of the volume e.g. &apos;33/100&apos; or &apos;33-34/100&apos;</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Numéro de la page en cours du volume, i.e. &apos;33/100 &apos;ou &apos;33 -34/100&apos;</translation>
+        <translation>Numéro de page dans le volume, par ex. « 33/100 » ou « 33-34/100 »</translation>
     </message>
     <message>
-        <location filename="../src/models/imagestring.cpp" line="51"/>
+        <location filename="../src/models/imagestring.cpp" line="25"/>
         <source>Second image format separator(when 2 page spread viewing is valid)</source>
         <comment>Format tag of text displayed in title bar and status bar</comment>
-        <translation>Deuxième séparateur de format d&apos;image quand l&apos;affichage sur 2 pages est valide)</translation>
+        <translation>Séparateur du format de la deuxième image en mode double page</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="39"/>
+        <source>%1 Bytes</source>
+        <translation>%1 octets</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="41"/>
+        <source>%1 KB</source>
+        <translation>%1 Ko</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="42"/>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <location filename="../src/models/imagestring.cpp" line="72"/>
+        <source>%L1 Bytes</source>
+        <translation>%L1 octets</translation>
+    </message>
+</context>
+<context>
+    <name>ImageView</name>
+    <message>
+        <location filename="../src/imageview.cpp" line="161"/>
+        <source>Difference</source>
+        <translation>Différence</translation>
+    </message>
+    <message>
+        <location filename="../src/imageview.cpp" line="161"/>
+        <source>No image</source>
+        <translation>Aucune image</translation>
     </message>
 </context>
 <context>
     <name>KeyConfigDialog</name>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="259"/>
-        <source>Right</source>
-        <translation>Droite</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="266"/>
-        <source>Left</source>
-        <translation>Gauche</translation>
-    </message>
-    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="14"/>
         <source>KeyConfig</source>
         <extracomment>Title of the dialog to customize the shortcut keys</extracomment>
-        <translation>Configuration de clé</translation>
+        <translation>Configuration du clavier</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="71"/>
@@ -1229,7 +1045,7 @@
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="98"/>
         <source>Key Sequence:</source>
         <extracomment>Title of LineEdit label to which shortcut key is input</extracomment>
-        <translation>Séquence de clé:</translation>
+        <translation>Séquence de touches :</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="120"/>
@@ -1243,39 +1059,19 @@
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="153"/>
-        <source>Reset</source>
-        <translation>Réinitialiser</translation>
-    </message>
-    <message>
-        <source>Invalid key sequence.</source>
-        <extracomment>Message when rejecting input contents of inappropriate shortcut key</extracomment>
-        <translation type="vanished">Séquence de clés invalide.</translation>
-    </message>
-    <message>
-        <source>Key sequence has potential conflicts.</source>
-        <extracomment>Text to be displayed when the entered shortcut key conflicts with another shortcut key</extracomment>
-        <translation type="vanished">La séquence de touches a des conflits potentiels.</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <extracomment>Title of the column that displays the meaning of the action to be registered with the shortcut key</extracomment>
-        <translation type="vanished">Description</translation>
-    </message>
-    <message>
-        <source>CurrentShortcut</source>
-        <extracomment>Title of the column of the content of the shortcut key registered for Action</extracomment>
-        <translation type="vanished">CurrentShortcut</translation>
-    </message>
-    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="146"/>
         <source>Add Sequence</source>
         <translation>Ajouter une séquence</translation>
     </message>
     <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="153"/>
+        <source>Reset</source>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="216"/>
         <source>Option Keys</source>
-        <translation>Touches d&apos;option</translation>
+        <translation>Touches de modification</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="222"/>
@@ -1294,14 +1090,30 @@
         <translation>Alt</translation>
     </message>
     <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="243"/>
+        <source>Meta</source>
+        <extracomment>maybe &apos;Command&apos; in OSX</extracomment>
+        <translation>Meta</translation>
+    </message>
+    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="253"/>
         <source>Mouse Buttons</source>
         <translation>Boutons de souris</translation>
     </message>
     <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="259"/>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="266"/>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="273"/>
         <source>Wheel</source>
-        <translation>Roue de souris</translation>
+        <translation>Molette</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="280"/>
@@ -1311,12 +1123,12 @@
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="287"/>
         <source>Forward</source>
-        <translation>Transférer</translation>
+        <translation>Avancer</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="300"/>
         <source>Wheel Scrolling</source>
-        <translation>Défilement de la roue</translation>
+        <translation>Défilement à la molette</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.ui" line="306"/>
@@ -1334,21 +1146,10 @@
         <translation>Défiler vers le bas</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.ui" line="243"/>
-        <source>Meta</source>
-        <extracomment>maybe &apos;Command&apos; in OSX</extracomment>
-        <translation>Meta</translation>
-    </message>
-    <message>
-        <source>Group</source>
-        <extracomment>Group of the Action to be registered with the shortcut key</extracomment>
-        <translation type="vanished">Groupe</translation>
-    </message>
-    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="188"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
-        <translation></translation>
+        <translation>Groupe</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="189"/>
@@ -1360,14 +1161,14 @@
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="190"/>
         <source>CurrentShortcut</source>
         <comment>Title of the column of the content of the shortcut key registered for Action</comment>
-        <translation>CurrentShortcut</translation>
+        <translation>Raccourci actuel</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="266"/>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="303"/>
         <source>Invalid key sequence.</source>
         <comment>Message when rejecting input contents of inappropriate shortcut key</comment>
-        <translation>Séquence de clés invalide.</translation>
+        <translation>Séquence de touches non valide.</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="270"/>
@@ -1378,1084 +1179,1029 @@
     </message>
 </context>
 <context>
-    <name>ComparisonDialog</name>
-    <message>
-        <source>Compare folders</source>
-        <translation>Comparer des dossiers</translation>
-    </message>
-    <message>
-        <source>Images are paired in filename order (2 before 10). Names may differ.</source>
-        <translation>Les images sont associées par ordre de nom (2 avant 10). Les noms peuvent différer.</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>Parcourir…</translation>
-    </message>
-    <message>
-        <source>Left folder</source>
-        <translation>Dossier de gauche</translation>
-    </message>
-    <message>
-        <source>Right folder</source>
-        <translation>Dossier de droite</translation>
-    </message>
-    <message>
-        <source>Show a difference panel when pixel dimensions match</source>
-        <translation>Afficher les différences si les dimensions en pixels sont identiques</translation>
-    </message>
-    <message>
-        <source>Direct (1×, clips extremes)</source>
-        <translation>Directe (1×, écrête les extrêmes)</translation>
-    </message>
-    <message>
-        <source>Half strength (½×)</source>
-        <translation>Demi-intensité (½×)</translation>
-    </message>
-    <message>
-        <source>Normalized to the strongest change</source>
-        <translation>Normalisée sur le plus grand écart</translation>
-    </message>
-    <message>
-        <source>Logarithmic (emphasize small changes)</source>
-        <translation>Logarithmique (accentue les petits écarts)</translation>
-    </message>
-    <message>
-        <source>Difference scale</source>
-        <translation>Échelle des différences</translation>
-    </message>
-    <message>
-        <source>Right minus left. Unchanged pixels are 50% gray.</source>
-        <translation>Droite moins gauche. Les pixels inchangés sont en gris à 50 %.</translation>
-    </message>
-    <message>
-        <source>Reading folders…</source>
-        <translation>Lecture des dossiers…</translation>
-    </message>
-    <message>
-        <source>Neither folder contains supported images.</source>
-        <translation>Aucun des deux dossiers ne contient d’image prise en charge.</translation>
-    </message>
-    <message>
-        <source>Choose two existing, readable folders with absolute paths.</source>
-        <translation>Choisissez deux dossiers existants et lisibles en indiquant leurs chemins absolus.</translation>
-    </message>
-</context>
-<context>
-    <name>ImageView</name>
-    <message>
-        <source>No image</source>
-        <translation>Aucune image</translation>
-    </message>
-    <message>
-        <source>Difference</source>
-        <translation>Différence</translation>
-    </message>
-</context>
-<context>
     <name>MainWindow</name>
-    <message>
-        <source>Compare folders…</source>
-        <translation>Comparer des dossiers…</translation>
-    </message>
-    <message>
-        <source>No image</source>
-        <translation>Aucune image</translation>
-    </message>
-    <message>
-        <source>Difference</source>
-        <translation>Différence</translation>
-    </message>
-    <message>
-        <source>Different sizes</source>
-        <translation>Tailles différentes</translation>
-    </message>
-    <message>
-        <source>Loading comparison…</source>
-        <translation>Chargement de la comparaison…</translation>
-    </message>
-    <message>
-        <source>EWA Mitchell</source>
-        <translation>EWA Mitchell</translation>
-    </message>
-    <message>
-        <source>Copy to</source>
-        <translation>Copier vers</translation>
-    </message>
-    <message>
-        <source>Move to</source>
-        <translation>Déplacer vers</translation>
-    </message>
-    <message>
-        <source>Configure destinations…</source>
-        <translation>Configurer les destinations…</translation>
-    </message>
-    <message>
-        <source>Destination folders</source>
-        <translation>Dossiers de destination</translation>
-    </message>
-    <message>
-        <source>Copy to folder %1</source>
-        <translation>Copier vers le dossier %1</translation>
-    </message>
-    <message>
-        <source>Move to folder %1</source>
-        <translation>Déplacer vers le dossier %1</translation>
-    </message>
-    <message>
-        <source>Folder %1</source>
-        <translation>Dossier %1</translation>
-    </message>
-    <message>
-        <source>Browse…</source>
-        <translation>Parcourir…</translation>
-    </message>
-    <message>
-        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
-        <translation>Attribuez les raccourcis dans la configuration des touches. Les fichiers existants sont conservés et les noms en double sont numérotés.</translation>
-    </message>
-    <message>
-        <source>Enter an absolute folder path or leave the field empty.</source>
-        <translation>Saisissez un chemin de dossier absolu ou laissez le champ vide.</translation>
-    </message>
-    <message>
-        <source>The source file changed or is no longer available.</source>
-        <translation>Le fichier source a changé ou n’est plus disponible.</translation>
-    </message>
-    <message>
-        <source>The destination folder is unavailable.</source>
-        <translation>Le dossier de destination est indisponible.</translation>
-    </message>
-    <message>
-        <source>The image is already in this folder.</source>
-        <translation>L’image est déjà dans ce dossier.</translation>
-    </message>
-    <message>
-        <source>Copied to %1</source>
-        <translation>Copié vers %1</translation>
-    </message>
-    <message>
-        <source>Moved to %1</source>
-        <translation>Déplacé vers %1</translation>
-    </message>
-    <message>
-        <source>Thumbnail grid…</source>
-        <translation>Grille de vignettes…</translation>
-    </message>
-    <message>
-        <source>Shuffle folder</source>
-        <translation>Mélanger les images du dossier</translation>
-    </message>
-    <message>
-        <source>Zoom on image change</source>
-        <translation>Zoom au changement d’image</translation>
-    </message>
-    <message>
-        <source>Keep current zoom</source>
-        <translation>Conserver le zoom actuel</translation>
-    </message>
-    <message>
-        <source>Return to selected fit mode</source>
-        <translation>Revenir au mode d’ajustement choisi</translation>
-    </message>
-    <message>
-        <source>Return to 100%</source>
-        <translation>Revenir à 100 %</translation>
-    </message>
-    <message>
-        <source>Loop through folder</source>
-        <translation>Parcourir le dossier en boucle</translation>
-    </message>
-    <message>
-        <source>Hide folder pane in full screen</source>
-        <translation>Masquer le volet des dossiers en plein écran</translation>
-    </message>
-    <message>
-        <source>Hide scroll bars in windowed mode</source>
-        <translation>Masquer les barres de défilement en mode fenêtré</translation>
-    </message>
-    <message>
-        <source>Show individual pixels without blending.</source>
-        <translation>Affiche chaque pixel sans le mélanger aux autres.</translation>
-    </message>
-    <message>
-        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
-        <translation>Répète les pixels aux agrandissements entiers. Calcule leur moyenne à la réduction.</translation>
-    </message>
-    <message>
-        <source>Smooth and fast, with slightly softer edges.</source>
-        <translation>Fluide et rapide, avec des contours un peu plus doux.</translation>
-    </message>
-    <message>
-        <source>Balance smooth edges and fine detail.</source>
-        <translation>Équilibre la douceur des contours et les détails fins.</translation>
-    </message>
-    <message>
-        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
-        <translation>Préserve les détails fins. Des halos peuvent apparaître sur les contours très contrastés.</translation>
-    </message>
-    <message>
-        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
-        <translation>Filtre dans toutes les directions et adoucit le contraste des contours nets à l’agrandissement.</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="252"/>
-        <source>&amp;File</source>
-        <translation>&amp;Fichier</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="270"/>
-        <source>&amp;View</source>
-        <translation>&amp;Voir</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="306"/>
-        <source>&amp;Help</source>
-        <translation>&amp;Aide</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="497"/>
-        <source>E&amp;xit</source>
-        <extracomment>End application</extracomment>
-        <translation>E&amp;xit</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="551"/>
-        <source>&amp;Fitting</source>
-        <extracomment>Automatically resize the image according to the size of the window</extracomment>
-        <translation>&amp;ajustement</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="61"/>
-        <source>&amp;Fullscreen</source>
-        <translation>&amp;Plein écran</translation>
-    </message>
     <message>
         <location filename="../src/mainwindow.ui" line="17"/>
         <source>QuickViewer</source>
         <translation>QuickViewer</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="605"/>
-        <source>&amp;Open Image Folder</source>
-        <extracomment>A menu for displaying a dialog for selecting an image to be displayed</extracomment>
-        <translation>&amp;Ouvrir dossier images</translation>
+        <location filename="../src/mainwindow.ui" line="246"/>
+        <source>&amp;File</source>
+        <translation>&amp;Fichier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="256"/>
+        <location filename="../src/mainwindow.ui" line="250"/>
         <source>&amp;History</source>
         <translation>&amp;Historique</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="592"/>
-        <source>&amp;Auto load last used</source>
-        <extracomment>Opening the image automatically when opening the application the last time it was started</extracomment>
-        <translation>&amp;charger automatiquement le dernier utilisé</translation>
+        <location filename="../src/mainwindow.ui" line="255"/>
+        <source>Copy to</source>
+        <translation>Copier vers</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="622"/>
-        <source>&amp;LastPage</source>
-        <extracomment>Switch to the last image of Volume currently displayed button</extracomment>
-        <translation>&amp;Dernière page</translation>
+        <location filename="../src/mainwindow.ui" line="262"/>
+        <source>Move to</source>
+        <translation>Déplacer vers</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="631"/>
-        <source>&amp;FirstPage</source>
-        <extracomment>Switch to the first image of the currently displayed Volume button</extracomment>
-        <translation>&amp;Première page</translation>
+        <location filename="../src/mainwindow.ui" line="281"/>
+        <source>&amp;View</source>
+        <translation>&amp;Affichage</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="667"/>
-        <source>Exif &amp;Information</source>
-        <extracomment>Button to display JPEG EXIF information (if any)</extracomment>
-        <translation>Exif &amp;Information</translation>
+        <location filename="../src/mainwindow.ui" line="285"/>
+        <location filename="../src/mainwindow.ui" line="1510"/>
+        <source>&amp;Sort by</source>
+        <translation>&amp;Trier par</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1082"/>
-        <source>&amp;Key Config</source>
-        <extracomment>Menu that displays a dialog for changing keyboard shortcuts</extracomment>
-        <translation>&amp;Configuration clé</translation>
+        <location filename="../src/mainwindow.ui" line="320"/>
+        <source>&amp;Help</source>
+        <translation>Ai&amp;de</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="584"/>
-        <source>&amp;About QuickViewer</source>
-        <extracomment>A menu for displaying a message box for displaying application information</extracomment>
-        <translation>&amp;About QuickViewer</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="681"/>
-        <source>N&amp;extVolume</source>
-        <extracomment>Switch to the next Volume in the same folder as the currently displayed Volume button</extracomment>
-        <translation>N&amp;extVolume</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="327"/>
+        <location filename="../src/mainwindow.ui" line="341"/>
         <source>&amp;Navigation</source>
         <translation>&amp;Navigation</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="705"/>
-        <source>ExitApplicationOrFullscreen</source>
-        <extracomment>Function that cancels it while full screen is displayed and terminates the application otherwise</extracomment>
-        <translation>ExitApplicationOrFullscreen</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="734"/>
-        <source>&amp;Clear History</source>
-        <extracomment>Menu for clearing the history of opening images</extracomment>
-        <translation>&amp;Effacer historique</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="746"/>
-        <source>Stay On &amp;Top</source>
-        <extracomment>When on it keeps the window always on top</extracomment>
-        <translation>Rester &amp;enHaut</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="965"/>
-        <source>Sh&amp;ow/Hide MainMenuBar</source>
-        <translation>Sh&amp;ow/Cacher Barre du menu principal</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="354"/>
-        <location filename="../src/mainwindow.ui" line="375"/>
-        <source>&amp;Scaling</source>
-        <translation>Mise à l’&amp;échelle</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="793"/>
-        <source>&amp;Maximize or Normal</source>
-        <extracomment>Function to switch windows to maximize or normal display</extracomment>
-        <translation>&amp;Maximisé ou Normal</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="810"/>
-        <source>FastForward</source>
-        <extracomment>Switch to 10 images in Volume button</extracomment>
-        <translation>AvanceRapide</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="819"/>
-        <source>FastBackward</source>
-        <extracomment>Switch to the previous 10 images in Volume button</extracomment>
-        <translation>RetourRapide</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="833"/>
-        <source>&amp;Rotate</source>
-        <extracomment>Button to rotate the currently displayed image 90 degrees clockwise</extracomment>
-        <translation>&amp;Tourner</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="331"/>
-        <location filename="../src/mainwindow.ui" line="872"/>
-        <location filename="../src/mainwindow.cpp" line="1085"/>
+        <location filename="../src/mainwindow.ui" line="345"/>
+        <location filename="../src/mainwindow.ui" line="990"/>
+        <location filename="../src/mainwindow.cpp" line="1034"/>
         <source>LoadBookmark</source>
         <extracomment>Button to restore saved image page from registered bookmark</extracomment>
         <translation>Charger le signet</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="863"/>
-        <source>ManageBookmarks</source>
-        <translation>Gérer les signets</translation>
+        <location filename="../src/mainwindow.ui" line="376"/>
+        <location filename="../src/mainwindow.ui" line="397"/>
+        <source>&amp;Scaling</source>
+        <translation>Mise à l’&amp;échelle</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="877"/>
-        <source>clearBookmarks</source>
-        <extracomment>Button to delete all saved bookmarks</extracomment>
-        <translation>EffacerSignets</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="1783"/>
-        <source>Bookmark Saved.</source>
-        <translation>Signet enregistré..</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="375"/>
-        <location filename="../src/mainwindow.ui" line="1100"/>
+        <location filename="../src/mainwindow.ui" line="393"/>
+        <location filename="../src/mainwindow.ui" line="1224"/>
         <source>ContextMenu</source>
         <translation>Menu contextuel</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="772"/>
+        <location filename="../src/mainwindow.ui" line="414"/>
+        <source>Edit the image</source>
+        <translation>Modifier l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="426"/>
+        <location filename="../src/mainwindow.ui" line="495"/>
+        <source>Fit mode</source>
+        <translation>Mode d&apos;adaptation</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="453"/>
+        <source>&amp;Catalog</source>
+        <translation>&amp;Catalogue</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="469"/>
+        <source>F&amp;older</source>
+        <translation>D&amp;ossier</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="483"/>
+        <source>&amp;Image</source>
+        <translation>&amp;Image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="487"/>
+        <source>Zoom on image change</source>
+        <translation>Zoom au changement d’image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="533"/>
+        <source>E&amp;xit</source>
+        <extracomment>End application</extracomment>
+        <translation>&amp;Quitter</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="542"/>
+        <source>&amp;NextImage</source>
+        <extracomment>Switch to the next image button</extracomment>
+        <translation>Page &amp;suivante</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="551"/>
+        <source>&amp;PrevImage</source>
+        <extracomment>Switch to previous image button</extracomment>
+        <translation>Page &amp;précédente</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="560"/>
+        <source>Zoom&amp;In</source>
+        <extracomment>Button for enlarging the currently displayed image</extracomment>
+        <translation>Zoom a&amp;vant</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="563"/>
+        <source>ZoomIn</source>
+        <translation>Zoom avant</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="572"/>
+        <source>Zoom&amp;Out</source>
+        <extracomment>Reduce the image currently displayed button</extracomment>
+        <translation>Zoom a&amp;rrière</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="575"/>
+        <source>ZoomOut</source>
+        <translation>Zoom arrière</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="587"/>
+        <source>&amp;Fitting</source>
+        <extracomment>Automatically resize the image according to the size of the window</extracomment>
+        <translation>&amp;Ajuster</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="599"/>
+        <source>2page &amp;Spread</source>
+        <extracomment>Arranging two images side by side like when opening a book</extracomment>
+        <translation>Affichage &amp;double page</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="611"/>
+        <source>Fullscreen</source>
+        <extracomment>Button to switch the window display to full screen</extracomment>
+        <translation>Plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="620"/>
+        <source>&amp;About QuickViewer</source>
+        <extracomment>A menu for displaying a message box for displaying application information</extracomment>
+        <translation>&amp;À propos de QuickViewer</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="628"/>
+        <source>&amp;Auto load last used</source>
+        <extracomment>Opening the image automatically when opening the application the last time it was started</extracomment>
+        <translation>&amp;Charger automatiquement le dernier volume ouvert</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="636"/>
+        <source>Bound on the &amp;right side</source>
+        <extracomment>Books written in vertical writing such as Japanese and Chinese read from right, so read from right page to left page</extracomment>
+        <translation>R&amp;eliure à droite</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="641"/>
+        <source>Compare folders…</source>
+        <translation>Comparer des dossiers…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="646"/>
+        <source>&amp;Open Image Folder</source>
+        <extracomment>A menu for displaying a dialog for selecting an image to be displayed</extracomment>
+        <translation>&amp;Ouvrir un dossier d’images</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="654"/>
+        <source>&amp;Always display one landscape image even in 2 page display</source>
+        <extracomment>Automatically switch because it may spread 2 pages are combined into one image in the digital book</extracomment>
+        <translation>Tou&amp;jours afficher les images au format paysage seules</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="663"/>
+        <source>&amp;LastPage</source>
+        <extracomment>Switch to the last image of Volume currently displayed button</extracomment>
+        <translation>&amp;Dernière page</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="672"/>
+        <source>&amp;FirstPage</source>
+        <extracomment>Switch to the first image of the currently displayed Volume button</extracomment>
+        <translation>Pre&amp;mière page</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="683"/>
+        <source>Show Status&amp;Bar</source>
+        <translation>Afficher la &amp;barre d’état</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="691"/>
+        <source>Show &amp;PageBar</source>
+        <translation>Afficher la barre des &amp;pages</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="696"/>
+        <source>Open in &amp;Explorer</source>
+        <extracomment>Menu that displays Explorer with the currently displayed image file selected</extracomment>
+        <translation>Ouvrir dans l’&amp;Explorateur</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="708"/>
+        <source>Exif &amp;Information</source>
+        <extracomment>Button to display JPEG EXIF information (if any)</extracomment>
+        <translation>&amp;Informations Exif</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="713"/>
+        <source>Check &amp;version in browser</source>
+        <extracomment>A menu to start up the browser to check whether the currently used QuickViewer is the latest version on the project web page</extracomment>
+        <translation>Vérifier la &amp;version dans le navigateur</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="722"/>
+        <source>N&amp;extVolume</source>
+        <extracomment>Switch to the next Volume in the same folder as the currently displayed Volume button</extracomment>
+        <translation>Volume sui&amp;vant</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="731"/>
+        <source>P&amp;rev Volume</source>
+        <extracomment>Switch to the previous Volume in the same folder as Volume currently being displayed Button</extracomment>
+        <translation>Volume p&amp;récédent</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="736"/>
+        <source>Next &amp;one page only</source>
+        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
+        <translation>Avancer d’&amp;une seule page</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="741"/>
+        <source>Prev o&amp;ne page only</source>
+        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
+        <translation>Re&amp;culer d’une seule page</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="746"/>
+        <source>ExitApplicationOrFullscreen</source>
+        <extracomment>Function that cancels it while full screen is displayed and terminates the application otherwise</extracomment>
+        <translation>Quitter l’application ou le mode plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="754"/>
+        <source>Show &amp;ToolBar</source>
+        <translation>Afficher la barre d’&amp;outils</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="762"/>
+        <source>Always open &amp;first images even withas only one page</source>
+        <extracomment>In the case of a digital book, since the first image is a cover page, only one image is displayed</extracomment>
+        <translation>Toujours afficher la &amp;première page seule (couverture)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="770"/>
+        <source>Show &amp;MenuBar</source>
+        <translation>Afficher la barre de &amp;menus</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="775"/>
+        <source>&amp;Clear History</source>
+        <extracomment>Menu for clearing the history of opening images</extracomment>
+        <translation>&amp;Effacer l’historique</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="787"/>
+        <source>Stay On &amp;Top</source>
+        <extracomment>When on it keeps the window always on top</extracomment>
+        <translation>Toujours au premier pla&amp;n</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="792"/>
+        <source>&amp;Copy image to clipboard</source>
+        <extracomment>A menu for copying the bitmap of the currently displayed image to the clipboard</extracomment>
+        <translation>&amp;Copier l’image dans le presse-papiers</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="797"/>
+        <source>Move image to &amp;Recycle Bin</source>
+        <extracomment>Menu that puts the currently displayed image in Recycle Bin</extracomment>
+        <translation>Mettre l’image à la cor&amp;beille</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="805"/>
+        <source>&amp;Bilinear</source>
+        <translation>&amp;Bilinéaire</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="808"/>
+        <source>Smooth and fast, with slightly softer edges.</source>
+        <translation>Fluide et rapide, avec des contours un peu plus doux.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="816"/>
         <source>Bi&amp;cubic interpolation (slow)</source>
         <extracomment>Menu for resizing image by bicubic interpolation by GPU</extracomment>
         <translation>Interpolation bi&amp;cubique (lente)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="780"/>
+        <location filename="../src/mainwindow.ui" line="824"/>
         <source>&amp;Lanczos interpolation (very slow)</source>
         <extracomment>Menu for resizing image by Lanczos interpolation by GPU</extracomment>
-        <translation>&amp;Lanczos interpolation (très lente)</translation>
+        <translation>Interpolation &amp;Lanczos (très lente)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="428"/>
-        <source>&amp;Catalog</source>
-        <translation>&amp;Catalogue</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="524"/>
-        <source>Zoom&amp;In</source>
-        <extracomment>Button for enlarging the currently displayed image</extracomment>
-        <translation>Zoom&amp;Moins</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="527"/>
-        <source>ZoomIn</source>
-        <translation>ZoomMoins</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="536"/>
-        <source>Zoom&amp;Out</source>
-        <extracomment>Reduce the image currently displayed button</extracomment>
-        <translation>Zoom&amp;Plus</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="539"/>
-        <source>ZoomOut</source>
-        <translation>ZoomPlus</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="905"/>
-        <source>Remove (Options) from Book Title</source>
-        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
-        <translation>Supprimer (Options) du titre du livre</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="913"/>
-        <source>Remove (Options) from book title when searching</source>
-        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
-        <translation>Supprimer (Options) du titre du livre pendant recherche</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="925"/>
-        <location filename="../src/mainwindow.ui" line="928"/>
-        <source>CatalogViewIcon</source>
-        <extracomment>For Volume in the catalog, a mode to list up icons and titles vertically</extracomment>
-        <translation>Icône de Vue catalogue</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="949"/>
-        <location filename="../src/mainwindow.ui" line="952"/>
-        <source>CatalogViewList</source>
-        <extracomment>Mode to list volumes in the catalog with icons and titles arranged side by side</extracomment>
-        <translation>Liste de vue du Catalogue</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="960"/>
-        <source>ShowTagBar</source>
-        <extracomment>Squeeze the Volume of the catalog Function to erase the bar displaying the tag button</extracomment>
-        <translation>Affiche la barre d&apos;étiquette</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="824"/>
-        <source>Copy File to clipboard</source>
-        <extracomment>Menu to copy currently displayed image file on Explorer</extracomment>
-        <translation>Copier le fichier dans le presse-papier</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="766"/>
-        <source>&amp;Bilinear</source>
-        <translation>&amp;Bilinéaire</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="444"/>
-        <source>F&amp;older</source>
-        <translation>D&amp;ossier</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1052"/>
-        <source>Don&apos;t enlarge small images on Fitting</source>
-        <extracomment>Ability to display an image smaller than the window as it is when fit is displayed</extracomment>
-        <translation>Ne pas agrandir les petites images sur le montage</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1073"/>
-        <source>Show texts on Fullscreen</source>
-        <extracomment>Signage that displays the file name of the image at full screen display</extracomment>
-        <translation>Afficher les textes en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="506"/>
-        <source>&amp;NextImage</source>
-        <extracomment>Switch to the next image button</extracomment>
-        <translation>&amp;Prochaine Image</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="515"/>
-        <source>&amp;PrevImage</source>
-        <extracomment>Switch to previous image button</extracomment>
-        <translation>&amp;Image Précédente</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="563"/>
-        <source>2page &amp;Spread</source>
-        <extracomment>Arranging two images side by side like when opening a book</extracomment>
-        <translation>2page &amp;Etendre</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="600"/>
-        <source>Bound on the &amp;right side</source>
-        <extracomment>Books written in vertical writing such as Japanese and Chinese read from right, so read from right page to left page</extracomment>
-        <translation>Lié au &amp;côté droit</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="655"/>
-        <source>Open in &amp;Explorer</source>
-        <extracomment>Menu that displays Explorer with the currently displayed image file selected</extracomment>
-        <translation>Ouvrir dans &amp;Explorer</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="700"/>
-        <source>Prev o&amp;ne page only</source>
-        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
-        <translation>Page u&amp;ne précédente seulement</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="721"/>
-        <source>Always open &amp;first images even withas only one page</source>
-        <extracomment>In the case of a digital book, since the first image is a cover page, only one image is displayed</extracomment>
-        <translation>Toujours ouvert et &amp;premières images, même avec une seule page</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="790"/>
+        <location filename="../src/mainwindow.ui" line="832"/>
         <source>&amp;Nearest Neighbor</source>
         <translation>Plus proche &amp;voisin</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="801"/>
+        <location filename="../src/mainwindow.ui" line="835"/>
+        <source>Show individual pixels without blending.</source>
+        <translation>Affiche chaque pixel sans le mélanger aux autres.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="840"/>
+        <source>&amp;Maximize or Normal</source>
+        <extracomment>Function to switch windows to maximize or normal display</extracomment>
+        <translation>&amp;Agrandir ou restaurer</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="848"/>
         <source>&amp;Restore window display at next startup</source>
         <extracomment>When restarting the next time, restore the position size of the window at the time of the last termination</extracomment>
         <translation>&amp;Restaurer l&apos;affichage de la fenêtre au prochain démarrage</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="854"/>
-        <source>AddBookmark</source>
-        <extracomment>Button to add the currently displayed volume and page to bookmark</extracomment>
-        <translation>Ajouter Marque-page</translation>
+        <location filename="../src/mainwindow.ui" line="857"/>
+        <source>FastForward</source>
+        <extracomment>Switch to 10 images in Volume button</extracomment>
+        <translation>Avance rapide</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="940"/>
-        <source>IconViewOnly</source>
-        <extracomment>Mode to list Volume in the catalog with only the icons side by side</extracomment>
-        <translation>Vue Icône seulement</translation>
+        <location filename="../src/mainwindow.ui" line="866"/>
+        <source>FastBackward</source>
+        <extracomment>Switch to the previous 10 images in Volume button</extracomment>
+        <translation>Retour rapide</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="970"/>
-        <source>Activate your e-mail software with an attachment</source>
-        <extracomment>Menu to attach the currently displayed image to the mail software and start up</extracomment>
-        <translation>Activer votre logiciel de messagerie avec une pièce jointe</translation>
+        <location filename="../src/mainwindow.ui" line="871"/>
+        <source>Copy File to clipboard</source>
+        <extracomment>Menu to copy currently displayed image file on Explorer</extracomment>
+        <translation>Copier le fichier dans le presse-papier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="978"/>
-        <source>Larger &amp;grid to display long title</source>
-        <extracomment>Functions to be used when the Volume title in the catalog is long</extracomment>
-        <translation>Plus grand &amp;grille pour afficher titre long</translation>
+        <location filename="../src/mainwindow.ui" line="879"/>
+        <source>Keep current zoom</source>
+        <translation>Conserver le zoom actuel</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1011"/>
-        <source>Bicubic</source>
-        <translation>Bicubique</translation>
+        <location filename="../src/mainwindow.ui" line="887"/>
+        <source>Return to selected fit mode</source>
+        <translation>Revenir au mode d’ajustement choisi</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1018"/>
-        <source>Open with Subfolders Image</source>
-        <extracomment>When enumerating images, subfolders are also included in the range</extracomment>
-        <translation>Ouvrir avec sous-dossiers Image</translation>
+        <location filename="../src/mainwindow.ui" line="895"/>
+        <source>Return to 100%</source>
+        <translation>Revenir à 100 %</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1026"/>
-        <source>Previously opened page in Preview</source>
-        <extracomment>A setting menu that allows you to advance the page to the point you read when you reopen Volume that you read a part way up again</extracomment>
-        <translation>Page précédemment ouverte dans l&apos;aperçu</translation>
+        <location filename="../src/mainwindow.ui" line="903"/>
+        <source>Shuffle folder</source>
+        <translation>Mélanger les images du dossier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1034"/>
-        <source>Show how far you read</source>
-        <extracomment>Ability to display read information read in the middle in FolderWindow</extracomment>
-        <translation>Montre jusqu&apos;ou vous lisez</translation>
+        <location filename="../src/mainwindow.ui" line="911"/>
+        <source>Loop through folder</source>
+        <translation>Parcourir le dossier en boucle</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1044"/>
-        <source>Rename</source>
-        <extracomment>A menu for changing the file name of the currently displayed image</extracomment>
-        <translation>Renommer</translation>
+        <location filename="../src/mainwindow.ui" line="919"/>
+        <source>Hide folder pane in full screen</source>
+        <translation>Masquer le volet des dossiers en plein écran</translation>
     </message>
     <message>
-        <source>Any folder or archive is not loaded.</source>
-        <extracomment>The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated</extracomment>
-        <translation type="vanished">Aucun dossier ou archive n&apos;est chargé.</translation>
+        <location filename="../src/mainwindow.ui" line="924"/>
+        <source>Thumbnail grid…</source>
+        <translation>Grille de vignettes…</translation>
     </message>
     <message>
-        <source>Image file not found. Can&apos;t be opened</source>
-        <extracomment>Text to display in the status bar when failed to open the specified Volume</extracomment>
-        <translation type="vanished">Fichier image non trouvé. Ne peut être ouvert</translation>
+        <location filename="../src/mainwindow.ui" line="932"/>
+        <source>Hide scroll bars in windowed mode</source>
+        <translation>Masquer les barres de défilement en mode fenêtré</translation>
     </message>
     <message>
-        <source>Image file was not found. Can&apos;t be opened.</source>
-        <extracomment>Text to display in the status bar when failed to open the specified Volume</extracomment>
-        <translation type="vanished">Le fichier image n&apos;a pas été trouvé. Ne peut être ouvert.</translation>
+        <location filename="../src/mainwindow.ui" line="937"/>
+        <source>Configure destinations…</source>
+        <translation>Configurer les destinations…</translation>
     </message>
     <message>
-        <source>Please select the image or archive</source>
-        <extracomment>Title of the dialog displayed when opening a file with OpenFileFolder</extracomment>
-        <translation type="vanished">Veuillez sélectionner l&apos;image ou l&apos;archive</translation>
+        <location filename="../src/mainwindow.ui" line="942"/>
+        <source>Copy as path</source>
+        <translation>Copier en tant que chemin d’accès</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="575"/>
-        <source>Fullscreen</source>
-        <extracomment>Button to switch the window display to full screen</extracomment>
-        <translation>PleinEcran</translation>
+        <location filename="../src/mainwindow.ui" line="951"/>
+        <source>&amp;Rotate</source>
+        <extracomment>Button to rotate the currently displayed image 90 degrees clockwise</extracomment>
+        <translation>&amp;Tourner</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="613"/>
-        <source>&amp;Always display one landscape image even in 2 page display</source>
-        <extracomment>Automatically switch because it may spread 2 pages are combined into one image in the digital book</extracomment>
-        <translation>&amp;Toujours afficher une image de paysage même en affichage 2 pages</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="642"/>
-        <source>Show Status&amp;Bar</source>
-        <translation>Afficher&amp;Barre d&apos;état</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="650"/>
-        <source>Show &amp;PageBar</source>
-        <translation>Montre &amp;Barre de page</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="672"/>
-        <source>Check &amp;version in browser</source>
-        <extracomment>A menu to start up the browser to check whether the currently used QuickViewer is the latest version on the project web page</extracomment>
-        <translation>Vérifier &amp;version dans navigateur</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="690"/>
-        <source>P&amp;rev Volume</source>
-        <extracomment>Switch to the previous Volume in the same folder as Volume currently being displayed Button</extracomment>
-        <translation>P&amp;recédent Volume</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="695"/>
-        <source>Next &amp;one page only</source>
-        <extracomment>Because there are times when the page is missing due to bookbinding convenience, digital books will fit the left and right pages with this operation</extracomment>
-        <translation>Prochaine page &amp;seulement</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="713"/>
-        <source>Show &amp;ToolBar</source>
-        <translation>Montrer &amp;BarreOutil</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="729"/>
-        <source>Show &amp;MenuBar</source>
-        <translation>Montrer &amp;BarMenu</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="751"/>
-        <source>&amp;Copy image to clipboard</source>
-        <extracomment>A menu for copying the bitmap of the currently displayed image to the clipboard</extracomment>
-        <translation>&amp;Copier l&apos;image dans presse-papier</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="756"/>
-        <source>Move image to &amp;Recycle Bin</source>
-        <extracomment>Menu that puts the currently displayed image in Recycle Bin</extracomment>
-        <translation>Déplacer image dans &amp;Corbeille</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="845"/>
+        <location filename="../src/mainwindow.ui" line="963"/>
         <source>&amp;Slideshow</source>
         <extracomment>Button to start displaying slideshow</extracomment>
-        <translation>&amp;Diaporama</translation>
+        <translation>D&amp;iaporama</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="882"/>
+        <location filename="../src/mainwindow.ui" line="972"/>
+        <source>AddBookmark</source>
+        <extracomment>Button to add the currently displayed volume and page to bookmark</extracomment>
+        <translation>Ajouter un signet</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="981"/>
+        <source>ManageBookmarks</source>
+        <translation>Gérer les signets</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="995"/>
+        <source>clearBookmarks</source>
+        <extracomment>Button to delete all saved bookmarks</extracomment>
+        <translation>Effacer les signets</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1000"/>
         <source>Display Home&amp;page in browser</source>
         <extracomment>Button to display the web page of the project in the browser</extracomment>
-        <translation>Afficher Page&amp;d&apos;Accueil dans navigateur</translation>
+        <translation>Ouvrir la &amp;page d’accueil dans le navigateur</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="894"/>
+        <location filename="../src/mainwindow.ui" line="1012"/>
         <source>Show &amp;Catalog</source>
         <extracomment>Button to display Catalog Window. Switch between internal display, independent display, and erase</extracomment>
-        <translation>Afficher &amp;Catalogue</translation>
+        <translation>Afficher le &amp;catalogue</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="897"/>
+        <location filename="../src/mainwindow.ui" line="1015"/>
         <source>Show Catalog</source>
         <translation>Afficher le catalogue</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="990"/>
+        <location filename="../src/mainwindow.ui" line="1023"/>
+        <source>Remove (Options) from Book Title</source>
+        <extracomment>Ability to remove and display (parenthesized) text from Volume title in the catalog</extracomment>
+        <translation>Masquer le texte entre parenthèses dans les titres du catalogue</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1031"/>
+        <source>Remove (Options) from book title when searching</source>
+        <extracomment>Ability to search with the title removed (parenthesized) removed from the title of Volume in the catalog</extracomment>
+        <translation>Ignorer le texte entre parenthèses lors de la recherche par titre</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1043"/>
+        <location filename="../src/mainwindow.ui" line="1046"/>
+        <source>CatalogViewIcon</source>
+        <extracomment>For Volume in the catalog, a mode to list up icons and titles vertically</extracomment>
+        <translation>Afficher le catalogue sous forme d’icônes</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1058"/>
+        <source>IconViewOnly</source>
+        <extracomment>Mode to list Volume in the catalog with only the icons side by side</extracomment>
+        <translation>Icônes uniquement</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1070"/>
+        <location filename="../src/mainwindow.ui" line="1073"/>
+        <source>CatalogViewList</source>
+        <extracomment>Mode to list volumes in the catalog with icons and titles arranged side by side</extracomment>
+        <translation>Afficher le catalogue sous forme de liste</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1081"/>
+        <source>ShowTagBar</source>
+        <extracomment>Squeeze the Volume of the catalog Function to erase the bar displaying the tag button</extracomment>
+        <translation>Afficher la barre des étiquettes</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1086"/>
+        <source>Sh&amp;ow/Hide MainMenuBar</source>
+        <translation>&amp;Afficher ou masquer la barre de menus principale</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1091"/>
+        <source>Activate your e-mail software with an attachment</source>
+        <extracomment>Menu to attach the currently displayed image to the mail software and start up</extracomment>
+        <translation>Ouvrir la messagerie avec l’image en pièce jointe</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1099"/>
+        <source>Larger &amp;grid to display long title</source>
+        <extracomment>Functions to be used when the Volume title in the catalog is long</extracomment>
+        <translation>Agrandir la &amp;grille pour afficher les titres longs</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1111"/>
         <source>Show &amp;Folder</source>
         <extracomment>Button to display FolderWindow. Switch between internal display, independent display, and erase</extracomment>
-        <translation>Afficher &amp;Dossier</translation>
+        <translation>Afficher le &amp;dossier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="998"/>
+        <location filename="../src/mainwindow.ui" line="1119"/>
         <source>CPU Bicubic after GPU Bilinear (standard)</source>
         <extracomment>Preview by bilinear with GPU, then replace with bicubic resized image by CPU</extracomment>
-        <translation>CPU Bicubic après GPU Bilinear (standard)</translation>
+        <translation>Interpolation bicubique sur le CPU après interpolation bilinéaire sur le GPU (standard)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1039"/>
+        <location filename="../src/mainwindow.ui" line="1127"/>
+        <source>Bicubic</source>
+        <translation>Bicubique</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1130"/>
+        <source>Balance smooth edges and fine detail.</source>
+        <translation>Équilibre la douceur des contours et les détails fins.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1142"/>
+        <source>Open with Subfolders Image</source>
+        <extracomment>When enumerating images, subfolders are also included in the range</extracomment>
+        <translation>Inclure les images des sous-dossiers</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1150"/>
+        <source>Previously opened page in Preview</source>
+        <extracomment>A setting menu that allows you to advance the page to the point you read when you reopen Volume that you read a part way up again</extracomment>
+        <translation>Afficher un aperçu de la dernière page lue</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1158"/>
+        <source>Show how far you read</source>
+        <extracomment>Ability to display read information read in the middle in FolderWindow</extracomment>
+        <translation>Afficher la progression de la lecture</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1163"/>
         <source>&amp;Settings</source>
         <extracomment>Menu for displaying a dialog for changing the adjunct setting of the application</extracomment>
         <translation>&amp;Réglages</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1065"/>
+        <location filename="../src/mainwindow.ui" line="1168"/>
+        <source>Rename</source>
+        <extracomment>A menu for changing the file name of the currently displayed image</extracomment>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1176"/>
+        <source>Don&apos;t enlarge small images on Fitting</source>
+        <extracomment>Ability to display an image smaller than the window as it is when fit is displayed</extracomment>
+        <translation>Ne pas agrandir les petites images lors de l’ajustement</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1189"/>
         <source>Fullscreen on startup</source>
         <extracomment>Ability to always launch applications in full screen</extracomment>
         <translation>Plein écran au démarrage</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1090"/>
-        <source>Confirm moving image to &amp;Recycle Bin</source>
-        <extracomment>A function to display a confirmation screen when moving the currently displayed image to Recycle Bin</extracomment>
-        <translation>Confirmer déplacer image dans &amp;Corbeille</translation>
+        <location filename="../src/mainwindow.ui" line="1197"/>
+        <source>Show texts on Fullscreen</source>
+        <extracomment>Signage that displays the file name of the image at full screen display</extracomment>
+        <translation>Afficher les textes en plein écran</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1095"/>
+        <location filename="../src/mainwindow.ui" line="1206"/>
+        <source>&amp;Key Config</source>
+        <extracomment>Menu that displays a dialog for changing keyboard shortcuts</extracomment>
+        <translation>Configuration du &amp;clavier</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1214"/>
+        <source>Confirm moving image to &amp;Recycle Bin</source>
+        <extracomment>A function to display a confirmation screen when moving the currently displayed image to Recycle Bin</extracomment>
+        <translation>Confirmer la mise à la &amp;corbeille de l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1219"/>
         <source>Image Associations (requires Admin)</source>
         <extracomment>Ability to associate QuickViewer and image files on Explorer (Host Global)</extracomment>
         <translation>Associations d&apos;images (nécessite Admin)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1105"/>
+        <location filename="../src/mainwindow.ui" line="1229"/>
         <source>&amp;Mouse Config</source>
-        <translation>&amp;Configuration de la Souris</translation>
+        <translation>Configuration de la s&amp;ouris</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1110"/>
+        <location filename="../src/mainwindow.ui" line="1234"/>
         <source>Delete the image</source>
         <translation>Supprimer l&apos;image</translation>
     </message>
     <message>
-        <source>Are you sure you want to move the image to Recycle Bin?</source>
-        <extracomment>Confirm putting displayed file in Recycle Box Message Box body</extracomment>
-        <translation type="vanished">Êtes-vous sûr de vouloir déplacer l&apos;image dans la corbeille?</translation>
-    </message>
-    <message>
-        <source>Confirmation</source>
-        <extracomment>Confirm deleting image file on MessageBox title</extracomment>
-        <translation type="vanished">Confirmation</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to delete this image?</source>
-        <extracomment>Confirm deleting image file on Message Box body</extracomment>
-        <translation type="vanished">Êtes-vous sûr de vouloir supprimer cette image?</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1115"/>
+        <location filename="../src/mainwindow.ui" line="1239"/>
         <source>Image Associations (only you)</source>
         <extracomment>Ability to associate QuickViewer and image files on Explorer (Host Global)</extracomment>
         <translation>Associations d&apos;images (vous seulement)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1123"/>
+        <location filename="../src/mainwindow.ui" line="1247"/>
         <source>Don&apos;t update history</source>
         <extracomment>Flag for prohibiting update of history</extracomment>
         <translation>Ne pas mettre à jour l&apos;historique</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1135"/>
+        <location filename="../src/mainwindow.ui" line="1259"/>
         <source>Undock into separate window</source>
         <extracomment>Flag separating the catalog and folder windows into independent windows</extracomment>
         <translation>Détacher dans une fenêtre séparée</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="458"/>
-        <source>&amp;Image</source>
-        <translation>&amp;Image</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1143"/>
+        <location filename="../src/mainwindow.ui" line="1267"/>
         <source>Large menubar and toolbar</source>
         <translation>Grande barre d&apos;outils et barre de menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1148"/>
+        <location filename="../src/mainwindow.ui" line="1272"/>
         <source>Turn over the page on the left</source>
-        <translation>Tourne la page à gauche</translation>
+        <translation>Tourner la page de gauche</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1153"/>
+        <location filename="../src/mainwindow.ui" line="1277"/>
         <source>Turn over the page on the right</source>
-        <translation>Tourne la page à droite</translation>
+        <translation>Tourner la page de droite</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1161"/>
+        <location filename="../src/mainwindow.ui" line="1285"/>
         <source>Divide wide image into 2 pages</source>
         <extracomment>Flag to display images on the left and right sides with a portrait display</extracomment>
-        <translation>Diviser grande image en 2 pages</translation>
+        <translation>Diviser les images larges en deux pages</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1173"/>
+        <location filename="../src/mainwindow.ui" line="1297"/>
         <source>Loupe Tool</source>
         <translation>Outil Loupe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1181"/>
+        <location filename="../src/mainwindow.ui" line="1305"/>
         <source>Scroll with mouse cursor on zooming</source>
         <extracomment>Flag to scroll the image with moving the mouse pointer instead of displaying the scroll bar</extracomment>
-        <translation>Faire défiler le zoom avec le curseur de la souris</translation>
+        <translation>Faire défiler l’image agrandie avec le pointeur de la souris</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1193"/>
+        <location filename="../src/mainwindow.ui" line="1317"/>
         <source>Fit to width</source>
         <translation>Ajuster à la largeur</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1202"/>
+        <location filename="../src/mainwindow.ui" line="1325"/>
         <source>Fit to height</source>
         <translation>Ajuster à la hauteur</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1210"/>
+        <location filename="../src/mainwindow.ui" line="1333"/>
         <source>Fit to real size</source>
         <translation>Afficher en taille réelle</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1213"/>
+        <location filename="../src/mainwindow.ui" line="1336"/>
         <source>Show the print size on this display, or 1:1 if the resolution is unknown.</source>
         <translation>Afficher la taille d’impression sur cet écran ou utiliser l’échelle 1:1 si la résolution est inconnue.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="997"/>
-        <source>Print size unavailable — showing 1:1</source>
-        <translation>Taille d’impression inconnue — affichage à l’échelle 1:1</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="394"/>
-        <source>Edit the image</source>
-        <translation>Editer l&apos;image</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="406"/>
-        <location filename="../src/mainwindow.ui" line="462"/>
-        <source>Fit mode</source>
-        <translation>Mode d&apos;adaptation</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1205"/>
+        <location filename="../src/mainwindow.ui" line="1348"/>
         <source>Fit to window</source>
         <translation>Ajuster à la fenêtre</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1217"/>
+        <location filename="../src/mainwindow.ui" line="1360"/>
         <source>Change Brightness, Contrast or Gamma value</source>
         <extracomment>a menu test which show window changes brightness of the image</extracomment>
         <translation>Changer la valeur de luminosité, de contraste ou de gamma</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1255"/>
+        <location filename="../src/mainwindow.ui" line="1368"/>
         <source>Spline16</source>
         <translation>Spline16</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1263"/>
+        <location filename="../src/mainwindow.ui" line="1376"/>
         <source>Spline36</source>
         <translation>Spline36</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1265"/>
+        <location filename="../src/mainwindow.ui" line="1384"/>
         <source>Lanczos3</source>
         <translation>Lanczos3</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1279"/>
+        <location filename="../src/mainwindow.ui" line="1387"/>
+        <source>Keep fine detail with a sharp filter. High-contrast edges may show halos.</source>
+        <translation>Préserve les détails fins. Des halos peuvent apparaître sur les contours très contrastés.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1395"/>
         <source>Magic Kernel Sharp 2021</source>
         <translation>Magic Kernel Sharp 2021</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1281"/>
+        <location filename="../src/mainwindow.ui" line="1403"/>
         <source>EWA LanczosSharp</source>
         <translation>EWA LanczosSharp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1284"/>
+        <location filename="../src/mainwindow.ui" line="1406"/>
+        <source>Filter in all directions with gentler contrast at sharp edges when enlarging.</source>
+        <translation>Filtre dans toutes les directions et adoucit le contraste des contours nets à l’agrandissement.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1409"/>
         <source>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</source>
         <translation>EWA LanczosSharp avec une courbe sigmoïde toujours centrée à 50 % lors des agrandissements.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="832"/>
-        <source>Copy as path</source>
-        <translation>Copier en tant que chemin d’accès</translation>
+        <location filename="../src/mainwindow.ui" line="1417"/>
+        <source>EWA Mitchell</source>
+        <translation>EWA Mitchell</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1333"/>
-        <source>Toggle Box / Area</source>
-        <translation>Basculer vers Boîte / Aire et revenir</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1306"/>
-        <source>Background high-quality scaling</source>
-        <translation>Mise à l’échelle de haute qualité en arrière-plan</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1303"/>
-        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
-        <translation>Afficher un aperçu rapide lors du zoom. Désactiver cette option pour conserver la vue actuelle jusqu’à la fin du calcul.</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1295"/>
+        <location filename="../src/mainwindow.ui" line="1425"/>
         <source>EWA RobidouxSharp</source>
         <translation>EWA RobidouxSharp</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1307"/>
+        <location filename="../src/mainwindow.ui" line="1433"/>
+        <source>Background high-quality scaling</source>
+        <translation>Mise à l’échelle de haute qualité en arrière-plan</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1436"/>
+        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
+        <translation>Afficher un aperçu rapide lors du zoom. Désactiver cette option pour conserver la vue actuelle jusqu’à la fin du calcul.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1444"/>
         <source>Sigmoidal upscaling</source>
         <translation>Agrandissement sigmoïde</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1314"/>
+        <location filename="../src/mainwindow.ui" line="1447"/>
         <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3, EWA Mitchell or EWA RobidouxSharp.</source>
         <translation>Utiliser une courbe sigmoïde centrée à 50 % pour les agrandissements avec Lanczos3, EWA Mitchell ou EWA RobidouxSharp.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1303"/>
+        <location filename="../src/mainwindow.ui" line="1455"/>
         <source>Box / Area</source>
         <translation>Boîte / Aire</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1254"/>
+        <location filename="../src/mainwindow.ui" line="1458"/>
+        <source>Repeat pixels at whole-number zooms. Average covered pixels when shrinking.</source>
+        <translation>Répète les pixels aux agrandissements entiers. Calcule leur moyenne à la réduction.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1463"/>
+        <source>Toggle Box / Area</source>
+        <translation>Basculer vers Boîte / Aire et revenir</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1468"/>
         <source>Next page or volume</source>
         <extracomment>Switch to next image, or to next volume if the page is first button</extracomment>
-        <translation>Page suivante ou volume</translation>
+        <translation>Page ou volume suivant</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1259"/>
+        <location filename="../src/mainwindow.ui" line="1473"/>
         <source>Prev page or volume</source>
         <extracomment>Switch to previous image, or to previous volume if the page is last button</extracomment>
-        <translation>Page précédente ou volume</translation>
+        <translation>Page ou volume précédent</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1267"/>
+        <location filename="../src/mainwindow.ui" line="1481"/>
         <source>Save the Catalog view width</source>
         <extracomment>Flag to restore the width of Catalog view</extracomment>
         <translation>Sauvegarder la largeur de la vue catalogue</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1275"/>
+        <location filename="../src/mainwindow.ui" line="1489"/>
         <source>Save the Folder display width</source>
         <extracomment>Flag to restore the width of Folder view</extracomment>
         <translation>Enregistrer la largeur d&apos;affichage du dossier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1283"/>
+        <location filename="../src/mainwindow.ui" line="1497"/>
         <source>Save how far you read</source>
         <extracomment>Flag to save progress.ini</extracomment>
-        <translation>Enregistrer votre longueur de lecture</translation>
+        <translation>Enregistrer la progression de la lecture</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1291"/>
+        <location filename="../src/mainwindow.ui" line="1505"/>
         <source>Hide the mouse cursor on fullscreen</source>
         <translation>Masquer le curseur de la souris en plein écran</translation>
     </message>
     <message>
-        <source>All Files( *.* )</source>
-        <extracomment>Text that specifies the file extension to be displayed when opening a file with OpenFileFolder</extracomment>
-        <translation type="vanished">Tous les fichiers (*.*)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="274"/>
-        <location filename="../src/mainwindow.ui" line="1296"/>
-        <source>&amp;Sort by</source>
-        <translation>&amp;Tries par</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.ui" line="1304"/>
+        <location filename="../src/mainwindow.ui" line="1518"/>
         <source>Filename</source>
-        <translation>NomdeFichier</translation>
+        <translation>Nom de fichier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1312"/>
+        <location filename="../src/mainwindow.ui" line="1526"/>
         <source>Filename(descending)</source>
         <translation>Nom de fichier(décroissant)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1320"/>
+        <location filename="../src/mainwindow.ui" line="1534"/>
         <source>File size</source>
         <translation>Taille du fichier</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1328"/>
+        <location filename="../src/mainwindow.ui" line="1542"/>
         <source>File size(descending)</source>
         <translation>Taille du fichier (décroissant)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1336"/>
+        <location filename="../src/mainwindow.ui" line="1550"/>
         <source>Modified Time</source>
-        <translation>Heure modifiée</translation>
+        <translation>Date de modification</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1344"/>
+        <location filename="../src/mainwindow.ui" line="1558"/>
         <source>Modified Time(descending)</source>
-        <translation>Heure modifiée (décroissante)</translation>
+        <translation>Date de modification (ordre décroissant)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="179"/>
+        <location filename="../src/mainwindow.cpp" line="174"/>
+        <source>&amp;Fullscreen</source>
+        <translation>&amp;Plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="269"/>
         <source>Any folder or archive is not loaded.</source>
         <comment>The text of the status bar to be displayed when there is no image to be displayed immediately after the application is activated</comment>
         <translation>Aucun dossier ou archive n&apos;est chargé.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="496"/>
-        <source>Image file not found. Can&apos;t be opened</source>
+        <location filename="../src/mainwindow.cpp" line="495"/>
+        <source>Image file not found.</source>
         <comment>Text to display in the status bar when failed to open the specified Volume</comment>
-        <translation>Fichier image non trouvé. Ne peut être ouvert</translation>
+        <translation>Fichier image non trouvé. Ne peut être ouvert.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1061"/>
+        <location filename="../src/mainwindow.cpp" line="1005"/>
         <source>Image file was not found. Can&apos;t be opened.</source>
         <comment>Text to display in the status bar when failed to open the specified Volume</comment>
         <translation>Le fichier image n&apos;a pas été trouvé. Ne peut être ouvert.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1382"/>
+        <location filename="../src/mainwindow.cpp" line="1011"/>
+        <source>About %1</source>
+        <translation>À propos de %1</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1014"/>
+        <source>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</source>
+        <translation>Ce programme est distribué dans l’espoir qu’il sera utile, mais SANS AUCUNE GARANTIE, même sans garantie implicite de QUALITÉ MARCHANDE ou d’ADÉQUATION À UN USAGE PARTICULIER. Consultez la licence publique générale GNU pour plus de détails.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1020"/>
+        <source>All rights reserved.</source>
+        <translation>Tous droits réservés.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1020"/>
+        <source>Project website</source>
+        <translation>Site du projet</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1045"/>
+        <source>To use a custom translation, edit %1 in a text editor, save the file, and select %2 again.</source>
+        <extracomment>%1 is the translation file path. %2 is the language menu item.</extracomment>
+        <translation>Pour utiliser une traduction personnalisée, modifiez %1 dans un éditeur de texte, enregistrez le fichier et sélectionnez à nouveau %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1152"/>
+        <source>Print size unavailable — showing 1:1</source>
+        <translation>Taille d’impression inconnue — affichage à l’échelle 1:1</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1165"/>
+        <source>No image</source>
+        <translation>Aucune image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1174"/>
+        <source>Difference</source>
+        <translation>Différence</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1176"/>
+        <source>Different sizes</source>
+        <translation>Tailles différentes</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1218"/>
+        <source>Loading comparison…</source>
+        <translation>Chargement de la comparaison…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1288"/>
         <source>All Files (*.*);;Images (%1);;Archives (%2)</source>
         <comment>The two placeholders contain image and archive filename patterns</comment>
         <translation>Tous les fichiers (*.*);;Images (%1);;Archives (%2)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1385"/>
-        <source>Please select the image or archive</source>
+        <location filename="../src/mainwindow.cpp" line="1294"/>
+        <source>Select an image or archive</source>
         <comment>Title of the dialog displayed when opening a file with OpenFileFolder</comment>
         <translation>Veuillez sélectionner l&apos;image ou l&apos;archive</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1600"/>
-        <location filename="../src/mainwindow.cpp" line="1636"/>
+        <location filename="../src/mainwindow.cpp" line="1520"/>
         <source>Confirmation</source>
         <comment>Confirm deleting image file on MessageBox title</comment>
         <translation>Confirmation</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1605"/>
+        <location filename="../src/mainwindow.cpp" line="1522"/>
         <source>Are you sure you want to move the image to Recycle Bin?</source>
         <comment>Confirm putting displayed file in Recycle Box Message Box body</comment>
         <translation>Êtes-vous sûr de vouloir déplacer l&apos;image dans la corbeille?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="1641"/>
+        <location filename="../src/mainwindow.cpp" line="1523"/>
         <source>Are you sure you want to delete this image?</source>
         <comment>Confirm deleting image file on Message Box body</comment>
         <translation>Êtes-vous sûr de vouloir supprimer cette image?</translation>
     </message>
-</context>
-<context>
-    <name>MainWindowForWindows</name>
     <message>
-        <source>Sh&amp;ow/Hide MainMenuBar</source>
-        <extracomment>An additional menu displayed when right-clicking the title bar, which is used when undoing the main menu when it is hidden</extracomment>
-        <translation type="vanished">Aff&amp;icher/masquer la barre de menus principale</translation>
+        <location filename="../src/mainwindow.cpp" line="1536"/>
+        <source>Could not move the image to the Recycle Bin</source>
+        <translation>Impossible de mettre l’image à la corbeille</translation>
     </message>
     <message>
-        <location filename="../src/mainwindowforwindows.cpp" line="18"/>
-        <source>Sh&amp;ow/Hide MainMenuBar</source>
-        <comment>An additional menu displayed when right-clicking the title bar, which is used when undoing the main menu when it is hidden</comment>
-        <translation></translation>
+        <location filename="../src/mainwindow.cpp" line="1536"/>
+        <source>Could not delete the image</source>
+        <translation>Impossible de supprimer l’image</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="1576"/>
+        <source>Bookmark Saved.</source>
+        <translation>Signet enregistré.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="42"/>
+        <location filename="../src/widgets/destinationactions.cpp" line="82"/>
+        <location filename="../src/widgets/destinationactions.cpp" line="184"/>
+        <source>Destination folders</source>
+        <translation>Dossiers de destination</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="60"/>
+        <source>Copy to folder %1</source>
+        <translation>Copier vers le dossier %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="60"/>
+        <source>Move to folder %1</source>
+        <translation>Déplacer vers le dossier %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="84"/>
+        <source>Assign shortcuts in Key Config. Existing files are kept and duplicate names are numbered.</source>
+        <translation>Attribuez les raccourcis dans la configuration des touches. Les fichiers existants sont conservés et les noms en double sont numérotés.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="92"/>
+        <source>Folder %1</source>
+        <translation>Dossier %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="94"/>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="115"/>
+        <source>Enter an absolute folder path or leave the field empty.</source>
+        <translation>Saisissez un chemin de dossier absolu ou laissez le champ vide.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="163"/>
+        <source>The source file changed or is no longer available.</source>
+        <translation>Le fichier source a changé ou n’est plus disponible.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="166"/>
+        <source>The destination folder is unavailable.</source>
+        <translation>Le dossier de destination est indisponible.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="169"/>
+        <source>The image is already in this folder.</source>
+        <translation>L’image est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="175"/>
+        <source>Copied to %1</source>
+        <translation>Copié vers %1</translation>
+    </message>
+    <message>
+        <location filename="../src/widgets/destinationactions.cpp" line="175"/>
+        <source>Moved to %1</source>
+        <translation>Déplacé vers %1</translation>
     </message>
 </context>
 <context>
@@ -2463,19 +2209,25 @@
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="17"/>
         <source>ManageCatalogs</source>
-        <translation>Gérer catalogues</translation>
+        <translation>Gérer les catalogues</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/cataloglist.ui" line="40"/>
+        <source>Selected Catalog</source>
+        <extracomment>Name of the frame in which buttons for operating one catalog are arranged</extracomment>
+        <translation>Catalogue Sélectionné</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="46"/>
         <source>&amp;AddNew</source>
         <extracomment>Button to add a new catalog</extracomment>
-        <translation>&amp;Ajouter nouveau</translation>
+        <translation>&amp;Ajouter un catalogue</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="56"/>
         <source>UpdateDatabase</source>
         <extracomment>Button for updating the contents of registered catalog</extracomment>
-        <translation>Mettre à jour Base de données</translation>
+        <translation>Mettre à jour la base de données</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="63"/>
@@ -2487,12 +2239,18 @@
         <location filename="../src/catalog/cataloglist.ui" line="70"/>
         <source>&amp;Edit</source>
         <extracomment>Button to edit information on registered catalog</extracomment>
-        <translation>&amp;Editer</translation>
+        <translation>&amp;Modifier</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/cataloglist.ui" line="86"/>
+        <source>All Catalogs</source>
+        <extracomment>Name of the frame in which buttons for operating all catalogs are arranged</extracomment>
+        <translation>Tous les catalogues</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="101"/>
         <source>DeleteAll</source>
-        <translation>SupprimeTout</translation>
+        <translation>Tout supprimer</translation>
     </message>
     <message>
         <location filename="../src/catalog/cataloglist.ui" line="108"/>
@@ -2501,186 +2259,94 @@
         <translation>Tout mettre à jour</translation>
     </message>
     <message>
-        <source>Name</source>
-        <extracomment>Title of the column in the list part of the folder registered as Catalog</extracomment>
-        <translation type="vanished">Nom</translation>
-    </message>
-    <message>
-        <source>Path</source>
-        <extracomment>Title of the column in the list part of the folder registered as Catalog</extracomment>
-        <translation type="vanished">Chemin</translation>
-    </message>
-    <message>
-        <source>Start Work</source>
-        <extracomment>Button to start catalog creation for specified folder</extracomment>
-        <translation type="vanished">Démarrer travail</translation>
-    </message>
-    <message>
-        <source>Cancel Work</source>
-        <extracomment>Button to cancel the catalog being generated</extracomment>
-        <translation type="vanished">Supprimer Travail</translation>
-    </message>
-    <message>
-        <source>Successed!</source>
-        <extracomment>Title of message box when catalog generation finished successfully</extracomment>
-        <translation type="vanished">Réussi!</translation>
-    </message>
-    <message>
-        <source>Cancelled!</source>
-        <extracomment>Title of message box when catalog generation was canceled</extracomment>
-        <translation type="vanished">Supprimé!</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/cataloglist.ui" line="40"/>
-        <source>Selected Catalog</source>
-        <extracomment>Name of the frame in which buttons for operating one catalog are arranged</extracomment>
-        <translation>Catalogue Sélectionné</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/cataloglist.ui" line="86"/>
-        <source>All Catalogs</source>
-        <extracomment>Name of the frame in which buttons for operating all catalogs are arranged</extracomment>
-        <translation>Tous Catalogues</translation>
-    </message>
-    <message>
-        <source>CreationTime</source>
-        <extracomment>Title of the column in the list part of the folder registered as Catalog</extracomment>
-        <translation type="vanished">Heure de création</translation>
-    </message>
-    <message>
-        <source>approach to</source>
-        <extracomment>Representation of time indicating that the catalog is not currently created and will be generated from now</extracomment>
-        <translation type="vanished">S&apos;approcher</translation>
-    </message>
-    <message>
-        <source>Edit Catalog</source>
-        <extracomment>Button for editing contents of already created catalog</extracomment>
-        <translation type="vanished">Edition de ctalogue</translation>
-    </message>
-    <message>
-        <source>Creating Catalog is Completed</source>
-        <extracomment>Body of message box when catalog generation finished successfully</extracomment>
-        <translation type="vanished">Création de Catalogue faite</translation>
-    </message>
-    <message>
-        <source>Creationing Catalog is Cancelled</source>
-        <extracomment>Body of message box when catalog generation is canceled</extracomment>
-        <translation type="vanished">Suppression de Création de Catalogue</translation>
-    </message>
-    <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="20"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="22"/>
         <source>Name</source>
         <comment>Title of the column in the list part of the folder registered as Catalog</comment>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="21"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="23"/>
         <source>CreationTime</source>
         <comment>Title of the column in the list part of the folder registered as Catalog</comment>
         <translation>Heure de création</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="22"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="24"/>
         <source>Path</source>
         <comment>Title of the column in the list part of the folder registered as Catalog</comment>
         <translation>Chemin</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="69"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="72"/>
         <source>Start Work</source>
         <comment>Button to start catalog creation for specified folder</comment>
-        <translation>Démarrer travail</translation>
+        <translation>Démarrer le traitement</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="87"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="90"/>
         <source>Cancel Work</source>
         <comment>Button to cancel the catalog being generated</comment>
-        <translation>Supprimer Travail</translation>
+        <translation>Annuler le traitement</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="111"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="114"/>
         <source>approach to</source>
         <comment>Representation of time indicating that the catalog is not currently created and will be generated from now</comment>
-        <translation>S&apos;approcher</translation>
+        <translation>Pas encore créé</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="174"/>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="179"/>
         <source>Edit Catalog</source>
         <comment>Button for editing contents of already created catalog</comment>
-        <translation>Edition de ctalogue</translation>
+        <translation>Modifier le catalogue</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="226"/>
-        <source>Successed!</source>
-        <comment>Title of message box when catalog generation finished successfully</comment>
-        <translation>Réussi!</translation>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="222"/>
+        <source>Canceled</source>
+        <comment>Title of message box when catalog generation was canceled</comment>
+        <translation>Opération annulée</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="223"/>
+        <source>Catalog creation canceled.</source>
+        <comment>Body of message box when catalog generation is canceled</comment>
+        <translation>Création du catalogue annulée.</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="225"/>
+        <source>Could not create all catalogs. Check the folders and database, then retry.</source>
+        <translation>Impossible de créer tous les catalogues. Vérifiez les dossiers et la base de données, puis réessayez.</translation>
     </message>
     <message>
         <location filename="../src/catalog/managedatabasedialog.cpp" line="227"/>
-        <source>Creating Catalog is Completed</source>
+        <source>Success</source>
+        <comment>Title of message box when catalog generation finished successfully</comment>
+        <translation>Opération réussie</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="228"/>
+        <source>Catalog creation complete.</source>
         <comment>Body of message box when catalog generation finished successfully</comment>
-        <translation>Création de Catalogue faite</translation>
+        <translation>Catalogue créé.</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="258"/>
-        <source>Cancelled!</source>
-        <comment>Title of message box when catalog generation was canceled</comment>
-        <translation>Supprimé!</translation>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="289"/>
+        <source>Could not rename the catalog.</source>
+        <translation>Impossible de renommer le catalogue.</translation>
     </message>
     <message>
-        <location filename="../src/catalog/managedatabasedialog.cpp" line="259"/>
-        <source>Creationing Catalog is Cancelled</source>
-        <comment>Body of message box when catalog generation is canceled</comment>
-        <translation>Suppression de Création de Catalogue</translation>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="305"/>
+        <source>Could not delete the catalog.</source>
+        <translation>Impossible de supprimer le catalogue.</translation>
+    </message>
+    <message>
+        <location filename="../src/catalog/managedatabasedialog.cpp" line="329"/>
+        <source>Could not delete the catalogs.</source>
+        <translation>Impossible de supprimer les catalogues.</translation>
     </message>
 </context>
 <context>
     <name>MouseConfigDialog</name>
-    <message>
-        <source>Mouse Sequence:</source>
-        <extracomment>Title of LineEdit label to which mouse sequence is input</extracomment>
-        <translation type="vanished">Séquence de souris:</translation>
-    </message>
-    <message>
-        <source>Select the combination of the checks below, press the &apos;Add Sequence&apos; button</source>
-        <extracomment>Placeholder text urging the mouse input setting procedure</extracomment>
-        <translation type="vanished">Sélectionnez la combinaison des vérifications ci-dessous, appuyez sur le bouton &apos;Ajouter une séquence&apos;</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <extracomment>Title of the column that displays the meaning of the action to be registered with the mouse sequence</extracomment>
-        <translation type="vanished">Description</translation>
-    </message>
-    <message>
-        <source>Current Mouse Sequence</source>
-        <extracomment>Title of the column of the content of the mouse sequence registered for Action</extracomment>
-        <translation type="vanished">Séquence courante de souris</translation>
-    </message>
-    <message>
-        <source>Mouse sequence has potential conflicts.</source>
-        <extracomment>Text to be displayed when the entered mouse sequence conflicts with another mouse sequence</extracomment>
-        <translation type="vanished">La séquence de souris a des conflits potentiels.</translation>
-    </message>
-    <message>
-        <source>Mouse Config</source>
-        <extracomment>Title of the dialog to customize the mouse sequences</extracomment>
-        <translation type="vanished">Configurer la souris</translation>
-    </message>
-    <message>
-        <source>Command</source>
-        <extracomment>caption of Command key</extracomment>
-        <translation type="vanished">Commande</translation>
-    </message>
-    <message>
-        <source>Option</source>
-        <extracomment>caption of Option key</extracomment>
-        <translation type="vanished">Option</translation>
-    </message>
-    <message>
-        <source>Group</source>
-        <extracomment>Group of the Action to be registered with the shortcut key</extracomment>
-        <translation type="vanished">Group</translation>
-    </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="15"/>
         <source>Mouse Config</source>
@@ -2697,7 +2363,7 @@
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="17"/>
         <source>Select the combination of the checks below, press the &apos;Add Sequence&apos; button</source>
         <comment>Placeholder text urging the mouse input setting procedure</comment>
-        <translation>Sélectionnez la combinaison des vérifications ci-dessous, appuyez sur le bouton &apos;Ajouter une séquence&apos;</translation>
+        <translation>Cochez les cases correspondant à la combinaison souhaitée, puis cliquez sur « Ajouter une séquence »</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="23"/>
@@ -2715,7 +2381,7 @@
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="51"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
-        <translation></translation>
+        <translation>Groupe</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="52"/>
@@ -2745,67 +2411,45 @@
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="114"/>
-        <source>Number of volumes managed simultaneously (Restart is required)</source>
-        <extracomment>Maximum number of volumes that an application simultaneously manages on memory</extracomment>
-        <translation>Nombre de volumes gérés simultanément (un redémarrage est requis)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="137"/>
-        <source>SlideShow Delay (millisecond)</source>
-        <extracomment>Wait time when images are automatically switched in slide show</extracomment>
-        <translation>Délai du diaporama (milliseconde)</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="343"/>
-        <source>Use checkered pattern</source>
-        <extracomment>Function to make the background of the application a pattern of chessboard</extracomment>
-        <translation>Utiliser un motif à damier</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="111"/>
-        <location filename="../src/optionsdialog.ui" line="121"/>
-        <source>Increasing the number, the behavior of &quot;NextVolume&quot; / &quot;PrevVolume&quot; improves but, increases memory consumption. 1 is appropriate for 32 bit version.</source>
-        <translation>En augmentant le nombre, le comportement de &quot;NextVolume&quot; / &quot;PrevVolume&quot; s&apos;améliore, mais augmente la consommation de mémoire. 1 est approprié pour la version 32 bits.</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="134"/>
-        <location filename="../src/optionsdialog.ui" line="144"/>
-        <source>Increasing the value increases the display time of per image</source>
-        <translation>Augmenter la valeur augmente le temps d&apos;affichage par image</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="296"/>
-        <source>BackgroundPattern</source>
-        <extracomment>Title of frame to change background color or pattern</extracomment>
-        <translation>Motif de fond</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="317"/>
-        <source>BackgroundColor1</source>
-        <translation>Couleur d&apos;arrière-plan-1</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="350"/>
-        <source>BackgroundColor2</source>
-        <translation>Couleur d&apos;arrière-plan-2</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="222"/>
-        <source>Prohibit multiple running (Restart is required)</source>
-        <translation>Interdire plusieurs exécutions (un redémarrage est requis)</translation>
+        <location filename="../src/optionsdialog.ui" line="40"/>
+        <source>General</source>
+        <translation>Général</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="82"/>
         <location filename="../src/optionsdialog.ui" line="92"/>
         <source>Increasing the number, the behavior of &quot;NextImage&quot; / &quot;PrevImage&quot; improves but, increases memory consumption. 6 is appropriate for 32 bit version.</source>
-        <translation>En augmentant le nombre, le comportement de &quot;NextImage&quot; / &quot;PrevImage&quot; s&apos;améliore, mais augmente la consommation de mémoire. 6 est approprié pour la version 32 bits.</translation>
+        <translation>Une valeur plus élevée accélère le passage à l’image suivante ou précédente, mais augmente la consommation de mémoire. La valeur 6 est recommandée pour la version 32 bits.</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="85"/>
         <source>Number of images managed simultaneously (Restart is required)</source>
         <extracomment>Maximum number of images that an application simultaneously manages on memory</extracomment>
         <translation>Nombre d&apos;images gérées simultanément (un redémarrage est requis)</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="111"/>
+        <location filename="../src/optionsdialog.ui" line="121"/>
+        <source>Increasing the number, the behavior of &quot;NextVolume&quot; / &quot;PrevVolume&quot; improves but, increases memory consumption. 1 is appropriate for 32 bit version.</source>
+        <translation>Une valeur plus élevée accélère le passage au volume suivant ou précédent, mais augmente la consommation de mémoire. La valeur 1 est recommandée pour la version 32 bits.</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="114"/>
+        <source>Number of volumes managed simultaneously (Restart is required)</source>
+        <extracomment>Maximum number of volumes that an application simultaneously manages on memory</extracomment>
+        <translation>Nombre de volumes gérés simultanément (un redémarrage est requis)</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="134"/>
+        <location filename="../src/optionsdialog.ui" line="144"/>
+        <source>Increase the delay to show each image longer.</source>
+        <translation>Augmenter la valeur augmente le temps d&apos;affichage par image.</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="137"/>
+        <source>SlideShow Delay (millisecond)</source>
+        <extracomment>Wait time when images are automatically switched in slide show</extracomment>
+        <translation>Délai du diaporama (milliseconde)</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="163"/>
@@ -2817,105 +2461,33 @@
         <location filename="../src/optionsdialog.ui" line="166"/>
         <source>Maximum size to hold the image (pixel)</source>
         <extracomment>Keeping a huge image as it is will degrade performance, so if it is larger than this value it automatically shrinks</extracomment>
-        <translation>Taille maximale pour contenir l&apos;image (pixel)</translation>
+        <translation>Taille maximale de l’image en mémoire (pixels)</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="192"/>
+        <source>(Performance degradation)Disables automatic shrinking of images on loading.</source>
+        <translation>Désactiver la réduction automatique des images au chargement peut ralentir la visionneuse.</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="195"/>
         <source>Keeps even large images at their original size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="236"/>
-        <source>In a high-resolution environment, it may not work properly unless it is Direct2D. Normally it may be off</source>
-        <translation>Dans un environnement haute résolution, il est possible que cela ne fonctionne pas correctement si ce n&apos;est pas Direct2D. Normalement, il peut être éteint</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="239"/>
-        <source>Rendering with Direct2D (Restart is required)</source>
-        <extracomment>Normally it is drawing with Windows GDI, but switching to drawing by Direct2D. QPA is loaded at startup.</extracomment>
-        <translation>Rendu avec Direct2D (un redémarrage est requis)</translation>
+        <translation>Conserver la taille d’origine même pour les grandes images</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="202"/>
         <source>Speed up JPEG loading in exchange for quality of display.</source>
-        <translation>Accélérez le chargement des fichiers JPEG en échange de la qualité d&apos;affichage.</translation>
+        <translation>Accélère le chargement des images JPEG au détriment de la qualité d’affichage.</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="205"/>
         <source>Use fast DCT for loading JPEG</source>
         <extracomment>Option to use TJFLAG_FASTDCT on libjpeg-turbo</extracomment>
-        <translation>Utiliser DCT rapide pour charger JPEG</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="444"/>
-        <source>Hide page bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>Masquer la barre de page de façon permanente</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="487"/>
-        <source>Hide scroll bars in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>Masquer les barres de défilement en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="40"/>
-        <source>General</source>
-        <translation>General</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="192"/>
-        <source>(Performance degradation)Disables automatic shrinking of images on loading.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="514"/>
-        <source>Caption Format</source>
-        <translation>Format de légende</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="541"/>
-        <source>Window Title Format</source>
-        <translation>Format du titre de la fenêtre</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="547"/>
-        <location filename="../src/optionsdialog.ui" line="1454"/>
-        <source>Normal style</source>
-        <translation>Style normal</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="976"/>
-        <location filename="../src/optionsdialog.ui" line="1883"/>
-        <source>IrfanView style</source>
-        <translation>IrfanView style</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1405"/>
-        <location filename="../src/optionsdialog.ui" line="2312"/>
-        <source>User Defined Style</source>
-        <translation>Style défini par l&apos;utilisateur</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1422"/>
-        <location filename="../src/optionsdialog.ui" line="2329"/>
-        <source>Display Sample:</source>
-        <translation>Exemple d&apos;affichage:</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="1448"/>
-        <source>StatusBar Caption Format</source>
-        <translation>Format de légende StatusBar</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="2349"/>
-        <source>Format Usage</source>
-        <translation>Utilisation du format</translation>
+        <translation>Utiliser une DCT rapide pour charger les images JPEG</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="212"/>
         <source>It takes time to develop all contents, but switching of images becomes faster.</source>
-        <translation>Il faut du temps pour développer tous les contenus, mais le changement d&apos;images est plus rapide.</translation>
+        <translation>L’extraction de tout le contenu prend du temps, mais accélère le passage d’une image à l’autre.</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="215"/>
@@ -2924,70 +2496,9 @@
         <translation>Extraire les archives solides dans un répertoire temporaire</translation>
     </message>
     <message>
-        <source>Activate the window when launched with image association</source>
-        <extracomment>Check box to activate the window when activated by image association</extracomment>
-        <translation type="vanished">Activer la fenêtre lorsqu&apos;elle est lancée avec une association d&apos;images</translation>
-    </message>
-    <message>
-        <source>Activate the window when an image dropped on</source>
-        <extracomment>Check box to activate the window when an image dropped on</extracomment>
-        <translation type="vanished">Activer la fenêtre lorsqu&apos;une image est déposée</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="409"/>
-        <source>Tool bars</source>
-        <translation>Barres d&apos;outils</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="424"/>
-        <source>Hide permanently</source>
-        <translation>Masquer en permanence</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="430"/>
-        <source>Hide menu bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>Masquer la barre de menus de façon permanente</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="437"/>
-        <source>Hide tool bar permanently</source>
-        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
-        <translation>Masquer la barre d&apos;outils de manière permanente</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="460"/>
-        <source>Hide in full screen</source>
-        <translation>Cacher en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="466"/>
-        <source>Hide menu bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>Masquer la barre de menus en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="473"/>
-        <source>Hide tool bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>Masquer la barre d&apos;outils en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="480"/>
-        <source>Hide page bar in full screen</source>
-        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
-        <translation>Masquer la barre de page en plein écran</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="2365"/>
-        <source>Show the usage</source>
-        <translation>Afficher l&apos;utilisation</translation>
-    </message>
-    <message>
-        <location filename="../src/optionsdialog.ui" line="253"/>
-        <source>Randomly display in slideshow</source>
-        <extracomment>The text of the check box. Slideshow usually moves to the next page in the current sorting order, but displays it in random order</extracomment>
-        <translation>Afficher aléatoirement dans le diaporama</translation>
+        <location filename="../src/optionsdialog.ui" line="222"/>
+        <source>Prohibit multiple running (Restart is required)</source>
+        <translation>Interdire plusieurs exécutions (un redémarrage est requis)</translation>
     </message>
     <message>
         <location filename="../src/optionsdialog.ui" line="229"/>
@@ -2996,185 +2507,273 @@
         <translation>Activer la fenêtre lorsqu&apos;elle est lancée avec une association d&apos;images</translation>
     </message>
     <message>
+        <location filename="../src/optionsdialog.ui" line="236"/>
+        <source>Enable Direct2D if images display incorrectly on a high-resolution screen.</source>
+        <translation>Sur un écran haute résolution, Direct2D peut être nécessaire au bon fonctionnement de la visionneuse. Cette option peut généralement rester désactivée.</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="239"/>
+        <source>Rendering with Direct2D (Restart is required)</source>
+        <extracomment>Normally it is drawing with Windows GDI, but switching to drawing by Direct2D. QPA is loaded at startup.</extracomment>
+        <translation>Rendu avec Direct2D (un redémarrage est requis)</translation>
+    </message>
+    <message>
         <location filename="../src/optionsdialog.ui" line="246"/>
         <source>Activate the window when an image dropped on</source>
         <comment>Check box to activate the window when an image dropped on</comment>
         <translation>Activer la fenêtre lorsqu&apos;une image est déposée</translation>
     </message>
     <message>
+        <location filename="../src/optionsdialog.ui" line="253"/>
+        <source>Randomly display in slideshow</source>
+        <extracomment>The text of the check box. Slideshow usually moves to the next page in the current sorting order, but displays it in random order</extracomment>
+        <translation>Afficher aléatoirement dans le diaporama</translation>
+    </message>
+    <message>
         <location filename="../src/optionsdialog.ui" line="260"/>
+        <source>How to load SVG</source>
+        <translation>Mode de chargement des images SVG</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="292"/>
         <source>QuickViewer theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Thème de QuickViewer</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="274"/>
+        <location filename="../src/optionsdialog.ui" line="306"/>
         <source>Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Par défaut</translation>
     </message>
     <message>
-        <location filename="../src/optionsdialog.ui" line="279"/>
+        <location filename="../src/optionsdialog.ui" line="311"/>
         <source>Dark</source>
-        <translation type="unfinished"></translation>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="328"/>
+        <source>BackgroundPattern</source>
+        <extracomment>Title of frame to change background color or pattern</extracomment>
+        <translation>Motif de fond</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="349"/>
+        <source>BackgroundColor1</source>
+        <translation>Couleur d&apos;arrière-plan-1</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="375"/>
+        <source>Use checkered pattern</source>
+        <extracomment>Function to make the background of the application a pattern of chessboard</extracomment>
+        <translation>Utiliser un motif à damier</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="382"/>
+        <source>BackgroundColor2</source>
+        <translation>Couleur d&apos;arrière-plan-2</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="441"/>
+        <source>Tool bars</source>
+        <translation>Barres d&apos;outils</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="456"/>
+        <source>Hide permanently</source>
+        <translation>Masquer en permanence</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="462"/>
+        <source>Hide menu bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>Masquer la barre de menus de façon permanente</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="469"/>
+        <source>Hide tool bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>Masquer la barre d&apos;outils de manière permanente</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="476"/>
+        <source>Hide page bar permanently</source>
+        <extracomment>Flag to suppress the automatic display of the page bar</extracomment>
+        <translation>Masquer la barre de page de façon permanente</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="492"/>
+        <source>Hide in full screen</source>
+        <translation>Cacher en plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="498"/>
+        <source>Hide menu bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>Masquer la barre de menus en plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="505"/>
+        <source>Hide tool bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>Masquer la barre d&apos;outils en plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="512"/>
+        <source>Hide page bar in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>Masquer la barre de page en plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="519"/>
+        <source>Hide scroll bars in full screen</source>
+        <extracomment>Flag to suppress the automatic display of the scrollbars in fullscreen</extracomment>
+        <translation>Masquer les barres de défilement en plein écran</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="546"/>
+        <source>Caption Format</source>
+        <translation>Format de légende</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="573"/>
+        <source>Window Title Format</source>
+        <translation>Format du titre de la fenêtre</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="579"/>
+        <location filename="../src/optionsdialog.ui" line="1486"/>
+        <source>Normal style</source>
+        <translation>Style normal</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1008"/>
+        <location filename="../src/optionsdialog.ui" line="1915"/>
+        <source>IrfanView style</source>
+        <translation>Style IrfanView</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1437"/>
+        <location filename="../src/optionsdialog.ui" line="2344"/>
+        <source>User Defined Style</source>
+        <translation>Style défini par l&apos;utilisateur</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1454"/>
+        <location filename="../src/optionsdialog.ui" line="2361"/>
+        <source>Display Sample:</source>
+        <translation>Exemple d&apos;affichage:</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="1480"/>
+        <source>StatusBar Caption Format</source>
+        <translation>Format du texte de la barre d’état</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="2381"/>
+        <source>Format Usage</source>
+        <translation>Utilisation du format</translation>
+    </message>
+    <message>
+        <location filename="../src/optionsdialog.ui" line="2397"/>
+        <source>Show the usage</source>
+        <translation>Afficher l&apos;utilisation</translation>
     </message>
 </context>
 <context>
     <name>PageContent</name>
     <message>
+        <location filename="../src/rendering/pagecontent.cpp" line="75"/>
         <source>No image</source>
         <translation>Aucune image</translation>
     </message>
     <message>
+        <location filename="../src/rendering/pagecontent.cpp" line="75"/>
         <source>Cannot read image</source>
         <translation>Impossible de lire l’image</translation>
     </message>
     <message>
-        <source>NOT IMAGE FILE</source>
-        <extracomment>Error messages to be displayed on screen when image loading fails</extracomment>
-        <translation type="vanished">PAS DE FICHIER IMAGE</translation>
-    </message>
-    <message>
-        <location filename="../src/models/pagecontent.cpp" line="54"/>
+        <location filename="../src/rendering/pagecontent.cpp" line="78"/>
         <source>NOT IMAGE FILE</source>
         <comment>Error messages to be displayed on screen when image loading fails</comment>
-        <translation>PAS DE FICHIER IMAGE</translation>
+        <translation>Ce fichier n’est pas une image</translation>
     </message>
 </context>
 <context>
     <name>QLanguageSelector</name>
     <message>
-        <source>Always use text translation</source>
-        <extracomment>Menu text that uses textual translation rather than regular qm format</extracomment>
-        <translation type="vanished">Toujours utiliser la traduction de texte</translation>
-    </message>
-    <message>
+        <location filename="../src/mainwindow.cpp" line="209"/>
         <location filename="../src/qlanguageselector/qlanguageselector.cpp" line="148"/>
         <source>Always use text translation</source>
         <comment>Menu text that uses textual translation rather than regular qm format</comment>
-        <translation>Toujours utiliser la traduction de texte</translation>
+        <translation>Toujours utiliser les traductions au format texte</translation>
     </message>
 </context>
 <context>
     <name>QVApplication</name>
     <message>
-        <source>File</source>
-        <extracomment>File Action Group</extracomment>
-        <translation type="vanished">Fichier</translation>
-    </message>
-    <message>
-        <source>Bookmark</source>
-        <extracomment>Bookmark Action Group</extracomment>
-        <translation type="vanished">Signet</translation>
-    </message>
-    <message>
-        <source>Folder</source>
-        <extracomment>Folder Action Group</extracomment>
-        <translation type="vanished">Dossier</translation>
-    </message>
-    <message>
-        <source>Catalog</source>
-        <extracomment>Catalog Action Group</extracomment>
-        <translation type="vanished">Catalogue</translation>
-    </message>
-    <message>
-        <source>View</source>
-        <extracomment>View Action Group</extracomment>
-        <translation type="vanished">Vue</translation>
-    </message>
-    <message>
-        <source>ContextMenu</source>
-        <extracomment>ContextMenu Action Group</extracomment>
-        <translation type="vanished">Menu contextuel</translation>
-    </message>
-    <message>
-        <source>Shader</source>
-        <extracomment>Shader Action Group</extracomment>
-        <translation type="vanished">Shader</translation>
-    </message>
-    <message>
-        <source>Help</source>
-        <extracomment>Help Action Group</extracomment>
-        <translation type="vanished">Help</translation>
-    </message>
-    <message>
-        <source>Image</source>
-        <extracomment>Image Action Group</extracomment>
-        <translation type="vanished">Image</translation>
-    </message>
-    <message>
-        <source>Navigation</source>
-        <extracomment>Navigation Action Group</extracomment>
-        <translation type="vanished">Navigation</translation>
-    </message>
-    <message>
-        <source>Dual View</source>
-        <extracomment>Dual View Action Group</extracomment>
-        <translation type="vanished">Dual View</translation>
-    </message>
-    <message>
-        <location filename="../src/models/qvapplication.cpp" line="186"/>
+        <location filename="../src/viewershortcuts.cpp" line="105"/>
         <source>File</source>
         <comment>File Action Group</comment>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="194"/>
+        <location filename="../src/viewershortcuts.cpp" line="109"/>
         <source>Bookmark</source>
         <comment>Bookmark Action Group</comment>
         <translation>Signet</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="200"/>
+        <location filename="../src/viewershortcuts.cpp" line="112"/>
         <source>Navigation</source>
         <comment>Navigation Action Group</comment>
         <translation>Navigation</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="218"/>
+        <location filename="../src/viewershortcuts.cpp" line="119"/>
         <source>Folder</source>
         <comment>Folder Action Group</comment>
         <translation>Dossier</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="223"/>
+        <location filename="../src/viewershortcuts.cpp" line="122"/>
         <source>Catalog</source>
         <comment>Catalog Action Group</comment>
         <translation>Catalogue</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="230"/>
+        <location filename="../src/viewershortcuts.cpp" line="126"/>
         <source>Image</source>
         <comment>Image Action Group</comment>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="241"/>
+        <location filename="../src/viewershortcuts.cpp" line="133"/>
         <source>Dual View</source>
         <comment>Dual View Action Group</comment>
-        <translation>Dual View</translation>
+        <translation>Vue double</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="249"/>
+        <location filename="../src/viewershortcuts.cpp" line="137"/>
         <source>View</source>
         <comment>View Action Group</comment>
         <translation>Vue</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="271"/>
+        <location filename="../src/viewershortcuts.cpp" line="148"/>
         <source>ContextMenu</source>
         <comment>ContextMenu Action Group</comment>
         <translation>Menu contextuel</translation>
     </message>
     <message>
-        <location filename="../src/viewershortcuts.cpp" line="136"/>
+        <location filename="../src/viewershortcuts.cpp" line="153"/>
         <source>Scaling</source>
         <comment>Scaling Action Group</comment>
         <translation>Mise à l’échelle</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="301"/>
+        <location filename="../src/viewershortcuts.cpp" line="163"/>
         <source>Help</source>
         <comment>Help Action Group</comment>
-        <translation>Help</translation>
+        <translation>Aide</translation>
     </message>
 </context>
 <context>
@@ -3182,59 +2781,34 @@
     <message>
         <location filename="../src/renamedialog.ui" line="14"/>
         <source>RenameDialog</source>
-        <translation>RenameDialog</translation>
+        <translation>Renommer</translation>
     </message>
     <message>
         <location filename="../src/renamedialog.ui" line="20"/>
         <source>EditFilename</source>
         <extracomment>Label text prompting for file name</extracomment>
-        <translation>Editer nom fichier</translation>
+        <translation>Modifier le nom du fichier</translation>
     </message>
     <message>
-        <source>Filename is required.</source>
-        <extracomment>An error message to be displayed when the file name is set to the empty character in the file name change dialog</extracomment>
-        <translation type="vanished">Le nom du fichier est requis.</translation>
-    </message>
-    <message>
-        <source>Rename failed. Same filename might be already existed?</source>
-        <extracomment>Error message to display when file name change fails</extracomment>
-        <translation type="vanished">Le renommage a échoué. Le même nom de fichier existe peut-être déjà?</translation>
-    </message>
-    <message>
-        <location filename="../src/renamedialog.cpp" line="26"/>
+        <location filename="../src/renamedialog.cpp" line="31"/>
         <source>Filename is required.</source>
         <comment>An error message to be displayed when the file name is set to the empty character in the file name change dialog</comment>
         <translation>Le nom du fichier est requis.</translation>
     </message>
     <message>
-        <location filename="../src/renamedialog.cpp" line="40"/>
-        <source>Rename failed. Same filename might be already existed?</source>
+        <location filename="../src/renamedialog.cpp" line="45"/>
+        <source>Could not rename the file. A file with that name may already exist.</source>
         <comment>Error message to display when file name change fails</comment>
-        <translation>Le renommage a échoué. Le même nom de fichier existe peut-être déjà?</translation>
+        <translation>Impossible de renommer le fichier. Un fichier portant ce nom existe peut-être déjà.</translation>
     </message>
 </context>
 <context>
     <name>ShortcutButton</name>
     <message>
-        <source>Stop Recording</source>
-        <extracomment>bouton pour annuler la saisie par touche de raccourci</extracomment>
-        <translation type="vanished">Arrêter l&apos;enregistrement</translation>
-    </message>
-    <message>
-        <source>Record</source>
-        <extracomment>Button for starting entering the shortcut key</extracomment>
-        <translation type="vanished">Enregistrer</translation>
-    </message>
-    <message>
-        <source>Click and enter a new shortcut key.</source>
-        <extracomment>Gray text to be displayed on LineEdit to input the shortcut key</extracomment>
-        <translation type="vanished">Cliquez et entrez un nouveau raccourci clavier</translation>
-    </message>
-    <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="69"/>
         <source>Click and enter a new shortcut key.</source>
         <comment>Gray text to be displayed on LineEdit to input the shortcut key</comment>
-        <translation>Cliquez et entrez un nouveau raccourci clavier</translation>
+        <translation>Cliquez et entrez un nouveau raccourci clavier.</translation>
     </message>
     <message>
         <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="71"/>

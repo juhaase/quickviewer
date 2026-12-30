@@ -81,7 +81,7 @@ void DatabaseSettingDialog::onNameEdit_textChanged(QString name)
 
 void DatabaseSettingDialog::onSelectFolderButton_clicked()
 {
-    QString folder = QFileDialog::getExistingDirectory(this, tr("Please select a folder containing Images or Archives", "Caption of FolderSelectDialog urging selection of folders containing Images and Archives"));
+    QString folder = QFileDialog::getExistingDirectory(this, tr("Select a folder containing images or archives", "Caption of FolderSelectDialog urging selection of folders containing Images and Archives"));
     if(!folder.isEmpty()) {
         ui->pathEdit->setText(folder);
     }

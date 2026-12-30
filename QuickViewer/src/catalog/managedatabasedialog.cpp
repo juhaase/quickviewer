@@ -219,13 +219,13 @@ void ManageDatabaseDialog::on_catalogCreateFinished()
     resetCatalogList();
     normalButtonStates();
     if (canceled) {
-        QMessageBox::information(this, tr("Cancelled!", "Title of message box when catalog generation was canceled"),
-                                 tr("Creationing Catalog is Cancelled", "Body of message box when catalog generation is canceled"));
+        QMessageBox::information(this, tr("Canceled", "Title of message box when catalog generation was canceled"),
+                                 tr("Catalog creation canceled.", "Body of message box when catalog generation is canceled"));
     } else if (!m_makeCatalogs.isEmpty()) {
         QMessageBox::warning(this, windowTitle(), tr("Could not create all catalogs. Check the folders and database, then retry."));
     } else {
-        QMessageBox::information(this, tr("Successed!", "Title of message box when catalog generation finished successfully"),
-                                 tr("Creating Catalog is Completed", "Body of message box when catalog generation finished successfully"));
+        QMessageBox::information(this, tr("Success", "Title of message box when catalog generation finished successfully"),
+                                 tr("Catalog creation complete.", "Body of message box when catalog generation finished successfully"));
     }
 }
 
