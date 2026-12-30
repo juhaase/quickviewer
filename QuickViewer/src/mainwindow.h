@@ -18,6 +18,7 @@ class CatalogWindow;
 class QVApplication;
 class BrightnessWindow;
 class ThumbnailBrowser;
+class DestinationActions;
 
 class MainWindow : public QMainWindow
 {
@@ -165,6 +166,7 @@ public slots:
 
 private:
     ThumbnailBrowser &thumbnails();
+    DestinationActions &destinations();
     void makeHistoryMenu();
     void makeBookmarkMenu();
     void updateCaptions();
@@ -191,6 +193,7 @@ protected:
 
     PageManager m_pageManager;
     std::unique_ptr<ThumbnailBrowser> m_thumbnails;
+    std::unique_ptr<DestinationActions> m_destinations;
     ThumbnailManager m_catalog;
     FolderWindow* m_folderWindow;
     CatalogWindow* m_catalogWindow;

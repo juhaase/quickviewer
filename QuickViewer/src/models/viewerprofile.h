@@ -118,6 +118,7 @@ struct ViewerProfile
         bool reopenLast = false;
         QString lastPath;
         QString lastFolder;
+        QStringList destinations;
         bool disableHistory = false;
         bool resumeReading = true;
         bool saveProgress = true;

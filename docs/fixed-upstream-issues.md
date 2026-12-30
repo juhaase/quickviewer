@@ -19,7 +19,6 @@ Feature requests and one outstanding Windows installer check.
 | --- | --- | --- |
 | [#1](https://github.com/kanryu/quickviewer/issues/1) | Request | Help and user documentation. See [building](../HowToBuild.md) for the developer setup. |
 | [#61](https://github.com/kanryu/quickviewer/issues/61) | Request | Lifting the bookmark limit requires a different menu or a favorites list. |
-| [#68](https://github.com/kanryu/quickviewer/issues/68) | Request | Copy or move to configured destinations. |
 | [#69](https://github.com/kanryu/quickviewer/issues/69) | Request | Expand Olympus RAW coverage. The legacy external reader is outside the Windows package. |
 | [#71](https://github.com/kanryu/quickviewer/issues/71) | Request | Add a config subdirectory for portable deployments. Windows Program Files installs already separate user data. |
 | [#73](https://github.com/kanryu/quickviewer/issues/73) | Request | Use a translucent background at startup. |
@@ -60,6 +59,7 @@ These reports are fixed, already supported, intentional or could not be reproduc
 | --- | --- | --- |
 | [#32](https://github.com/kanryu/quickviewer/issues/32) | Fixed | The easyexif [build patch](../easyexif/signed-rationals.patch) reads signed shutter speed and exposure bias. `cameraFields` also verifies tagged distance, bit depth and 35 mm focal length, which already worked. Additional metadata families and RAW readers remain requests. |
 | [#65](https://github.com/kanryu/quickviewer/issues/65) | Not reproduced | `exifShortcut` remaps Ctrl+E and exercises it with view and folder focus and in full screen. The EXIF action itself needed the repair under #178. |
+| [#68](https://github.com/kanryu/quickviewer/issues/68) | Implemented | Use **File → Copy to** or **Move to → Configure destinations…** to set up to eight folders. The same menus appear on the image context menu. Assign separate copy and move shortcuts in **Key Config**. Regular files keep their original names unless a duplicate needs a numbered suffix. `fileDestinations` and `unavailableDestination` check collisions, changed files and missing folders. |
 | [#72](https://github.com/kanryu/quickviewer/issues/72) | Design | Qt-style separators in the folder pane are cosmetic. Check filesystem operations separately. |
 | [#78](https://github.com/kanryu/quickviewer/issues/78) | Not reproduced | `archiveCatalog` indexed a solid 7z alongside an unreadable archive, checked the cover and opened the book in the folder pane. No original failing book was supplied. |
 | [#79](https://github.com/kanryu/quickviewer/issues/79) | Not reproduced | `mismatchedExtension` opened GIF, TIFF and PNG files named as JPEG, verified the second animated frame and navigated onward. |

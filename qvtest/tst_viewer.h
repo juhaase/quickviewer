@@ -174,6 +174,8 @@ private slots:
     void bulkMoveAndSwitch();
     void fillEmptyFolder();
     void copyDisplayedFile();
+    void fileDestinations();
+    void unavailableDestination();
     void lockedAndRenamedPage();
     void deleteLastPage();
     void folderPaneChanges();
