@@ -192,7 +192,11 @@ void ViewerTest::openNewFileWithoutWaiting()
     window->loadVolume(added);
     QTRY_COMPARE_WITH_TIMEOUT(center(), pageColor(9), 1500);
     QCOMPARE(manager->currentPageName(), QString("new.png"));
-    QCOMPARE(manager->size(), 2);
+    // The preview can beat the index worker. Keep the display deadline
+    // independent and verify that indexing preserves the requested image.
+    QTRY_COMPARE_WITH_TIMEOUT(manager->size(), 2, 1500);
+    QCOMPARE(manager->currentPageName(), QString("new.png"));
+    QCOMPARE(center(), pageColor(9));
 }
 
 void ViewerTest::partialAndRepeatedWrites()
