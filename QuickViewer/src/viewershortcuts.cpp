@@ -133,7 +133,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     });
     group(QVApplication::tr("View", "View Action Group"), {
         ui.actionLargeToolbarIcons, ui.actionShowToolBar, ui.actionShowStatusBar,
-        ui.actionShowPageBar, ui.actionShowMenuBar, ui.actionShowFullscreenSignage,
+        ui.actionShowPageBar, ui.actionThumbnailGrid, ui.actionShowMenuBar, ui.actionShowFullscreenSignage,
         ui.actionRestoreWindowState, ui.actionFullscreen, ui.actionExitApplicationOrFullscreen,
         ui.actionMaximizeOrNormal, ui.actionShowPanelSeparateWindow, ui.actionStayOnTop,
         ui.actionHideFolderFullscreen, ui.actionHideWindowScrollBars,

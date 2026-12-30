@@ -1380,6 +1380,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>Grille de vignettes…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>Mélanger les images du dossier</translation>
     </message>

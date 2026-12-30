@@ -266,52 +266,70 @@ bool FileLoaderArchive::scanSolidRar()
 QByteArray FileLoaderArchive::getFile(QString name)
 {
     const auto it = m_entries.constFind(name);
-    if (it == m_entries.cend() || !ImageFormats::isImage(name) || it->size <= 0
-        || it->size > QByteArray::maxSize())
+    if (it == m_entries.cend())
         return {};
-    if (!m_cachePath.isEmpty()) {
-        QFile file(m_cachePath);
-        if (!file.open(QIODevice::ReadOnly) || !file.seek(it->offset))
+    QSemaphoreReleaser release;
+    if (m_cachePath.isEmpty()) {
+        m_readers.acquire();
+        release = QSemaphoreReleaser(m_readers);
+    }
+    return it->read(name, m_path, m_parts, m_cachePath, m_solidRar);
+}
+
+std::function<QByteArray()> FileLoaderArchive::detachedRead(const QString &name) const
+{
+    return [entry = m_entries.value(name), name, path = m_path, parts = m_parts,
+            cache = m_cachePath, solid = m_solidRar] {
+        return entry.read(name, path, parts, cache, solid);
+    };
+}
+
+QByteArray FileLoaderArchive::Entry::read(const QString &name, const QString &path,
+                                         const QStringList &parts, const QString &cachePath, bool solidRar) const
+{
+    if (!ImageFormats::isImage(name) || size <= 0 || size > QByteArray::maxSize())
+        return {};
+    if (!cachePath.isEmpty()) {
+        QFile file(cachePath);
+        if (!file.open(QIODevice::ReadOnly) || !file.seek(offset))
             return {};
-        const auto bytes = file.read(it->size);
-        return bytes.size() == it->size ? bytes : QByteArray();
+        const auto bytes = file.read(size);
+        return bytes.size() == size ? bytes : QByteArray();
     }
 
-    m_readers.acquire();
-    const QSemaphoreReleaser release(m_readers);
     QByteArray bytes;
-    if (m_solidRar) {
-        SolidRar reader(m_path);
+    if (solidRar) {
+        SolidRar reader(path);
         auto *book = reader.book.get();
-        if (!book || !ar_parse_entry_at(book, it->index) || reader.name() != name
-            || ar_entry_get_size(book) != size_t(it->size))
+        if (!book || !ar_parse_entry_at(book, index) || reader.name() != name
+            || ar_entry_get_size(book) != size_t(size))
             return {};
-        while (bytes.size() < it->size) {
-            const auto offset = bytes.size();
-            const auto count = qMin<qint64>(blockSize, it->size - offset);
-            bytes.resize(offset + count);
-            if (!ar_entry_uncompress(book, bytes.data() + offset, count))
+        while (bytes.size() < size) {
+            const auto start = bytes.size();
+            const auto count = qMin<qint64>(blockSize, size - start);
+            bytes.resize(start + count);
+            if (!ar_entry_uncompress(book, bytes.data() + start, count))
                 return {};
         }
         return bytes;
     }
-    auto reader = openArchive(m_parts);
+    auto reader = openArchive(parts);
     auto *a = reader.get();
     if (!a)
         return {};
     archive_entry *header = nullptr;
-    for (qint64 index = 0; index <= it->index; ++index) {
+    for (qint64 i = 0; i <= index; ++i) {
         const int status = archive_read_next_header(a, &header);
         if ((status != ARCHIVE_OK && status != ARCHIVE_WARN) || !header)
             return {};
     }
-    if (entryName(header) != name || archive_entry_is_encrypted(header) || archive_entry_size(header) != it->size)
+    if (entryName(header) != name || archive_entry_is_encrypted(header) || archive_entry_size(header) != size)
         return {};
     if (archive_format(a) == ARCHIVE_FORMAT_ZIP && QByteArray(archive_format_name(a)).contains("deflation-64-bit"))
-        return readDeflate64(m_path, archive_filter_bytes(a, 0), it->size);
+        return readDeflate64(path, archive_filter_bytes(a, 0), size);
 
     QBuffer output(&bytes);
-    if (!output.open(QIODevice::WriteOnly) || !readPage(a, output, it->size))
+    if (!output.open(QIODevice::WriteOnly) || !readPage(a, output, size))
         return {};
     return bytes;
 }

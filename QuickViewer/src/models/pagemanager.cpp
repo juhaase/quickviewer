@@ -43,6 +43,7 @@ void PageManager::leaveVolume()
         m_fileVolume->rememberPage(m_currentPage);
     clearPages();
     m_fileVolume = nullptr;
+    emit listingChanged();
     m_currentPage = 0;
     m_direction = Forward;
 }
@@ -252,15 +253,19 @@ void PageManager::openSiblings(const VolumeLocation &location, DirectoryImage so
 void PageManager::onSlideShowStarted()
 {
     m_randomSlideshow = m_profile.slideshow.random;
-    if (size() && m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder)))
+    if (size() && m_fileVolume->setRandomOrder(m_randomSlideshow || (isFolder() && m_profile.view.shuffleFolder))) {
+        emit listingChanged();
         firstPage();
+    }
 }
 
 void PageManager::onSlideShowStopped()
 {
     m_randomSlideshow = false;
-    if (m_fileVolume && m_fileVolume->setRandomOrder(isFolder() && m_profile.view.shuffleFolder))
+    if (m_fileVolume && m_fileVolume->setRandomOrder(isFolder() && m_profile.view.shuffleFolder)) {
+        emit listingChanged();
         firstPage();
+    }
 }
 
 void PageManager::updateFolderShuffle()
@@ -269,8 +274,10 @@ void PageManager::updateFolderShuffle()
     if (!isFolder() || openingImage())
         return;
     const auto name = currentPageName();
-    if (m_fileVolume->setRandomOrder(m_profile.view.shuffleFolder || m_randomSlideshow, name) && size())
+    if (m_fileVolume->setRandomOrder(m_profile.view.shuffleFolder || m_randomSlideshow, name) && size()) {
+        emit listingChanged();
         selectPage(std::max(0, m_fileVolume->indexOf(name)));
+    }
 }
 
 void PageManager::moveVolume(Direction direction)
@@ -471,6 +478,7 @@ void PageManager::applyListing(VolumeManager::Listing listing)
         watchPages();
         return;
     }
+    emit listingChanged();
     if (size() == 0) {
         m_currentPage = 0;
         clearPages();
@@ -824,6 +832,7 @@ void PageManager::sort(qvEnums::ImageSortBy sortBy)
 {
     if (m_fileVolume != nullptr) {
         m_fileVolume->sort(sortBy);
+        emit listingChanged();
         firstPage();
     }
 }

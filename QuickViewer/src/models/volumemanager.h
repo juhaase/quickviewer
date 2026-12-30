@@ -46,6 +46,8 @@ public:
     void enumerate();
     void setRendering(const ViewerProfile::Decode &options, RasterFilter filter);
     IFileLoader* FileLoader() { return m_loader; }
+    const IFileLoader *FileLoader() const { return m_loader; }
+    const QStringList &orderedNames() const { return m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist; }
 
     ImageContent readImage(const QString &name);
 

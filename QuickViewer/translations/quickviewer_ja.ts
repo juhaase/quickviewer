@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>サムネイル一覧…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>フォルダー内をシャッフル</translation>
     </message>

@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>缩略图网格…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>随机排列文件夹内的图像</translation>
     </message>

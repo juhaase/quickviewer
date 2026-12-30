@@ -133,12 +133,12 @@ bool VolumeManager::setRandomOrder(bool random, const QString &first)
 
 QString VolumeManager::getIndexedFileName(int idx) const
 {
-    return (m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist).value(idx);
+    return orderedNames().value(idx);
 }
 
 int VolumeManager::indexOf(const QString &name) const
 {
-    const auto &files = m_randomfilelist.isEmpty() ? m_filelist : m_randomfilelist;
+    const auto &files = orderedNames();
     // Directory listings use native separators. Archived names use '/'.
     const auto native = QDir::toNativeSeparators(name);
     const int index = files.indexOf(native);

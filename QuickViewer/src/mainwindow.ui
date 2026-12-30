@@ -282,6 +282,7 @@
     <addaction name="actionShowMenuBar"/>
     <addaction name="actionShowToolBar"/>
     <addaction name="actionShowPageBar"/>
+    <addaction name="actionThumbnailGrid"/>
     <addaction name="actionShowStatusBar"/>
     <addaction name="actionOpenExif"/>
     <addaction name="separator"/>
@@ -892,6 +893,11 @@
    </property>
    <property name="text">
     <string>Hide folder pane in full screen</string>
+   </property>
+  </action>
+  <action name="actionThumbnailGrid">
+   <property name="text">
+    <string>Thumbnail grid…</string>
    </property>
   </action>
   <action name="actionHideWindowScrollBars">

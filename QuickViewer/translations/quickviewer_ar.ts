@@ -1055,6 +1055,10 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Thumbnail grid…</source>
+        <translation>شبكة الصور المصغّرة…</translation>
+    </message>
+    <message>
         <source>Shuffle folder</source>
         <translation>ترتيب صور المجلد عشوائيًا</translation>
     </message>
