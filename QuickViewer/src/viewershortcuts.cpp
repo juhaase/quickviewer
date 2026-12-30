@@ -31,6 +31,14 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
     keys.addDefaultKey("actionDualView", QKeySequence("Y, F10"));
     keys.addDefaultKey("actionFullscreen", QKeySequence("F11"));
     keys.addDefaultKey("actionFitting", QKeySequence("M, F12, Num+*"));
+    static constexpr struct { const char *name; Qt::Key key; } zoomKeys[] = {
+        {"actionZoom100", Qt::Key_1}, {"actionZoom200", Qt::Key_2},
+        {"actionZoom300", Qt::Key_3}, {"actionZoom400", Qt::Key_4},
+        {"actionFitToRealSize", Qt::Key_8}, {"actionFitToWidth", Qt::Key_9},
+        {"actionFitToWindow", Qt::Key_0},
+    };
+    for (const auto &[name, key] : zoomKeys)
+        keys.addDefaultKey(name, QKeySequence(key));
     keys.addDefaultKey("actionRotate", QKeySequence("R"));
     keys.addDefaultKey("actionRecyclePage", QKeySequence("Del"));
     keys.addDefaultKey("actionDeletePage", QKeySequence("Shift+Del"));
@@ -75,6 +83,19 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
     // A user-defined shortcut on another action takes precedence.
     if (oldProfile && keys.getNameByKey(copyPath) != "actionCopyAsPath")
         keys.updateKey("actionCopyAsPath", {}, true);
+    // Older versions saved empty fit placeholders. Only fill unused digits
+    // once, so clearing a shortcut in the editor survives the next startup.
+    if (!profile.contains("KeyConfig/actionZoom100")) {
+        for (const auto &[name, key] : zoomKeys) {
+            QKeySequence digit(key);
+            const auto binding = keys.getKey(name);
+            const auto owner = keys.getNameByKey(digit);
+            if (binding.isEmpty() && owner.isEmpty())
+                keys.updateKey(name, digit, true);
+            else if (binding == digit && owner != name)
+                keys.updateKey(name, {}, true);
+        }
+    }
     read("MouseConfig", mouse);
 }
 
@@ -126,6 +147,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
     group(QVApplication::tr("Image", "Image Action Group"), {
         ui.actionRotate, ui.actionFitting, ui.actionFitToWindow, ui.actionFitToWidth,
         ui.actionFitToHeight, ui.actionFitToRealSize,
+        ui.actionZoom100, ui.actionZoom200, ui.actionZoom300, ui.actionZoom400,
         ui.actionKeepZoom, ui.actionRestoreFit, ui.actionActualPixels,
         ui.actionZoomIn, ui.actionZoomOut, ui.actionDontEnlargeSmallImagesOnFitting,
         ui.actionScrollWithCursorWhenZooming, ui.actionLoupeTool,

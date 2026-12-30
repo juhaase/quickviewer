@@ -51,6 +51,7 @@ public:
     void setWillFullscreen(bool fullscreen) { m_isFullScreen = fullscreen; }
     void resetBackgroundColor();
     void resetViewportFactors();
+    void setManualZoom(qreal factor);
     bool printSizeUnavailable() const { return m_printSizeUnavailable; }
     bool isScrollMode() const { return m_scrollMode; }
     bool scrollsManually() const;

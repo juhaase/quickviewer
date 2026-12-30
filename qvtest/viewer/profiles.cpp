@@ -379,6 +379,43 @@ void ViewerTest::exclusiveMenuChoices()
           [] { return qApp->profile().files.order; });
 }
 
+void ViewerTest::zoomShortcutProfiles()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings settings(directory.filePath("viewer.ini"), QSettings::IniFormat);
+    ViewerShortcuts fresh(settings.fileName());
+    QCOMPARE(fresh.keys.getKey("actionZoom100"), QKeySequence("1"));
+    QCOMPARE(fresh.keys.getKey("actionFitToRealSize"), QKeySequence("8"));
+    QCOMPARE(fresh.keys.getKey("actionFitToWidth"), QKeySequence("9"));
+    QCOMPARE(fresh.keys.getKey("actionFitToWindow"), QKeySequence("0"));
+    QCOMPARE(fresh.keys.getKey("actionFastBackward"), QKeySequence("Shift+H, Num+1"));
+    QCOMPARE(fresh.keys.getKey("actionFastForward"), QKeySequence("Shift+L, Num+3"));
+
+    // Older builds stored empty placeholders for all the unbound fit actions.
+    settings.setValue("KeyConfig/actionFitToWindow", "");
+    settings.setValue("KeyConfig/actionFitToRealSize", "");
+    settings.setValue("KeyConfig/actionFitToWidth", "Ctrl+9");
+    settings.setValue("KeyConfig/actionRotate", "R, 1, 8");
+    settings.sync();
+    ViewerShortcuts upgraded(settings.fileName());
+    QCOMPARE(upgraded.keys.getKey("actionFitToWindow"), QKeySequence("0"));
+    QCOMPARE(upgraded.keys.getKey("actionFitToWidth"), QKeySequence("Ctrl+9"));
+    QCOMPARE(upgraded.keys.getKey("actionRotate"), QKeySequence("R, 1, 8"));
+    QVERIFY(upgraded.keys.getKey("actionZoom100").isEmpty());
+    QVERIFY(upgraded.keys.getKey("actionFitToRealSize").isEmpty());
+    upgraded.keys.updateKey("actionZoom200", {}, true);
+    upgraded.keys.updateKey("actionFitToWindow", {}, true);
+    upgraded.save();
+    ViewerShortcuts reopened(settings.fileName());
+    QVERIFY(reopened.keys.getKey("actionZoom200").isEmpty());
+    QVERIFY(reopened.keys.getKey("actionFitToWindow").isEmpty());
+    reopened.keys.resetByDefault();
+    QCOMPARE(reopened.keys.getKey("actionZoom100"), QKeySequence("1"));
+    QCOMPARE(reopened.keys.getKey("actionZoom200"), QKeySequence("2"));
+    QCOMPARE(reopened.keys.getKey("actionFitToRealSize"), QKeySequence("8"));
+}
+
 void ViewerTest::retiredLanczosProfile()
 {
     QTemporaryDir directory;

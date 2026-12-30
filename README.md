@@ -48,6 +48,8 @@ reading progress and catalog. [Installation and recovery](docs/README.md#install
 | --- | --- | --- |
 | Next or previous image | `→` or `←` | Scroll down or up |
 | Zoom in or out | `K` or `J` | Hold `Ctrl` and scroll |
+| Zoom to 100%, 200%, 300% or 400% | `1`, `2`, `3` or `4` | Right-click → **Fit method** |
+| Fit to print size, width or window | `8`, `9` or `0` | Right-click → **Fit method** |
 | Toggle fitting | `M` | `Ctrl` + middle click |
 | Toggle fullscreen | `F11` | Middle click |
 | Copy the path | `Ctrl+Shift+C` | Right-click → **Copy as path** |

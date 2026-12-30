@@ -921,7 +921,7 @@ void ViewerTest::splitPagePixels()
 void ViewerTest::zoomControls_data()
 {
     QTest::addColumn<QString>("check");
-    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print", "background", "viewport"})
+    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print", "background", "viewport", "presets"})
         QTest::newRow(mode) << QString(mode);
 }
 
@@ -983,6 +983,30 @@ void ViewerTest::zoomControls()
     auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
     QVERIFY(status);
     QVERIFY(qApp->profile().view.fitting);
+
+    if (check == "presets") {
+        const auto policy = qApp->profile().view.zoomOnChange;
+        const auto restoreFit = qScopeGuard([&] { action("actionFitToWindow")->trigger(); });
+        QTest::keyClick(view, Qt::Key_9);
+        QCOMPARE(qApp->profile().view.fitMode, qvEnums::FitToWidth);
+        for (int factor : {4, 2, 3, 1, 1}) {
+            QTest::keyClick(view, Qt::Key(Qt::Key_0 + factor));
+            QTRY_COMPARE(page.bounds().size().toSize(), original * factor);
+            QCOMPARE(page.scale(), qreal(factor));
+            QVERIFY(!qApp->profile().view.fitting && !action("actionFitting")->isChecked());
+            QCOMPARE(qApp->profile().view.fitMode, qvEnums::FitToWidth);
+            QCOMPARE(qApp->profile().view.zoomOnChange, policy);
+        }
+        action("actionZoomIn")->trigger();
+        QCOMPARE(page.scale(), 1.5);
+        QTest::keyClick(view, Qt::Key_8);
+        QVERIFY(qApp->profile().view.fitting);
+        QCOMPARE(qApp->profile().view.fitMode, qvEnums::FitToRealSize);
+        QTest::keyClick(view, Qt::Key_0);
+        QCOMPARE(qApp->profile().view.fitMode, qvEnums::FitToRect);
+        QVERIFY(action("actionFitting")->isChecked());
+        return;
+    }
 
     if (check == "viewport") {
         qApp->profile().shader.effect = qvEnums::CpuEwaLanczosSharp;

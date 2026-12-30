@@ -765,12 +765,17 @@ void ImageView::changeZoom(bool increase)
 {
     if (m_pages.empty())
         return;
-    const bool fitted = m_profile.view.fitting;
-    m_zoom = PageLayout::zoomStep(fitted ? m_pages.front().scale() : m_zoom, increase);
-    if (fitted) {
-        m_profile.view.fitting = false;
-        emit fittingChanged(m_profile.view.fitting);
-    }
+    const auto current = m_profile.view.fitting ? m_pages.front().scale() : m_zoom;
+    setManualZoom(PageLayout::zoomStep(current, increase));
+}
+
+void ImageView::setManualZoom(qreal factor)
+{
+    if (m_pages.empty() || (!m_profile.view.fitting && factor == m_zoom))
+        return;
+    m_zoom = factor;
+    if (std::exchange(m_profile.view.fitting, false))
+        emit fittingChanged(false);
     readyForPaint();
 }
 
