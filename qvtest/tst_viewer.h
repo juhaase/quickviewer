@@ -131,12 +131,14 @@ private slots:
     void lateResizeResult();
     void progressiveResize();
     void ewaPreview();
+    void windowFilters();
     void decodedBeforePrefit();
     void folderRaster();
     void parallelReductions();
 #ifdef QV_WITH_D3D11
     void gpuReductions();
 #endif
+    void viewportPans();
     void fittedImage_data();
     void fittedImage();
     void fullscreenCaption();
@@ -268,6 +270,7 @@ private slots:
     void profileSources();
     void profileDisplay();
     void profileScaling();
+    void profileViewport();
 #endif
     void cleanupTestCase();
 };

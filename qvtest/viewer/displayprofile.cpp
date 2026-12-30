@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include "viewermetrics.h"
+#include "rendering/viewportraster.h"
 #ifdef QV_WITH_D3D11
 #include "gpu.h"
 #endif
@@ -135,6 +136,80 @@ void ViewerTest::profileDisplay()
     QVERIFY(ViewerMetrics::requests.load() > 0);
     const auto books = QFileInfo(qEnvironmentVariable("QV_TEST_ZIP")).dir();
     measure("archive", {}, pageColor(1), [&] { window->loadVolume(books.filePath("pages.cbz")); });
+    writeRenderResults(measurements, hashes);
+}
+
+void ViewerTest::profileViewport()
+{
+    if (functionalOnly)
+        QSKIP("Viewport profiling requires a measured run");
+    QImage source(1280, 960, QImage::Format_RGB32);
+    for (int y = 0; y < source.height(); ++y) {
+        auto *row = reinterpret_cast<QRgb *>(source.scanLine(y));
+        for (int x = 0; x < source.width(); ++x)
+            row[x] = qRgb(x * 13, y * 7, (x ^ y) * 31);
+    }
+    QJsonObject hashes;
+    for (int zoom : {2, 4, 6}) {
+        const auto target = source.size() * zoom;
+        const QSize viewport(640 * zoom, 360 * zoom);
+        const QRect view(QPoint((target.width() - viewport.width()) / 2,
+                                (target.height() - viewport.height()) / 2), viewport);
+        for (auto effect : {qvEnums::CpuEwaLanczosSharp, qvEnums::CpuLanczos3, qvEnums::CpuBicubic, qvEnums::CpuArea}) {
+            const auto key = filterName(effect) + "/" + QString::number(zoom) + "x";
+            const auto full = FittedRaster::keyFor(source, target, {effect});
+            const auto region = ViewportRaster::initial(target, viewport, QRectF(view).center());
+            const auto part = FittedRaster::keyFor(source, target, {effect}, region);
+            QVERIFY(!part.window.isEmpty());
+            QJsonArray whole, cropped, pan;
+            // Warm both paths once, then reverse the order of every pair.
+            for (int i = 0; i <= 6; ++i) {
+                QImage all, patch;
+                QElapsedTimer clock;
+                for (int j = 0; j < 2; ++j) {
+                    const bool window = (i + j) % 2;
+                    clock.start();
+                    auto result = FittedRaster::scale(source, window ? part : full);
+                    const double ms = clock.nsecsElapsed() / 1e6;
+                    if (i)
+                        (window ? cropped : whole).append(ms);
+                    (window ? patch : all) = std::move(result);
+                }
+                QCOMPARE(all.size(), target);
+                QCOMPARE(patch.size(), region.size());
+                if (i == 1)
+                    hashes[key] = pixelHash(patch);
+                ViewportRaster raster(source, part, patch);
+                const auto moved = view.translated(viewport.width() / 6, 0);
+                clock.start();
+                const bool ready = raster.cover(moved);
+                const double elapsed = clock.nsecsElapsed() / 1e6;
+                QVERIFY(ready);
+                if (i)
+                    pan.append(elapsed);
+                if (i == 1) {
+                    // A very large full frame can exceed the texture budget
+                    // while its window fits. Compare across backends as well.
+                    const auto error = [&](const QImage &image, QRect area) {
+                        int worst = 0;
+                        for (int y = 0; y < area.height(); ++y) {
+                            const auto *a = image.constScanLine(y);
+                            const auto *b = all.constScanLine(y + area.y()) + 4 * area.x();
+                            for (int x = 0; x < area.width() * 4; ++x)
+                                worst = std::max(worst, std::abs(int(a[x]) - int(b[x])));
+                        }
+                        return worst;
+                    };
+                    const int worst = std::max(error(patch, region), error(raster.pixels(), raster.window()));
+                    measurements["maxChannelError/" + key] = worst;
+                    QVERIFY2(worst <= (full.sigmoid ? 1 : 0), qPrintable(key + " error " + QString::number(worst)));
+                }
+            }
+            measurements["scale/" + key + "/full"] = whole;
+            measurements["scale/" + key + "/window"] = cropped;
+            measurements["scale/" + key + "/pan"] = pan;
+        }
+    }
     writeRenderResults(measurements, hashes);
 }
 

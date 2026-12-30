@@ -51,8 +51,10 @@ private:
     qreal m_scale = 1.0;
     std::unique_ptr<QGraphicsItem> m_item;
     std::unique_ptr<QGraphicsTextItem> m_signage;
-    bool prepareResize(QSize target, RasterFilter filter, const QImage &source);
-    void applyResize(int rotation, QRect full, RasterFilter filter, const ImageRetouch &adjustments);
+    bool prepareResize(const PageLayout &layout, int rotation, QSize target,
+                       RasterFilter filter, const QImage &source);
+    void applyResize(const PageLayout &layout, int rotation, QRect full,
+                     RasterFilter filter, const ImageRetouch &adjustments);
     qint64 m_displayed = 0;
     bool m_pending = false;
     QFutureWatcher<QImage> m_resizeWatcher;

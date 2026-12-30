@@ -14,6 +14,7 @@ set(viewer_sources
     src/models/imagecontent.cpp src/models/imagedecoder.cpp src/models/imagestring.cpp src/models/printresolution.cpp
     src/models/pagemanager.cpp src/models/qvapplication.cpp src/models/qvimagemetadata.cpp src/models/qvmovie.cpp
     src/rendering/pagecontent.cpp src/rendering/pagelayout.cpp src/rendering/shadermanager.cpp
+    src/rendering/viewportraster.cpp
     src/models/thumbnailmanager.cpp src/models/viewerprofile.cpp
     src/models/volumelocation.cpp src/models/volumemanager.cpp src/models/volumemanagerbuilder.cpp
     src/widgets/flowlayout.cpp src/widgets/pageslider.cpp

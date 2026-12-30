@@ -122,6 +122,15 @@ void ImageView::clearImages()
     m_pages.clear();
 }
 
+static QPointF scrollFraction(const QWidget &view)
+{
+    const auto position = view.mapFromGlobal(QCursor::pos());
+    const auto fraction = [](int cursor, int span) {
+        return qBound(0.0, 2.0 * (cursor - span / 4) / qMax(1, span), 1.0);
+    };
+    return {fraction(position.x(), view.width()), fraction(position.y(), view.height())};
+}
+
 PageLayout ImageView::pageLayout() const
 {
     const auto &view = m_profile.view;
@@ -131,6 +140,15 @@ PageLayout ImageView::pageLayout() const
         m_zoom, m_loupeEnable ? m_loupeFactor : 1.0, m_pages.size() == 2,
         view.rightToLeft, view.splitWide, view.dontEnlargeSmall
     };
+    if (!view.fitting && !layout.dual && m_zoom > 1 && m_profile.shader.effect < qvEnums::UsingFixedShader) {
+        if (view.scrollWithCursor) {
+            layout.focus = scrollFraction(*this);
+            layout.cursorFocus = true;
+        } else if (!m_sceneRect.isEmpty()) {
+            const auto offset = mapToScene(viewport()->rect().center()) - m_sceneRect.topLeft();
+            layout.focus = {offset.x() / m_sceneRect.width(), offset.y() / m_sceneRect.height()};
+        }
+    }
     if (layout.fit == qvEnums::FitToRealSize) {
         // QScreen reports physical DPI in device-independent units. The scene
         // uses device pixels, and the view applies the inverse ratio once.
@@ -325,14 +343,12 @@ void ImageView::scrollOnLoupeMode()
 
 void ImageView::scrollOnZoomMode()
 {
-    const auto position = mapFromGlobal(QCursor::pos());
-    const auto scroll = [](QScrollBar *bar, int cursor, int span) {
-        // A low print density can make even an ordinary image very wide.
-        const qreal fraction = qBound(0.0, 2.0 * (cursor - span / 4) / qMax(1, span), 1.0);
+    const auto position = scrollFraction(*this);
+    const auto scroll = [](QScrollBar *bar, qreal fraction) {
         bar->setValue(bar->minimum() + qRound(fraction * (bar->maximum() - bar->minimum())));
     };
-    scroll(horizontalScrollBar(), position.x(), width());
-    scroll(verticalScrollBar(), position.y(), height());
+    scroll(horizontalScrollBar(), position.x());
+    scroll(verticalScrollBar(), position.y());
 }
 
 void ImageView::showEvent(QShowEvent *event)

@@ -18,12 +18,13 @@ public:
         QSize target;
         qvEnums::ShaderEffect effect;
         bool sigmoid = false;
+        QRect window; // Empty for the whole raster. Coordinates are in target pixels.
         bool operator==(const Key &) const = default;
     };
 
     const QImage &pixels() const { return m_pixels; }
     Key key() const { return m_key; }
-    static Key keyFor(const QImage &source, QSize target, RasterFilter filter);
+    static Key keyFor(const QImage &source, QSize target, RasterFilter filter, QRect window = {});
     bool prepare(Key key);
     void finish(Key key, QImage result);
     void resize(const QImage &source) { finish(m_key, scale(source, m_key)); }

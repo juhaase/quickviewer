@@ -39,12 +39,15 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
     }
 }
 
-FittedRaster::Key FittedRaster::keyFor(const QImage &source, QSize target, RasterFilter filter)
+FittedRaster::Key FittedRaster::keyFor(const QImage &source, QSize target, RasterFilter filter, QRect window)
 {
     // Keep an existing reduction or unrelated filter when the toggle changes.
     const bool useCurve = filter.effect == qvEnums::CpuEwaLanczosSharp || filter.sigmoid;
     const bool sigmoid = useCurve && QZimg::usesSigmoid(filterMode(filter.effect), source.size(), target);
-    return {source.cacheKey(), target, filter.effect, sigmoid};
+    if (!window.isEmpty() && (filter.effect >= qvEnums::UsingFixedShader
+            || !QZimg::supportsWindow(source.size(), target, filterMode(filter.effect))))
+        window = {};
+    return {source.cacheKey(), target, filter.effect, sigmoid, window};
 }
 
 // The cache and displayed page can share a fit, but never block on it.
@@ -68,7 +71,8 @@ QFuture<QImage> FittedRaster::request(const QImage &source, int priority)
 qsizetype FittedRaster::bytes() const
 {
     // Reserve room for a pending fit when trimming an inactive volume.
-    return m_work ? qsizetype(m_key.target.width()) * m_key.target.height() * 4 : m_pixels.sizeInBytes();
+    const auto size = m_key.window.isEmpty() ? m_key.target : m_key.window.size();
+    return m_work ? qsizetype(size.width()) * size.height() * 4 : m_pixels.sizeInBytes();
 }
 
 bool FittedRaster::prepare(Key key)
@@ -109,7 +113,7 @@ QImage FittedRaster::scale(const QImage &source, Key key)
         }
         return result;
     }
-    return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect), key.sigmoid);
+    return QZimg::scaled(source, key.target, Qt::IgnoreAspectRatio, filterMode(key.effect), key.sigmoid, key.window);
 }
 
 bool ImageContent::prefit(QSize viewport, RasterFilter filter)

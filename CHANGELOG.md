@@ -7,6 +7,8 @@
   and the sigmoid toggle remain available through shortcut configuration.
 - Add **Background high-quality scaling**. Turn it off to wait for the
   completed zoom before switching views. Quick previews remain the default.
+- Limit high-quality upscaling to a padded window at large single-page
+  zoom levels. Reuse filtered pixels and fill exposed strips during pans.
 
 ## [v1.7.0](https://github.com/juhaase/quickviewer/releases/tag/v1.7.0)
 
