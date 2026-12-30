@@ -133,15 +133,15 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionCopyFile, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
         ui.actionRenameImageFile,
     });
-    group(QVApplication::tr("Shader", "Shader Action Group"), {
-        ui.actionShaderBilinear,
+    group(QVApplication::tr("Scaling", "Scaling Action Group"), {
+        ui.actionShaderNearestNeighbor, ui.actionShaderCpuArea, ui.actionShaderBilinear,
+        ui.actionShaderCpuBicubic, ui.actionShaderCpuLanczos3, ui.actionShaderCpuEwaLanczosSharp,
+        ui.actionBackgroundScaling,
 #ifndef QV_WITHOUT_OPENGL
         ui.actionShaderBicubic, ui.actionShaderLanczos,
 #endif
-        ui.actionShaderCpuBicubic, ui.actionShaderCpuSpline16, ui.actionShaderCpuSpline36,
-        ui.actionShaderCpuLanczos3, ui.actionShaderCpuMks2021, ui.actionShaderCpuEwaLanczosSharp,
-        ui.actionShaderCpuEwaRobidouxSharp, ui.actionShaderCpuArea, ui.actionShaderNearestNeighbor,
-        ui.actionSigmoidalUpscaling,
+        ui.actionShaderCpuSpline16, ui.actionShaderCpuSpline36, ui.actionShaderCpuMks2021,
+        ui.actionShaderCpuEwaRobidouxSharp, ui.actionSigmoidalUpscaling,
     });
     group(QVApplication::tr("Help", "Help Action Group"), {
         ui.actionOpenKeyConfig, ui.actionOpenMouseConfig, ui.actionOpenOptionsDialog,

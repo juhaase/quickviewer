@@ -36,8 +36,13 @@ void ViewerTest::lateResizeResult()
     QVERIFY(cache.prepare(changed));
 
     // A previous page fit may complete after the user unchecks the toggle.
-    const RasterFilter on{qvEnums::CpuEwaLanczosSharp}, off{on.effect, false};
+    const RasterFilter on{qvEnums::CpuLanczos3}, off{on.effect, false};
     const QSize zoom = first.size() * 2;
+    for (bool enabled : {false, true}) {
+        const RasterFilter radial{qvEnums::CpuEwaLanczosSharp, enabled};
+        QVERIFY(FittedRaster::keyFor(first, zoom, radial).sigmoid);
+        QVERIFY(!FittedRaster::keyFor(first, first.size() / 2, radial).sigmoid);
+    }
     ImageContent page(first, "small", first.size(), 0);
     QVERIFY(page.prefit(zoom, on));
     const auto pending = page.fitted.key();
@@ -724,7 +729,7 @@ void ViewerTest::splitPagePixels()
 void ViewerTest::zoomControls_data()
 {
     QTest::addColumn<QString>("check");
-    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print"})
+    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print", "background"})
         QTest::newRow(mode) << QString(mode);
 }
 
@@ -759,7 +764,8 @@ void ViewerTest::zoomControls()
     const auto folder = QDir(liveFolders.filePath("zoom-" + check));
     QVERIFY(folder.mkpath("."));
     const auto name = folder.filePath(check + ".png");
-    const QSize original = check == "percent" ? QSize(60, 45) : QSize(1500, 900);
+    const QSize original = check == "percent" ? QSize(60, 45)
+                         : check == "background" ? QSize(320, 240) : QSize(1500, 900);
     QImage source(original, QImage::Format_RGB32);
     source.fill(Qt::cyan);
     if (check == "print") {
@@ -782,6 +788,39 @@ void ViewerTest::zoomControls()
     auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
     QVERIFY(status);
     QVERIFY(qApp->profile().view.fitting);
+
+    if (check == "background") {
+        auto *background = window->findChild<QAction *>("actionBackgroundScaling");
+        QVERIFY(background && background->isChecked());
+        const auto reset = qScopeGuard([&] {
+            if (!background->isChecked())
+                background->trigger();
+            action("actionShaderBilinear")->trigger();
+        });
+        action("actionShaderCpuEwaLanczosSharp")->trigger();
+        QCOMPARE(page.scale(), 1.0);
+        const auto bounds = page.bounds();
+        const auto scene = view->sceneRect();
+        background->trigger();
+        // No event processing between steps. Keep the current image and
+        // geometry until the newest request has finished, even on reversal.
+        action("actionZoomIn")->trigger();
+        QVERIFY(page.image().fitted.pending());
+        QCOMPARE(page.scale(), 1.0);
+        QCOMPARE(page.bounds(), bounds);
+        QCOMPARE(view->sceneRect(), scene);
+        action("actionZoomIn")->trigger();
+        QCOMPARE(page.scale(), 1.0);
+        QTRY_COMPARE_WITH_TIMEOUT(page.scale(), 2.0, 10000);
+        QCOMPARE(page.image().fitted.pixels().size(), original * 2);
+        QCOMPARE(page.bounds().size().toSize(), original * 2);
+        background->trigger();
+        action("actionZoomOut")->trigger();
+        QCOMPARE(page.scale(), 1.5);
+        QVERIFY(page.image().fitted.pending());
+        QTRY_COMPARE_WITH_TIMEOUT(page.image().fitted.pixels().size(), original * 1.5, 10000);
+        return;
+    }
 
     if (check == "elide") {
         for (int w : {640, 1720, 750}) {

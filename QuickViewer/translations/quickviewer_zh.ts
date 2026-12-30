@@ -1173,10 +1173,10 @@
         <translation>显示/隐藏主菜单栏(&amp;o)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="360"/>
-        <location filename="../src/mainwindow.ui" line="379"/>
-        <source>&amp;Shader</source>
-        <translation>着色器(&amp;S)</translation>
+        <location filename="../src/mainwindow.ui" line="354"/>
+        <location filename="../src/mainwindow.ui" line="375"/>
+        <source>&amp;Scaling</source>
+        <translation>缩放(&amp;S)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="793"/>
@@ -1310,10 +1310,9 @@
         <translation>复制文件导剪切板</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="764"/>
-        <source>&amp;Bilinear interpolation (fast)</source>
-        <extracomment>Menu to resize the image by bilinear interpolation by GPU</extracomment>
-        <translation>双线性插法(&amp;B 快速)</translation>
+        <location filename="../src/mainwindow.ui" line="766"/>
+        <source>&amp;Bilinear</source>
+        <translation>双线性(&amp;B)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="444"/>
@@ -1375,10 +1374,9 @@
         <translation>封面只显示一张(双页显示)(&amp;f)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="788"/>
-        <source>&amp;Nearest Neighbor interpolation (fast but coarse)</source>
-        <extracomment>Menu to resize image by Nearest Neighbor interpolation by GPU</extracomment>
-        <translation>最近插法处理(&amp;N 快、粗糙))</translation>
+        <location filename="../src/mainwindow.ui" line="790"/>
+        <source>&amp;Nearest Neighbor</source>
+        <translation>最近邻(&amp;N)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="801"/>
@@ -1411,10 +1409,9 @@
         <translation>扩大网格适应长标题(网格显示)(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1006"/>
-        <source>Bicubic interpolation by CPU (quality)</source>
-        <extracomment>Menu that performs bicubic interpolation with CPU when resizing image</extracomment>
-        <translation>用CPU双三次插值(高质量)</translation>
+        <location filename="../src/mainwindow.ui" line="1011"/>
+        <source>Bicubic</source>
+        <translation>双三次</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1018"/>
@@ -1729,10 +1726,9 @@
         <translation>CPU 实现的 Spline36 插值</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1241"/>
-        <source>Lanczos3 interpolation by CPU</source>
-        <extracomment>Menu that performs Lanczos3 interpolation with CPU when resizing image</extracomment>
-        <translation>CPU实现Lanczos 3插值法</translation>
+        <location filename="../src/mainwindow.ui" line="1265"/>
+        <source>Lanczos3</source>
+        <translation>Lanczos3</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1279"/>
@@ -1740,9 +1736,24 @@
         <translation>Magic Kernel Sharp 2021 (MKS 2021)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1287"/>
-        <source>EWA LanczosSharp</source>
-        <translation>EWA LanczosSharp</translation>
+        <location filename="../src/mainwindow.ui" line="1281"/>
+        <source>2D Lanczos3</source>
+        <translation>二维 Lanczos3</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1284"/>
+        <source>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</source>
+        <translation>使用 EWA LanczosSharp 放大时，S 形曲线的中点固定为 50%。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1300"/>
+        <source>Background high-quality scaling</source>
+        <translation>后台高质量缩放</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1303"/>
+        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
+        <translation>缩放时快速显示预览。关闭后，保留当前画面，直到缩放完成。</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1295"/>
@@ -1755,9 +1766,9 @@
         <translation>使用 S 形曲线放大</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1310"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
-        <translation>使用 Lanczos 3、EWA LanczosSharp 或 EWA RobidouxSharp 放大时，采用中点为 50% 的 S 形曲线。</translation>
+        <location filename="../src/mainwindow.ui" line="1314"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
+        <translation>使用 Lanczos3 或 EWA RobidouxSharp 放大时，采用中点为 50% 的 S 形曲线。</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
@@ -2357,10 +2368,10 @@
         <translation>右键菜单</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="286"/>
-        <source>Shader</source>
-        <comment>Shader Action Group</comment>
-        <translation>着色器</translation>
+        <location filename="../src/viewershortcuts.cpp" line="136"/>
+        <source>Scaling</source>
+        <comment>Scaling Action Group</comment>
+        <translation>缩放</translation>
     </message>
     <message>
         <location filename="../src/models/qvapplication.cpp" line="301"/>

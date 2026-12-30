@@ -168,6 +168,19 @@ void ImageView::readyForPaint()
 #endif
     if (!m_pages.empty()) {
         const auto layout = pageLayout();
+        if (!m_profile.shader.backgroundScaling && layout.fit == qvEnums::NoFitting && layout.loupe == 1) {
+            // Queue both sides before changing either page or the scroll bars.
+            // resizeFinished retries the latest zoom without blocking input.
+            bool ready = true;
+            int index = 0;
+            for (auto &page : m_pages) {
+                if (!page.prepareZoom(layout, index++, m_pageRotations.value(page.image().path),
+                                      m_profile.shader, m_retouchParams))
+                    ready = false;
+            }
+            if (!ready)
+                return;
+        }
         bool printSizeUnavailable = false;
         QRect sceneRect;
         int index = 0;

@@ -42,7 +42,8 @@ static QZimg::FilterMode filterMode(qvEnums::ShaderEffect effect)
 FittedRaster::Key FittedRaster::keyFor(const QImage &source, QSize target, RasterFilter filter)
 {
     // Keep an existing reduction or unrelated filter when the toggle changes.
-    const bool sigmoid = filter.sigmoid && QZimg::usesSigmoid(filterMode(filter.effect), source.size(), target);
+    const bool useCurve = filter.effect == qvEnums::CpuEwaLanczosSharp || filter.sigmoid;
+    const bool sigmoid = useCurve && QZimg::usesSigmoid(filterMode(filter.effect), source.size(), target);
     return {source.cacheKey(), target, filter.effect, sigmoid};
 }
 

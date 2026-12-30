@@ -1173,10 +1173,10 @@
         <translation>メインメニューの表示／非表示切り替え</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="360"/>
-        <location filename="../src/mainwindow.ui" line="379"/>
-        <source>&amp;Shader</source>
-        <translation>シェーダー(&amp;S)</translation>
+        <location filename="../src/mainwindow.ui" line="354"/>
+        <location filename="../src/mainwindow.ui" line="375"/>
+        <source>&amp;Scaling</source>
+        <translation>拡大縮小(&amp;S)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="793"/>
@@ -1310,10 +1310,9 @@
         <translation>ファイルをクリップボードにコピー</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="764"/>
-        <source>&amp;Bilinear interpolation (fast)</source>
-        <extracomment>Menu to resize the image by bilinear interpolation by GPU</extracomment>
-        <translation>バイリニア補間(&amp;B 高速)</translation>
+        <location filename="../src/mainwindow.ui" line="766"/>
+        <source>&amp;Bilinear</source>
+        <translation>バイリニア(&amp;B)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="444"/>
@@ -1375,10 +1374,9 @@
         <translation>最初(表紙)の画像は見開き表示でも1枚だけ表示する(&amp;F)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="788"/>
-        <source>&amp;Nearest Neighbor interpolation (fast but coarse)</source>
-        <extracomment>Menu to resize image by Nearest Neighbor interpolation by GPU</extracomment>
-        <translation>最近傍補間(&amp;N 高速だが粗い)</translation>
+        <location filename="../src/mainwindow.ui" line="790"/>
+        <source>&amp;Nearest Neighbor</source>
+        <translation>最近傍(&amp;N)</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="801"/>
@@ -1411,10 +1409,9 @@
         <translation>長いタイトルを表示するために枠を大きめにする(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1006"/>
-        <source>Bicubic interpolation by CPU (quality)</source>
-        <extracomment>Menu that performs bicubic interpolation with CPU when resizing image</extracomment>
-        <translation>CPUによるバイキュービック補間 (高品質)</translation>
+        <location filename="../src/mainwindow.ui" line="1011"/>
+        <source>Bicubic</source>
+        <translation>バイキュービック</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1018"/>
@@ -1729,10 +1726,9 @@
         <translation>CPUによるスプライン36補間</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1241"/>
-        <source>Lanczos3 interpolation by CPU</source>
-        <extracomment>Menu that performs Lanczos3 interpolation with CPU when resizing image</extracomment>
-        <translation>CPUによるLanczos3補間</translation>
+        <location filename="../src/mainwindow.ui" line="1265"/>
+        <source>Lanczos3</source>
+        <translation>Lanczos3</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1279"/>
@@ -1740,9 +1736,24 @@
         <translation>Magic Kernel Sharp 2021 (MKS 2021)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1287"/>
-        <source>EWA LanczosSharp</source>
-        <translation>EWA LanczosSharp</translation>
+        <location filename="../src/mainwindow.ui" line="1281"/>
+        <source>2D Lanczos3</source>
+        <translation>2D Lanczos3</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1284"/>
+        <source>EWA LanczosSharp with a fixed 50% sigmoid midpoint when enlarging.</source>
+        <translation>EWA LanczosSharp での拡大時は、シグモイド曲線の中点を 50% に固定します。</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1300"/>
+        <source>Background high-quality scaling</source>
+        <translation>バックグラウンドで高品質に拡大縮小</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.ui" line="1303"/>
+        <source>Show a quick zoom preview while scaling. Turn off to keep the current view until scaling finishes.</source>
+        <translation>ズーム中に簡易プレビューを表示します。オフにすると、拡大縮小の処理が完了するまで現在の表示を維持します。</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1295"/>
@@ -1755,9 +1766,9 @@
         <translation>シグモイド曲線による拡大</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.ui" line="1310"/>
-        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos 3, EWA LanczosSharp or EWA RobidouxSharp.</source>
-        <translation>Lanczos 3、EWA LanczosSharp、EWA RobidouxSharp で拡大する際に、中点が 50% のシグモイド曲線を使います。</translation>
+        <location filename="../src/mainwindow.ui" line="1314"/>
+        <source>Use a 50% sigmoid midpoint when enlarging with Lanczos3 or EWA RobidouxSharp.</source>
+        <translation>Lanczos3 または EWA RobidouxSharp で拡大する際に、中点が 50% のシグモイド曲線を使います。</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.ui" line="1303"/>
@@ -2357,10 +2368,10 @@
         <translation>コンテキストメニュー</translation>
     </message>
     <message>
-        <location filename="../src/models/qvapplication.cpp" line="286"/>
-        <source>Shader</source>
-        <comment>Shader Action Group</comment>
-        <translation>シェーダー</translation>
+        <location filename="../src/viewershortcuts.cpp" line="136"/>
+        <source>Scaling</source>
+        <comment>Scaling Action Group</comment>
+        <translation>拡大縮小</translation>
     </message>
     <message>
         <location filename="../src/models/qvapplication.cpp" line="301"/>
