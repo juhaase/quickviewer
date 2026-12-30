@@ -46,19 +46,21 @@ bool makePolarWeights(ID3D11Device *device, Input &result, const EwaPlan &plan)
 }
 
 bool makeWeights(ID3D11Device *device, Input &result, FilterMode mode,
-                 unsigned src, unsigned dst, bool alpha, QSize extent)
+                 unsigned src, unsigned dst, unsigned offset, unsigned count, bool alpha, QSize extent)
 {
+    // Slice the global filter table so the sample phase and edge handling
+    // are identical to the full pass, even for one-pixel pan updates.
     const auto context = compute_filter(*kernel(mode, src, dst), src, dst, 0, src);
     const auto taps = context.filter_width;
-    std::vector<int> values(4 + dst * (taps + 1));
+    std::vector<int> values(4 + count * (taps + 1));
     values[0] = taps;
     values[1] = alpha;
     values[2] = extent.width();
     values[3] = extent.height();
-    for (unsigned i = 0; i < dst; ++i) {
+    for (unsigned i = 0; i < count; ++i) {
         auto *row = values.data() + 4 + i * (1 + taps);
-        row[0] = context.left[i];
-        std::copy_n(context.data_i16.data() + i * context.stride_i16, taps, row + 1);
+        row[0] = context.left[offset + i];
+        std::copy_n(context.data_i16.data() + (offset + i) * context.stride_i16, taps, row + 1);
     }
     return uploadWeights(device, result, values);
 }
@@ -143,6 +145,7 @@ class Scaler
     Input yTaps, xTaps;
     FilterMode filter{};
     QSize extent;
+    QRect region;
     bool alpha = false;
     bool attempted = false;
 
@@ -192,11 +195,12 @@ public:
     bool ready() const { return device && vertical && horizontal; }
     bool disabled() const { return attempted && !ready(); }
 
-    bool prepare(const QImage &image, QSize target, FilterMode mode)
+    bool prepare(const QImage &image, QSize full, FilterMode mode, QRect window)
     {
         if (!create())
             return false;
         const auto src = image.size();
+        const auto target = window.size();
         const bool separable = !isEwa(mode);
         if (buffers.source != src || (separable && !buffers.intermediate)
             || buffers.target.width() < target.width() || buffers.target.height() < target.height()) {
@@ -214,13 +218,13 @@ public:
             metrics.textureBytes = textureBytes(src, buffers.target, separable);
             filter = {};
         }
-        if (extent != target || mode != filter || alpha != image.hasAlphaChannel()
+        if (extent != full || region != window || mode != filter || alpha != image.hasAlphaChannel()
                 || !xTaps || (!isEwa(mode) && !yTaps)) {
             xTaps.Reset();
             yTaps.Reset();
             alpha = image.hasAlphaChannel();
             if (isEwa(mode)) {
-                const auto plan = ewaPlan(src, target, mode, alpha);
+                const auto plan = ewaPlan(src, full, mode, alpha, window);
                 wide = plan->wide;
                 auto &shader = wide ? polarWide : polar;
                 if (!shader && FAILED(device->CreateComputeShader(
@@ -232,16 +236,18 @@ public:
             } else {
                 bool verticalReady = false, horizontalReady = false;
                 prepareAxes([&] {
-                    verticalReady = makeWeights(device.Get(), yTaps, mode, src.height(), target.height(),
-                                                alpha, {src.width(), target.height()});
+                    verticalReady = makeWeights(device.Get(), yTaps, mode, src.height(), full.height(),
+                                                window.y(), target.height(), alpha, {src.width(), target.height()});
                 }, [&] {
-                    horizontalReady = makeWeights(device.Get(), xTaps, mode, src.width(), target.width(), alpha, target);
+                    horizontalReady = makeWeights(device.Get(), xTaps, mode, src.width(), full.width(),
+                                                  window.x(), target.width(), alpha, target);
                 });
                 if (!verticalReady || !horizontalReady)
                     return false;
             }
             filter = mode;
-            extent = target;
+            extent = full;
+            region = window;
         }
         if (image.cacheKey() != buffers.uploaded) {
             context->UpdateSubresource(buffers.input.Get(), 0, nullptr, image.constBits(), UINT(image.bytesPerLine()), 0);
@@ -271,10 +277,11 @@ private:
 
 public:
     Stats metrics;
-    QImage run(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
+    QImage run(const QImage &image, QSize full, FilterMode mode, bool sigmoid, QRect window)
     {
-        if (!prepare(image, target, mode))
+        if (!prepare(image, full, mode, window))
             return {};
+        const auto target = window.size();
         if (sigmoid) {
             if (!prepareSigmoid(isEwa(mode)))
                 return {};
@@ -334,7 +341,7 @@ qint64 candidate = 0;
 unsigned requests = 0;
 bool queued = false;
 
-void prepareLater(const QImage &image, QSize target, FilterMode mode)
+void prepareLater(const QImage &image, QSize target, FilterMode mode, QRect window)
 {
     // Startup always runs off the caller's path. For a costly ellipse,
     // start preparing on the first request so the next page can use it.
@@ -344,13 +351,13 @@ void prepareLater(const QImage &image, QSize target, FilterMode mode)
     }
     if (++requests < (isEwa(mode) ? 1u : 3u) || queued || scaler.disabled())
         return;
-    QThreadPool::globalInstance()->start([image, target, mode] {
+    QThreadPool::globalInstance()->start([image, target, mode, window] {
         std::lock_guard lock(gate);
         queued = false;
         if (candidate != image.cacheKey())
             return;
         try {
-            scaler.prepare(image, target, mode);
+            scaler.prepare(image, target, mode, window);
         } catch (const zimg::error::Exception &) {
         } catch (const std::bad_alloc &) {
         }
@@ -360,28 +367,40 @@ void prepareLater(const QImage &image, QSize target, FilterMode mode)
 }
 }
 
-QImage reduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid)
+QImage reduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid, QRect window)
 {
     const auto src = image.size();
+    const bool regional = !window.isNull();
+    if (!regional)
+        window = QRect({}, target);
+    else if (window.isEmpty() || !QRect({}, target).contains(window)
+             || (!isEwa(mode) && (target.width() > 16384 || target.height() > 16384)))
+        return {};
     sigmoid = sigmoid && usesSigmoid(mode, src, target);
     if (mode == ResizeArea || src.isEmpty() || target.isEmpty()
         || (isEwa(mode) && ewaFootprint(src, target) > EwaPlan::maxByteArea)
         || (!sigmoid && !isEwa(mode) && mode != ResizeMks2021 && !verticalFirst(src, target))
-        || src.width() > 16384 || src.height() > 16384 || target.width() > 16384 || target.height() > 16384
-        || 64 * target.width() < src.width() || 64 * target.height() < src.height()
-        || textureBytes(src, capacity(src, target), !isEwa(mode)) > 192 * 1024 * 1024)
+        || src.width() > 16384 || src.height() > 16384 || window.width() > 16384 || window.height() > 16384
+        || 64LL * target.width() < src.width() || 64LL * target.height() < src.height()
+        || textureBytes(src, capacity(src, window.size()), !isEwa(mode)) > 192 * 1024 * 1024)
         return {};
-    std::unique_lock lock(gate, std::try_to_lock);
-    if (!lock)
+    // The initial window is built on a worker. Serialize its subsequent
+    // strips with speculative fills: mixing CPU and GPU floating point at a
+    // strip boundary can change a channel by one level. Independent full
+    // pages still bypass a busy device and never wait for initialization.
+    std::unique_lock lock(gate, std::defer_lock);
+    if (regional)
+        lock.lock();
+    else if (!lock.try_lock())
         return {};
     try {
-        if (!scaler.resident(image.cacheKey()) && !(isEwa(mode) && scaler.ready())) {
-            prepareLater(image, target, mode);
+        if (!regional && !scaler.resident(image.cacheKey()) && !(isEwa(mode) && scaler.ready())) {
+            prepareLater(image, target, mode, window);
             return {};
         }
         candidate = image.cacheKey();
         requests = 0;
-        return scaler.run(image, target, mode, sigmoid);
+        return scaler.run(image, target, mode, sigmoid, window);
     } catch (const zimg::error::Exception &) {
         return {};
     } catch (const std::bad_alloc &) {

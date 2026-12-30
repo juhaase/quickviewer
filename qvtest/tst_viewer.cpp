@@ -386,6 +386,8 @@ static void startVerification()
                 args << "profileDisplay";
             else if (focus == "scale")
                 args << "profileScaling";
+            else if (focus == "viewport")
+                args << "profileViewport";
             else
                 args << "fixtures" << "navigation" << "viewActions" << "animation"
                      << "decode" << "catalog" << "profileSources";

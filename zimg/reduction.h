@@ -52,7 +52,7 @@ inline void prepareAxes(auto vertical, auto horizontal)
         std::rethrow_exception(error);
 }
 
-QImage areaScale(const QImage &image, QSize target);
-QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false);
+QImage areaScale(const QImage &image, QSize target, QRect window = {});
+QImage ewaScale(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false, QRect window = {});
 QImage parallelReduce(const QImage &image, QSize target, FilterMode mode, bool sigmoid = false);
 }

@@ -178,6 +178,34 @@ void ViewerTest::sigmoidalUpscaling()
         QCOMPARE(scaled(edge, zoom, Qt::IgnoreAspectRatio, mode, true), scaled(edge, zoom, Qt::IgnoreAspectRatio, mode));
 }
 
+void ViewerTest::windowFilters()
+{
+    for (auto format : {QImage::Format_RGB32, QImage::Format_ARGB32}) {
+        QImage pattern(114, 78, format);
+        for (int y = 0; y < pattern.height(); ++y)
+            for (int x = 0; x < pattern.width(); ++x)
+                pattern.setPixel(x, y, qRgba(x * 47, y * 31, ((x + y) & 1) * 255,
+                                            format == QImage::Format_RGB32 ? 255 : (x * 29 + y * 17) & 255));
+        for (auto mode : {ResizeBicubic, ResizeArea, ResizeLanczos3, ResizeEwaLanczosSharp,
+                          ResizeEwaRobidouxSharp, ResizeMks2021, ResizeSpline16, ResizeSpline36}) {
+            for (QSize target : {pattern.size() * 1.5, pattern.size() * 3, pattern.size() * 8, QSize(403, 287)}) {
+                if (!supportsWindow(pattern.size(), target, mode)) {
+                    QVERIFY(!isEwa(mode) && target == QSize(403, 287));
+                    continue;
+                }
+                const auto full = scaled(pattern, target, Qt::IgnoreAspectRatio, mode, true);
+                QCOMPARE(full.size(), target);
+                for (QRect region : {QRect(0, 0, 53, 41), QRect(37, 29, 61, 43), QRect(73, 21, 1, 66),
+                                     QRect(target.width() - 69, target.height() - 44, 69, 44)}) {
+                    const auto part = scaled(pattern, target, Qt::IgnoreAspectRatio, mode, true, region);
+                    QVERIFY2(part == full.copy(region), qPrintable(QString("filter %1, format %2, width %3, left %4")
+                             .arg(int(mode)).arg(int(format)).arg(target.width()).arg(region.x())));
+                }
+            }
+        }
+    }
+}
+
 void ViewerTest::filterEdges()
 {
     for (auto mode : {ResizeMks2021, ResizeEwaLanczosSharp, ResizeEwaRobidouxSharp, ResizeArea}) {

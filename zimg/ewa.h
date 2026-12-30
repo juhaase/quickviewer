@@ -13,7 +13,7 @@ namespace QZimg {
 struct EwaAxis {
     int taps;
     std::vector<int> rows;
-    EwaAxis(int source, int target, double radius);
+    EwaAxis(int source, int target, double radius, int first, int count);
     const int *row(int i) const { return rows.data() + qsizetype(i) * (taps + 1); }
 };
 
@@ -28,13 +28,14 @@ struct EwaPlan {
     // 8-bit channel times a signed weight in a 32-bit accumulator.
     static constexpr int maxByteArea = 128;
     static constexpr int steps = 16384;
-    QSize source, target;
+    QSize source, target, full;
+    QPoint origin;
     FilterMode mode;
     bool alpha, wide;
     EwaAxis x, y;
     std::vector<int> weights;
 
-    EwaPlan(QSize source, QSize target, FilterMode mode, bool alpha);
+    EwaPlan(QSize source, QSize full, FilterMode mode, bool alpha, QRect window);
     void prepareCpuWeights() const;
     const int16_t *repeatedWeights(int i, int j) const
     {
@@ -68,5 +69,5 @@ QRgb ewaPixel(Sum red, Sum green, Sum blue, Sum opacity, Sum weight)
 void ewaRowsAvx2(const EwaPlan &plan, const uchar *src, qsizetype srcStride, uchar *dst, qsizetype dstStride,
                  int begin, int end);
 
-std::shared_ptr<const EwaPlan> ewaPlan(QSize source, QSize target, FilterMode mode, bool alpha);
+std::shared_ptr<const EwaPlan> ewaPlan(QSize source, QSize full, FilterMode mode, bool alpha, QRect window);
 }

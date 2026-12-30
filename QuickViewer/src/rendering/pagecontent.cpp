@@ -1,5 +1,6 @@
 #include "pagecontent.h"
 #include "viewertrace.h"
+#include "viewportraster.h"
 
 #ifdef QV_WITH_LUMINOR
 #  include "qluminor.h"
@@ -10,10 +11,28 @@ class PagePixmapItem final : public QGraphicsPixmapItem
 {
 public:
     QRectF pageClip;
+    std::unique_ptr<ViewportRaster> window;
+    qint64 seed = 0;
 
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget) override
     {
         QV_TRACE(DrawPixmap);
+        if (window) {
+            // The original pixmap defines the scene geometry. Draw the
+            // complete filtered window in full-resolution output coordinates.
+            painter->save();
+            const auto target = window->target();
+            const auto bounds = boundingRect();
+            painter->scale(bounds.width() / target.width(), bounds.height() / target.height());
+            const QRect viewport = widget ? widget->rect() : painter->viewport();
+            const auto visible = painter->worldTransform().inverted().mapRect(QRectF(viewport)).toAlignedRect();
+            const bool covered = window->cover(visible);
+            if (covered)
+                painter->drawImage(window->window().topLeft(), window->pixels());
+            painter->restore();
+            if (covered)
+                return;
+        }
         if (pageClip.isEmpty()) {
             QGraphicsPixmapItem::paint(painter, option, widget);
             return;
@@ -86,7 +105,7 @@ PageLayout::Placement PageContent::setPageLayout(const PageLayout &layout, int i
             && qint64(position.full.width()) * position.full.height() > 64 * 1024 * 1024;
     if (!m_image.animation.isNull() || layout.loupe > 1.0 || hugeFit)
         filter.effect = qvEnums::Bilinear;
-    applyResize(rotation, position.full, filter, adjustments);
+    applyResize(layout, rotation, position.full, filter, adjustments);
     // Keep a single raster for both halves without painting into the margins.
     auto *item = static_cast<PagePixmapItem *>(m_item.get());
     item->pageClip = position.full == position.visible
@@ -101,17 +120,40 @@ bool PageContent::prepareZoom(const PageLayout &layout, int index, int rotation,
     if (!m_displayed || !m_image.animation.isNull())
         return true;
     const auto full = placement(layout, index, rotation).full;
-    return prepareResize(rotation % 180 ? full.size().transposed() : full.size(),
+    return prepareResize(layout, rotation, rotation % 180 ? full.size().transposed() : full.size(),
                          filter, applyRetouched(adjustments));
 }
 
-bool PageContent::prepareResize(QSize target, RasterFilter filter, const QImage &source)
+bool PageContent::prepareResize(const PageLayout &layout, int rotation, QSize target,
+                                RasterFilter filter, const QImage &source)
 {
     const auto effect = filter.effect;
     const bool cpu = effect < qvEnums::UsingFixedShader;
     const bool hybrid = effect > qvEnums::UsingCpuResizer && effect < qvEnums::UsingSomeShader;
     auto &fitted = m_image.fitted;
-    const auto key = FittedRaster::keyFor(source, target, filter);
+    QRect window;
+    if (cpu && layout.fit == qvEnums::NoFitting && layout.zoom > 1 && !layout.dual && !layout.splitWide) {
+        // A pan never changes the seed of an existing fit. The display
+        // cache advances independently, including while a worker completes.
+        const auto old = fitted.key();
+        if (old.target == target && old.source == source.cacheKey() && old.effect == effect && !old.window.isEmpty()) {
+            window = old.window;
+        } else {
+            auto focus = layout.focus;
+            if (rotation % 360) {
+                QTransform inverse;
+                inverse.rotate(-rotation);
+                focus = inverse.map(focus - QPointF(0.5, 0.5)) + QPointF(0.5, 0.5);
+            }
+            const auto viewport = rotation % 180 ? layout.viewport.transposed() : layout.viewport;
+            const auto center = [&](qreal f, int length, int span) {
+                return layout.cursorFocus ? f * (length - span) + span / 2.0 : f * length;
+            };
+            window = ViewportRaster::initial(target, viewport, {center(focus.x(), target.width(), viewport.width()),
+                                                                center(focus.y(), target.height(), viewport.height())});
+        }
+    }
+    const auto key = FittedRaster::keyFor(source, target, filter, window);
     if (fitted.prepare(key) && source.size() != target) {
         // Keep the requested pixels visible while a large raster is
         // filtered. The existing watcher coalesces changes and rejects
@@ -142,17 +184,24 @@ bool PageContent::prepareResize(QSize target, RasterFilter filter, const QImage 
     return true;
 }
 
-void PageContent::applyResize(int rotation, QRect full, RasterFilter filter,
-                              const ImageRetouch &adjustments)
+void PageContent::applyResize(const PageLayout &layout, int rotation, QRect full,
+                              RasterFilter filter, const ImageRetouch &adjustments)
 {
     const auto target = rotation % 180 ? full.size().transposed() : full.size();
     const auto effect = filter.effect;
     const QImage &source = applyRetouched(adjustments);
-    prepareResize(target, filter, source);
+    prepareResize(layout, rotation, target, filter, source);
     const auto &fitted = m_image.fitted;
-    auto *item = pixmapItem();
+    auto *item = static_cast<PagePixmapItem *>(pixmapItem());
+    const bool partial = !fitted.key().window.isEmpty() && !fitted.pixels().isNull();
+    const qint64 seed = partial ? fitted.pixels().cacheKey() : 0;
+    if (item->seed != seed) {
+        item->window = partial ? std::make_unique<ViewportRaster>(source, fitted.key(), fitted.pixels()) : nullptr;
+        item->seed = seed;
+        item->update();
+    }
     const bool rotatedQt = effect == qvEnums::Bilinear && rotation % 360;
-    const auto &raster = rotatedQt || fitted.pixels().isNull() ? source : fitted.pixels();
+    const auto &raster = partial || rotatedQt || fitted.pixels().isNull() ? source : fitted.pixels();
     if (m_displayed != raster.cacheKey()) {
         QV_TRACE(ToPixmap);
         item->setPixmap(QPixmap::fromImage(raster));

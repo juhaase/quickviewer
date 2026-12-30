@@ -27,5 +27,6 @@ constexpr bool usesSigmoid(FilterMode mode, QSize src, QSize dst)
 
 QImage toPackedImage(const QImage &src);
 QImage scaled(const QImage &src, const QSize &size, Qt::AspectRatioMode aspectMode = Qt::IgnoreAspectRatio,
-              FilterMode mode = ResizeBicubic, bool sigmoid = false);
+              FilterMode mode = ResizeBicubic, bool sigmoid = false, QRect window = {});
+bool supportsWindow(QSize source, QSize target, FilterMode mode);
 }

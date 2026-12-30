@@ -9,7 +9,7 @@ param(
     [switch]$ViewerChecks,
     [switch]$ProfileViewer,
     [switch]$LargeStartup,
-    [ValidateSet('Display','Scale')][string]$ProfileFocus,
+    [ValidateSet('Display','Scale','Viewport')][string]$ProfileFocus,
     [switch]$WithoutCodecs,
     [switch]$WithoutJxl,
     [switch]$WithoutHeif,

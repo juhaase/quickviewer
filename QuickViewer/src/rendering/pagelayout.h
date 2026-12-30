@@ -26,6 +26,9 @@ struct PageLayout
     bool splitWide;
     bool preventEnlargement;
     QSizeF screenPpi;
+    // Predict the first visible window. The painter checks actual coverage.
+    QPointF focus{0.5, 0.5};
+    bool cursorFocus = false;
 
     Placement place(QSize page, int index, int rotation, Part part, QSizeF imageDpi = {}) const;
     static qreal zoomStep(qreal scale, bool increase);

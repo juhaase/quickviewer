@@ -281,6 +281,9 @@ void ViewerTest::gpuReductions()
             const auto gpuImage = gpu::reduce(pattern, size, mode, true);
             QCOMPARE(cpu.size(), size);
             QCOMPARE(gpuImage.size(), size);
+            for (auto rect : {QRect(0, 0, 307, 211), QRect(67, 45, 217, 153),
+                              QRect(123, 242, 1, 180), QRect(580, 393, 307, 211)})
+                QCOMPARE(gpu::reduce(pattern, size, mode, true, rect), gpuImage.copy(rect));
             int worst = 0;
             for (int y = 0; y < size.height(); ++y) {
                 for (int x = 0; x < size.width(); ++x) {
@@ -317,6 +320,49 @@ void ViewerTest::gpuReductions()
     qInfo() << stats.adapter << stats.frames << "completed GPU reductions";
 }
 #endif
+
+void ViewerTest::viewportPans()
+{
+    const QSize viewport(308, 217);
+    for (auto effect : {qvEnums::CpuBicubic, qvEnums::CpuLanczos3, qvEnums::CpuArea,
+                        qvEnums::CpuEwaLanczosSharp, qvEnums::CpuEwaRobidouxSharp}) {
+        const auto src = reductionPattern(QImage::Format_RGB32);
+        const auto target = src.size() * 2;
+        QGraphicsScene scene;
+        PageContent page(scene, ImageContent(src, "window", src.size(), 0));
+        const PageLayout layout{viewport, qvEnums::NoFitting, 2, 1, false, false, false, false};
+        const auto place = [&](int angle) { page.setPageLayout(layout, 0, angle, {effect}, {}); };
+        place(0);
+        QTRY_VERIFY_WITH_TIMEOUT(!page.image().fitted.pixels().isNull(), 10000);
+        // A cold full resize can choose the CPU before the first upload.
+        // Compare on the same backend after the window has loaded the source.
+        const auto fullKey = FittedRaster::keyFor(src, target, {effect});
+        const auto expected = FittedRaster::scale(src, fullKey);
+        QCOMPARE(expected.size(), target);
+        const auto &fit = page.image().fitted;
+        QVERIFY(!fit.key().window.isEmpty());
+        QCOMPARE(fit.pixels().size(), fit.key().window.size());
+        QCOMPARE(fit.pixels(), expected.copy(fit.key().window));
+        for (int angle : {0, 90}) {
+            place(angle);
+            const auto reference = angle ? expected.transformed(QTransform().rotate(angle)) : expected;
+            QCOMPARE(page.bounds().size().toSize(), reference.size());
+            const QPoint corner(reference.width() - viewport.width(), reference.height() - viewport.height());
+            for (auto pos : {corner / 2, corner / 2 + QPoint(40, 4), corner / 2 + QPoint(85, 67),
+                             corner / 2, QPoint(), QPoint(1, 0), QPoint(0, corner.y()), corner,
+                             QPoint(corner.x(), 0), QPoint(130, 73), QPoint(185, 143), QPoint(130, 73)}) {
+                QImage drawn(viewport, QImage::Format_RGB32);
+                drawn.fill(Qt::magenta);
+                QPainter painter(&drawn);
+                scene.render(&painter, QRectF({}, QSizeF(viewport)), QRectF(pos, viewport));
+                painter.end();
+                QVERIFY2(drawn == reference.copy(QRect(pos, viewport)),
+                         qPrintable(QString("filter %1 angle %2 at %3,%4")
+                                    .arg(int(effect)).arg(angle).arg(pos.x()).arg(pos.y())));
+            }
+        }
+    }
+}
 
 void ViewerTest::fittedImage_data()
 {
@@ -729,7 +775,7 @@ void ViewerTest::splitPagePixels()
 void ViewerTest::zoomControls_data()
 {
     QTest::addColumn<QString>("check");
-    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print", "background"})
+    for (auto mode : {"center", "fit", "wheel", "percent", "elide", "height", "print", "background", "viewport"})
         QTest::newRow(mode) << QString(mode);
 }
 
@@ -765,9 +811,12 @@ void ViewerTest::zoomControls()
     QVERIFY(folder.mkpath("."));
     const auto name = folder.filePath(check + ".png");
     const QSize original = check == "percent" ? QSize(60, 45)
-                         : check == "background" ? QSize(320, 240) : QSize(1500, 900);
+                         : check == "background" ? QSize(320, 240)
+                         : check == "viewport" ? QSize(640, 456) : QSize(1500, 900);
     QImage source(original, QImage::Format_RGB32);
     source.fill(Qt::cyan);
+    if (check == "viewport")
+        source = reductionPattern(source.format()).copy(0, 0, original.width(), original.height());
     if (check == "print") {
         source.setDotsPerMeterX(11811); // 300 DPI, five inches wide
         source.setDotsPerMeterY(11811);
@@ -788,6 +837,33 @@ void ViewerTest::zoomControls()
     auto *status = window->statusBar()->findChild<QLabel *>("statusLabel");
     QVERIFY(status);
     QVERIFY(qApp->profile().view.fitting);
+
+    if (check == "viewport") {
+        qApp->profile().shader.effect = qvEnums::CpuEwaLanczosSharp;
+        const auto restorePreview = qScopeGuard([&] { qApp->profile().shader.backgroundScaling = true; });
+        for (bool preview : {true, false}) {
+            qApp->profile().shader.backgroundScaling = preview;
+            const auto zoom = preview ? 3 : 4;
+            const int steps = preview ? 3 : 1;
+            for (int i = 0; i < steps; ++i)
+                action("actionZoomIn")->trigger();
+            const auto &fit = page.image().fitted;
+            QTRY_VERIFY_WITH_TIMEOUT(page.scale() == zoom && !fit.pixels().isNull(), 10000);
+            QVERIFY(!fit.key().window.isEmpty());
+            const auto full = FittedRaster::scale(source, FittedRaster::keyFor(source, original * zoom,
+                                                                               {qvEnums::CpuEwaLanczosSharp}));
+            QCOMPARE(full.size(), original * zoom);
+            for (int fraction : {0, 2, 5, 12, 50, 95, 100, 91, 4, 0, 5, 85, 79, 45, 50, 9, 4, 100}) {
+                for (auto *bar : {view->horizontalScrollBar(), view->verticalScrollBar()})
+                    bar->setValue(bar->maximum() * fraction / 100);
+                const auto pos = view->mapToScene(QPoint()).toPoint();
+                const auto drawn = view->viewport()->grab().toImage().convertToFormat(QImage::Format_RGB32);
+                QVERIFY2(drawn == full.copy(QRect(pos, drawn.size())),
+                         qPrintable(QString("zoom %1 at %2%").arg(zoom).arg(fraction)));
+            }
+        }
+        return;
+    }
 
     if (check == "background") {
         auto *background = window->findChild<QAction *>("actionBackgroundScaling");

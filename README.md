@@ -57,6 +57,13 @@ QuickViewer shows a quick preview while it finishes filtering. Turn it
 off to keep the current view until the new zoom is ready. You can still
 change the zoom again or turn the page while waiting.
 
+At large manual zoom levels on a single page, QuickViewer filters the
+visible area and a margin around it. As you pan, it reuses the overlap
+and prepares the next strip near an edge. A jump outside the cache
+can take longer because the viewer fills the new area before drawing it.
+Smaller enlargements keep the full raster. Nearest Neighbor and Bilinear
+continue to use the graphics view directly.
+
 **2D Lanczos3** always uses a 50% sigmoid midpoint when enlarging. This
 changes how colors blend near edges. It leaves 1:1 and reductions unchanged.
 The **Sigmoidal upscaling** shortcut still controls Lanczos3 and EWA
