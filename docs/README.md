@@ -1,12 +1,15 @@
 # QuickViewer guide
 
-[Download for Windows x64](https://github.com/juhaase/quickviewer/releases/latest) · [Project overview](../README.md) · [Release history](../CHANGELOG.md)
+[Latest release](https://github.com/juhaase/quickviewer/releases/latest) · [Project overview](../README.md) · [Release history](../CHANGELOG.md)
 
 [Install](#install-or-upgrade) · [Browse](#browse-images) · [Compare folders](#compare-folders) · [Organize files](#organize-files) · [Fit modes](#fit-modes) · [Scaling filters](#scaling-filters)
 
 ## Install or upgrade
 
-Run the Windows x64 installer from the [latest release](https://github.com/juhaase/quickviewer/releases/latest).
+I’ve tested this fork on Windows x64. I haven’t yet tested the
+[Linux and macOS builds](../HowToBuild.md#other-platforms).
+
+On Windows, run `QuickViewer-…-windows-x64-setup.exe` from the [latest release](https://github.com/juhaase/quickviewer/releases/latest).
 A new installation defaults to **Just for me**. **All users** requires
 administrator access. The installer is unsigned. Each release includes
 a SHA-256 checksum for the installer and another for the source ZIP.

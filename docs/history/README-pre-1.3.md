@@ -1,4 +1,4 @@
-> **Archived README from before 1.3.0** · [Current Windows fork](../../README.md) · [日本語の旧版](../../README_jp.md)
+> **Archived README from before 1.3.0** · [Current README](../../README.md) · [日本語の旧版](../../README_jp.md)
 >
 > The discontinuation notice, features and downloads below describe the
 > original project. This copy omits the old badges, chat, fundraising,

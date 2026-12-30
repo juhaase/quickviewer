@@ -1,7 +1,8 @@
-> **旧版の日本語ガイド** · [現在の Windows 版の README（英語）](README.md) · [最新版のダウンロード](https://github.com/juhaase/quickviewer/releases/latest)
+> **旧版の日本語ガイド** · [現在の README（英語）](README.md) · [最新版のダウンロード](https://github.com/juhaase/quickviewer/releases/latest)
 >
 > 以下は主に [オリジナルの QuickViewer](https://github.com/kanryu/quickviewer) の説明です。
-> このフォークでは、対応 OS、インストール方法、メニューなどが異なります。
+> このフォークではインストール方法やメニューなどが異なります。
+> Windows x64 で動作を確認しています。[Linux と macOS](HowToBuild.md#other-platforms) での動作は未確認です。
 
 QuickViewer
 ===========
