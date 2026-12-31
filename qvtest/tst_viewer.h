@@ -173,9 +173,11 @@ private slots:
 
     // folder comparison
     void comparisonPixels();
+    void comparisonRows();
     void comparisonLayout();
     void comparisonDialog();
     void comparisonNavigation();
+    void comparisonCache();
     void comparisonLifetime();
 
     // files

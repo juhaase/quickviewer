@@ -1,4 +1,5 @@
 #include "pixelrows.h"
+#include <algorithm>
 #include <immintrin.h>
 
 namespace QZimg {
@@ -122,7 +123,54 @@ void packAlpha(uint32_t *pixels, Planes<const uint16_t> rgb, const uint8_t *alph
     }
     portableRows.packAlpha(pixels + x, rgb.offset(x), alpha + x, count - x);
 }
+
+int peakDifference(const uint32_t *a, const uint32_t *b, unsigned count)
+{
+    auto largest = _mm256_setzero_si256();
+    unsigned x = 0;
+    for (; x + 8 <= count; x += 8) {
+        const auto l = load(a + x), r = load(b + x);
+        const auto magnitude = _mm256_or_si256(_mm256_subs_epu8(l, r), _mm256_subs_epu8(r, l));
+        largest = _mm256_max_epu8(largest, magnitude);
+    }
+    alignas(32) uint8_t lanes[32];
+    store(lanes, _mm256_and_si256(largest, _mm256_set1_epi32(0xffffff)));
+    return std::max(int(*std::max_element(lanes, lanes + 32)), portableRows.peakDifference(a + x, b + x, count - x));
 }
 
-extern constinit const PixelRows avx2Rows{unpack, pack, unpackAlpha, packAlpha};
+void difference(uint32_t *out, const uint32_t *a, const uint32_t *b, unsigned count, const int *tone, bool half)
+{
+    const auto alpha = _mm256_set1_epi32(-16777216);
+    const auto bias = _mm256_set1_epi8(-128);
+    unsigned x = 0;
+    for (; x + 8 <= count; x += 8) {
+        const auto l = load(a + x), r = load(b + x);
+        __m256i rgb;
+        if (tone) {
+            const auto mapped = [&]<int shift>() {
+                const auto channel = [](__m256i pixels) {
+                    return _mm256_and_si256(_mm256_srli_epi32(pixels, shift), _mm256_set1_epi32(255));
+                };
+                const auto delta = _mm256_sub_epi32(channel(r), channel(l));
+                return _mm256_slli_epi32(_mm256_i32gather_epi32(tone, delta, 4), shift);
+            };
+            const auto rg = _mm256_or_si256(mapped.template operator()<16>(), mapped.template operator()<8>());
+            rgb = _mm256_or_si256(rg, mapped.template operator()<0>());
+        } else {
+            // Only one signed half is nonzero per channel. Averaging with
+            // zero rounds odd magnitudes away from zero, just like the scalar path.
+            auto positive = _mm256_subs_epu8(r, l), negative = _mm256_subs_epu8(l, r);
+            if (half) {
+                positive = _mm256_avg_epu8(positive, _mm256_setzero_si256());
+                negative = _mm256_avg_epu8(negative, _mm256_setzero_si256());
+            }
+            rgb = _mm256_subs_epu8(_mm256_adds_epu8(bias, positive), negative);
+        }
+        store(out + x, _mm256_or_si256(rgb, alpha));
+    }
+    portableRows.difference(out + x, a + x, b + x, count - x, tone, half);
+}
+}
+
+extern constinit const PixelRows avx2Rows{unpack, pack, unpackAlpha, packAlpha, peakDifference, difference};
 }

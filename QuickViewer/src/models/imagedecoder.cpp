@@ -79,15 +79,15 @@ static ImageContent::Metadata rawMetadata(const QImage &img)
     return result.get_future().share();
 }
 
-DirectoryImage ImageDecoder::readFile(const QString &path, const QString &name) const
+DirectoryImage ImageDecoder::readFile(const QString &path, const QString &name, std::atomic<QSize> *header) const
 {
     QV_TRACE(DirectoryJob);
     auto bytes = FileLoaderDirectory::readFile(path);
-    auto page = decode(name, bytes);
+    auto page = decode(name, bytes, {}, header);
     return {std::move(page), std::move(bytes)};
 }
 
-ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize viewport) const
+ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize viewport, std::atomic<QSize> *header) const
 {
     QV_TRACE(DecodePage);
     if (bytes.isEmpty())
@@ -113,6 +113,8 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
             if (baseSize.isEmpty())
                 return ImageContent(path, bytes.length());
             const QSize size = baseSize.scaled(QSize(3840, 2160), Qt::KeepAspectRatio);
+            if (header)
+                header->store(size, std::memory_order_relaxed);
             const auto &method = options.svg;
             QImage image;
             if (method == "imageformat") {
@@ -159,6 +161,9 @@ ImageContent ImageDecoder::decode(const QString &path, QByteArray bytes, QSize v
         reader.setAutoTransform(true);
         const auto transform = reader.transformation();
         QSize baseSize = reader.size();
+        if (header)
+            header->store(transform.testFlag(QImageIOHandler::TransformationRotate90)
+                              ? baseSize.transposed() : baseSize, std::memory_order_relaxed);
         if (reader.format() == ImageFormats::turboJpeg && !options.fastDct)
             reader.setQuality(0);
         // Prefer decoder-side scaling, including the stock Qt JPEG plugin.

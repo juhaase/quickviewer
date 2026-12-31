@@ -54,6 +54,22 @@ void ImageView::setPageManager(PageManager *manager)
     m_pageManager = manager;
     manager->setViewportSize(viewport()->size());
     connect(manager, &PageManager::pagesCleared, this, &ImageView::clearImages);
+    connect(manager, &PageManager::comparisonRefined, this, [this, manager] {
+        const auto &panels = manager->currentPageContent();
+        // The size hint for a pending panel may have been unavailable or
+        // a decode may have failed. Add or remove the difference slot only.
+        while (m_pages.size() > size_t(panels.size())) {
+            m_pages.pop_back();
+            if (auto *label = m_filenames[m_pages.size()])
+                label->hide();
+        }
+        for (int i = 0; i < panels.size(); ++i) {
+            if (i == int(m_pages.size()))
+                addImage(panels.at(i));
+            else
+                m_pages[i].resolvePlaceholder(panels.at(i), manager->comparisonPending());
+        }
+    });
     connect(manager, &PageManager::readyForPaint, this, &ImageView::readyForPaint);
     connect(manager, &PageManager::firstImageReady, this, [this] {
         m_pageRotations.clear();
@@ -117,9 +133,10 @@ void ImageView::addImage(ImageContent image, bool append)
     m_centerHeightFit = true;
     const auto part = !m_profile.view.splitWide || m_pageManager->comparing() || !image.wideImage() ? PageLayout::Whole
                     : m_pageBacking ? PageLayout::SecondHalf : PageLayout::FirstHalf;
-    const bool placeholder = image.pixels.isNull() && m_pageManager->comparing();
-    auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part, placeholder)
-                        : m_pages.emplace_front(*scene(), std::move(image), part, placeholder);
+    const auto empty = !m_pageManager->comparing() ? PageContent::Empty::Error
+                     : m_pageManager->comparisonPending() ? PageContent::Empty::Pending : PageContent::Empty::Missing;
+    auto &page = append ? m_pages.emplace_back(*scene(), std::move(image), part, empty)
+                        : m_pages.emplace_front(*scene(), std::move(image), part, empty);
     connect(&page, &PageContent::resizeFinished, this, &ImageView::readyForPaint);
     m_effectManager.prepareInitialize();
 }

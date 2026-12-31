@@ -33,6 +33,7 @@ public:
     bool loadVolume(const QString &path, bool allowSpread = false);
     void compareFolders(FolderComparison::Listing listing);
     bool comparing() const { return bool(m_comparison); }
+    bool comparisonPending() const { return m_comparison && m_comparison->pending(); }
     enum Direction { Forward, Backward };
     void nextVolume() { moveVolume(Forward); }
     void prevVolume() { moveVolume(Backward); }
@@ -94,6 +95,7 @@ signals:
     void volumeChanged(QString path);
     void listingChanged();
     void comparisonChanged(bool active);
+    void comparisonRefined();
 
 public slots:
     void onSlideShowStarted();

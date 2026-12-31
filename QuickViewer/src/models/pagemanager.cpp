@@ -153,14 +153,20 @@ void PageManager::compareFolders(FolderComparison::Listing listing)
         && m_comparison->options().right == listing.options.right;
     const int first = same ? std::min(m_comparison->requested(), listing.size() - 1) : 0;
     resetVolume();
-    m_comparison = std::make_unique<FolderComparison>(std::move(listing), VolumeOptions(m_profile).decoder);
+    m_comparison = std::make_unique<FolderComparison>(std::move(listing), VolumeOptions(m_profile).decoder,
+                                                      m_profile.cache.images);
     connect(m_comparison.get(), &FolderComparison::ready, this,
-            [this, same](int index, const FolderComparison::Panels &panels) {
-        const bool preserve = same && m_pages.isEmpty();
-        clearPages();
-        m_currentPage = index;
-        for (const auto &panel : panels)
-            appendPage(panel, !preserve && m_pages.isEmpty() ? m_profile.view.zoomOnChange : qvEnums::KeepZoom);
+            [this, same](int index, const FolderComparison::Panels &panels, bool refinement) {
+        if (refinement && !m_pages.isEmpty()) {
+            m_pages = panels;
+            emit comparisonRefined();
+        } else {
+            const bool preserve = same && m_pages.isEmpty();
+            clearPages();
+            m_currentPage = index;
+            for (const auto &panel : panels)
+                appendPage(panel, !preserve && m_pages.isEmpty() ? m_profile.view.zoomOnChange : qvEnums::KeepZoom);
+        }
         emit readyForPaint();
         emit pageChanged();
     });

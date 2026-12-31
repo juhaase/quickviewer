@@ -61,6 +61,12 @@ when the pixel dimensions match. QuickViewer subtracts the left image
 from the right before scaling. Unchanged pixels are 50% gray (RGB 128).
 Lighter channels increased and darker channels decreased.
 
+QuickViewer loads both images in parallel. Whichever finishes first can
+appear immediately. The other panel stays blank while it loads, and the
+difference fills in when it's ready. You can zoom, pan or move to the
+next pair without waiting. QuickViewer also prepares nearby pairs and
+their differences in the background so you can step back and forth.
+
 | Difference scale | When to use it |
 | --- | --- |
 | Direct | Inspect small changes at their original strength. Large differences can clip. |
