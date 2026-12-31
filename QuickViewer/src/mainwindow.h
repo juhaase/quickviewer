@@ -168,6 +168,7 @@ public slots:
 private:
     ThumbnailBrowser &thumbnails();
     DestinationActions &destinations();
+    void showShortcutsSaved();
     void compareFolders();
     void setComparisonMode(bool active);
     void updateComparisonCaption();

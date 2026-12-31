@@ -11,6 +11,14 @@ const auto currentLanczos = QStringLiteral("actionShaderCpuLanczos3");
 ViewerShortcuts::ViewerShortcuts(QString profilePath)
     : m_profilePath(std::move(profilePath))
 {
+    reload();
+}
+
+void ViewerShortcuts::reload()
+{
+    // Keep the registered window actions and their translated headings.
+    keys.clear();
+    mouse.clear();
     keys.addDefaultKey("actionExitApplicationOrFullscreen", QKeySequence("Esc"));
     keys.addDefaultKey("actionNextPage", QKeySequence("L, Right, Space"));
     keys.addDefaultKey("actionPrevPage", QKeySequence("H, Left, Backspace"));
@@ -74,8 +82,9 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
                 actions.updateKey(name, {}, true);
                 continue;
             }
+            const auto text = profile.value(name).toString();
             actions.updateKey(name == retiredLanczos ? currentLanczos : name,
-                              Sequence(profile.value(name).toString()), true);
+                              text.isEmpty() ? Sequence{} : Sequence(text), true);
         }
         profile.endGroup();
     };
@@ -99,9 +108,11 @@ ViewerShortcuts::ViewerShortcuts(QString profilePath)
     read("MouseConfig", mouse);
 }
 
-void ViewerShortcuts::save()
+bool ViewerShortcuts::save()
 {
     QSettings profile(m_profilePath, QSettings::IniFormat);
+    if (!profile.isWritable() || profile.status() != QSettings::NoError)
+        return false;
     auto write = [&](const QString &group, auto &actions) {
         profile.beginGroup(group);
         profile.remove(retiredLanczos);
@@ -112,6 +123,8 @@ void ViewerShortcuts::save()
     };
     write("KeyConfig", keys);
     write("MouseConfig", mouse);
+    profile.sync();
+    return profile.status() == QSettings::NoError;
 }
 
 void ViewerShortcuts::bind(Ui::MainWindow &ui)
@@ -217,8 +230,7 @@ void ViewerShortcuts::apply(bool scrolling)
 {
     const auto &actions = keys.actions();
     for (auto it = actions.cbegin(); it != actions.cend(); ++it) {
-        // Preserve empty entries for unbound actions in existing INI files.
-        const auto &sequence = keys.keyMaps()[it.key()];
+        const auto sequence = keys.getKey(it.key());
         QList<QKeySequence> shortcuts;
         for (int i = 0; i < sequence.count(); ++i) {
             const auto combo = sequence[i];

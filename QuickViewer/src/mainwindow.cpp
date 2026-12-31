@@ -10,8 +10,8 @@
 #include "fileloaderdirectory.h"
 #include "qv_init.h"
 #include "qvapplication.h"
-#include "keyconfigdialog.h"
-#include "mouseconfigdialog.h"
+#include "shortcuts/keyconfigdialog.h"
+#include "shortcuts/mouseconfigdialog.h"
 #include "optionsdialog.h"
 #include "catalogwindow.h"
 #include "folderwindow.h"
@@ -405,7 +405,6 @@ MainWindow::~MainWindow()
         QString path = QDir::fromNativeSeparators(m_pageManager.currentPagePath());
         m_profile.files.lastPath = path;
     }
-    m_shortcuts.save();
     qApp->saveSettings();
 }
 
@@ -1362,22 +1361,39 @@ DestinationActions &MainWindow::destinations()
 void MainWindow::onActionOpenKeyConfig_triggered()
 {
     destinations(); // Include unconfigured slots in the shortcut editor.
-    KeyConfigDialog dialog(m_shortcuts.keys, this);
-    int result = dialog.exec();
-    if(result == QDialog::Accepted) {
-        m_shortcuts.keys = dialog.keyActions();
+    m_shortcuts.reload();
+    resetShortcutKeys();
+    KeyConfigDialog dialog(m_shortcuts.keys, this, [this](auto &edits) {
+        if (!m_shortcuts.commit(&ViewerShortcuts::keys, edits))
+            return false;
         resetShortcutKeys();
-    }
+        return true;
+    });
+    dialog.exec();
+    if (dialog.savedOnClose())
+        showShortcutsSaved();
 }
 
 void MainWindow::onActionOpenMouseConfig_triggered()
 {
     destinations();
-    MouseConfigDialog dialog(m_shortcuts.mouse, this);
-    int result = dialog.exec();
-    if(result == QDialog::Accepted) {
-        m_shortcuts.mouse = dialog.mouseActions();
-    }
+    m_shortcuts.reload();
+    resetShortcutKeys();
+    MouseConfigDialog dialog(m_shortcuts.mouse, this, [this](auto &edits) {
+        return m_shortcuts.commit(&ViewerShortcuts::mouse, edits);
+    });
+    dialog.exec();
+    if (dialog.savedOnClose())
+        showShortcutsSaved();
+}
+
+void MainWindow::showShortcutsSaved()
+{
+    const auto message = QCoreApplication::translate("ShortcutDialog", "Shortcuts saved.");
+    if (ui->statusBar->isVisible())
+        ui->statusBar->showMessage(message, 2500);
+    else
+        QToolTip::showText(mapToGlobal(QPoint(24, 48)), message, this, {}, 2500);
 }
 
 void MainWindow::onActionOpenOptionsDialog_triggered()

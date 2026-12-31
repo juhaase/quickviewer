@@ -1146,36 +1146,28 @@
         <translation>Rolar para baixo</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="188"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="97"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
         <translation>Grupo</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="189"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="98"/>
         <source>Description</source>
         <comment>Title of the column that displays the meaning of the action to be registered with the shortcut key</comment>
         <translation>Descrição</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="190"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="99"/>
         <source>CurrentShortcut</source>
         <comment>Title of the column of the content of the shortcut key registered for Action</comment>
         <translation>Atalho atual</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="266"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="303"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="108"/>
         <source>Invalid key sequence.</source>
         <comment>Message when rejecting input contents of inappropriate shortcut key</comment>
         <translation>Sequência de teclas inválida.</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="270"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="288"/>
-        <source>Key sequence has potential conflicts.</source>
-        <comment>Text to be displayed when the entered shortcut key conflicts with another shortcut key</comment>
-        <translation>A sequência de teclas pode entrar em conflito com outros atalhos.</translation>
     </message>
 </context>
 <context>
@@ -2373,59 +2365,52 @@
 <context>
     <name>MouseConfigDialog</name>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="15"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="10"/>
         <source>Mouse Config</source>
         <comment>Title of the dialog to customize the mouse sequences</comment>
         <translation>Configuração do mouse</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="16"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="11"/>
         <source>Mouse Sequence:</source>
         <comment>Title of LineEdit label to which mouse sequence is input</comment>
         <translation>Sequência do mouse:</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="17"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="12"/>
         <source>Select the combination of the checks below, press the &apos;Add Sequence&apos; button</source>
         <comment>Placeholder text urging the mouse input setting procedure</comment>
         <translation>Marque a combinação desejada nas opções abaixo e clique em “Adicionar sequência”</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="23"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="18"/>
         <source>Command</source>
         <comment>caption of Command key</comment>
         <translation>Comando</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="24"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="19"/>
         <source>Option</source>
         <comment>caption of Option key</comment>
         <translation>Opção</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="51"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="22"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
         <translation>Grupo</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="52"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="23"/>
         <source>Description</source>
         <comment>Title of the column that displays the meaning of the action to be registered with the mouse sequence</comment>
         <translation>Descrição</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="53"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="24"/>
         <source>Current Mouse Sequence</source>
         <comment>Title of the column of the content of the mouse sequence registered for Action</comment>
         <translation>Sequência atual do mouse</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="123"/>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="168"/>
-        <source>Mouse sequence has potential conflicts.</source>
-        <comment>Text to be displayed when the entered mouse sequence conflicts with another mouse sequence</comment>
-        <translation>A sequência do mouse pode entrar em conflito com outros atalhos.</translation>
     </message>
 </context>
 <context>
@@ -2830,22 +2815,55 @@
 <context>
     <name>ShortcutButton</name>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="69"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="24"/>
         <source>Click and enter a new shortcut key.</source>
         <comment>Gray text to be displayed on LineEdit to input the shortcut key</comment>
         <translation>Clique e pressione as teclas do novo atalho.</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="71"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="26"/>
         <source>Stop Recording</source>
         <comment>Button for canceling shortcut key input</comment>
         <translation>Parar gravação</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="72"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="27"/>
         <source>Record</source>
         <comment>Button for starting entering the shortcut key</comment>
         <translation>Gravar</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutDialog</name>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="37"/>
+        <source>Save</source>
+        <translation>Salvar</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="38"/>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="101"/>
+        <source>Already assigned to %1.</source>
+        <translation>Já atribuído a “%1”.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="126"/>
+        <source>Unsaved changes. Save keeps this dialog open.</source>
+        <translation>Há alterações não salvas. Ao salvar, esta janela permanece aberta.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="186"/>
+        <source>Could not save shortcuts. Check the settings file or reopen the editor.</source>
+        <translation>Não foi possível salvar os atalhos. Verifique o arquivo de configurações ou abra o editor novamente.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="192"/>
+        <source>Shortcuts saved.</source>
+        <translation>Atalhos salvos.</translation>
     </message>
 </context>
 </TS>

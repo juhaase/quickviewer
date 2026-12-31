@@ -126,6 +126,8 @@ private slots:
     void toggleArea();
     void retiredLanczosProfile();
     void zoomShortcutProfiles();
+    void shortcutEditor();
+    void concurrentShortcuts();
     void recentPaths();
     void historyMenu();
 

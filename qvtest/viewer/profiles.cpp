@@ -3,6 +3,8 @@
 #include "catalog/catalogwindow.h"
 #include "fileassocdialog.h"
 #include "folderwindow.h"
+#include "shortcuts/keyconfigdialog.h"
+#include "shortcuts/mouseconfigdialog.h"
 #include "optionsdialog.h"
 #include <QProcess>
 
@@ -157,6 +159,13 @@ void ViewerTest::installedLanguages()
     QVERIFY(item->isChecked());
     QCOMPARE(qApp->profile().ui.language, caption);
     QCOMPARE(files->title(), expected.translate("MainWindow", "&File"));
+    KeyConfigDialog editor(window->shortcuts().keys, window, [](auto &) { return false; });
+    for (const auto &[id, source] : {std::pair{"saveButton", "Save"}, {"clearButton", "Clear"}}) {
+        const auto *button = editor.findChild<QPushButton *>(id);
+        const auto text = expected.translate("ShortcutDialog", source);
+        QVERIFY(button && !text.isEmpty());
+        QCOMPARE(button->text(), text);
+    }
     if (caption == "Portuguese (Brazil)")
         QCOMPARE(files->title().remove('&'), QString("Arquivo"));
     if (caption == "Portuguese (Portugal)")
@@ -414,6 +423,95 @@ void ViewerTest::zoomShortcutProfiles()
     QCOMPARE(reopened.keys.getKey("actionZoom100"), QKeySequence("1"));
     QCOMPARE(reopened.keys.getKey("actionZoom200"), QKeySequence("2"));
     QCOMPARE(reopened.keys.getKey("actionFitToRealSize"), QKeySequence("8"));
+}
+
+void ViewerTest::shortcutEditor()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ViewerShortcuts bindings(dir.filePath("test.ini"));
+    // Two translated labels may match. Select by ID, never by the caption.
+    QAction first("Zoom"), second("Zoom");
+    auto *one = &first;
+    auto *two = &second;
+    bindings.keys.registAction("actionZoom100", one, "Image");
+    bindings.keys.registAction("actionActualPixels", two, "Image");
+    KeyConfigDialog editor(bindings.keys, window, [](auto &) { return false; });
+    auto *tree = editor.findChild<QTreeWidget *>();
+    auto *edit = editor.findChild<QLineEdit *>("shortcutEdit");
+    auto *save = editor.findChild<QPushButton *>("saveButton");
+    auto *clear = editor.findChild<QPushButton *>("clearButton");
+    auto *message = editor.findChild<QLabel *>("warningLabel");
+    auto *box = editor.findChild<QDialogButtonBox *>();
+    QVERIFY(tree && edit && save && clear && message && box);
+    editor.show();
+    QCOMPARE(tree->topLevelItemCount(), 2);
+    auto *row = tree->topLevelItem(0);
+    if (row->data(0, Qt::UserRole).toString() != "actionActualPixels")
+        row = tree->topLevelItem(1);
+    tree->setCurrentItem(row);
+    QVERIFY(edit->text().isEmpty());
+    QTest::keyClick(edit, Qt::Key_1);
+    QVERIFY(message->text().contains(first.iconText()));
+    QVERIFY(!save->isEnabled() && !box->button(QDialogButtonBox::Ok)->isEnabled());
+    clear->click();
+    QTest::keyClicks(edit, "Ctrl+");
+    QVERIFY(!save->isEnabled() && !box->button(QDialogButtonBox::Ok)->isEnabled());
+    // The first valid character of unfinished text must not become a shortcut.
+    QVERIFY(row->text(2).isEmpty());
+    clear->click();
+    QTest::keyClick(edit, Qt::Key_7);
+    QCOMPARE(row->text(2), "7");
+    QVERIFY(save->isEnabled());
+    box->button(QDialogButtonBox::Ok)->click();
+    QVERIFY(editor.isVisible() && !editor.savedOnClose());
+    QVERIFY(!message->text().isEmpty() && save->isEnabled());
+    QVERIFY(bindings.keys.getKey("actionActualPixels").isEmpty());
+    editor.reject();
+}
+
+void ViewerTest::concurrentShortcuts()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath("test.ini");
+    ViewerShortcuts active(path);
+    auto *toggle = action("actionActualPixels");
+    auto *rotate = action("actionRotate");
+    active.mouse.registAction("actionActualPixels", toggle, "Image");
+    active.keys.registAction("actionRotate", rotate, "Image");
+    auto keys(active.keys);
+    keys.updateKey("actionRotate", QKeySequence("7"));
+    QSettings other(path, QSettings::IniFormat);
+    other.setValue("KeyConfig/actionZoom200", "Ctrl+2");
+    other.setValue("MouseConfig/actionActualPixels", "Alt+::WheelDown");
+    other.sync();
+    QVERIFY(active.commit(&ViewerShortcuts::keys, keys));
+    QCOMPARE(active.keys.getKey("actionZoom200"), QKeySequence("Ctrl+2"));
+    active.reload();
+    QCOMPARE(active.mouse.getKey("actionActualPixels").toString(), "Alt+::WheelDown");
+    MouseConfigDialog mouse(active.mouse, window, [&](auto &edits) {
+        return active.commit(&ViewerShortcuts::mouse, edits);
+    });
+    auto *box = mouse.findChild<QDialogButtonBox *>();
+    auto *save = mouse.findChild<QPushButton *>("saveButton");
+    QVERIFY(box && save);
+    box->button(QDialogButtonBox::RestoreDefaults)->click();
+    QVERIFY(save->isEnabled());
+    save->click();
+    QVERIFY(!save->isEnabled());
+    ViewerShortcuts fresh(path);
+    QCOMPARE(fresh.mouse.getKey("actionActualPixels").count(), 0);
+    QCOMPARE(fresh.keys.getKey("actionRotate"), QKeySequence("7"));
+    QCOMPARE(fresh.keys.getKey("actionZoom200"), QKeySequence("Ctrl+2"));
+
+    keys.updateKey("actionRotate", QKeySequence("5"));
+    other.setValue("KeyConfig/actionRotate", "6");
+    other.sync();
+    QVERIFY(!active.commit(&ViewerShortcuts::keys, keys));
+    QCOMPARE(active.keys.getKey("actionRotate"), QKeySequence("7"));
+    active.reload();
+    QCOMPARE(active.keys.getKey("actionRotate"), QKeySequence("6"));
 }
 
 void ViewerTest::retiredLanczosProfile()
@@ -693,11 +791,103 @@ void ViewerTest::programFilesLocation()
 
 #endif
 
+static void reassignZoomKey(MainWindow *window, const QString &mode)
+{
+    auto *dialog = qobject_cast<KeyConfigDialog *>(QApplication::activeModalWidget());
+    QVERIFY(dialog);
+    auto close = qScopeGuard([&] { if (dialog->isVisible()) dialog->reject(); });
+    auto *tree = dialog->findChild<QTreeWidget *>();
+    auto *edit = dialog->findChild<QLineEdit *>("shortcutEdit");
+    auto *buttons = dialog->findChild<QDialogButtonBox *>();
+    auto *capture = dialog->findChild<QPushButton *>("recordButton");
+    auto *save = dialog->findChild<QPushButton *>("saveButton");
+    auto *clear = dialog->findChild<QPushButton *>("clearButton");
+    auto *notice = dialog->findChild<QLabel *>("warningLabel");
+    QVERIFY(tree && edit && buttons && capture && save && clear && notice);
+    const auto select = [&](const char *id) {
+        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+            auto *item = tree->topLevelItem(i);
+            if (item->data(0, Qt::UserRole).toString() == id) {
+                tree->setCurrentItem(item);
+                return true;
+            }
+        }
+        return false;
+    };
+    QVERIFY(select("actionActualPixels"));
+    QCOMPARE(edit->text(), "1");
+    QVERIFY(!save->isEnabled());
+    if (mode == "shortcut-typed") {
+        edit->selectAll();
+        QTest::keyClick(edit, Qt::Key_Backspace);
+    } else {
+        QTest::mouseClick(clear, Qt::LeftButton);
+    }
+    QVERIFY(tree->currentItem()->text(2).isEmpty());
+    QVERIFY(save->isEnabled());
+    QVERIFY(select("actionZoom100"));
+    QVERIFY(edit->text().isEmpty());
+    if (mode != "shortcut-typed")
+        QTest::mouseClick(capture, Qt::LeftButton);
+    QTest::keyClick(edit, Qt::Key_1);
+    QCOMPARE(tree->currentItem()->text(2), "1");
+    QVERIFY(tree->currentItem()->font(1).bold());
+    if (mode == "shortcut-save") {
+        QTest::mouseClick(save, Qt::LeftButton);
+        QVERIFY(dialog->isVisible() && !save->isEnabled());
+        QVERIFY(!capture->isChecked());
+        QVERIFY(!tree->currentItem()->font(1).bold());
+        QCOMPARE(notice->text(), QCoreApplication::translate("ShortcutDialog", "Shortcuts saved."));
+        QVERIFY(dialog->grab().save(root() + "/shortcut-saved.png"));
+        QCOMPARE(window->shortcuts().keys.getKey("actionZoom100"), QKeySequence("1"));
+        QSettings disk(root() + "/quickviewer.ini", QSettings::IniFormat);
+        QCOMPARE(disk.value("KeyConfig/actionZoom100").toString(), "1");
+        QTest::mouseClick(clear, Qt::LeftButton);
+        QVERIFY(save->isEnabled());
+        QCOMPARE(notice->text(), QCoreApplication::translate("ShortcutDialog", "Unsaved changes. Save keeps this dialog open."));
+        QTest::mouseClick(buttons->button(QDialogButtonBox::Cancel), Qt::LeftButton);
+        QCOMPARE(dialog->result(), int(QDialog::Rejected));
+        return;
+    }
+    QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
+    QCOMPARE(dialog->result(), int(QDialog::Accepted));
+}
+
 void ViewerTest::restartSession()
 {
     const auto mode = qEnvironmentVariable("QV_TEST_RESTART");
     if (mode.isEmpty()) {
         QVERIFY(QFileInfo(qApp->catalogDatabasePath()).size() > 0);
+        return;
+    }
+    if (mode.startsWith("shortcut-")) {
+        const auto ini = root() + "/quickviewer.ini";
+        if (mode == "shortcut-stale") {
+            // Another viewer saves the reassignment while this window is open.
+            QSettings other(ini, QSettings::IniFormat);
+            other.setValue("KeyConfig/actionActualPixels", "");
+            other.setValue("KeyConfig/actionZoom100", "1");
+            other.sync();
+            QCOMPARE(other.status(), QSettings::NoError);
+            return;
+        }
+        if (mode != "shortcut-reopen") {
+            QCOMPARE(action("actionActualPixels")->shortcut(), QKeySequence("1"));
+            QTimer::singleShot(0, window, [&] { reassignZoomKey(window, mode); });
+            action("actionOpenKeyConfig")->trigger();
+            if (QTest::currentTestFailed())
+                return;
+        }
+        QCOMPARE(action("actionZoom100")->shortcut(), QKeySequence("1"));
+        QVERIFY(action("actionActualPixels")->shortcuts().isEmpty());
+        QSignalSpy zoom(action("actionZoom100"), &QAction::triggered);
+        QSignalSpy policy(action("actionActualPixels"), &QAction::triggered);
+        QTest::keyClick(view, Qt::Key_1);
+        QCOMPARE(zoom.count(), 1);
+        QCOMPARE(policy.count(), 0);
+        const QSettings saved(ini, QSettings::IniFormat);
+        QCOMPARE(saved.value("KeyConfig/actionZoom100").toString(), "1");
+        QVERIFY(saved.value("KeyConfig/actionActualPixels").toString().isEmpty());
         return;
     }
     if (mode.startsWith("small-fullscreen")) {
@@ -864,6 +1054,10 @@ void ViewerTest::relaunch_data()
     QTest::newRow("catalog") << QStringList{"write-path", "read-path", "check-path"};
     QTest::newRow("invalid-settings") << QStringList{"limits"};
     QTest::newRow("custom-profile") << QStringList{"custom-profile", "custom-profile-again"};
+    QTest::newRow("shortcut-typed") << QStringList{"shortcut-typed", "shortcut-reopen"};
+    QTest::newRow("shortcut-record") << QStringList{"shortcut-record", "shortcut-reopen"};
+    QTest::newRow("shortcut-save") << QStringList{"shortcut-save", "shortcut-reopen"};
+    QTest::newRow("shortcut-stale") << QStringList{"shortcut-stale", "shortcut-reopen"};
     QTest::newRow("small-fullscreen") << QStringList{"small-fullscreen", "small-fullscreen-scaled"};
     QTest::newRow("small-fullscreen-window") << QStringList{"small-fullscreen-window"};
     QTest::newRow("physical-size") << QStringList{"print-size", "height-fit"};
@@ -912,6 +1106,8 @@ void ViewerTest::relaunch()
         settings += "ShowOptionViewOnStartup=FolderStartup\n";
     if (renderer)
         settings += "UseDirect2D=true\n";
+    if (steps.first().startsWith("shortcut-"))
+        settings += "[KeyConfig]\nactionActualPixels=1\nactionZoom100=\n";
     if (steps.first() == "print-size") {
         QImage inch(254, 127, QImage::Format_RGB32);
         inch.fill(Qt::cyan);

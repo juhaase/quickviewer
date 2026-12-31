@@ -1146,36 +1146,28 @@
         <translation>아래로 스크롤</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="188"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="97"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
         <translation>그룹</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="189"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="98"/>
         <source>Description</source>
         <comment>Title of the column that displays the meaning of the action to be registered with the shortcut key</comment>
         <translation>설명</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="190"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="99"/>
         <source>CurrentShortcut</source>
         <comment>Title of the column of the content of the shortcut key registered for Action</comment>
         <translation>현재 단축키</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="266"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="303"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="108"/>
         <source>Invalid key sequence.</source>
         <comment>Message when rejecting input contents of inappropriate shortcut key</comment>
         <translation>올바르지 않은 키 조합입니다.</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="270"/>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="288"/>
-        <source>Key sequence has potential conflicts.</source>
-        <comment>Text to be displayed when the entered shortcut key conflicts with another shortcut key</comment>
-        <translation>이 키 조합은 다른 단축키와 충돌할 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2373,59 +2365,52 @@
 <context>
     <name>MouseConfigDialog</name>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="15"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="10"/>
         <source>Mouse Config</source>
         <comment>Title of the dialog to customize the mouse sequences</comment>
         <translation>마우스 설정</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="16"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="11"/>
         <source>Mouse Sequence:</source>
         <comment>Title of LineEdit label to which mouse sequence is input</comment>
         <translation>마우스 조합:</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="17"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="12"/>
         <source>Select the combination of the checks below, press the &apos;Add Sequence&apos; button</source>
         <comment>Placeholder text urging the mouse input setting procedure</comment>
         <translation>아래 항목에서 원하는 조합을 선택한 후 ‘조합 추가’를 누르세요</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="23"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="18"/>
         <source>Command</source>
         <comment>caption of Command key</comment>
         <translation>명령</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="24"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="19"/>
         <source>Option</source>
         <comment>caption of Option key</comment>
         <translation>옵션</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="51"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="22"/>
         <source>Group</source>
         <comment>Group of the Action to be registered with the shortcut key</comment>
         <translation>그룹</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="52"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="23"/>
         <source>Description</source>
         <comment>Title of the column that displays the meaning of the action to be registered with the mouse sequence</comment>
         <translation>설명</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="53"/>
+        <location filename="../src/shortcuts/mouseconfigdialog.cpp" line="24"/>
         <source>Current Mouse Sequence</source>
         <comment>Title of the column of the content of the mouse sequence registered for Action</comment>
         <translation>현재 마우스 조합</translation>
-    </message>
-    <message>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="123"/>
-        <location filename="../src/qactionmanager/mouseconfigdialog.cpp" line="168"/>
-        <source>Mouse sequence has potential conflicts.</source>
-        <comment>Text to be displayed when the entered mouse sequence conflicts with another mouse sequence</comment>
-        <translation>이 마우스 조합은 다른 조합과 충돌할 수 있습니다.</translation>
     </message>
 </context>
 <context>
@@ -2830,22 +2815,55 @@
 <context>
     <name>ShortcutButton</name>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="69"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="24"/>
         <source>Click and enter a new shortcut key.</source>
         <comment>Gray text to be displayed on LineEdit to input the shortcut key</comment>
         <translation>클릭한 후 새 단축키를 입력하세요.</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="71"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="26"/>
         <source>Stop Recording</source>
         <comment>Button for canceling shortcut key input</comment>
         <translation>기록 중지</translation>
     </message>
     <message>
-        <location filename="../src/qactionmanager/keyconfigdialog.cpp" line="72"/>
+        <location filename="../src/shortcuts/keyconfigdialog.cpp" line="27"/>
         <source>Record</source>
         <comment>Button for starting entering the shortcut key</comment>
         <translation>기록</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutDialog</name>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="37"/>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="38"/>
+        <source>Clear</source>
+        <translation>지우기</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="101"/>
+        <source>Already assigned to %1.</source>
+        <translation>이미 ‘%1’에 할당되어 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="126"/>
+        <source>Unsaved changes. Save keeps this dialog open.</source>
+        <translation>저장하지 않은 변경 사항이 있습니다. 저장해도 이 창은 닫히지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="186"/>
+        <source>Could not save shortcuts. Check the settings file or reopen the editor.</source>
+        <translation>단축키를 저장할 수 없습니다. 설정 파일을 확인하거나 편집기를 다시 여세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/shortcuts/shortcutdialog.h" line="192"/>
+        <source>Shortcuts saved.</source>
+        <translation>단축키를 저장했습니다.</translation>
     </message>
 </context>
 </TS>
