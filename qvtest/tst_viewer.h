@@ -300,6 +300,7 @@ private slots:
     void cleanup();
     void profileSources();
     void profileDisplay();
+    void profileComparison();
     void profileScaling();
     void profileViewport();
 #endif
