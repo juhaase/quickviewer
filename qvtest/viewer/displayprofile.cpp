@@ -44,10 +44,32 @@ struct Frame {
 
 // Only the currently observed viewport paint on the GUI thread writes here.
 Frame *observed = nullptr;
+
+struct PairPaint {
+    QElapsedTimer clock;
+    QString path;
+    double first = -1;
+    double both = -1;
+    double complete = -1;
+};
+PairPaint *pairPaint = nullptr;
 }
 
 void recordDisplayPaint(ImageView &view)
 {
+    if (pairPaint && view.pages().size() == 3 && view.pages()[0].image().path == pairPaint->path) {
+        const auto &row = view.pages();
+        const bool a = !row[0].image().pixels.isNull();
+        const bool b = !row[1].image().pixels.isNull();
+        const double ms = pairPaint->clock.nsecsElapsed() / 1e6;
+        if (pairPaint->first < 0 && (a || b))
+            pairPaint->first = ms;
+        if (pairPaint->both < 0 && a && b)
+            pairPaint->both = ms;
+        if (pairPaint->complete < 0 && a && b && !row[2].image().pixels.isNull())
+            pairPaint->complete = ms;
+        return;
+    }
     if (view.pages().size() != 1)
         return;
     const auto &image = view.pages().front().image();
@@ -77,6 +99,80 @@ void recordDisplayPaint(ImageView &view)
     if (effect >= qvEnums::UsingFixedShader || image.fitted.key().target == image.pixels.size()
         || (!image.fitted.pixels().isNull() && image.fitted.key().effect == effect))
         observed->final = now;
+}
+
+void ViewerTest::profileComparison()
+{
+    if (functionalOnly)
+        QSKIP("Comparison profiling requires a measured run");
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    auto &profile = qApp->profile();
+    profile.view.fitting = true;
+    profile.view.fitMode = qvEnums::FitToRect;
+    profile.shader.effect = qvEnums::Bilinear;
+    using Scale = qvEnums::DifferenceScale;
+    const QDir folder(root() + "/cards");
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    QImage a(1800, 2520, QImage::Format_RGB32);
+    for (int y = 0; y < a.height(); ++y) {
+        auto *line = reinterpret_cast<QRgb *>(a.scanLine(y));
+        for (int x = 0; x < a.width(); ++x)
+            line[x] = qRgb(x / 8 + y / 16, y / 10 + (x ^ y) % 21, (x * y) % 227);
+    }
+    QImage b = a.flipped(Qt::Horizontal);
+    QJsonObject kernels;
+    for (auto mode : {Scale::Direct, Scale::Half, Scale::Normalized, Scale::Logarithmic}) {
+        QJsonArray times;
+        for (int repeat = 0; repeat < 5; ++repeat) {
+            QElapsedTimer timer;
+            timer.start();
+            auto image = FolderComparison::difference(a, b, mode);
+            times.append(timer.nsecsElapsed() / 1e6);
+            QVERIFY(!image.isNull());
+        }
+        kernels[QString::fromLatin1(QMetaEnum::fromType<Scale>().valueToKey(int(mode)))] = times;
+    }
+    measurements["differenceMs"] = kernels;
+    const auto left = folder.filePath("a");
+    const auto right = folder.filePath("b");
+    QVERIFY(a.save(left + "/0.jpg", "JPEG", 92));
+    QVERIFY(b.save(right + "/0.jpg", "JPEG", 92));
+    for (int i = 1; i < 12; ++i) {
+        const auto suffix = QStringLiteral("/%1.jpg").arg(i);
+        QVERIFY(QFile::copy(left + "/0.jpg", left + suffix));
+        QVERIFY(QFile::copy(right + "/0.jpg", right + suffix));
+    }
+    QVERIFY(a.save(left + "/12.jpg", "JPEG", 92));
+    QVERIFY(b.save(right + "/12.png"));
+    profile.comparison = {left, right, true, Scale::Normalized};
+    auto listing = FolderComparison::scan(profile.comparison);
+    QVERIFY(listing && listing->size() == 13);
+    FolderComparison::Listing mixed{profile.comparison, {listing->left.takeLast()}, {listing->right.takeLast()}};
+    QJsonArray turns;
+    for (int index : {0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1}) {
+        PairPaint frame{{}, QDir(left).filePath(index < 0 ? mixed.left[0] : listing->left[index])};
+        pairPaint = &frame;
+        const auto reset = qScopeGuard([] { pairPaint = nullptr; });
+        frame.clock.start();
+        if (turns.isEmpty())
+            pages->compareFolders(*listing);
+        else if (index < 0)
+            pages->compareFolders(mixed);
+        else
+            QVERIFY(pages->selectPage(index));
+        while (frame.complete < 0 && frame.clock.elapsed() < 15000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            if (frame.complete < 0)
+                QThread::usleep(250);
+        }
+        QVERIFY(frame.first >= 0 && frame.both >= frame.first && frame.complete >= frame.both);
+        turns.append(QJsonObject{{"index", index}, {"first", frame.first}, {"both", frame.both},
+                                 {"complete", frame.complete}});
+        if (turns.size() == 1)
+            QTest::qWait(750);
+    }
+    measurements["comparisonMs"] = turns;
 }
 
 void ViewerTest::profileDisplay()

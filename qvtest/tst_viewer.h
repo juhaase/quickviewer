@@ -173,9 +173,11 @@ private slots:
 
     // folder comparison
     void comparisonPixels();
+    void comparisonRows();
     void comparisonLayout();
     void comparisonDialog();
     void comparisonNavigation();
+    void comparisonCache();
     void comparisonLifetime();
 
     // files
@@ -300,6 +302,7 @@ private slots:
     void cleanup();
     void profileSources();
     void profileDisplay();
+    void profileComparison();
     void profileScaling();
     void profileViewport();
 #endif

@@ -1,5 +1,6 @@
 #include "pixelrows.h"
 #include <algorithm>
+#include <cstdlib>
 #ifdef QV_PIXELROWS_AVX2
 #include "common/x86/cpuinfo_x86.h"
 #endif
@@ -45,9 +46,31 @@ void packAlpha(uint32_t *pixels, Planes<const uint16_t> rgb, const uint8_t *alph
         pixels[x] = (a << 24) | (straight(rgb.red[x]) << 16) | (straight(rgb.green[x]) << 8) | straight(rgb.blue[x]);
     }
 }
+
+int peakDifference(const uint32_t *a, const uint32_t *b, unsigned count)
+{
+    int peak = 0;
+    for (unsigned x = 0; x < count && peak < 255; ++x) {
+        for (int shift : {0, 8, 16})
+            peak = std::max(peak, std::abs(int(uint8_t(b[x] >> shift)) - int(uint8_t(a[x] >> shift))));
+    }
+    return peak;
 }
 
-constinit const PixelRows portableRows{unpack, pack, unpackAlpha, packAlpha};
+void difference(uint32_t *out, const uint32_t *a, const uint32_t *b, unsigned count, const int *tone, bool half)
+{
+    for (unsigned x = 0; x < count; ++x) {
+        const auto channel = [&](int shift) {
+            const int d = int(uint8_t(b[x] >> shift)) - int(uint8_t(a[x] >> shift));
+            const int v = tone ? tone[d] : std::clamp(128 + (half ? (d + (d < 0 ? -1 : 1)) / 2 : d), 0, 255);
+            return uint32_t(v) << shift;
+        };
+        out[x] = 0xff000000u | channel(16) | channel(8) | channel(0);
+    }
+}
+}
+
+constinit const PixelRows portableRows{unpack, pack, unpackAlpha, packAlpha, peakDifference, difference};
 
 bool avx2Available() noexcept
 {

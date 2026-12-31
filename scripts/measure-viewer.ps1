@@ -59,7 +59,24 @@ foreach ($dir in $RunDir) {
             Add-Measurement "$prefix.browsingHandles" $point.handles
         }
         if ($run.profileViewer) {
-            if ($run.profileFocus -and !$data.resizing.Count) { throw "Missing rendering results in $name" }
+            if ($run.profileFocus -eq 'Comparison') {
+                if (!$data.comparisonMs.Count -or !$data.differenceMs.Count) { throw "Missing comparison results in $name" }
+                $previous = $null
+                foreach ($paint in $data.comparisonMs) {
+                    if ($null -eq $paint.index -or $null -eq $paint.first -or $null -eq $paint.both -or
+                        $null -eq $paint.complete -or $paint.first -lt 0 -or $paint.both -lt $paint.first -or
+                        $paint.complete -lt $paint.both) { throw "Invalid comparison paint in $name" }
+                    $turn = if ($paint.index -lt 0) { 'mixed' } elseif ($null -eq $previous) { 'open' }
+                            elseif ($paint.index -gt $previous) { 'forward' } else { 'reverse' }
+                    foreach ($stage in 'first','both','complete') {
+                        Add-Measurement "$prefix.comparisonMs/$turn/$stage" $paint[$stage]
+                    }
+                    $previous = $paint.index
+                }
+                foreach ($mode in $data.differenceMs.Keys) {
+                    Add-Measurement "$prefix.differenceMs/$mode" $data.differenceMs[$mode]
+                }
+            } elseif ($run.profileFocus -and !$data.resizing.Count) { throw "Missing rendering results in $name" }
             if (!$run.profileFocus -and !$data.stages.turns.SelectPage.calls) { throw "Missing stage profile in $name" }
             foreach ($period in $data.stages.Keys) {
                 foreach ($stage in $data.stages[$period].Keys) {

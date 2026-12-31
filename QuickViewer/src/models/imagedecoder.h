@@ -2,6 +2,7 @@
 
 #include "imagecontent.h"
 #include "viewerprofile.h"
+#include <atomic>
 
 // Keep the bytes only until the index worker confirms the displayed snapshot.
 struct DirectoryImage {
@@ -19,6 +20,8 @@ struct ImageDecoder
     RasterFilter filter;
     bool firstFrameOnly = false;
 
-    DirectoryImage readFile(const QString &path, const QString &name) const;
-    ImageContent decode(const QString &path, QByteArray bytes, QSize viewport = {}) const;
+    // A comparison can reserve the other panel while its pixels are still decoding.
+    DirectoryImage readFile(const QString &path, const QString &name, std::atomic<QSize> *header = nullptr) const;
+    ImageContent decode(const QString &path, QByteArray bytes, QSize viewport = {},
+                        std::atomic<QSize> *header = nullptr) const;
 };

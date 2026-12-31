@@ -312,6 +312,17 @@ cancellation. Paint, layout and queued events include work triggered
 by the test's own pixel checks. `turns/`, `batch/` and `scale/` rows use
 milliseconds.
 
+To measure folder comparison, use a profiling build with
+`-ProfileViewer -ProfileFocus Comparison -ViewerRuns 5`. The driver generates
+1800 × 2520 images, opens a JPEG pair, waits 750 ms for read-ahead, steps
+forward eight pairs and back, then opens a JPEG and PNG together. The
+timer starts after listing the folders. The offscreen viewport reports the
+first paint showing either original, both originals and the complete row
+with the normalized difference. A paint may satisfy multiple stages.
+In `measure-viewer.ps1`, see `comparisonMs/{open,forward,reverse,mixed}/{first,both,complete}`.
+`differenceMs/<mode>` measures subtraction separately for all four modes
+on decoded images. These samples exclude display and file I/O.
+
 For folder navigation, `paintMs/open`, `paintMs/forward` and
 `paintMs/reverse` stop at the first completed viewport paint of the requested
 file. They share the original timer with `openMs`, `forwardMs` and

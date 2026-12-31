@@ -15,6 +15,8 @@ public:
     }
 
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override {
+        if (m_label.isEmpty())
+            return;
         painter->fillRect(rect(), QColor(32, 32, 32, 180));
         if (rect().width() < 4 || rect().height() < 4)
             return;
@@ -68,11 +70,28 @@ public:
 };
 }
 
-PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part, bool placeholder)
+PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part, Empty empty)
     : m_image(std::move(image)), m_part(part)
 {
-    if (placeholder) {
-        m_item = std::make_unique<ComparisonPlaceholder>(m_image.path.isEmpty() ? tr("No image") : tr("Cannot read image"));
+    createItem(scene, empty);
+}
+
+void PageContent::resolvePlaceholder(const ImageContent &image, bool pending)
+{
+    if (!m_image.pixels.isNull())
+        return;
+    m_image = image;
+    if (pending && m_image.pixels.isNull())
+        return;
+    createItem(*m_item->scene(), Empty::Missing);
+}
+
+void PageContent::createItem(QGraphicsScene &scene, Empty empty)
+{
+    if (m_image.pixels.isNull() && empty != Empty::Error) {
+        const auto label = empty == Empty::Pending ? QString()
+                         : m_image.path.isEmpty() ? tr("No image") : tr("Cannot read image");
+        m_item = std::make_unique<ComparisonPlaceholder>(label);
     } else if (m_image.pixels.isNull()) {
         auto error = std::make_unique<QGraphicsTextItem>(
                 tr("NOT IMAGE FILE", "Error messages to be displayed on screen when image loading fails"));

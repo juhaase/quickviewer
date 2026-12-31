@@ -384,6 +384,8 @@ static void startVerification()
             const auto focus = qEnvironmentVariable("QV_PROFILE_FOCUS").toLower();
             if (focus == "display")
                 args << "profileDisplay";
+            else if (focus == "comparison")
+                args << "profileComparison";
             else if (focus == "scale")
                 args << "profileScaling";
             else if (focus == "viewport")

@@ -24,14 +24,16 @@ class PageContent : public QObject
 {
     Q_OBJECT
 public:
+    enum class Empty { Error, Missing, Pending };
     PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part = PageLayout::Whole,
-                bool placeholder = false);
+                Empty empty = Empty::Error);
+    void resolvePlaceholder(const ImageContent &image, bool pending);
 
     const ImageContent &image() const { return m_image; }
     qreal scale() const { return m_scale; }
     QRectF bounds() const { return m_item->sceneBoundingRect(); }
     void setCursor(const QCursor &cursor) { m_item->setCursor(cursor); }
-    QGraphicsPixmapItem *pixmapItem() {
+    QGraphicsPixmapItem *pixmapItem() const {
         return m_image.pixels.isNull() ? nullptr : static_cast<QGraphicsPixmapItem *>(m_item.get());
     }
     bool turnHalf(bool backward);
@@ -45,6 +47,7 @@ signals:
     void resizeFinished();
 
 private:
+    void createItem(QGraphicsScene &scene, Empty empty);
     // The view destroys its pages before the scene. Each item detaches itself.
     ImageContent m_image;
     PageLayout::Part m_part;

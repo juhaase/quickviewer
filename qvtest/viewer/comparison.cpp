@@ -1,6 +1,7 @@
 #include "tst_viewer.h"
 #include "comparisondialog.h"
 #include "pageslider.h"
+#include <cmath>
 
 using namespace ViewerFixtures;
 using Scale = qvEnums::DifferenceScale;
@@ -60,6 +61,50 @@ void ViewerTest::comparisonPixels()
     QCOMPARE(alpha.pixel(1, 0), qRgb(140, 140, 140));
     QVERIFY(FolderComparison::difference(a, {}, Scale::Direct).isNull());
     QVERIFY(FolderComparison::difference(a, b.copy(0, 0, 2, 1), Scale::Direct).isNull());
+}
+
+void ViewerTest::comparisonRows()
+{
+    // Odd width, padded scanlines and a peak in the scalar tail of the last row.
+    constexpr int width = 521, height = 271;
+    QVector<QRgb> left((width + 3) * height, qRgb(255, 0, 0));
+    QVector<QRgb> right((width + 5) * height, qRgb(0, 255, 0));
+    QImage a(reinterpret_cast<uchar *>(left.data()), width, height, (width + 3) * 4, QImage::Format_RGB32);
+    QImage b(reinterpret_cast<uchar *>(right.data()), width, height, (width + 5) * 4, QImage::Format_RGB32);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int v = (x + 3 * y) % 192;
+            a.setPixel(x, y, qRgb(v, 191 - v, 80));
+            b.setPixel(x, y, qRgb(191 - v, v, v));
+        }
+    }
+    for (const int peak : {197, 255}) {
+        a.setPixel(width - 1, height - 1, qRgb(0, peak, 0));
+        b.setPixel(width - 1, height - 1, qRgb(peak, 0, 0));
+        for (auto mode : {Scale::Direct, Scale::Half, Scale::Normalized, Scale::Logarithmic}) {
+            const auto result = FolderComparison::difference(a, b, mode);
+            QCOMPARE(result.size(), a.size());
+            const auto channel = [=](int d) {
+                int v = std::abs(d);
+                if (mode == Scale::Half)
+                    v = (v + 1) / 2;
+                if (mode == Scale::Normalized)
+                    v = qRound(127.0 * v / peak);
+                if (mode == Scale::Logarithmic)
+                    v = qRound(127.0 * std::log1p(v) / std::log1p(peak));
+                return qBound(0, 128 + (d < 0 ? -v : v), 255);
+            };
+            for (int y = 0; y < height; ++y) {
+                for (int x = 0; x < width; ++x) {
+                    const auto l = a.pixel(x, y), r = b.pixel(x, y);
+                    const auto expected = qRgb(channel(qRed(r) - qRed(l)), channel(qGreen(r) - qGreen(l)),
+                                               channel(qBlue(r) - qBlue(l)));
+                    if (result.pixel(x, y) != expected)
+                        QCOMPARE(result.pixel(x, y), expected);
+                }
+            }
+        }
+    }
 }
 
 void ViewerTest::comparisonLayout()
@@ -215,6 +260,7 @@ void ViewerTest::comparisonNavigation()
     profile.view.dual = profile.view.splitWide = profile.view.rightToLeft = profile.view.shuffleFolder = true;
     profile.view.fitting = profile.view.dontEnlargeSmall = profile.window.fullscreenSignage = true;
     profile.view.fitMode = qvEnums::FitToRect;
+    profile.view.zoomOnChange = qvEnums::RestoreFit;
     profile.view.loopFolder = false;
     profile.files.order = qvEnums::SortByFileNameDescending;
     profile.decode.textureLimit = 64;
@@ -237,9 +283,43 @@ void ViewerTest::comparisonNavigation()
     QVERIFY(listing);
     QCOMPARE(listing->left, QStringList({"card2.png", "card10.png"}));
     QCOMPARE(listing->right, QStringList({"out3.png", "out12.png", "out23.png"}));
+    QObject observer;
+    QList<int> stages;
+    QGraphicsPixmapItem *firstItem = nullptr;
+    QRectF firstBounds;
+    int firstSide = -1;
+    connect(pages, &PageManager::readyForPaint, &observer, [&] {
+        const auto &row = view->pages();
+        if (!pages->comparing() || row.size() != 3)
+            return;
+        const auto loaded = std::ranges::count_if(row, [](const PageContent &p) { return !p.image().pixels.isNull(); });
+        stages.append(int(loaded));
+        if (loaded == 1) {
+            firstSide = row[0].image().pixels.isNull() ? 1 : 0;
+            firstItem = row[firstSide].pixmapItem();
+            firstBounds = row[firstSide].bounds();
+            QVERIFY(firstItem && !firstItem->pixmap().isNull());
+            const auto point = view->mapFromScene(firstBounds.center());
+            QCOMPARE(view->viewport()->grab(QRect(point, QSize(1, 1))).toImage().pixel(0, 0),
+                     row[firstSide].image().pixels.pixel(0, 0));
+            // A user action between paints must survive both refinements,
+            // even when a genuine page turn would restore fit-to-window.
+            action("actionZoom200")->trigger();
+            QCOMPARE(row[firstSide].scale(), 2.0);
+            firstBounds = row[firstSide].bounds();
+        }
+    });
     pages->compareFolders(*listing);
-    QTRY_COMPARE(pages->currentPageCount(), 3);
+    QTRY_VERIFY(!stages.isEmpty() && stages.last() == 3);
+    disconnect(pages, nullptr, &observer, nullptr);
+    QCOMPARE(stages, QList<int>({1, 2, 3}));
     const auto &panels = view->pages();
+    QCOMPARE(panels[firstSide].pixmapItem(), firstItem);
+    QCOMPARE(panels[firstSide].bounds(), firstBounds);
+    for (const auto &panel : panels)
+        QCOMPARE(panel.scale(), 2.0);
+    action("actionFitToWindow")->trigger();
+    QVERIFY(profile.view.fitting);
     QVERIFY(pages->comparing() && !pages->isFolder() && !pages->isArchive());
     QCOMPARE(pages->currentPage(), 0);
     QCOMPARE(pages->navigation().shown, 1);
@@ -285,7 +365,7 @@ void ViewerTest::comparisonNavigation()
     action("actionFullscreen")->trigger();
     QTRY_VERIFY(!window->isFullScreen());
     action("actionNextPage")->trigger();
-    QTRY_COMPARE(pages->currentPage(), 1);
+    QTRY_VERIFY(pages->currentPage() == 1 && !pages->comparisonPending());
     QCOMPARE(panels.size(), 2);
     QCOMPARE(panels[0].scale(), panels[1].scale());
     QCOMPARE(panels[0].bounds().width() * 2, panels[1].bounds().width());
@@ -294,7 +374,7 @@ void ViewerTest::comparisonNavigation()
     QVERIFY(panels[1].image().path.endsWith("out12.png"));
     listing->options.difference = false;
     pages->compareFolders(*listing);
-    QTRY_COMPARE(pages->currentPage(), 1);
+    QTRY_VERIFY(pages->currentPage() == 1 && !pages->comparisonPending());
     QCOMPARE(panels.size(), 2);
     slider->setValue(3);
     QTRY_COMPARE(pages->currentPage(), 2);
@@ -313,7 +393,7 @@ void ViewerTest::comparisonNavigation()
     pages->nextPage();
     pages->lastPage();
     pages->prevPage();
-    QTRY_COMPARE(pages->currentPage(), 1);
+    QTRY_VERIFY(pages->currentPage() == 1 && !pages->comparisonPending());
     QCOMPARE(panels[1].image().pixels.pixel(0, 0), qRgb(20, 30, 40));
     view->on_slideShowChanging_triggered();
     QCOMPARE(pages->navigation().first, 2);
@@ -322,6 +402,79 @@ void ViewerTest::comparisonNavigation()
     QTRY_COMPARE(pages->currentPage(), 0);
     QVERIFY(profile.view.dual && profile.view.shuffleFolder && profile.view.rightToLeft);
     QCOMPARE(profile.files.order, qvEnums::SortByFileNameDescending);
+}
+
+void ViewerTest::comparisonCache()
+{
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    const auto left = folder.filePath("a"), right = folder.filePath("b");
+    for (int i = 0; i < 12; ++i) {
+        const auto file = QStringLiteral("/%1.png").arg(i);
+        QVERIFY(writeTile(left + file, {72, 90}, qRgb(i, 0, 0)));
+        QVERIFY(writeTile(right + file, {72, 90}, qRgb(0, i, 0)));
+    }
+    auto listing = FolderComparison::scan({left, right, true, Scale::Direct});
+    QVERIFY(listing && listing->size() == 12);
+    FolderComparison comparison(std::move(*listing), ImageDecoder{}, 5);
+    QList<int> displayed;
+    QList<bool> refinements;
+    FolderComparison::Panels visible;
+    connect(&comparison, &FolderComparison::ready, &comparison,
+            [&](int index, const FolderComparison::Panels &panels, bool refinement) {
+        QCOMPARE(index, comparison.requested());
+        displayed.append(index);
+        refinements.append(refinement);
+        visible = panels;
+        if (!comparison.pending()) {
+            QCOMPARE(panels.size(), 3);
+            QCOMPARE(panels[0].pixels.pixel(0, 0), qRgb(index, 0, 0));
+            QCOMPARE(panels[1].pixels.pixel(0, 0), qRgb(0, index, 0));
+            QCOMPARE(panels[2].pixels.pixel(0, 0), qRgb(128 - index, 128 + index, 128));
+        }
+    });
+    comparison.select(0);
+    QTRY_VERIFY(comparison.cached(4));
+    QCOMPARE(displayed, QList<int>({0, 0, 0}));
+    QCOMPARE(refinements, QList<bool>({false, true, true}));
+    QVERIFY(!comparison.cached(5));
+
+    // A prepared neighbor publishes all three panels synchronously. A
+    // reversal reuses the actual decoded originals and the computed difference.
+    comparison.select(4);
+    QCOMPARE(displayed.last(), 4);
+    QVERIFY(!comparison.pending());
+    const auto saved = visible;
+    QTRY_VERIFY(comparison.cached(6));
+    QVERIFY(!comparison.cached(0));
+    comparison.select(6);
+    QCOMPARE(displayed.last(), 6);
+    comparison.select(4);
+    QCOMPARE(displayed.last(), 4);
+    for (int panel = 0; panel < 3; ++panel)
+        QCOMPARE(visible[panel].pixels.cacheKey(), saved[panel].pixels.cacheKey());
+
+    // Supersede two reads without processing any queued completions.
+    displayed.clear();
+    comparison.select(11);
+    comparison.select(0);
+    comparison.select(8);
+    QTRY_VERIFY(comparison.cached(10));
+    QCOMPARE(displayed, QList<int>({8, 8, 8}));
+    QVERIFY(!comparison.cached(11) && !comparison.cached(0));
+
+    // Evict the displayed pair during its first incomplete update. Returning
+    // to index zero starts a new pair rather than refining a stale panel.
+    refinements.clear();
+    connect(&comparison, &FolderComparison::ready, &comparison, [&] {
+        if (refinements.size() == 1) {
+            comparison.select(11);
+            comparison.select(0);
+        }
+    });
+    comparison.select(0);
+    QTRY_VERIFY(comparison.cached(0));
+    QCOMPARE(refinements, QList<bool>({false, false, true, true}));
 }
 
 void ViewerTest::comparisonLifetime()
@@ -339,7 +492,7 @@ void ViewerTest::comparisonLifetime()
     QVERIFY(listing && listing->size() == 1);
     const auto history = qApp->profile().history.items;
     pages->compareFolders(*listing);
-    QTRY_COMPARE(pages->currentPageCount(), 2);
+    QTRY_VERIFY(pages->currentPageCount() == 2 && !pages->comparisonPending());
     QVERIFY(view->pages().front().image().pixels.isNull());
     QCOMPARE(view->pages().front().bounds().size(), view->pages().back().bounds().size());
     QCOMPARE(qApp->profile().history.items, history);
@@ -349,7 +502,7 @@ void ViewerTest::comparisonLifetime()
     QVERIFY(updated && updated->size() == 2);
     pages->compareFolders(std::move(*updated));
     pages->lastPage();
-    QTRY_COMPARE(pages->currentPageCount(), 3);
+    QTRY_VERIFY(pages->currentPageCount() == 3 && !pages->comparisonPending());
     QVERIFY(pages->currentPageContent().first().animation.isNull());
     QCOMPARE(pages->currentPageContent().first().pixels.size(), QSize(2, 2));
     QCOMPARE(pages->currentPageContent().last().pixels.pixel(0, 0), qRgb(128, 128, 128));
