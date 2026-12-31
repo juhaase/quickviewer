@@ -176,6 +176,7 @@ private slots:
     void comparisonRows();
     void comparisonLayout();
     void comparisonDialog();
+    void comparisonDifferenceToggle();
     void comparisonNavigation();
     void comparisonCache();
     void comparisonLifetime();

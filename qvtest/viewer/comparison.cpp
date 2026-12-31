@@ -233,6 +233,143 @@ void ViewerTest::comparisonDialog()
     QCOMPARE(pages->currentPageContent().first().pixels.cacheKey(), before);
 }
 
+void ViewerTest::comparisonDifferenceToggle()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *menu = window->findChild<QMenu *>("menuContextMenu");
+    auto *toggle = window->findChild<QAction *>("actionComparisonDifference");
+    QVERIFY(pages && menu && toggle && menu->actions().contains(toggle));
+    QVERIFY(toggle->isCheckable() && !toggle->isVisible());
+    QCOMPARE(window->shortcuts().keys.actions().value(toggle->objectName()), toggle);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto saved = profile.comparison;
+    const auto restore = qScopeGuard([&] {
+        menu->hide();
+        profile.comparison = saved;
+        profile.view = oldView;
+        action("actionFitting")->setChecked(oldView.fitting);
+        pages->loadVolume(QFileInfo(page(1)).absolutePath());
+    });
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    const auto a = folder.filePath("a"), b = folder.filePath("b");
+    const QSize size(660, 400);
+    for (int i = 1; i <= 3; ++i) {
+        const auto name = QStringLiteral("/%1.png").arg(i);
+        QVERIFY(writeTile(a + name, size, qRgb(50, 100, 120)));
+        QVERIFY(writeTile(b + name, i == 2 ? QSize(300, 240) : size, qRgb(70, 120, 100)));
+    }
+    profile.view.scrollWithCursor = false;
+    profile.view.zoomOnChange = qvEnums::RestoreFit;
+    profile.comparison = {a, b, false, Scale::Half};
+    const auto listing = FolderComparison::scan(profile.comparison);
+    QVERIFY(listing);
+    pages->compareFolders(*listing);
+    const auto &row = view->pages();
+    QTRY_VERIFY(row.size() == 2 && !pages->comparisonPending());
+    QVERIFY(toggle->isVisible() && toggle->isEnabled() && !toggle->isChecked());
+    action("actionZoom200")->trigger();
+    auto *bar = view->horizontalScrollBar();
+    QTRY_VERIFY(bar->maximum() > 100);
+    bar->setValue(75);
+    const auto *leftItem = row[0].pixmapItem();
+    const auto rightKey = row[1].image().pixels.cacheKey();
+    menu->popup(window->pos());
+    QTRY_VERIFY(menu->isVisible());
+    const auto hit = menu->actionGeometry(toggle);
+    QVERIFY(!hit.isEmpty());
+    QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, hit.center());
+    QTRY_VERIFY(row.size() == 3 && !pages->comparisonPending());
+    QVERIFY(toggle->isChecked() && profile.comparison.difference);
+    QCOMPARE(row[2].image().pixels.pixel(0, 0), qRgb(138, 138, 118));
+    const auto differenceKey = row[2].image().pixels.cacheKey();
+    toggle->trigger();
+    QCOMPARE(row.size(), 2);
+    QVERIFY(!profile.comparison.difference);
+    toggle->trigger();
+    QCOMPARE(row.size(), 3);
+    QCOMPARE(row[2].image().pixels.cacheKey(), differenceKey);
+    QCOMPARE(pages->currentPage(), 0);
+    QCOMPARE(row[0].pixmapItem(), leftItem);
+    QCOMPARE(row[1].image().pixels.cacheKey(), rightKey);
+    QCOMPARE(row[0].scale(), 2.0);
+    QCOMPARE(bar->value(), 75);
+
+    profile.view.dontEnlargeSmall = false;
+    profile.view.fitMode = qvEnums::FitToHeight;
+    view->on_fitting_triggered(true);
+    QTRY_VERIFY(bar->maximum() > 100);
+    bar->setValue(50);
+    toggle->trigger();
+    QCOMPARE(bar->value(), 50);
+    toggle->trigger();
+    QCOMPARE(bar->value(), 50);
+
+    // The preference still applies to the next matching pair.
+    QVERIFY(pages->nextPage());
+    QTRY_VERIFY(pages->currentPage() == 1 && !pages->comparisonPending());
+    QCOMPARE(row.size(), 2);
+    QVERIFY(toggle->isChecked());
+    toggle->trigger();
+    QCOMPARE(row.size(), 2);
+    QVERIFY(pages->nextPage());
+    QTRY_VERIFY(pages->currentPage() == 2 && !pages->comparisonPending());
+    QCOMPARE(row.size(), 2);
+    toggle->trigger();
+    QTRY_VERIFY(row.size() == 3 && !pages->comparisonPending());
+    QCOMPARE(pages->currentPage(), 2);
+    QCOMPARE(row[2].image().pixels.pixel(0, 0), qRgb(138, 138, 118));
+    menu->popup(window->pos());
+    QTRY_VERIFY(menu->isVisible());
+    QVERIFY(menu->grab().save("comparison-context-menu.png"));
+    menu->hide();
+    ComparisonDialog dialog(profile.comparison, {}, window);
+    auto *choice = dialog.findChild<QCheckBox *>("comparisonDifference");
+    QVERIFY(choice && choice->isChecked());
+    QSettings settings(folder.filePath("toggle.ini"), QSettings::IniFormat);
+    profile.write(settings);
+    settings.sync();
+    QVERIFY(ViewerProfile::read(settings, 1920).comparison.difference);
+    QVERIFY(pages->loadVolume(QFileInfo(page(1)).absolutePath()));
+    QVERIFY(!toggle->isVisible());
+
+    // Hide before the queued difference completes. Its result may be
+    // cached, but must never put the third panel back on screen.
+    FolderComparison comparison(*listing, ImageDecoder{}, 3);
+    int displayed = 0, updates = 0;
+    connect(&comparison, &FolderComparison::ready, &comparison,
+            [&](int, const FolderComparison::Panels &panels) {
+        displayed = int(panels.size());
+        ++updates;
+    });
+    comparison.select(0);
+    QTRY_VERIFY(comparison.cached(2));
+    QCOMPARE(comparison.cached(2)->size(), 2);
+    comparison.setDifferenceVisible(true);
+    QVERIFY(comparison.pending());
+    comparison.setDifferenceVisible(false);
+    QCOMPARE(displayed, 2);
+    QVERIFY(!comparison.pending());
+    const int afterHide = updates;
+    QTRY_VERIFY(comparison.cached(0));
+    QCOMPARE(updates, afterHide);
+    QCOMPARE(displayed, 2);
+    comparison.setDifferenceVisible(true);
+    QCOMPARE(displayed, 3);
+    QTRY_VERIFY(comparison.cached(2) && comparison.cached(2)->size() == 3);
+    comparison.select(2);
+    QCOMPARE(displayed, 3);
+    QVERIFY(!comparison.pending());
+    comparison.setDifferenceVisible(false);
+    QVERIFY(writeTile(b + "/3.png", size, qRgb(90, 120, 100)));
+    QTRY_VERIFY(comparison.cached(2) && comparison.cached(2)->at(1).pixels.pixel(0, 0) == qRgb(90, 120, 100));
+    QCOMPARE(displayed, 2);
+    comparison.setDifferenceVisible(true);
+    QTRY_VERIFY(comparison.cached(2) && comparison.cached(2)->size() == 3);
+    QCOMPARE(comparison.cached(2)->at(2).pixels.pixel(0, 0), qRgb(148, 138, 118));
+}
+
 void ViewerTest::comparisonNavigation()
 {
     auto *pages = window->findChild<PageManager *>();
@@ -526,13 +663,19 @@ void ViewerTest::comparisonLiveEdits()
 
     // Editors often rename a temporary file over the original. Watch the
     // replacement too, including a change that removes the difference panel.
-    const auto replace = [&](const QString &path, int value) {
+    const auto replace = [&](const QString &path, int value) -> QString {
         QSaveFile file(path);
         QImage tile(size, QImage::Format_RGB32);
         tile.fill(color(value));
-        return file.open(QIODevice::WriteOnly) && tile.save(&file, "BMP") && file.commit();
+        if (!file.open(QIODevice::WriteOnly))
+            return "Open temporary image: " + file.errorString();
+        if (!tile.save(&file, "BMP"))
+            return "Write temporary image: " + file.errorString();
+        if (!file.commit())
+            return "Replace image: " + file.errorString();
+        return {};
     };
-    QVERIFY(replace(right, 90));
+    QCOMPARE(replace(right, 90), QString());
     QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 90), 3000);
     QVERIFY(writeTile(right, {110, 150}, color(95)));
     QTRY_VERIFY_WITH_TIMEOUT(!pages->comparisonPending() && view->pages().size() == 2
@@ -542,7 +685,7 @@ void ViewerTest::comparisonLiveEdits()
 
     // Edit a prepared neighbor and navigate before the change event is dispatched.
     const auto saved = view->pages()[2].image().pixels.cacheKey();
-    QVERIFY(replace(b + "/10.bmp", 125));
+    QCOMPARE(replace(b + "/10.bmp", 125), QString());
     QVERIFY(pages->nextPage());
     QTRY_VERIFY_WITH_TIMEOUT(shows(1, 100, 125), 3000);
     QVERIFY(pages->prevPage());

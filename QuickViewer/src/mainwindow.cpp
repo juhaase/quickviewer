@@ -88,6 +88,12 @@ MainWindow::MainWindow(QVApplication &app, QWidget *parent)
 
     m_shortcuts.bind(*ui);
     connect(ui->actionCompareFolders, &QAction::triggered, this, &MainWindow::compareFolders);
+    connect(ui->actionComparisonDifference, &QAction::triggered, this, [this](bool show) {
+        if (m_pageManager.comparing()) {
+            m_profile.comparison.difference = show;
+            m_pageManager.setComparisonDifference(show);
+        }
+    });
     connect(&m_pageManager, &PageManager::comparisonChanged, this, &MainWindow::setComparisonMode);
     if (!m_profile.files.destinations.isEmpty())
         destinations();
@@ -1188,7 +1194,7 @@ void MainWindow::updateComparisonCaption()
     auto caption = QStringLiteral("%1%  ·  %2   |   %3").arg(qRound(100 * panels.front().scale())).arg(left, right);
     if (panels.size() == 3)
         caption += QStringLiteral("   |   ") + tr("Difference");
-    else if (m_profile.comparison.difference && panels[0].image().originalSize != panels[1].image().originalSize)
+    else if (m_pageManager.comparisonDifference() && panels[0].image().originalSize != panels[1].image().originalSize)
         caption += QStringLiteral("   |   ") + tr("Different sizes");
     setPageCaption(caption);
     setWindowTitle(numbers + ' ' + left + "   |   " + right + " - " + QCoreApplication::applicationName());
@@ -1211,6 +1217,8 @@ void MainWindow::compareFolders()
 
 void MainWindow::setComparisonMode(bool active)
 {
+    ui->actionComparisonDifference->setVisible(active);
+    ui->actionComparisonDifference->setChecked(m_pageManager.comparisonDifference());
     // Neither input is the implicit target for a file operation. Book
     // layout and ordering preferences stay intact for the next normal open.
     for (auto *action : {ui->actionDualView, ui->actionRightSideBook, ui->actionFirstImageAsOneView,

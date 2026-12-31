@@ -122,6 +122,12 @@ struct FolderComparison::Pair
         return total;
     }
 
+    bool needsDifference() const {
+        const auto &a = panels.at(0), &b = panels.at(1);
+        return !pending && panels.size() == 2 && !a.pixels.isNull() && !b.pixels.isNull()
+                && a.originalSize == b.originalSize && a.pixels.size() == b.pixels.size();
+    }
+
     const int index;
     Panels panels = Panels(2);
     int pending = 0;
@@ -179,6 +185,15 @@ void FolderComparison::select(int index)
         request(index);
 }
 
+void FolderComparison::setDifferenceVisible(bool show)
+{
+    if (show == options().difference)
+        return;
+    m_listing.options.difference = show;
+    if (const auto pair = m_pairs.value(m_requested))
+        publish(pair);
+}
+
 void FolderComparison::updateWindow(bool backwards)
 {
     const int index = m_requested;
@@ -231,6 +246,19 @@ void FolderComparison::readSide(const std::shared_ptr<Pair> &pair, int side)
     }).withPriority(priority).spawn());
 }
 
+void FolderComparison::startDifference(const std::shared_ptr<Pair> &pair)
+{
+    const int priority = pair->index == m_requested ? ImageDecoder::displayPriority : 0;
+    auto diff = QtConcurrent::task([left = pair->panels.at(0).pixels, right = pair->panels.at(1).pixels,
+                                    scale = options().scale] {
+        auto pixels = difference(left, right, scale);
+        return ImageContent(std::move(pixels), {}, left.size(), 0);
+    }).withPriority(priority).spawn();
+    pair->panels.emplaceBack();
+    ++pair->pending;
+    watch(pair, 2, std::move(diff));
+}
+
 void FolderComparison::watch(const std::shared_ptr<Pair> &pair, int side, QFuture<ImageContent> job)
 {
     pair->jobs[side] = job;
@@ -253,22 +281,11 @@ void FolderComparison::watch(const std::shared_ptr<Pair> &pair, int side, QFutur
             return;
         }
         --current->pending;
-        if (side == 2) {
-            if (panels[2].pixels.isNull())
-                panels.removeLast();
-        } else if (!current->pending && options().difference) {
-            const auto &a = panels.at(0), &b = panels.at(1);
-            if (!a.pixels.isNull() && !b.pixels.isNull() && a.originalSize == b.originalSize
-                    && a.pixels.size() == b.pixels.size()) {
-                const int priority = current->index == m_requested ? ImageDecoder::displayPriority : 0;
-                auto diff = QtConcurrent::task([left = a.pixels, right = b.pixels, scale = options().scale] {
-                    auto pixels = difference(left, right, scale);
-                    return ImageContent(std::move(pixels), {}, left.size(), 0);
-                }).withPriority(priority).spawn();
-                panels.emplaceBack();
-                ++current->pending;
-                watch(current, 2, std::move(diff));
-            }
+        if (side == 2 && !options().difference) {
+            // The user hid this panel during calculation. Keep the result
+            // for a quick toggle back without repainting the original pair.
+            fillCache();
+            return;
         }
         publish(current);
     });
@@ -277,15 +294,25 @@ void FolderComparison::watch(const std::shared_ptr<Pair> &pair, int side, QFutur
 
 void FolderComparison::publish(const std::shared_ptr<Pair> &current)
 {
-    const auto &pair = *current;
-    if (!pair.pending)
+    const bool show = options().difference;
+    if (show && current->needsDifference())
+        startDifference(current);
+    if (!current->pending)
         QTimer::singleShot(0, this, &FolderComparison::fillCache);
+    // A hidden difference may finish and stay cached. It must neither
+    // delay the two originals nor add a third panel after the user hid it.
+    const bool pending = current->pending && (show || current->panels.size() == 2);
+    if (!pending)
+        current->refreshing = false;
+    const auto &pair = *current;
     // Keep an already displayed row together during a save. Never combine
     // replacement pixels with the previous difference or flash blank panels.
-    if (pair.index != m_requested || (pair.refreshing && pair.pending))
+    if (pair.index != m_requested || (pair.refreshing && pending))
         return;
 
     Panels snapshot = pair.panels;
+    if (snapshot.size() == 3 && (!show || (!pending && snapshot.at(2).pixels.isNull())))
+        snapshot.removeLast();
     const bool left = !snapshot.at(0).pixels.isNull(), right = !snapshot.at(1).pixels.isNull();
     if (!left || !right) {
         if (pair.pending && !left && !right)
@@ -296,7 +323,7 @@ void FolderComparison::publish(const std::shared_ptr<Pair> &current)
         snapshot[missing].originalSize = hint.isEmpty() ? known : hint;
         if (!left && !right)
             snapshot[1].originalSize = known;
-        if (pair.pending && options().difference && snapshot.at(missing).originalSize == known)
+        if (pair.pending && show && snapshot.at(missing).originalSize == known)
             snapshot.emplaceBack();
     }
     if (snapshot.size() == 3 && snapshot.at(2).pixels.isNull())
@@ -305,7 +332,7 @@ void FolderComparison::publish(const std::shared_ptr<Pair> &current)
     // Only refine the scene if it belongs to this exact decode.
     const bool refinement = m_visible.lock() == current;
     m_visible = current;
-    m_pending = pair.pending != 0;
+    m_pending = pending;
     emit ready(pair.index, snapshot, refinement);
 }
 
@@ -331,13 +358,17 @@ void FolderComparison::fillCache()
             m_watchTimer.start(0);
             break;
         }
-        if (!pair && next < 0)
+        if (next < 0 && (!pair || (options().difference && pair->needsDifference())))
             next = index;
         if (pair && pair->pending)
             busy = true;
     }
-    if (!busy && next >= 0)
-        request(next);
+    if (!busy && next >= 0) {
+        if (const auto cached = m_pairs.value(next))
+            startDifference(cached);
+        else
+            request(next);
+    }
 }
 
 void FolderComparison::watchInputs()
@@ -410,7 +441,10 @@ void FolderComparison::applyListing(Listing listing, const QSet<QString> &modifi
         }
         it = m_pairs.erase(it);
     }
-    m_listing = std::move(listing);
+    // Only the file lists belong to the scan. A user can change the
+    // difference setting while the worker is reading those directories.
+    m_listing.left = std::move(listing.left);
+    m_listing.right = std::move(listing.right);
     m_watchTimer.start(0); // Rearm watches dropped by atomic file replacement.
     if (next < 0) {
         m_requested = -1;

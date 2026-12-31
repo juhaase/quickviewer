@@ -181,7 +181,7 @@ void ViewerShortcuts::bind(Ui::MainWindow &ui)
         ui.actionSortByModifiedTimeDescending,
     });
     group(QVApplication::tr("ContextMenu", "ContextMenu Action Group"), {
-        ui.actionContextMenu, ui.actionOpenFiler, ui.actionOpenExif, ui.actionCopyPage,
+        ui.actionContextMenu, ui.actionComparisonDifference, ui.actionOpenFiler, ui.actionOpenExif, ui.actionCopyPage,
         ui.actionCopyFile, ui.actionCopyAsPath, ui.actionRecyclePage, ui.actionDeletePage, ui.actionMailAttachment,
         ui.actionRenameImageFile,
     });

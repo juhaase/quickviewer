@@ -33,6 +33,8 @@ public:
     bool loadVolume(const QString &path, bool allowSpread = false);
     void compareFolders(FolderComparison::Listing listing);
     bool comparing() const { return bool(m_comparison); }
+    bool comparisonDifference() const { return m_comparison && m_comparison->options().difference; }
+    void setComparisonDifference(bool show) { if (m_comparison) m_comparison->setDifferenceVisible(show); }
     bool comparisonPending() const { return m_comparison && m_comparison->pending(); }
     enum Direction { Forward, Backward };
     void nextVolume() { moveVolume(Forward); }

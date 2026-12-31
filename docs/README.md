@@ -57,7 +57,12 @@ all later pairs. The shorter list ends with placeholders.
 
 Use the usual page controls to move one pair at a time. Both images share
 the same zoom and pan. **Show a difference panel** adds a third image
-when the pixel dimensions match. QuickViewer subtracts the left image
+when the pixel dimensions match. Right-click either image and toggle
+**Difference** to show or hide that panel without reopening the dialog.
+The setting is remembered, including when the current pair has different
+dimensions. You can also assign **Difference** a shortcut.
+
+QuickViewer subtracts the left image
 from the right before scaling. Unchanged pixels are 50% gray (RGB 128).
 Lighter channels increased and darker channels decreased.
 
