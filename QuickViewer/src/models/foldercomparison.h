@@ -33,6 +33,7 @@ public:
     bool pending() const { return m_pending; }
     const ViewerProfile::Comparison &options() const { return m_listing.options; }
     void select(int index);
+    void setDifferenceVisible(bool show);
 #ifdef QV_VERIFY
     std::optional<Panels> cached(int index) const;
 #endif
@@ -45,6 +46,7 @@ private:
     void updateWindow(bool backwards);
     void request(int index, Panels retained = {});
     void readSide(const std::shared_ptr<Pair> &pair, int side);
+    void startDifference(const std::shared_ptr<Pair> &pair);
     void watch(const std::shared_ptr<Pair> &pair, int side, QFuture<ImageContent> job);
     void publish(const std::shared_ptr<Pair> &current);
     void fillCache();

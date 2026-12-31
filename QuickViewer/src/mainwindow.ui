@@ -438,6 +438,7 @@
     <addaction name="actionNextOnePage"/>
     <addaction name="actionPrevOnePage"/>
     <addaction name="separator"/>
+    <addaction name="actionComparisonDifference"/>
     <addaction name="menu_Shader"/>
     <addaction name="menuFit_mode"/>
     <addaction name="menuEdit_the_image"/>
@@ -649,6 +650,17 @@
   <action name="actionCompareFolders">
    <property name="text">
     <string>Compare folders…</string>
+   </property>
+  </action>
+  <action name="actionComparisonDifference">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="visible">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Difference</string>
    </property>
   </action>
   <action name="actionOpenFolder">

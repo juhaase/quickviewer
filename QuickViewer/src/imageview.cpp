@@ -129,8 +129,10 @@ void ImageView::addImage(ImageContent image, bool append)
 {
     if (!m_pageManager)
         return;
-    m_ptLeftTop.reset();
-    m_centerHeightFit = true;
+    if (!m_pageManager->comparing() || m_pages.empty()) {
+        m_ptLeftTop.reset();
+        m_centerHeightFit = true;
+    }
     const auto part = !m_profile.view.splitWide || m_pageManager->comparing() || !image.wideImage() ? PageLayout::Whole
                     : m_pageBacking ? PageLayout::SecondHalf : PageLayout::FirstHalf;
     const auto empty = !m_pageManager->comparing() ? PageContent::Empty::Error
@@ -381,10 +383,10 @@ void ImageView::setSceneRectMode(const PageLayout &layout, const QRect &sceneRec
     if (outer && !m_pages.empty()) {
         const qreal scale = m_pages.front().scale();
         zoomChanged = !qFuzzyCompare(scale, m_beforeScale);
-        // Start a height fit with equal cropping at both edges. A completed
-        // background resize must leave subsequent panning alone.
+        // Center a new height fit. Adding or removing the difference panel
+        // changes the row width but keeps the originals at the same scale.
         if (layout.fit == qvEnums::FitToHeight && !m_loupeEnable && !afterLoupe
-                && (m_centerHeightFit || oldPage != m_sceneRect)) {
+                && (m_centerHeightFit || (layout.comparison ? zoomChanged : oldPage != m_sceneRect))) {
             centerOn(QRectF(m_sceneRect).center());
             m_centerHeightFit = false;
         }
