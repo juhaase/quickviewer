@@ -20,7 +20,7 @@ set(viewer_sources
     src/widgets/comparisondialog.cpp src/widgets/destinationactions.cpp src/widgets/flowlayout.cpp
     src/widgets/pageslider.cpp src/widgets/thumbnailbrowser.cpp
     src/qfullscreenframe/qinnerframe.cpp ${languages}
-    src/qactionmanager/keyconfigdialog.cpp src/qactionmanager/mouseconfigdialog.cpp
+    src/shortcuts/keyconfigdialog.cpp src/shortcuts/mouseconfigdialog.cpp src/shortcuts/shortcutdialog.h
     src/qactionmanager/qactionmanager.cpp src/qactionmanager/qmousesequence.cpp
     src/qactionmanager/shortcutbutton.cpp toolbar.qrc themes.qrc)
 if(WIN32)

@@ -97,10 +97,27 @@ as plain text. For an archive page, the path includes the member name.
 To paste the file itself, use **Edit image → Copy file to clipboard**.
 You can assign either command under **Help → Keyboard shortcuts**.
 
+## Change a shortcut
+
+Open **Help → Keyboard shortcuts** and select a command. Click **Record** and
+press the key, or type the shortcut in the field. If the key is already in
+use, the editor names the command that owns it.
+
+To move `1` from **Return to 100% on image change** to **Zoom to 100% (1:1)**,
+select the first command and click **Clear**. Select the second command,
+click **Record**, press `1`, then click **Save** once for both changes.
+
+- **Save** writes all pending changes and keeps the editor open. Look for
+  **Shortcuts saved.** You can keep editing.
+- **OK** saves pending changes and closes the editor. **Cancel** discards
+  only the changes made since the last save.
+- **Clear** removes the selected command’s shortcuts. **Reset** restores
+  its default. **Restore Defaults** resets the entire list.
+
 ## Fit modes
 
 Open **Image → Fit method** or right-click the image and choose **Fit method**.
-You can change these number-row defaults under **Help → Keyboard shortcuts → Image**.
+You can [change these number-row defaults](#change-a-shortcut) under **Help → Keyboard shortcuts → Image**.
 
 | Key | Action |
 | --- | --- |
