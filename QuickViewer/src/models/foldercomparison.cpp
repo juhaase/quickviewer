@@ -1,17 +1,25 @@
 #include "foldercomparison.h"
+#include "filewatches.h"
 #include "volumemanager.h"
 #include "qzimg.h"
 #include "parallelrows.h"
 #include "pixelrows.h"
 #include "prefetch.h"
-#include <QFutureWatcher>
-#include <QTimer>
+#include <QGuiApplication>
 #include <QtConcurrent>
 #include <algorithm>
 #include <array>
 #include <cmath>
 
 using Scale = qvEnums::DifferenceScale;
+
+static FolderComparison::Listing scanInputs(const ViewerProfile::Comparison &options)
+{
+    const auto files = [](const QString &root) {
+        return VolumeManager::scanFolder(root, false, qvEnums::SortByFileName);
+    };
+    return {options, files(options.left), files(options.right)};
+}
 
 std::optional<FolderComparison::Listing> FolderComparison::scan(ViewerProfile::Comparison options)
 {
@@ -20,10 +28,7 @@ std::optional<FolderComparison::Listing> FolderComparison::scan(ViewerProfile::C
         if (!folder.isAbsolute() || !folder.isDir() || !folder.isReadable())
             return {};
     }
-    const auto files = [](const QString &root) {
-        return VolumeManager::scanFolder(root, false, qvEnums::SortByFileName).images;
-    };
-    return Listing{options, files(options.left), files(options.right)};
+    return scanInputs(options);
 }
 
 namespace {
@@ -120,6 +125,8 @@ struct FolderComparison::Pair
     const int index;
     Panels panels = Panels(2);
     int pending = 0;
+    bool refreshing = false;
+    std::array<int, 2> retries{};
     std::array<QFuture<ImageContent>, 3> jobs;
     using Headers = std::array<std::atomic<QSize>, 2>;
     std::shared_ptr<Headers> headers = std::make_shared<Headers>();
@@ -131,13 +138,31 @@ FolderComparison::FolderComparison(Listing listing, ImageDecoder decoder, int ca
     // Do the subtraction before any decoder or viewport downsampling.
     m_decoder.options.dontShrink = true;
     m_decoder.firstFrameOnly = true;
+    m_watchTimer.setSingleShot(true);
+    m_refreshTimer.setSingleShot(true);
+    connect(&m_watchTimer, &QTimer::timeout, this, &FolderComparison::watchInputs);
+    connect(&m_refreshTimer, &QTimer::timeout, this, &FolderComparison::refresh);
+    connect(&m_files, &QFileSystemWatcher::directoryChanged, this, [this] { scheduleRefresh(); });
+    connect(&m_files, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+        // A same-size edit can have the same timestamp as the previous image.
+        m_modified.insert(path);
+        scheduleRefresh();
+    });
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive)
+            scheduleRefresh();
+    });
+    // Close the gap between the dialog's scan and installing the watches.
+    scheduleRefresh();
 }
 
 #ifdef QV_VERIFY
-bool FolderComparison::cached(int index) const
+std::optional<FolderComparison::Panels> FolderComparison::cached(int index) const
 {
     const auto pair = m_pairs.value(index);
-    return pair && !pair->pending;
+    if (!pair || pair->pending)
+        return {};
+    return pair->panels;
 }
 #endif
 
@@ -147,6 +172,16 @@ void FolderComparison::select(int index)
         return;
     const bool backwards = index < m_requested;
     m_requested = index;
+    updateWindow(backwards);
+    if (const auto pair = m_pairs.value(index))
+        publish(pair);
+    else
+        request(index);
+}
+
+void FolderComparison::updateWindow(bool backwards)
+{
+    const int index = m_requested;
     m_window.clear();
     const int anchor = backwards ? size() - 1 - index : index;
     for (int step : prefetchOffsets(Prefetch::Normal, m_capacity, anchor, size()))
@@ -162,42 +197,61 @@ void FolderComparison::select(int index)
     }
     m_pairs.removeIf([this](auto it) { return !m_window.contains(it.key()); });
 
-    if (const auto pair = m_pairs.value(index))
-        publish(pair);
-    else
-        request(index);
+    m_watchTimer.start(0);
 }
 
-void FolderComparison::request(int index)
+void FolderComparison::request(int index, Panels retained)
 {
     auto pair = std::make_shared<Pair>(index);
+    if (!retained.empty()) {
+        pair->refreshing = true;
+        pair->panels = std::move(retained);
+    }
     m_pairs.insert(index, pair);
-    const int priority = index == m_requested ? ImageDecoder::displayPriority : 0;
     const auto read = [&](int side, const QString &root, const QStringList &names) {
-        if (index >= names.size())
+        if (index >= names.size() || !pair->panels.at(side).pixels.isNull())
             return;
-        const QString path = QDir(root).filePath(names.at(index));
-        pair->panels[side].path = path;
-        watch(pair, side, QtConcurrent::task([decoder = m_decoder, path, headers = pair->headers, side] {
-            return decoder.readFile(path, path, &(*headers)[side]).page;
-        }).withPriority(priority).spawn());
+        pair->panels[side].path = QDir(root).filePath(names.at(index));
+        ++pair->pending;
+        readSide(pair, side);
     };
-    read(0, options().left, m_listing.left);
-    read(1, options().right, m_listing.right);
+    read(0, options().left, m_listing.left.images);
+    read(1, options().right, m_listing.right.images);
+    m_watchTimer.start(0);
+    if (!pair->pending)
+        publish(pair); // A side disappeared and the remaining image is already decoded.
+}
+
+void FolderComparison::readSide(const std::shared_ptr<Pair> &pair, int side)
+{
+    const int priority = pair->index == m_requested ? ImageDecoder::displayPriority : 0;
+    const auto &path = pair->panels.at(side).path;
+    watch(pair, side, QtConcurrent::task([decoder = m_decoder, path, headers = pair->headers, side] {
+        return decoder.readFile(path, path, &(*headers)[side]).page;
+    }).withPriority(priority).spawn());
 }
 
 void FolderComparison::watch(const std::shared_ptr<Pair> &pair, int side, QFuture<ImageContent> job)
 {
-    ++pair->pending;
     pair->jobs[side] = job;
     auto *watcher = new QFutureWatcher<ImageContent>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, weak = std::weak_ptr(pair), side, watcher] {
         watcher->deleteLater();
         const auto current = weak.lock();
-        if (!current || watcher->isCanceled())
+        if (!current || m_pairs.value(current->index) != current || watcher->isCanceled())
             return;
         auto &panels = current->panels;
         panels[side] = watcher->future().takeResult();
+        // A writer may have truncated or locked the file. Keep this side
+        // pending briefly without tying up a worker, then show a real error
+        // if it still cannot be decoded. Evicting the pair cancels retries.
+        if (side < 2 && current->refreshing && panels.at(side).pixels.isNull() && current->retries[side] < 3) {
+            QTimer::singleShot(150 << current->retries[side]++, this, [this, weak, side] {
+                if (const auto retry = weak.lock())
+                    readSide(retry, side);
+            });
+            return;
+        }
         --current->pending;
         if (side == 2) {
             if (panels[2].pixels.isNull())
@@ -212,6 +266,7 @@ void FolderComparison::watch(const std::shared_ptr<Pair> &pair, int side, QFutur
                     return ImageContent(std::move(pixels), {}, left.size(), 0);
                 }).withPriority(priority).spawn();
                 panels.emplaceBack();
+                ++current->pending;
                 watch(current, 2, std::move(diff));
             }
         }
@@ -225,7 +280,9 @@ void FolderComparison::publish(const std::shared_ptr<Pair> &current)
     const auto &pair = *current;
     if (!pair.pending)
         QTimer::singleShot(0, this, &FolderComparison::fillCache);
-    if (pair.index != m_requested)
+    // Keep an already displayed row together during a save. Never combine
+    // replacement pixels with the previous difference or flash blank panels.
+    if (pair.index != m_requested || (pair.refreshing && pair.pending))
         return;
 
     Panels snapshot = pair.panels;
@@ -271,6 +328,7 @@ void FolderComparison::fillCache()
         if (remaining < 0) {
             while (m_window.size() > i)
                 m_pairs.remove(m_window.takeLast());
+            m_watchTimer.start(0);
             break;
         }
         if (!pair && next < 0)
@@ -280,4 +338,101 @@ void FolderComparison::fillCache()
     }
     if (!busy && next >= 0)
         request(next);
+}
+
+void FolderComparison::watchInputs()
+{
+    // Register the rolling cache, including in-flight reads. Coalesce updates
+    // during rapid navigation and keep filesystem work out of select().
+    QStringList paths;
+    for (const auto &pair : std::as_const(m_pairs)) {
+        for (const auto &panel : std::as_const(pair->panels))
+            if (!panel.path.isEmpty())
+                paths.append(panel.path);
+    }
+    const bool roots = syncWatches(m_files, m_files.directories(), {options().left, options().right});
+    const bool files = syncWatches(m_files, m_files.files(), paths);
+    if (!roots || !files)
+        scheduleRefresh(2000); // A folder may be temporarily missing or unwatchable.
+}
+
+void FolderComparison::scheduleRefresh(int delay)
+{
+    if (!m_refreshTimer.isActive() || m_refreshTimer.remainingTime() > delay)
+        m_refreshTimer.start(delay);
+}
+
+void FolderComparison::refresh()
+{
+    if (m_scan) {
+        scheduleRefresh();
+        return;
+    }
+    m_scan = new QFutureWatcher<Listing>(this);
+    // Edits arriving during a scan belong to the next pass. Workers never
+    // retain the comparison or the active selection.
+    connect(m_scan, &QFutureWatcherBase::finished, this, [this, modified = std::exchange(m_modified, {})] {
+        auto *scan = std::exchange(m_scan, nullptr);
+        scan->deleteLater();
+        applyListing(scan->future().takeResult(), modified);
+    });
+    m_scan->setFuture(QtConcurrent::run(scanInputs, options()));
+}
+
+void FolderComparison::applyListing(Listing listing, const QSet<QString> &modified)
+{
+    const int oldSize = size();
+    const int next = listing.size() ? std::clamp(m_requested, 0, listing.size() - 1) : -1;
+    Panels retained;
+    // Compare each cached position, not just filenames. Inserting a file
+    // on one side also changes the partners of all subsequent images.
+    for (auto it = m_pairs.begin(); it != m_pairs.end();) {
+        const int index = it.key();
+        const auto &pair = it.value();
+        const auto changed = [&](int side, const auto &before, const auto &after) {
+            const auto name = after.images.value(index);
+            return before.images.value(index) != name || (!name.isEmpty()
+                && (modified.contains(pair->panels.at(side).path)
+                    || before.versions.value(name) != after.versions.value(name)));
+        };
+        const bool left = changed(0, m_listing.left, listing.left);
+        const bool right = changed(1, m_listing.right, listing.right);
+        if (!left && !right) {
+            ++it;
+            continue;
+        }
+        if (index == next && (pair == m_visible.lock() || pair->refreshing)) {
+            retained.resize(2);
+            if (!left)
+                retained[0] = pair->panels.at(0);
+            if (!right)
+                retained[1] = pair->panels.at(1);
+        }
+        it = m_pairs.erase(it);
+    }
+    m_listing = std::move(listing);
+    m_watchTimer.start(0); // Rearm watches dropped by atomic file replacement.
+    if (next < 0) {
+        m_requested = -1;
+        m_window.clear();
+        m_visible.reset();
+        m_pending = false;
+        if (oldSize)
+            emit ready(0, {}, false);
+        return;
+    }
+    if (next != m_requested) {
+        select(next);
+        return;
+    }
+    if (oldSize != size())
+        updateWindow(false);
+    if (const auto pair = m_pairs.value(next)) {
+        if (oldSize != size())
+            publish(pair); // Refresh the count without resetting zoom or pan.
+        else
+            fillCache();
+    } else {
+        request(next, std::move(retained));
+    }
 }

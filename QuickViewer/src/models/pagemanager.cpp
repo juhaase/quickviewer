@@ -1,5 +1,6 @@
 #include "pagemanager.h"
 #include "viewertrace.h"
+#include "filewatches.h"
 #include "bookprogressmanager.h"
 #include "viewerprofile.h"
 #include "fileloadersubdirectory.h"
@@ -151,13 +152,16 @@ void PageManager::compareFolders(FolderComparison::Listing listing)
     // Reopening the dialog to change the difference scale keeps the selected pair.
     const bool same = m_comparison && m_comparison->options().left == listing.options.left
         && m_comparison->options().right == listing.options.right;
-    const int first = same ? std::min(m_comparison->requested(), listing.size() - 1) : 0;
+    const int first = same ? std::clamp(m_comparison->requested(), 0, listing.size() - 1) : 0;
     resetVolume();
     m_comparison = std::make_unique<FolderComparison>(std::move(listing), VolumeOptions(m_profile).decoder,
                                                       m_profile.cache.images);
     connect(m_comparison.get(), &FolderComparison::ready, this,
             [this, same](int index, const FolderComparison::Panels &panels, bool refinement) {
-        if (refinement && !m_pages.isEmpty()) {
+        // A live edit replaces the decode but keeps the user's position in
+        // the row. A new navigation target still gets normal turn behavior.
+        const bool refresh = index == m_currentPage && !panels.isEmpty() && !m_comparison->pending();
+        if ((refinement || refresh) && !m_pages.isEmpty()) {
             m_pages = panels;
             emit comparisonRefined();
         } else {
@@ -399,22 +403,6 @@ void PageManager::stopWatching()
         m_watcher.removePaths(paths);
 }
 
-static bool syncWatches(QFileSystemWatcher &watcher, const QStringList &old, const QStringList &wanted)
-{
-    if (old == wanted)
-        return true;
-    const QSet<QString> current(old.begin(), old.end());
-    const QSet<QString> target(wanted.begin(), wanted.end());
-    // On Windows files in one directory can share a notification handle.
-    // Add the next page before releasing the previous one.
-    const auto added = target - current;
-    const bool success = added.isEmpty() || watcher.addPaths(added.values()).isEmpty();
-    const auto removed = current - target;
-    if (!removed.isEmpty())
-        watcher.removePaths(removed.values());
-    return success;
-}
-
 void PageManager::watchDirectories()
 {
     if (!isFolder())
@@ -584,7 +572,7 @@ VolumeManager *PageManager::addVolumeCache(const VolumeLocation &location, bool 
 PageNavigation PageManager::navigation() const
 {
     if (m_comparison)
-        return {.first = m_comparison->requested(), .shown = 1, .total = size(),
+        return {.first = std::max(0, m_comparison->requested()), .shown = size() ? 1 : 0, .total = size(),
                 .dual = false, .coverAlone = false, .wideAlone = false};
     return {.first = m_currentPage, .shown = currentPageCount(), .total = size(),
             .dual = m_profile.view.dual, .coverAlone = m_profile.view.coverAlone,

@@ -79,10 +79,17 @@ pair. For a consistent scale across a whole folder, choose Direct or Half
 strength. Transparent pixels are compared over neutral gray. Animated
 images use the first frame.
 
-Reopen **Compare folders…** to change the scale or refresh the lists.
-Keeping the same folders preserves your position. Open another image or
-close QuickViewer to end the comparison. The dialog remembers both
-folders and your difference settings.
+QuickViewer watches both folders. Saving a new version of either image
+updates the pair and its difference automatically, keeping your zoom.
+Adding, renaming or deleting files can change which images are paired.
+QuickViewer keeps the current pair number when possible and moves to
+the last available pair if the lists shrink. If both folders become
+empty, the comparison stays open and resumes when images appear.
+
+Reopen **Compare folders…** to change the difference scale or rescan
+both folders manually. Keeping the same folders preserves your position.
+Open another image or close QuickViewer to end the comparison. The
+dialog remembers both folders and your difference settings.
 
 ## Organize files
 

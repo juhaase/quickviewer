@@ -56,8 +56,8 @@ void ImageView::setPageManager(PageManager *manager)
     connect(manager, &PageManager::pagesCleared, this, &ImageView::clearImages);
     connect(manager, &PageManager::comparisonRefined, this, [this, manager] {
         const auto &panels = manager->currentPageContent();
-        // The size hint for a pending panel may have been unavailable or
-        // a decode may have failed. Add or remove the difference slot only.
+        // A newly decoded or replaced image can change whether a difference
+        // is possible. Only add or remove the third slot.
         while (m_pages.size() > size_t(panels.size())) {
             m_pages.pop_back();
             if (auto *label = m_filenames[m_pages.size()])
@@ -67,7 +67,7 @@ void ImageView::setPageManager(PageManager *manager)
             if (i == int(m_pages.size()))
                 addImage(panels.at(i));
             else
-                m_pages[i].resolvePlaceholder(panels.at(i), manager->comparisonPending());
+                m_pages[i].updateComparisonPanel(panels.at(i), manager->comparisonPending());
         }
     });
     connect(manager, &PageManager::readyForPaint, this, &ImageView::readyForPaint);
