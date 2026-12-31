@@ -27,7 +27,7 @@ public:
     enum class Empty { Error, Missing, Pending };
     PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::Part part = PageLayout::Whole,
                 Empty empty = Empty::Error);
-    void resolvePlaceholder(const ImageContent &image, bool pending);
+    void updateComparisonPanel(const ImageContent &image, bool pending);
 
     const ImageContent &image() const { return m_image; }
     qreal scale() const { return m_scale; }

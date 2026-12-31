@@ -76,14 +76,20 @@ PageContent::PageContent(QGraphicsScene &scene, ImageContent image, PageLayout::
     createItem(scene, empty);
 }
 
-void PageContent::resolvePlaceholder(const ImageContent &image, bool pending)
+void PageContent::updateComparisonPanel(const ImageContent &image, bool pending)
 {
-    if (!m_image.pixels.isNull())
+    const bool hadImage = !m_image.pixels.isNull();
+    if (hadImage && m_image.pixels.cacheKey() == image.pixels.cacheKey())
         return;
+    // Keep an existing pixmap item for a live save. The new source starts
+    // with an empty fit, so any late resize for the old key is discarded.
     m_image = image;
-    if (pending && m_image.pixels.isNull())
+    m_displayed = 0;
+    if (hadImage && !m_image.pixels.isNull())
         return;
-    createItem(*m_item->scene(), Empty::Missing);
+    if (!hadImage && pending && m_image.pixels.isNull())
+        return;
+    createItem(*m_item->scene(), pending ? Empty::Pending : Empty::Missing);
 }
 
 void PageContent::createItem(QGraphicsScene &scene, Empty empty)

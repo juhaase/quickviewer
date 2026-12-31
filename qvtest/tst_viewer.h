@@ -179,6 +179,9 @@ private slots:
     void comparisonNavigation();
     void comparisonCache();
     void comparisonLifetime();
+    void comparisonLiveEdits();
+    void comparisonLiveFolders();
+    void comparisonLiveCache();
 
     // files
     void liveFolderEdits();

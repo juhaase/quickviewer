@@ -281,8 +281,8 @@ void ViewerTest::comparisonNavigation()
     profile.comparison = {left, right, true, Scale::Direct};
     auto listing = FolderComparison::scan(profile.comparison);
     QVERIFY(listing);
-    QCOMPARE(listing->left, QStringList({"card2.png", "card10.png"}));
-    QCOMPARE(listing->right, QStringList({"out3.png", "out12.png", "out23.png"}));
+    QCOMPARE(listing->left.images, QStringList({"card2.png", "card10.png"}));
+    QCOMPARE(listing->right.images, QStringList({"out3.png", "out12.png", "out23.png"}));
     QObject observer;
     QList<int> stages;
     QGraphicsPixmapItem *firstItem = nullptr;
@@ -475,6 +475,192 @@ void ViewerTest::comparisonCache()
     comparison.select(0);
     QTRY_VERIFY(comparison.cached(0));
     QCOMPARE(refinements, QList<bool>({false, false, true, true}));
+}
+
+void ViewerTest::comparisonLiveEdits()
+{
+    auto *pages = window->findChild<PageManager *>();
+    QVERIFY(pages);
+    auto &profile = qApp->profile();
+    const auto oldView = profile.view;
+    const auto restore = qScopeGuard([&] {
+        profile.view = oldView;
+        action("actionFitting")->setChecked(oldView.fitting);
+        pages->loadVolume(QFileInfo(page(1)).absolutePath());
+    });
+    profile.view.zoomOnChange = qvEnums::RestoreFit;
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    const auto a = folder.filePath("a"), b = folder.filePath("b");
+    const auto left = a + "/2.bmp", right = b + "/2.bmp";
+    const QSize size(115, 120);
+    const auto color = [](int v) { return qRgb(v, v, v); };
+    QVERIFY(writeTile(left, size, color(60)));
+    QVERIFY(writeTile(right, size, color(70)));
+    QVERIFY(writeTile(a + "/10.bmp", size, color(100)));
+    QVERIFY(writeTile(b + "/10.bmp", size, color(110)));
+    const auto listing = FolderComparison::scan({a, b, true, Scale::Direct});
+    QVERIFY(listing);
+    pages->compareFolders(*listing);
+    const auto shows = [&](int index, int l, int r) {
+        const auto &row = view->pages();
+        return pages->currentPage() == index && !pages->comparisonPending() && row.size() == 3
+            && row[0].image().pixels.pixel(0, 0) == color(l)
+            && row[1].image().pixels.pixel(0, 0) == color(r)
+            && row[2].image().pixels.pixel(0, 0) == color(128 + r - l);
+    };
+    QTRY_VERIFY(shows(0, 60, 70));
+    action("actionZoom200")->trigger();
+    QTRY_COMPARE(view->pages().front().scale(), 2.0);
+    const auto unchanged = view->pages()[1].image().pixels.cacheKey();
+    // Same-size in-place write. No navigation or focus change should be needed.
+    QVERIFY(writeTile(left, size, color(80)));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 70), 3000);
+    QCOMPARE(view->pages()[1].image().pixels.cacheKey(), unchanged);
+    QCOMPARE(view->pages().front().scale(), 2.0);
+    for (const auto &panel : view->pages()) {
+        const auto point = view->mapFromScene(panel.bounds().center());
+        QCOMPARE(view->viewport()->grab(QRect(point, QSize(1, 1))).toImage().pixel(0, 0),
+                 panel.image().pixels.pixel(0, 0));
+    }
+
+    // Editors often rename a temporary file over the original. Watch the
+    // replacement too, including a change that removes the difference panel.
+    const auto replace = [&](const QString &path, int value) {
+        QSaveFile file(path);
+        QImage tile(size, QImage::Format_RGB32);
+        tile.fill(color(value));
+        return file.open(QIODevice::WriteOnly) && tile.save(&file, "BMP") && file.commit();
+    };
+    QVERIFY(replace(right, 90));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 90), 3000);
+    QVERIFY(writeTile(right, {110, 150}, color(95)));
+    QTRY_VERIFY_WITH_TIMEOUT(!pages->comparisonPending() && view->pages().size() == 2
+                             && view->pages()[1].image().pixels.size() == QSize(110, 150), 3000);
+    QVERIFY(writeTile(right, size, color(95)));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 95), 3000);
+
+    // Edit a prepared neighbor and navigate before the change event is dispatched.
+    const auto saved = view->pages()[2].image().pixels.cacheKey();
+    QVERIFY(replace(b + "/10.bmp", 125));
+    QVERIFY(pages->nextPage());
+    QTRY_VERIFY_WITH_TIMEOUT(shows(1, 100, 125), 3000);
+    QVERIFY(pages->prevPage());
+    QTRY_VERIFY(shows(0, 80, 95));
+    QCOMPARE(view->pages()[2].image().pixels.cacheKey(), saved);
+
+    // A slow writer truncates the file before writing the new pixels.
+    // Let the watcher process that intermediate state.
+    QVERIFY(writeBytes(right, "BM"));
+    QTest::qWait(350);
+    QVERIFY(shows(0, 80, 95));
+    QVERIFY(writeTile(right, size, color(105)));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 105), 3000);
+    // A genuinely broken file must not leave the old result on screen
+    // forever. Saving valid bytes afterwards restores the third panel.
+    QVERIFY(writeBytes(right, "not an image"));
+    QTRY_VERIFY_WITH_TIMEOUT(view->pages().size() == 2 && view->pages()[1].image().pixels.isNull()
+                             && !view->pages()[1].image().path.isEmpty(), 3500);
+    QVERIFY(writeTile(right, size, color(110)));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 110), 3000);
+
+    // Saving while inspecting a detail must not recenter the same-size row.
+    profile.view.dontEnlargeSmall = profile.view.scrollWithCursor = false;
+    profile.view.fitMode = qvEnums::FitToHeight;
+    view->on_fitting_triggered(true);
+    auto *bar = view->horizontalScrollBar();
+    QTRY_VERIFY(bar->maximum() - bar->minimum() > 100);
+    const int position = bar->minimum() + 25;
+    bar->setValue(position);
+    const auto *item = view->pages()[0].pixmapItem();
+    QVERIFY(writeTile(right, size, color(115)));
+    QTRY_VERIFY_WITH_TIMEOUT(shows(0, 80, 115), 3000);
+    QCOMPARE(bar->value(), position);
+    QCOMPARE(view->pages()[0].pixmapItem(), item);
+}
+
+void ViewerTest::comparisonLiveFolders()
+{
+    auto *pages = window->findChild<PageManager *>();
+    auto *slider = window->findChild<PageSlider *>();
+    QVERIFY(pages && slider);
+    const auto restore = qScopeGuard([&] { pages->loadVolume(QFileInfo(page(1)).absolutePath()); });
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    const auto a = folder.filePath("a"), b = folder.filePath("b");
+    const auto tile = [](const QString &path, int red) {
+        return writeTile(path, {90, 130}, qRgb(red, 0, 0));
+    };
+    QVERIFY(tile(a + "/2.png", 30) && tile(a + "/10.png", 60));
+    QVERIFY(tile(b + "/2.png", 40));
+    const auto listing = FolderComparison::scan({a, b, true, Scale::Direct});
+    QVERIFY(listing);
+    pages->compareFolders(*listing);
+    pages->lastPage();
+    const auto &row = view->pages();
+    QTRY_VERIFY(pages->currentPage() == 1 && row.size() == 2 && !pages->comparisonPending());
+    QVERIFY(row[1].image().pixels.isNull());
+    QVERIFY(tile(b + "/10.png", 70));
+    QTRY_VERIFY_WITH_TIMEOUT(row.size() == 3 && !pages->comparisonPending(), 3000);
+    QCOMPARE(row[2].image().pixels.pixel(0, 0), qRgb(138, 128, 128));
+    QVERIFY(tile(b + "/1.png", 20));
+    QTRY_VERIFY_WITH_TIMEOUT(pages->size() == 3 && !pages->comparisonPending()
+                             && row.size() == 3 && row[1].image().path.endsWith("/2.png"), 3000);
+    QCOMPARE(pages->currentPage(), 1);
+    QCOMPARE(row[2].image().pixels.pixel(0, 0), qRgb(108, 128, 128));
+    QCOMPARE(slider->maximum(), 3);
+    pages->lastPage();
+    QTRY_VERIFY(pages->currentPage() == 2 && row.size() == 2 && row[0].image().pixels.isNull());
+    QVERIFY(QFile::remove(b + "/1.png"));
+    QTRY_VERIFY_WITH_TIMEOUT(pages->currentPage() == 1 && row.size() == 3 && !pages->comparisonPending(), 3000);
+    QCOMPARE(slider->maximum(), 2);
+    for (const auto &root : {a, b}) {
+        QVERIFY(QFile::remove(root + "/2.png"));
+        QVERIFY(QFile::remove(root + "/10.png"));
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(pages->size() == 0 && row.empty(), 3000);
+    QVERIFY(pages->comparing() && !pages->nextPage() && !pages->prevPage());
+    QVERIFY(tile(b + "/new.png", 75));
+    QTRY_VERIFY_WITH_TIMEOUT(pages->currentPage() == 0 && row.size() == 2 && !pages->comparisonPending(), 3000);
+    QCOMPARE(row[1].image().pixels.pixel(0, 0), qRgb(75, 0, 0));
+    QCOMPARE(slider->maximum(), 1);
+}
+
+void ViewerTest::comparisonLiveCache()
+{
+    const QDir folder(liveFolders.filePath(QTest::currentTestFunction()));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    const auto a = folder.filePath("a"), b = folder.filePath("b");
+    for (int i = 0; i < 4; ++i) {
+        const auto name = QStringLiteral("/%1.bmp").arg(i);
+        QVERIFY(writeTile(a + name, {92, 130}, qRgb(50, 60, 70)));
+        QVERIFY(writeTile(b + name, {92, 130}, qRgb(60, 70, 80)));
+    }
+    const auto listing = FolderComparison::scan({a, b, true, Scale::Direct});
+    QVERIFY(listing);
+    FolderComparison comparison(*listing, ImageDecoder{}, 4);
+    FolderComparison::Panels visible;
+    connect(&comparison, &FolderComparison::ready, &comparison,
+            [&](int, const FolderComparison::Panels &panels) { visible = panels; });
+    comparison.select(1);
+    QTRY_VERIFY(comparison.cached(0) && comparison.cached(3));
+    const auto current = visible[2].pixels.cacheKey();
+    const auto other = comparison.cached(2)->at(2).pixels.cacheKey();
+    // Modify an earlier page and one ahead of us without moving or changing
+    // the directory membership. Both must be ready before the next keypress.
+    QVERIFY(writeTile(a + "/0.bmp", {92, 130}, qRgb(55, 60, 70)));
+    QVERIFY(writeTile(b + "/3.bmp", {92, 130}, qRgb(95, 70, 80)));
+    const auto updated = [&](int index, int red) {
+        const auto row = comparison.cached(index);
+        return row && row->size() == 3 && row->at(2).pixels.pixel(0, 0) == qRgb(red, 138, 138);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(updated(0, 133) && updated(3, 173), 3000);
+    QCOMPARE(visible[2].pixels.cacheKey(), current);
+    QCOMPARE(comparison.cached(2)->at(2).pixels.cacheKey(), other);
+    comparison.select(3);
+    QCOMPARE(visible[2].pixels.pixel(0, 0), qRgb(173, 138, 138));
+    comparison.select(0);
+    QCOMPARE(visible[2].pixels.pixel(0, 0), qRgb(133, 138, 138));
 }
 
 void ViewerTest::comparisonLifetime()

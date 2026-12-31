@@ -1,12 +1,17 @@
 #pragma once
 
+#include "fileloaderdirectory.h"
 #include "imagedecoder.h"
+#include <QFileSystemWatcher>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QObject>
+#include <QSet>
+#include <QTimer>
 #include <memory>
 #include <optional>
 
-// A comparison owns one immutable, naturally sorted listing for each side.
+// Each comparison owns a naturally sorted snapshot for each side.
 // A single navigation position refers to one pair, even with a third panel.
 class FolderComparison final : public QObject
 {
@@ -15,9 +20,8 @@ public:
     using Panels = QVector<ImageContent>;
     struct Listing {
         ViewerProfile::Comparison options;
-        QStringList left;
-        QStringList right;
-        int size() const { return int(qMax(left.size(), right.size())); }
+        FileLoaderDirectory::Listing left, right;
+        int size() const { return int(qMax(left.images.size(), right.images.size())); }
     };
 
     static std::optional<Listing> scan(ViewerProfile::Comparison options);
@@ -30,7 +34,7 @@ public:
     const ViewerProfile::Comparison &options() const { return m_listing.options; }
     void select(int index);
 #ifdef QV_VERIFY
-    bool cached(int index) const;
+    std::optional<Panels> cached(int index) const;
 #endif
 
 signals:
@@ -38,12 +42,18 @@ signals:
 
 private:
     struct Pair;
-    void request(int index);
+    void updateWindow(bool backwards);
+    void request(int index, Panels retained = {});
+    void readSide(const std::shared_ptr<Pair> &pair, int side);
     void watch(const std::shared_ptr<Pair> &pair, int side, QFuture<ImageContent> job);
     void publish(const std::shared_ptr<Pair> &current);
     void fillCache();
+    void watchInputs();
+    void scheduleRefresh(int delay = 100);
+    void refresh();
+    void applyListing(Listing listing, const QSet<QString> &modified);
 
-    const Listing m_listing;
+    Listing m_listing;
     ImageDecoder m_decoder;
     const int m_capacity;
     int m_requested = -1;
@@ -51,4 +61,8 @@ private:
     bool m_pending = false;
     QList<int> m_window;
     QHash<int, std::shared_ptr<Pair>> m_pairs;
+    QFileSystemWatcher m_files;
+    QTimer m_watchTimer, m_refreshTimer;
+    QSet<QString> m_modified;
+    QFutureWatcher<Listing> *m_scan = nullptr;
 };

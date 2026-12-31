@@ -113,7 +113,7 @@ void ViewerTest::profileComparison()
     profile.shader.effect = qvEnums::Bilinear;
     using Scale = qvEnums::DifferenceScale;
     const QDir folder(root() + "/cards");
-    QVERIFY(folder.mkpath("a") && folder.mkpath("b"));
+    QVERIFY(folder.mkpath("a") && folder.mkpath("b") && folder.mkpath("mixed/a") && folder.mkpath("mixed/b"));
     QImage a(1800, 2520, QImage::Format_RGB32);
     for (int y = 0; y < a.height(); ++y) {
         auto *line = reinterpret_cast<QRgb *>(a.scanLine(y));
@@ -143,22 +143,24 @@ void ViewerTest::profileComparison()
         QVERIFY(QFile::copy(left + "/0.jpg", left + suffix));
         QVERIFY(QFile::copy(right + "/0.jpg", right + suffix));
     }
-    QVERIFY(a.save(left + "/12.jpg", "JPEG", 92));
-    QVERIFY(b.save(right + "/12.png"));
+    const auto mixedLeft = folder.filePath("mixed/a"), mixedRight = folder.filePath("mixed/b");
+    QVERIFY(a.save(mixedLeft + "/12.jpg", "JPEG", 92));
+    QVERIFY(b.save(mixedRight + "/12.png"));
     profile.comparison = {left, right, true, Scale::Normalized};
-    auto listing = FolderComparison::scan(profile.comparison);
-    QVERIFY(listing && listing->size() == 13);
-    FolderComparison::Listing mixed{profile.comparison, {listing->left.takeLast()}, {listing->right.takeLast()}};
+    const auto listing = FolderComparison::scan(profile.comparison);
+    const auto mixed = FolderComparison::scan({mixedLeft, mixedRight, true, Scale::Normalized});
+    QVERIFY(listing && listing->size() == 12 && mixed && mixed->size() == 1);
     QJsonArray turns;
     for (int index : {0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1}) {
-        PairPaint frame{{}, QDir(left).filePath(index < 0 ? mixed.left[0] : listing->left[index])};
+        const auto &inputs = index < 0 ? *mixed : *listing;
+        PairPaint frame{{}, QDir(inputs.options.left).filePath(inputs.left.images.at(qMax(0, index)))};
         pairPaint = &frame;
         const auto reset = qScopeGuard([] { pairPaint = nullptr; });
         frame.clock.start();
         if (turns.isEmpty())
             pages->compareFolders(*listing);
         else if (index < 0)
-            pages->compareFolders(mixed);
+            pages->compareFolders(*mixed);
         else
             QVERIFY(pages->selectPage(index));
         while (frame.complete < 0 && frame.clock.elapsed() < 15000) {

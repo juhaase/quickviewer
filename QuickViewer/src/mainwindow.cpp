@@ -958,6 +958,16 @@ void MainWindow::onPageManager_pageChanged()
 {
     QV_TRACE(Controls);
     const auto position = m_pageManager.navigation();
+    if (m_pageManager.comparing()) {
+        ui->pageSlider->setEnabled(position.total > 0);
+        if (!position.total) {
+            const QSignalBlocker updating(ui->pageSlider);
+            ui->pageSlider->setMaximum(1);
+            ui->pageLabel->clear();
+            setPageCaption(tr("No image"));
+            setWindowTitle(m_pageCaption + " - " + QCoreApplication::applicationName());
+        }
+    }
     if (position.total <= 0)
         return;
     {
