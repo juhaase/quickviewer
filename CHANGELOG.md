@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [v1.9.1](https://github.com/juhaase/quickviewer/releases/tag/v1.9.1)
+
+- Fix **Fit to real size** (`8`) for JPEG XL images with print resolution
+  stored in EXIF, including compressed EXIF.
+- Save shortcut edits immediately and prevent older windows from overwriting them.
+- Show each comparison image as it loads and prepare nearby pairs in advance.
+- Refresh folder comparisons when either folder changes while keeping the
+  inspected area in view.
+- Toggle the difference panel from the image context menu.
+
 ## [v1.9.0](https://github.com/juhaase/quickviewer/releases/tag/v1.9.0)
 
 - Press `1`, `2`, `3` or `4` to zoom immediately to 100%, 200%, 300% or

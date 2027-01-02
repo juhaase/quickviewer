@@ -1,3 +1,4 @@
+#include "printresolution.h"
 #include <QApplicationStatic>
 #include <QBuffer>
 #include <QColorSpace>
@@ -6,6 +7,7 @@
 #include <QThread>
 #include <QThreadPool>
 #include <QVariant>
+#include <QtEndian>
 
 #include <atomic>
 #include <jxl/cms.h>
@@ -67,6 +69,52 @@ bool hasSignature(QIODevice *device)
     const auto signature = JxlSignatureCheck(
         reinterpret_cast<const uint8_t *>(prefix.constData()), prefix.size());
     return signature == JXL_SIG_CODESTREAM || signature == JXL_SIG_CONTAINER;
+}
+
+QSize exifDotsPerMeter(QByteArrayView box)
+{
+    // The JXL offset is relative to the end of the offset field.
+    if (box.size() < 4)
+        return {};
+    const auto offset = qFromBigEndian<quint32>(box.data());
+    if (offset > box.size() - 4)
+        return {};
+    const auto dpm = PrintResolution::fromTiff(box.sliced(4 + qsizetype(offset))) / 0.0254;
+    if (dpm.isEmpty() || dpm.width() > INT_MAX || dpm.height() > INT_MAX)
+        return {};
+    return dpm.toSize();
+}
+
+// Scan only container boxes, without decoding frames. Keep optional metadata
+// separate so a corrupt Brotli stream cannot abort the image decoder.
+QSize printDotsPerMeter(QByteArrayView input)
+{
+    auto dec = JxlDecoderMake(nullptr);
+    if (!dec || JxlDecoderSubscribeEvents(dec.get(), JXL_DEC_BOX) != JXL_DEC_SUCCESS
+        || JxlDecoderSetDecompressBoxes(dec.get(), JXL_TRUE) != JXL_DEC_SUCCESS
+        || JxlDecoderSetInput(dec.get(), reinterpret_cast<const uint8_t *>(input.data()), input.size())
+            != JXL_DEC_SUCCESS)
+        return {};
+    JxlDecoderCloseInput(dec.get());
+    while (JxlDecoderProcessInput(dec.get()) == JXL_DEC_BOX) {
+        JxlBoxType type;
+        if (JxlDecoderGetBoxType(dec.get(), type, JXL_TRUE) != JXL_DEC_SUCCESS
+            || QByteArrayView(type, 4) != "Exif")
+            continue;
+
+        // Bound decompression. The primary TIFF directory normally fits in
+        // the first 64 KiB, even when a large thumbnail follows it.
+        QByteArray exif(64 * 1024, Qt::Uninitialized);
+        if (JxlDecoderSetBoxBuffer(dec.get(), reinterpret_cast<uint8_t *>(exif.data()), exif.size())
+            != JXL_DEC_SUCCESS)
+            return {};
+        const auto status = JxlDecoderProcessInput(dec.get());
+        const auto used = exif.size() - JxlDecoderReleaseBoxBuffer(dec.get());
+        if (status == JXL_DEC_BOX || status == JXL_DEC_SUCCESS || status == JXL_DEC_BOX_NEED_MORE_OUTPUT)
+            return exifDotsPerMeter(QByteArrayView(exif).first(used));
+        break;
+    }
+    return {};
 }
 
 class JxlHandler final : public QImageIOHandler
@@ -133,6 +181,7 @@ private:
     mutable QByteArray input;
     mutable JxlDecoderPtr decoder;
     mutable JxlBasicInfo info{};
+    QSize printDpm;
     bool finished = false;
     int frameNumber = -1;
     int delay = 0;
@@ -210,6 +259,8 @@ bool JxlHandler::read(QImage *image)
     const auto format = info.alpha_bits ? QImage::Format_RGBA8888 : QImage::Format_RGBX8888;
     if (!allocateImage(size(), format, &pixels))
         return false;
+    if (frameNumber < 0 && info.have_container)
+        printDpm = printDotsPerMeter(input);
 
     const JxlPixelFormat layout{4, JXL_TYPE_UINT8, JXL_NATIVE_ENDIAN, 0};
     JxlFrameHeader frame{};
@@ -244,6 +295,10 @@ bool JxlHandler::read(QImage *image)
             // In-place channel reorder to QuickViewer's packed pixel layout.
             pixels.convertTo(formatForDisplay());
             pixels.setColorSpace(QColorSpace::SRgb);
+            if (!printDpm.isEmpty()) {
+                pixels.setDotsPerMeterX(printDpm.width());
+                pixels.setDotsPerMeterY(printDpm.height());
+            }
             *image = std::move(pixels);
             if (info.have_animation) {
                 const auto &a = info.animation;

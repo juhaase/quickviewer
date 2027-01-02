@@ -12,7 +12,7 @@ Use a separate build directory per configuration and codec selection.
 
 ### Set up the source
 
-For [1.9.0](https://github.com/juhaase/quickviewer/releases/tag/v1.9.0),
+For [1.9.1](https://github.com/juhaase/quickviewer/releases/tag/v1.9.1),
 choose the attached QuickViewer source ZIP. GitHub’s automatic archives omit
 the pinned submodules and dependency sources.
 

@@ -68,6 +68,8 @@ endfunction()
 
 if(QV_WITH_JXL)
     qv_codec(jxl libjxl/x64-windows jxl jxl_cms)
+    target_sources(qjxl PRIVATE QuickViewer/src/models/printresolution.cpp)
+    target_include_directories(qjxl PRIVATE QuickViewer/src/models)
 endif()
 if(QV_WITH_HEIF)
     qv_codec(heif libheif heif)

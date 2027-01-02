@@ -60,6 +60,42 @@ private slots:
         QCOMPARE(reader.read().pixel(1, 0), qRgba(1, 50, 203, 66));
     }
 
+    void compressedPrintResolution()
+    {
+        // A Brotli-compressed Exif box between two parts of the codestream.
+        // The primary TIFF directory specifies 1200 pixels per inch on both axes.
+        const auto exif = QByteArray::fromHex(
+            "0000004062726f62457869661b45000084206ff79e4dc88462a228742175e090"
+            "4338983ee1b6c0a05e1c2b75c07b36ba8ca14d01ca890937964ca1f5b7533f02");
+        const auto bytes = rgba.left(32) + QByteArray::fromHex("000000176a786c7000000000")
+                         + rgb.left(11) + exif + QByteArray::fromHex("000000246a786c7080000001")
+                         + rgb.mid(11);
+        const auto image = QImage::fromData(bytes);
+        QCOMPARE(image.size(), QSize(2, 1));
+        QCOMPARE(image.pixel(1, 0), qRgb(1, 50, 203));
+        QCOMPARE(image.dotsPerMeterX(), 47244);
+        QCOMPARE(image.dotsPerMeterY(), 47244);
+    }
+
+    void trailingPrintResolution()
+    {
+        // The TIFF header follows a six-byte prefix. Densities are in pixels/cm.
+        auto exif = QByteArray::fromHex(
+            "0000005445786966000000064578696600004d4d002a000000080003"
+            "011a00050000000100000032011b0005000000010000003a012800030000000100030000"
+            "000000000000012c000000010000009600000001");
+        const auto image = QImage::fromData(rgba + exif);
+        QCOMPARE(image.dotsPerMeterX(), 30000);
+        QCOMPARE(image.dotsPerMeterY(), 15000);
+
+        exif[8] = char(0xff); // Offset past the end of the box.
+        const auto invalid = QImage::fromData(rgba + exif);
+        const auto untagged = QImage::fromData(rgba);
+        QCOMPARE(invalid, untagged);
+        QCOMPARE(invalid.dotsPerMeterX(), untagged.dotsPerMeterX());
+        QCOMPARE(invalid.dotsPerMeterY(), untagged.dotsPerMeterY());
+    }
+
     void grayscale()
     {
         const auto gray = QByteArray::fromBase64("/woAcBAUFwIIAAEAKABLGIsVwkldDiAF");
@@ -100,6 +136,10 @@ private slots:
         QVERIFY(QImage::fromData(QByteArray("not an image"), "jxl").isNull());
         QVERIFY(QImage::fromData(rgb.chopped(6), "jxl").isNull());
         QVERIFY(QImage::fromData(rgba.left(22), "jxl").isNull());
+        // Corrupt optional metadata should not prevent reading the pixels.
+        auto bytes = rgba;
+        bytes.insert(32, QByteArray::fromHex("0000000e62726f6245786966ffff"));
+        QCOMPARE(QImage::fromData(bytes), QImage::fromData(rgba));
     }
 
     void allocationLimit()
